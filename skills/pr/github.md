@@ -12,7 +12,7 @@ GitHub, via `gh`. Never add a flag not shown.
 | draft | `gh pr ready <n> --undo` |
 | ready | `gh pr ready <n>` |
 | edit-base | `gh pr edit <n> --base <branch>` |
-| checks | `gh pr checks <n> --watch`: exit 0 → passed; "no checks reported" → passed; else failed |
+| checks | `gh pr checks <n> --watch --fail-fast`, in the background until it exits (CI can outlast the shell's timeout; a timeout isn't a failure): exit 0 → passed; "no checks reported" → passed; else failed |
 | failed jobs | `gh run list --branch <branch> --commit <head sha> --status failure --limit 20 --json databaseId,name,url` (none for checks outside GitHub Actions) |
 | ci-log | `gh run view <databaseId> --log-failed` |
 | merge | squash: `gh pr merge <n> --squash --subject <subject> --body-file <file> --delete-branch`; merge commit: `gh pr merge <n> --merge --delete-branch` |

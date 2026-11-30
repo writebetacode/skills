@@ -12,7 +12,7 @@ GitLab, via `glab` ≥1.115.0. Never add a flag not shown.
 | draft | `glab mr update <iid> --draft` |
 | ready | `glab mr update <iid> --ready` |
 | edit-base | `glab mr update <iid> --target-branch <branch>` |
-| checks | `glab ci status --branch <branch> --wait`: final status passed/success → passed; no pipeline → passed; else failed |
+| checks | `glab ci status --branch <branch> --wait`, in the background until it exits (CI can outlast the shell's timeout; a timeout isn't a failure): final status passed/success → passed; no pipeline → passed; else failed |
 | failed jobs | `glab ci get --branch <branch> --with-job-details --output json` (jobs whose `status` is `failed`: `id`, `name`) |
 | ci-log | `glab ci trace <job id>` |
 | merge | squash: `glab mr merge <iid> --yes --auto-merge=false --squash --squash-message "$(cat <file>)" --remove-source-branch`; merge commit: the same without `--squash` and `--squash-message` |
