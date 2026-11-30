@@ -15,6 +15,7 @@ It works on GitHub and GitLab, saying "pull request" or "merge request" to match
 - Asked to open one, it opens one PR for the branch, however many files or concerns it spans, and says nothing about its size or splitting it.
 - On the default branch, it won't open one, and says the work needs its own branch.
 - It won't merge while checks fail or the branch has commits you haven't pushed.
+- A squash merge keeps everyone's credit: one co-author line per person the squashed commits credit, plus one for each other person who wrote one of them, like a reviewer whose suggestion was committed.
 - After a merge in the main checkout, if nothing's uncommitted and the default branch isn't checked out anywhere else, it switches to the default branch and pulls. Otherwise, as in a linked worktree, it only fetches and stays on its branch.
 - It then deletes the local branch once it's fully merged and not checked out anywhere, squash merges included.
 - When it keeps a branch, it names it and says why, like a failed fetch or git older than 2.38.
@@ -22,6 +23,7 @@ It works on GitHub and GitLab, saying "pull request" or "merge request" to match
 ## Decisions
 
 - **Size**: `pr` never sizes a PR. Why: a size warning pushes you to split, which is `plan`'s call, and `pr` can't act on it.
+- **The squash message carries every co-author itself**: Why: a message `pr` writes replaces the credit lines GitHub and GitLab would add, so anyone it leaves out loses credit.
 - **Cleanup**: `pr` and `build` clean up the same way, counting a branch as merged when merging it into origin's default branch would change nothing. Why: that catches squash merges, which a plain `git branch -d` refuses. Not two ways that can drift apart.
 
 ## Out of scope
