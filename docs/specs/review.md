@@ -13,9 +13,12 @@ It reviews a PR at its head, or uncommitted changes for `build`. A checker agent
 ## Behaviour
 
 - Findings land in a file in the main checkout, under the PR's link, and post only on "post it".
-- When a finding names a line, the words naming it link to that line at the reviewed commit.
+- Each finding says what was noticed and asks one question, in a sentence or two, the way a teammate would. It links only what the author would open to check it, on the words that name it, at the reviewed commit, and shows an example when that makes the point clearer.
 - It follows every name the change touches to each use, here and in related repos, and lists repos it can't check.
 - Specs come from whichever folders the repo keeps them in, matched by the diff's key terms, as the PR leaves them.
+- Anything the PR first exposes, like a type it starts returning, is reviewed as new, even if an earlier PR defined it.
+- It checks what new code says about itself (names, messages, descriptions, comments and docs) against what the code does.
+- Matching the spec, the ticket, the code it copied or its own tests doesn't clear a change. Code that follows a pattern is compared with the pattern's other uses, and when the spec shares a gap, the finding asks about the spec. These usually come as non-blocking questions.
 - A finding blocks only for broken behaviour, security, breakage elsewhere, an unmet ticket criterion, or code no longer matching a spec's behaviour or Decision the PR didn't update.
 - Work the PR's merge order or `build`'s brief leaves for later isn't flagged.
 - A spec the PR adds or changes, wherever it lives and whoever wrote it, is held to `plan`'s white-paper bar: build detail or criteria in it get a finding saying they belong in tasks or tickets. A sketched endpoint passes.
@@ -35,5 +38,7 @@ It reviews a PR at its head, or uncommitted changes for `build`. A checker agent
 - **Thread replies are plain follow-ups, adding only what the thread lacks**: Why: everyone in it already knows the problem, so a labelled finding restating it reads like a form.
 - **Draft hard, set aside what isn't worth posting, then let a checker rein in the rest**: Why: holding back misses real problems, and weighing each finding as it's drafted spares the checker, which cuts what doesn't hold. Set-aside ones stay under Withdrawn, saying why. A local review sets nothing aside: with no file to keep them in, its checker weighs every finding.
 - **Withdrawn stays withdrawn**: Why: otherwise you'd withdraw it again after every push.
+- **Agreement isn't proof**: Why: a spec, the nearest code and the tests can share the change's mistake, and the code it copied can be the odd one out among its peers.
+- **What a PR first exposes counts as new**: Why: callers first meet it in this PR, whoever defined it.
 - **Every name is followed into every related repo**: Why: a break outside the diff is easiest to miss, and judging a repo by its description misses consumers.
-- **Findings are issues or questions that ask, never tell**: Why: a review should start a conversation, as a good mentor's would. The fix is the author's call, so a known way forward comes after the question.
+- **Findings read like a teammate's comment, asking, never telling**: Why: a review should start a conversation, as a good mentor's would, and a comment the author has to decode doesn't. A fix can be asked about or offered ("Can we add…?"), never ordered, since it's the author's call.
