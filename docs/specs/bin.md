@@ -14,7 +14,7 @@ Each script prints one answer for any skill that asks. Before each commit here, 
 
 - `related-repos.sh [path]` prints the Related repos entries in the main checkout's `CLAUDE.md` and `CLAUDE.local.md`, tab-separated: name, absolute path, how they relate. Outside a repo, it reads the folder's own files.
 - An entry with no path gets the folder named for the repo beside the main checkout; paths that don't exist still print.
-- `host.sh` prints `github` or `gitlab` for origin. When it can't tell, the skill asks you, or `daily` marks the repo not checked.
+- `host.sh` prints `github` or `gitlab` for origin, judged by origin's host name alone, since a repo's path can name the other host (`gitlab.com/acme/github-sync`). When it can't tell, the skill asks you, or `daily` marks the repo not checked.
 - `default-branch.sh [path]` prints origin's default branch, read fresh from origin.
 - `specs-dir.sh [path]` prints the repo's spec folders relative to its root, most specs first: each outermost folder named `specs` holding tracked Markdown, like `docs/superpowers/specs` or `openspec/specs`. With none, it prints `docs/specs`; outside a repo, it fails.
 - `plan` puts a new spec in the first folder printed; `plan`, `build` and `review` find specs in all of them.
