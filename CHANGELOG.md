@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0 — 2026-11-30
+
+**Sharper reviews that read like a teammate**
+[v0.11.0...v0.12.0](https://github.com/writebetacode/skills/compare/v0.11.0...v0.12.0)
+
+### Features
+
+- feat: Hold review code to its own names and peers; word findings like a teammate ([6cff42b](https://github.com/writebetacode/skills/commit/6cff42bf2de3731e1f459dbd92d7f4f78d0961af))
+
 ## 0.11.0 — 2026-11-25
 
 **Skills tuned for Opus 5.5**
