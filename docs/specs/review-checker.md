@@ -1,6 +1,6 @@
 # Review checker
 
-The review checker rechecks each drafted review finding in a fresh context, stricter than the reviewer was. Only findings that hold up reach you, worded no stronger than the code shows and asked as questions, with any fix offered rather than told.
+The review checker rechecks each drafted review finding in a fresh context, stricter than the reviewer was. Only findings that hold up reach you, worded no stronger than the code shows and asked as questions, with any fix asked about or offered, never ordered.
 
 ## Why
 
@@ -16,7 +16,7 @@ The review checker rechecks each drafted review finding in a fresh context, stri
 - It narrows an overstated finding to what the code shows.
 - Blocking stays only for broken behaviour, security, breakage elsewhere, an unmet ticket criterion, or code no longer matching a spec's behaviour or Decision the change didn't update. It downgrades anything else.
 - It relabels any finding not labelled issue or question.
-- It rewords a finding whose ask isn't one question, or that tells a fix anywhere (even as a question), so it asks about the problem and then offers the fix as one way forward.
+- It rewords a finding whose ask has no question or more than one, or that orders a fix instead of asking about it or offering it.
 - It cuts an offered way forward that isn't there or wouldn't work, and fixes or drops a wrong example, keeping the finding.
 - It never withdraws a thread's finding: it corrects the finding's summary of the thread, and turns a reply that doesn't hold up into a note that there's nothing to add, so nothing posts.
 - It never adds findings of its own.
