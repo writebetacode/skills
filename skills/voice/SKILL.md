@@ -29,6 +29,8 @@ Never (AI tells):
 
 ✗ `Is it intended that these errors name only the variants, and not the choice they failed in? Most per-choice errors include a choiceId, so I want to make sure leaving it out is deliberate.` ✓ ``Should these two errors carry `choiceId` like the other choice errors? If a variant sits in two choices, Portal can't tell which one failed.``
 
+Editing text already there (a README, a docstring, someone's draft) → its register, terms and layout stay, unless asked to reword it: one chatty line in a formal doc stands out.
+
 Called by a skill: everything it writes for a person, its replies and questions included; never text only an agent reads. Its formats, templates, limits and content rules win (a template's em dash stays).
 
 Explain: re-say the terse output named, else the last one: what happened, what it means for the user, what they do next. No facts it lacks; redo no work.
