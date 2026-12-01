@@ -17,7 +17,7 @@ Each script prints one answer for any skill that asks. Before each commit here, 
 - `host.sh` prints `github` or `gitlab` for origin, judged by origin's host name alone, since a repo's path can name the other host (`gitlab.com/acme/github-sync`). When it can't tell, the skill asks you, or `daily` marks the repo not checked.
 - `default-branch.sh [path]` prints origin's default branch, read fresh from origin.
 - `specs-dir.sh [path]` prints the repo's spec folders relative to its root, most specs first: each outermost folder named `specs` holding tracked Markdown, like `docs/superpowers/specs` or `openspec/specs`. With none, it prints `docs/specs`; outside a repo, it fails.
-- `plan` puts a new spec in the first folder printed; `plan`, `build` and `review` find specs in all of them.
+- `plan` puts a new spec in the first folder printed; `plan` and `review` find specs in all of them.
 - `lint-md.sh <file>…` fixes what it can in just those files, then prints each problem left as `<file>:<line> <rule>`.
 - `plan`, `research`, `review`, `release`, `prompt-writer` and `setup` lint the Markdown they write in a repo; `build` lints only plan files and specs.
 - When a script fails, the skill tells you why in the script's words.

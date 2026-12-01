@@ -19,6 +19,7 @@ Code written before you agree on what to build gets rewritten. The next change n
 - After the spec checker, `plan` walks you through each spec's decisions and open questions, approving it only when you say so.
 - Each MR gets a ticket (what, why, acceptance criteria) and tasks, one commit each, holding the how. Each criterion sits under one task.
 - Criteria come only from what the specs change (a removal only when Out of scope names it), never from rewording or slimming.
+- When several tasks in one MR carry the fixed criterion `suite passes (no behaviour change: no new test)`, each gets its own, starting with what it covers. One alone keeps it plain.
 - Tickets follow `ticket`'s templates, or your tracker's recent ones, in `voice`'s words too, filed only when you ask.
 - An upgrade the change needs gets its own task first, or its own MR if its breaking changes reach untouched code.
 - Speccing an area as it is writes what it does now and why, without criteria.
@@ -35,10 +36,14 @@ Code written before you agree on what to build gets rewritten. The next change n
 - **Specs stay in the plan folder until `build` commits them**: Why: a build in another worktree sees the plan folder, not your branch.
 - **A change to a ticket or spec goes back through `plan`**: Why: they're what you approved and the checker read.
 - **Upgrades are tasks, never specs**, even when the whole request is one. A split's bump is redone, not carried over. Why: a spec holds whatever versions you pick, and lockfile changes rarely apply once the base moves.
-- **Fixed criteria where no test can fail**, like `specs ship (docs only: no new test)`, so specs can ship alone. Why: `build` must know when no failing test is possible, and commits specs only with a task.
+- **Fixed criteria where no test can fail**, like `specs ship (docs only: no new test)`, so specs can ship alone. Why: `build` must know when no failing test is possible, and commits specs only with a task. Several tasks with the no-behaviour criterion in one MR each need their own, so each then names what it covers. Not on a lone one: tickets already written stay valid.
 - **No epics**: Why: a plan per feature does the same with one less layer.
 
 ## Out of scope
 
 - Investigating bugs; how `build` commits specs and carries a split's code.
 - An upgrade that fits one PR: `build` takes it.
+
+## Questions
+
+- This spec runs over 600 words. Cut it? → No. Every line is a behaviour or a Decision made on purpose.
