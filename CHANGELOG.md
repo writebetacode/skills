@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.1 — 2026-11-30
+
+**Steadier hosts, CI waits, credit and releases**
+[v0.12.0...v0.12.1](https://github.com/writebetacode/skills/compare/v0.12.0...v0.12.1)
+
+### Fixes
+
+- fix: Credit every co-author, wait out slow CI, and detect hosts and tags right ([da9acab](https://github.com/writebetacode/skills/commit/da9acab10c26397aef4133c0b7f81b2cf493ccdb))
+
 ## 0.12.0 — 2026-11-30
 
 **Sharper reviews that read like a teammate**
