@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0 — 2026-11-30
+
+**Fewer stalls and guesses across every skill**
+[v0.12.1...v0.13.0](https://github.com/writebetacode/skills/compare/v0.12.1...v0.13.0)
+
+### Features
+
+- feat: Close the gaps a full audit found, and review a branch before its PR ([7947ccd](https://github.com/writebetacode/skills/commit/7947ccd61b5408ac1bd4fafcdcad6dca14385349))
+
 ## 0.12.1 — 2026-11-30
 
 **Steadier hosts, CI waits, credit and releases**
