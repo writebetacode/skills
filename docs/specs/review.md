@@ -8,7 +8,7 @@ A rushed review misses breaks outside the diff and lets code drift from its spec
 
 ## What
 
-It reviews a PR at its head, or uncommitted changes for `build`. A checker agent rechecks its findings in a fresh context.
+It reviews a PR at its head, or local changes in the session: uncommitted ones, as `build` asks for each task, or a branch's commits before it has a PR. A checker agent rechecks its findings in a fresh context.
 
 ## Behaviour
 

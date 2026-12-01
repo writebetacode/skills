@@ -5,7 +5,7 @@ description: Review a GitHub PR or GitLab MR into a file you edit before it post
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-Uncommitted local changes, no PR → read [local.md](local.md).
+Local changes, no PR (uncommitted ones, or a branch's commits) → read [local.md](local.md).
 
 PR: number, branch or URL as given; else the current branch's. A URL in another repo → that repo's checkout is the repo for everything here: the `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh` path whose `origin` is it (none → ask its path), each command one call starting `cd <it> &&` (the shell's folder resets).
 
