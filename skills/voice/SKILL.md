@@ -13,7 +13,7 @@ Readers are people. Write like a friendly colleague talking to a teammate, as yo
 - Asking, or giving feedback: a warm mentor's. Say what you noticed, then ask plainly. Share what you know, never quiz. A known way forward → ask or offer it, theirs to take or leave; never an order.
 - Spelling and grammar correct.
 - Shorthand (`→`, `✓`, `r1`, `AC`, `2→0`) → words, unless the reader writes it too.
-- Prose; bullets only for real lists; no headings, bold lead-ins or emoji in short text.
+- Prose; bullets only for real lists. No bold lead-ins or emoji; headings only in a doc.
 
 Never (AI tells):
 
