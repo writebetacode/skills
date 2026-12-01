@@ -87,13 +87,14 @@ def check_skills():
             print(f"· {rel}: {n} words, over its {cap}-word budget: cut what changes nothing, never a reason", flush=True)
     if descs > DESCS_MAX:
         errors.append(f"skills: descriptions in Claude's context total {descs} words (budget {DESCS_MAX})")
-    for f in sorted(p for p in [*root.glob("skills/*/*"), *root.glob("bin/*")] if p.is_file() and p.suffix != ".md"):
+    for f in sorted(p for p in [*root.glob("skills/*/*"), *root.glob(".claude/skills/*/*"), *root.glob("bin/*")]
+                    if p.is_file() and p.suffix != ".md"):
         check_runs(f, [f.parent / l for l in re.findall(r'\$\(dirname "\$0"\)/([\w./-]+\w)', f.read_text())], ran)
     for f in sorted(root.glob("bin/*")):
         if f.resolve() not in ran:
             errors.append(f"{f.relative_to(root)}: no skill or script runs it")
     linked |= ran
-    for f in sorted(p for p in root.glob("skills/*/*") if p.is_file()):
+    for f in sorted(p for p in [*root.glob("skills/*/*"), *root.glob(".claude/skills/*/*")] if p.is_file()):
         if f.name != "SKILL.md" and f.resolve() not in linked:
             errors.append(f"{f.relative_to(root)}: no skill file links to it, so it never loads")
     skill_text = "".join(f.read_text() for f in root.glob("skills/*/*.md"))
@@ -116,10 +117,10 @@ def check_voice():
 def check_markdown():
     """Skills write files from their templates, so a template that fails markdownlint fails in every file made from it;
     a skill writing .ai/ files that never runs lint-md.sh leaves them all unlinted."""
-    for d in sorted(ROOT.glob("skills/*/")):
+    for d in sorted([*ROOT.glob("skills/*/"), *ROOT.glob(".claude/skills/*/")]):
         t = "".join(f.read_text() for f in sorted(d.glob("*.md")))
         if "ai-dir.sh --write" in t and "bin/lint-md.sh" not in t:
-            errors.append(f"skills/{d.name}: writes .ai/ files but never runs bin/lint-md.sh")
+            errors.append(f"{d.relative_to(ROOT)}: writes .ai/ files but never runs bin/lint-md.sh")
     if not shutil.which("npx"):
         print("· npx not installed: templates go unlinted", flush=True)
         return

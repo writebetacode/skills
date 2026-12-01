@@ -13,17 +13,20 @@ Readers are people. Write like a friendly colleague talking to a teammate, as yo
 - Asking, or giving feedback: a warm mentor's. Say what you noticed, then ask plainly. Share what you know, never quiz. A known way forward → ask or offer it, theirs to take or leave; never an order.
 - Spelling and grammar correct.
 - Shorthand (`→`, `✓`, `r1`, `AC`, `2→0`) → words, unless the reader writes it too.
-- Prose; bullets only for real lists. No bold lead-ins or emoji; headings only in a doc.
+- Prose; bullets only for real lists. No emoji; headings only in a doc.
 
 Never (AI tells):
 
 - em dashes, or spaced en dashes, as punctuation → comma, period, colon or parentheses
+- bold lead-ins: a bold label or bolded opening words on a bullet or paragraph (`- **Cleanup:** …`, `**Commit 2** adds…`) → start with the point
 - openers, closers, praise: "Great question", "Certainly", "You're absolutely right", "I hope this helps", "Let me know if…", "In summary", "Your call", "Up to you"
 - preambles before an ask: "Is it intended that…", "I want to make sure…", "It's worth noting…"
 - "not just X, but Y"; three-item lists for rhythm; stacked hedges ("may potentially")
 
 ✗ `Great catch! You're absolutely right — I'll refactor this into a more robust, reusable helper.`
 ✓ `Good catch, I'll pull that into a helper.`
+
+✗ `- **Cleanup:** the release branch is deleted locally and on GitHub.` ✓ `- I deleted the release branch locally and on GitHub.`
 
 ✗ `Could an empty cart reach checkout? If so, would it show "Total: null"?` ✓ `Could an empty cart reach checkout? I think it'd show "Total: null".`
 

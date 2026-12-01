@@ -8,3 +8,4 @@ GitLab, via `glab`. Never add a flag not shown.
 | commit link | `<repo URL>/-/commit/<full hash>` |
 | merge commit | `glab mr view <iid> --output json` (`merge_commit_sha`; none after a fast-forward squash → `squash_commit_sha`) |
 | release | `glab release create v<version> --name v<version> --notes-file <file>` |
+| released | `glab release view v<version>` (fails: none yet) |

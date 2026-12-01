@@ -8,7 +8,7 @@ Padding in a prompt costs context on every call and buries the lines that matter
 
 ## Behaviour
 
-- It replies with only the prompt, or only the paths of the files it wrote.
+- Asked for a prompt, it replies with only the prompt. When it writes a new file, it replies with the path. When it changes a file that's there, a full rewrite included, it replies with the path and each behaviour the change alters, a line each, or one line saying it changes none. Either way there's no lead-in, note or caveat.
 - A request with several readings goes through `same-page` first. When it needs the repo's conventions, it has `research` find them.
 - It writes only what was asked for or what the reader would get wrong, in compact plain sentences.
 - It prefers one line of judgment to a list of rules, says each thing once, and uses an example only where a rule alone gets misread.
@@ -26,8 +26,10 @@ Padding in a prompt costs context on every call and buries the lines that matter
 - **Judgment over rule lists, and few examples**: Why: lists and examples narrow what newer models try.
 - **Clashing rules are cut to one**: Why: a clash leaves the model guessing which wins.
 - **A skill before an agent**: Why: each handoff to a subagent loses context and adds latency.
+- **An edit's reply says what changed**: Why: paths alone left you reading the diff to learn what a reword changed, and replies were already adding it against the rule. Not a summary of the file: only what now behaves differently.
 
 ## Out of scope
 
 - Text people read, which is `voice`'s.
+- Replying with paths alone after an edit.
 - Testing a prompt against real cases.

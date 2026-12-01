@@ -6,7 +6,22 @@
 # BREAKING CHANGE: footer), else Features (feat), Fixes (fix, perf) or Other.
 # The version: the last tag bumped by its biggest group: Breaking: major (minor below 1.0.0); Features: minor; Fixes:
 # patch. No tag: 0.1.0. Exit 3, saying why: nothing calls for a release. Exit 2: anything else failed.
-# Usage: next-version.sh
+# An argument is the user's own choice, used in place of that version: major, minor or patch bumps the last tag by
+# that part (no tag: 0.0.0), and a version (1.4.0 or v1.4.0) is used as given. When the commits called for another
+# version, stderr also says `commits call for <that | no release>; using <version>`. Commits that call for no release
+# then release anyway; no commits at all still exits 3.
+# Usage: next-version.sh [<version> | major | minor | patch]
+want=${1:-}
+case $want in
+  '' | major | minor | patch) ;;
+  *) want=${want#v}
+     case $want in
+       *[!0-9.]* | .* | *..* | *. | *.*.*.*) want=bad ;;
+       *.*.*) ;;
+       *) want=bad ;;
+     esac
+     [ "$want" != bad ] || { echo "usage: next-version.sh [<major>.<minor>.<patch> | major | minor | patch]" >&2; exit 2; } ;;
+esac
 default=$("$(dirname "$0")/../../bin/default-branch.sh") || exit 2
 git fetch --quiet --tags origin "$default" || { echo "couldn't fetch $default from origin" >&2; exit 2; }
 head=origin/$default
@@ -29,17 +44,27 @@ for c in $(git rev-list --reverse --no-merges "$range"); do
 done
 
 [ -n "$commits" ] || { echo "Nothing to release since $tag: no commits since it" >&2; exit 3; }
+# calls: the version the commits call for; empty when they call for no release.
 if [ "$tag" = none ]; then
-  version=0.1.0
+  major=0 minor=0 patch=0 calls=0.1.0
 else
-  [ "$bump" -gt 0 ] || { echo "Nothing to release since $tag: no feat, fix, perf or breaking commit since it" >&2; exit 3; }
+  [ "$bump" -gt 0 ] || [ -n "$want" ] || { echo "Nothing to release since $tag: no feat, fix, perf or breaking commit since it" >&2; exit 3; }
   v=${tag#v} major=${v%%.*} rest=${v#*.} minor=${rest%%.*} patch=${rest#*.}
   patch=${patch%%[!0-9]*}
   case $major.$minor.$patch in *[!0-9.]* | .* | *..* | *.) echo "can't read $tag as v<major>.<minor>.<patch>" >&2; exit 2 ;; esac
-  if [ "$bump" -eq 3 ] && [ "$major" -gt 0 ]; then version=$((major + 1)).0.0
-  elif [ "$bump" -ge 2 ]; then version=$major.$((minor + 1)).0
-  else version=$major.$minor.$((patch + 1))
+  if [ "$bump" -eq 3 ] && [ "$major" -gt 0 ]; then calls=$((major + 1)).0.0
+  elif [ "$bump" -ge 2 ]; then calls=$major.$((minor + 1)).0
+  elif [ "$bump" -eq 1 ]; then calls=$major.$minor.$((patch + 1))
+  else calls=
   fi
 fi
+case $want in
+  '') version=$calls ;;
+  major) version=$((major + 1)).0.0 ;;
+  minor) version=$major.$((minor + 1)).0 ;;
+  patch) version=$major.$minor.$((patch + 1)) ;;
+  *) version=$want ;;
+esac
+[ "$version" = "$calls" ] || echo "commits call for ${calls:-no release}; using $version" >&2
 printf '%s %s\n' "$tag" "$version"
 printf '%s' "$commits"

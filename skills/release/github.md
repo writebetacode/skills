@@ -8,3 +8,4 @@ GitHub, via `gh`. Never add a flag not shown.
 | commit link | `<repo URL>/commit/<full hash>` |
 | merge commit | `gh pr view <n> --json mergeCommit --jq .mergeCommit.oid` |
 | release | `gh release create v<version> --title v<version> --notes-file <file> --verify-tag` |
+| released | `gh release view v<version> --json url --jq .url` (fails: none yet) |
