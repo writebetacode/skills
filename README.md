@@ -20,7 +20,7 @@ You need [Git](https://git-scm.com/downloads) 2.38 or later, which `pr` and `bui
 Each skill calls the CLI for the host it's working with, so install only the ones you use:
 
 - [GitHub CLI](https://github.com/cli/cli#installation) (`gh`) for GitHub pull requests, issues and releases.
-- [GitLab CLI](https://gitlab.com/gitlab-org/cli/-/blob/main/docs/installation_options.md) (`glab`) 1.115 or later for GitLab merge requests, issues and releases. `review`, and `build` when it answers review comments, need 1.122 or later.
+- [GitLab CLI](https://gitlab.com/gitlab-org/cli/-/blob/main/docs/installation_options.md) (`glab`) 1.115 or later for GitLab merge requests, issues and releases. `review` needs 1.122 or later, and so do `build` and `daily` when they read review comments.
 - [Atlassian CLI](https://developer.atlassian.com/cloud/acli/guides/install-acli/) (`acli`) for Jira work items.
 - [jq](https://jqlang.org/download/), which `review` uses to build GitHub comments, `daily` uses to read your sessions, and the GitLab skills use to look up your username.
 - [Node.js](https://nodejs.org/en/download) (`npx`), which the skills use to run markdownlint on the Markdown files they write, like specs, changelogs, plans, findings and review files. A file your repo commits follows the repo's own markdownlint config if it has one.
@@ -129,7 +129,7 @@ Use it to turn a plan, a bug's findings or a small change into tested, reviewed 
 
 ### wbc:review
 
-Use it to review a pull request, merge request or your uncommitted changes into a file you can edit before anything posts. It traces every name the change touches, in this repo and your related ones, holds the change to its ticket and your specs, checks the code against its own names and every other use of the patterns it follows, and has a separate checker agent cut any finding that doesn't hold up.
+Use it to review a pull request or merge request into a file you can edit before anything posts, or your own local changes right in the session. It traces every name the change touches, in this repo and your related ones, holds the change to its ticket and your specs, checks the code against its own names and every other use of the patterns it follows, and has a separate checker agent cut any finding that doesn't hold up.
 
 To have it check repos that depend on this one, run `/wbc:setup`, or list them yourself in the repo's `CLAUDE.md` or `CLAUDE.local.md` (`plan` and `research` read the same list):
 

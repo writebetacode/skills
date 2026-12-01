@@ -12,7 +12,7 @@ Code written before you agree on what to build gets rewritten. The next change n
 
 ## Behaviour
 
-- It agrees on the request with you, one question at a time. A bug goes to `research` first.
+- It agrees on the request with you, one question at a time. A bug goes to `research` first, unless you bring its findings.
 - Each area the change touches, or whose spec it makes untrue, gets one spec: the file specifying that area today, whatever its name.
 - A new area's spec goes in the folder with the most specs, named like them, else `docs/specs/`.
 - A spec is a short white paper of what the area does, why, and how it behaves, in `voice`'s plain words. Older ones get rewritten that way when they next change.
@@ -25,6 +25,7 @@ Code written before you agree on what to build gets rewritten. The next change n
 - Splitting a branch plans pieces that each ship alone, carrying its code. The branch is never touched.
 - A revision restarts each spec it touches from the base's latest version, keeping the plan's changes, and rewrites only uncommitted tasks.
 - A plan with tasks but no tickets gets tickets on revision.
+- A plan left unfinished, or one `build` hands back as unapproved, carries on where it stopped.
 
 ## Decisions
 

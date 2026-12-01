@@ -17,6 +17,7 @@ It builds from `plan`'s folder (approved specs, a ticket per PR, tasks), `resear
 - It runs the repo's formatter on the files it changed, then the linter, so CI doesn't fail on formatting. When a commit hook rewrites its files, it stages them again and tries once more.
 - `review` and its checker vet each change against its ticket, task and specs, once. The tests cover the fixes for what they find.
 - After each task it shows what it did and waits for your go-ahead to commit.
+- A task left uncommitted when a session ended is picked up at its review. It isn't built again.
 - Changes you then ask for reshape only uncommitted tasks (a rename means later tasks use the new name).
 - Changing a ticket's what, why or criteria, or a spec, goes back to `plan`, whether you ask then or in a review thread.
 - It commits the plan's specs with the first task, each at its path in the repo, but never tickets or tasks.
@@ -24,6 +25,7 @@ It builds from `plan`'s folder (approved specs, a ticket per PR, tasks), `resear
 - When landing, it rebases, fixes CI and answers threads, then waits for your go-ahead to push and post, never merging.
 - A CI test that passes locally goes to `research`. `build` fixes the PR's fault and reports anything else.
 - A PR someone else wrote goes to `review`.
+- Given the link of a PR in another repo, it lands it in that repo's checkout, asking where that is when it isn't one of your related repos.
 - Once every PR merges, it prunes their branches and offers to archive the plan.
 
 ## Decisions

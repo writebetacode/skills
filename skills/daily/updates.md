@@ -1,4 +1,4 @@
-Update PRs (Plan step 1), in each active repo (`<this skill's base directory>/active-repos.sh`). Host: `<this skill's base directory>/../../bin/host.sh` there (fails → `Not checked: <repo>: <why>`, never ask); `<owner/name>` from its `origin`. Remote commands only from this table; one refused → `Not checked`.
+Update PRs (Plan step 1), in each active repo (`<this skill's base directory>/active-repos.sh`). Host: `<this skill's base directory>/../../bin/host.sh` there (a worktree session's own repo: from the worktree, since Claude Code blocks commands run in its main checkout; fails → `Not checked: <repo>: <why>`, never ask); `<owner/name>` from its `origin`. Remote commands only from this table; one refused → `Not checked`.
 
 | Need | Command |
 | --- | --- |

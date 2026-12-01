@@ -8,11 +8,12 @@ A rushed review misses breaks outside the diff and lets code drift from its spec
 
 ## What
 
-It reviews a PR at its head, or uncommitted changes for `build`. A checker agent rechecks its findings in a fresh context.
+It reviews a PR at its head, or local changes in the session: uncommitted ones, as `build` asks for each task, or a branch's commits before it has a PR. A checker agent rechecks its findings in a fresh context.
 
 ## Behaviour
 
 - Findings land in a file in the main checkout, under the PR's link, and post only on "post it".
+- Given the link of a PR in another repo, it reviews it in that repo's checkout, found among your related repos. It asks where the checkout is when the repo isn't listed.
 - Each finding says what was noticed and asks one question, in a sentence or two, the way a teammate would. It links only what the author would open to check it, on the words that name it, at the reviewed commit, and shows an example when that makes the point clearer.
 - It follows every name the change touches to each use, here and in related repos, and lists repos it can't check.
 - Specs come from whichever folders the repo keeps them in, matched by the diff's key terms, as the PR leaves them.
@@ -23,6 +24,7 @@ It reviews a PR at its head, or uncommitted changes for `build`. A checker agent
 - Work the PR's merge order or `build`'s brief leaves for later isn't flagged.
 - A spec the PR adds or changes, wherever it lives and whoever wrote it, is held to `plan`'s white-paper bar: build detail or criteria in it get a finding saying they belong in tasks or tickets. A sketched endpoint passes.
 - Every open thread, whoever started it, gets a finding saying where it stands, with a follow-up reply ready or a note that there's nothing to add.
+- It reads the PR's general comments too. The ones after a finding it posted there count as that finding's thread.
 - A re-review picks up new pushes and replies, and never raises a withdrawn finding again.
 - If the PR or a thread changed since the review, "post it" re-reviews and stops instead.
 - A local review also checks each criterion has a test failing without the change, and the code follows the spec's Decisions and the task's approach.

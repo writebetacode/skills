@@ -12,7 +12,8 @@ The review checker rechecks each drafted review finding in a fresh context, stri
 
 ## Behaviour
 
-- It withdraws a finding unless its cited code is there, its claim holds when traced from scratch, it comes from this change, it matters, and it needs the author's answer (praise, preferences, duplicates and linter rules don't).
+- It withdraws a finding unless its cited code is there, its claim holds when traced from scratch, it comes from this change or from something the change first exposes, it matters, and it needs the author's answer (praise, preferences, duplicates and linter rules don't).
+- It keeps a finding that a spec in the change holds build detail or acceptance criteria. That's `plan`'s bar for specs, so it isn't a preference.
 - It narrows an overstated finding to what the code shows.
 - Blocking stays only for broken behaviour, security, breakage elsewhere, an unmet ticket criterion, or code no longer matching a spec's behaviour or Decision the change didn't update. It downgrades anything else.
 - It relabels any finding not labelled issue or question.
@@ -34,6 +35,7 @@ It replies with one line per finding, then every finding it didn't withdraw, wor
 ## Decisions
 
 - **The blocking bar matches `review`'s**: Why: `review` blocks unmet criteria and spec mismatches, and a checker with an older bar would quietly undo that.
+- **What counts as a finding matches `review`'s too**: what a PR first exposes, and a spec held to `plan`'s bar. Why: `review` raises both on purpose, and a checker that cut them would quietly undo that.
 - **Only `review` and `build` call it**: Why: `daily` reaches it only through `review`. Not a direct call from every skill whose work it touches.
 - **Its result is final**: Why: a reviewer who argues with the checker brings back the bias it was there to remove. Not a second round with the reviewer.
 - **Overstated findings are narrowed, and ones that don't ask are reworded, not withdrawn**: Why: the problem under the wording is still real, and the reviewer drafts boldly on purpose.

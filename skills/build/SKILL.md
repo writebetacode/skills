@@ -3,7 +3,7 @@ name: build
 description: Build a plan, findings or small change test-first into reviewed PRs, then land them: rebase, fix CI, answer threads. Use when asked to build or implement something, continue or close out a plan, or get a PR green or through review.
 ---
 
-Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, once per session. Never for text only an agent reads.
+Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
 Input, first match:
 
@@ -11,7 +11,7 @@ Input, first match:
 - A plan: `<${CLAUDE_PLUGIN_ROOT}/bin/ai-dir.sh plan>/<name>/` as named; nothing given → the only one outside `completed/`; several → ask. `spec:` neither `approved` nor `none` (only upgrades) → `plan`; stop.
 - A request, or findings (`.ai/research/<name>/findings.md`: its recommended fix): fits one PR and nothing about it is in doubt (what changes, where, what done looks like) → one task, no folder; else → `plan` skill; stop. Never `same-page` a request (a doubt means it needs `plan`): write its ACs from it as asked. Findings → its repro is the first AC.
 
-Plan: the specs on `status.md`'s `spec:` line (the plan's `specs/`) and the MR's `tickets/` file are the source of truth: read each whole; never `research/`, `findings.md` or the tracker's tickets, which can differ from what the user approved and the checker read. `tasks/` but no `tickets/` → `plan` (revise); stop. Next task: the first `tasks/NN-*.md` with an unticked AC, its first task with one. None left, or no `tasks/` → read [finish.md](finish.md).
+Plan: the specs on `status.md`'s `spec:` line (the plan's `specs/`) and the MR's `tickets/` file are the source of truth: read each whole; never `research/`, `findings.md` or the tracker's tickets, which can differ from what the user approved and the checker read. `tasks/` but no `tickets/` → `plan` (revise); stop. Next task: the first `tasks/NN-*.md` with an unticked AC, its first task with one. Its branch already holds uncommitted work on it (a session ended before go) → from Task step 3; never build it again. None left, or no `tasks/` → read [finish.md](finish.md).
 
 Work in the MR's `repo:` path (a main checkout), or in the current checkout when `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh` prints that path (a worktree session stays put: switching the main checkout's branch would switch it under another session): `cd` there before tests, `branch`, `commit`, `pr`. Host, per repo: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` there (fails → ask). MR state: `view` in [../pr/github.md](../pr/github.md) or [../pr/gitlab.md](../pr/gitlab.md); seen merged → `status.md` `merged`.
 

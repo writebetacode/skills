@@ -3,9 +3,9 @@ name: plan
 description: Plan work into specs, tickets and tasks you approve. Use when asked to plan, spec or scope work, plan a fix from findings, or split a branch.
 ---
 
-Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, once per session. Never for text only an agent reads.
+Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-A change to an existing plan, asked or handed back by `build` → read [revise.md](revise.md). Splitting a branch → plan it as below, with [split.md](split.md).
+A change to an existing plan, asked or handed back by `build` → read [revise.md](revise.md). An unfinished plan, named or handed back by `build` as unapproved → carry on at its first step not done, judged from its folder (specs there, `spec: draft` → step 5's walk). Splitting a branch → plan it as below, with [split.md](split.md).
 
 Folder: `<${CLAUDE_PLUGIN_ROOT}/bin/ai-dir.sh --write plan>/<name>/` (exits 2 → stop), `<name>` 2–4 kebab-case words, not already there.
 
@@ -28,7 +28,7 @@ Ask the user things only in `same-page` rounds (the request, then each open choi
 ## Plan
 
 1. Inputs only, nothing else before `same-page` (research before agreeing can chase the wrong request): ticket key or URL → `ticket` skill: view; `.ai/research/<name>/findings.md` given → read it (its `research/` counts as step 3's: reuse, don't redo).
-2. `same-page` on the request, bugs too. Agreed, and it's something broken to track down (bug, error, failing test, incident, alert) → `research` skill on it; then plan its recommended fix. Only a dependency upgrade (from `build`, outgrowing one PR) → no spec (`spec: none`): steps 3, 6 and 7. Speccing an area as it is today, changing nothing → each spec says what the code does now (why: from its history, else `Open:`); no AC from any (step 6).
+2. `same-page` on the request, bugs too. Agreed, and it's something broken (bug, error, failing test, incident, alert): no findings given → `research` skill on it first; then plan the findings' recommended fix. Only a dependency upgrade (from `build`, outgrowing one PR) → no spec (`spec: none`): steps 3, 6 and 7. Speccing an area as it is today, changing nothing → each spec says what the code does now (why: from its history, else `Open:`); no AC from any (step 6).
 3. Research: `research` skill once per thing the specs or tasks need (how it works here, patterns to follow, versions in use and which dependencies it needs newer (to what version, each breaking change with where), other repos touched, the domain areas it touches and their specs, in the folders `${CLAUDE_PLUGIN_ROOT}/bin/specs-dir.sh <repo path>` prints, what the code already has that tasks should reuse, a choice only trying settles), saved as `research/<topic>.md`.
 4. Write `specs/<area>.md` for each area the request touches and each other area's spec it makes untrue: start each per [copy.md](copy.md), then write it per [spec-file.md](spec-file.md). Then check, once: `Agent` with `subagent_type: wbc:spec-checker` (never a fork or another type: one that saw this conversation fills the gaps without noticing them), given only paths: this plan's folder, `${CLAUDE_SKILL_DIR}/spec-file.md`, `${CLAUDE_SKILL_DIR}/tickets.md`, `${CLAUDE_SKILL_DIR}/tasks.md`, and per repo it touches: its root, its spec folders and its related repos'. Fix each finding you agree with; don't rerun it, since your own check of the fixes is enough; the rest → that spec's Questions as `Open:`, raised in the walk.
 5. Walk them: each path, then its decisions and open questions in ≤8 lines; ask to approve or change. Changes → `same-page` on them, edit, walk again; open questions → settle before approval. Explicit approval only → `status.md`'s `spec: draft` → `spec: approved <date>`, keeping its entries.

@@ -7,6 +7,7 @@ GitHub:
 | login | `gh api user --jq .login` |
 | review requests | `gh search prs --review-requested=@me --state=open --limit 100 --json number,title,repository,url` |
 | your PRs | `gh search prs --author=@me --state=open --limit 100 --json number,title,repository,url,isDraft`; repeat with `--checks=failure`, `--review=changes_requested`, `--review=approved` |
+| conflicts | each PR of yours: `gh pr view <n> --repo <owner/name> --json mergeable` (`CONFLICTING`) |
 | tickets | `gh search issues --assignee=@me --state=open --limit 100 --json number,title,repository,url,labels` |
 | replies owed | `gh api --paginate notifications`, skipping reasons `subscribed`, `ci_activity`; link: `subject.url` with `api.github.com/repos/` → `github.com/`, `/pulls/` → `/pull/` |
 | activity | `gh api --paginate "users/<login>/events?per_page=100" --jq '.[] \| select((.created_at \| fromdate \| strflocaltime("%Y-%m-%d")) == "<day>") \| {type, repo: .repo.name, payload}'` |

@@ -13,7 +13,7 @@ What needs you is spread across hosts, trackers, chat and this week's repos. Rev
 - A PR you reviewed with `review` gets re-reviewed into its review file, ready to post. One reviewed another way is listed once it has new pushes.
 - It lists unanswered comments on your PRs, with what each asks.
 - It lists the Dependabot and Renovate PRs open in your active repos, one item each.
-- It proposes a numbered plan: reviews and replies, update PRs, your PRs closest to merging, then tickets by priority. Each item names the skill that starts it. You settle the plan together, one question at a time.
+- It proposes a numbered plan: reviews and replies, update PRs, your PRs closest to merging, then tickets by priority. Each item names the skill that starts it, with a PR's link so it works from whichever repo you're in. You settle the plan together, one question at a time.
 - The recap is a past-tense bullet of 15 words or fewer per thing done or decided, with no secrets, paths or code. Plan items it misses carry over.
 - With a notes file set, the plan and recap go into that day's note, unless you ask for the recap elsewhere.
 - It names any source it can't reach as not checked, and says when a list may hold more than it read.
@@ -38,7 +38,7 @@ What needs you is spread across hosts, trackers, chat and this week's repos. Rev
 - **Sources in your global `~/.claude/CLAUDE.md`**: Why: `daily` spans all your repos.
 - **Writes only your notes file, and review files through `review`**: Why: it spans every repo and tracker; acting is for the skill each plan item names. Not plans under `~/.claude/`, which Claude Code protects.
 - **Plan and recap as headed sections of your note, the plan numbered**: Why: the note is yours to edit, a heading lets a rerun replace that day's, and the recap, not checkboxes, records what got done.
-- **Re-reviews only where a review file exists, through `review`, one at a time in your session**: Why: a first review is a bigger job you ask for, `review` alone decides whether one is current, and its checker agent can't start from a subagent.
+- **Re-reviews only where a review file exists, through `review`, one at a time in your session**: Why: a first review is a bigger job you ask for, and `review` alone decides whether one is current.
 - **Active repos: the main checkouts of the past 7 days' sessions, plus their related repos**: Why: it's where you work and what that touches.
 - **Update PRs right after reviews and replies**: Why: most merge once CI passes, and one left with tickets slips.
 - **Review files stay where `review` puts them**: Why: `daily` lists only open PRs, and moving files is `review`'s job.

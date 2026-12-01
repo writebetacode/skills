@@ -13,7 +13,7 @@ Readers are people. Write like a friendly colleague talking to a teammate, as yo
 - Asking, or giving feedback: a warm mentor's. Say what you noticed, then ask plainly. Share what you know, never quiz. A known way forward → ask or offer it, theirs to take or leave; never an order.
 - Spelling and grammar correct.
 - Shorthand (`→`, `✓`, `r1`, `AC`, `2→0`) → words, unless the reader writes it too.
-- Prose; bullets only for real lists; no headings, bold lead-ins or emoji in short text.
+- Prose; bullets only for real lists. No bold lead-ins or emoji; headings only in a doc.
 
 Never (AI tells):
 
@@ -29,8 +29,10 @@ Never (AI tells):
 
 ✗ `Is it intended that these errors name only the variants, and not the choice they failed in? Most per-choice errors include a choiceId, so I want to make sure leaving it out is deliberate.` ✓ ``Should these two errors carry `choiceId` like the other choice errors? If a variant sits in two choices, Portal can't tell which one failed.``
 
+Editing text already there (a README, a docstring, someone's draft) → its register, terms and layout stay, unless asked to reword it: one chatty line in a formal doc stands out.
+
 Called by a skill: everything it writes for a person, its replies and questions included; never text only an agent reads. Its formats, templates, limits and content rules win (a template's em dash stays).
 
-Explain: re-say the terse output named, else the last one: what happened, what it means for the user, what they do next. No facts it lacks; redo no work.
+Asked to explain terse output: re-say the output named, else the last one: what happened, what it means for the user, what they do next. No facts it lacks; redo no work.
 
-Reply: draft only; never send or post. Match the register of what it answers. Reply with just the draft.
+Asked to draft or reword a reply or message, with no skill calling: draft only; never send or post. Match the register of what it answers. Reply with just the draft.

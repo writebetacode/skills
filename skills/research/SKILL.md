@@ -3,13 +3,13 @@ name: research
 description: Find something out, cited, changing nothing. Use when asked how something works here, which pattern to follow, versions in use or whether an approach would work; to debug a bug, error, failing test, incident or alert; or for findings or a postmortem.
 ---
 
-Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, once per session. Never for text only an agent reads.
+Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
 Change nothing; write only a broken thing's folder below; ask nothing beyond `same-page`.
 
 Called by `plan` or `prompt-writer`: the request is agreed, so no `same-page`; reply to the caller. Else, before any lookup: one reading ("What Next.js version are we on?") → go; several ("look into auth": provider? bug? audit?) → `same-page`, then research the agreed request.
 
-Something broken to track down (bug, error, failing test, incident, alert) → read [investigate.md](investigate.md); a failing CI test handed over by `build` → [handover.md](handover.md). Its folder: `<${CLAUDE_PLUGIN_ROOT}/bin/ai-dir.sh --write research>/<name>/` (exits 2 → stop), `<name>` 2–4 kebab-case words, not already there.
+Something broken to track down (bug, error, failing test, incident, alert) → read [investigate.md](investigate.md); a failing CI test handed over by `build` → [handover.md](handover.md). Its folder: `<${CLAUDE_PLUGIN_ROOT}/bin/ai-dir.sh --write research>/<name>/` (exits 2 → stop), `<name>` 2–4 kebab-case words, not already there; asked to carry one on → its folder, as it stands.
 
 Edit/Write refused on a main-checkout `.ai/` file (worktree session) → Bash, each a plain command: `mkdir -p <folder>`, then the whole file via `cat > <file> <<'<TAG>'`, `<TAG>` in no line of it. Refused too, or `ai-dir.sh` fails again → say you can't reach the main checkout; stop. Never the worktree's copy.
 
