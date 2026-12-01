@@ -13,7 +13,7 @@ What needs you is spread across hosts, trackers, chat and this week's repos. Rev
 - A PR you reviewed with `review` gets re-reviewed into its review file, ready to post. One reviewed another way is listed once it has new pushes.
 - It lists unanswered comments on your PRs, with what each asks.
 - It lists the Dependabot and Renovate PRs open in your active repos, one item each.
-- It proposes a numbered plan: reviews and replies, update PRs, your PRs closest to merging, then tickets by priority. Each item names the skill that starts it. You settle the plan together, one question at a time.
+- It proposes a numbered plan: reviews and replies, update PRs, your PRs closest to merging, then tickets by priority. Each item names the skill that starts it, with a PR's link so it works from whichever repo you're in. You settle the plan together, one question at a time.
 - The recap is a past-tense bullet of 15 words or fewer per thing done or decided, with no secrets, paths or code. Plan items it misses carry over.
 - With a notes file set, the plan and recap go into that day's note, unless you ask for the recap elsewhere.
 - It names any source it can't reach as not checked, and says when a list may hold more than it read.

@@ -13,6 +13,7 @@ It reviews a PR at its head, or uncommitted changes for `build`. A checker agent
 ## Behaviour
 
 - Findings land in a file in the main checkout, under the PR's link, and post only on "post it".
+- Given the link of a PR in another repo, it reviews it in that repo's checkout, found among your related repos. It asks where the checkout is when the repo isn't listed.
 - Each finding says what was noticed and asks one question, in a sentence or two, the way a teammate would. It links only what the author would open to check it, on the words that name it, at the reviewed commit, and shows an example when that makes the point clearer.
 - It follows every name the change touches to each use, here and in related repos, and lists repos it can't check.
 - Specs come from whichever folders the repo keeps them in, matched by the diff's key terms, as the PR leaves them.

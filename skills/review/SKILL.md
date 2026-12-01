@@ -7,7 +7,9 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 Uncommitted local changes, no PR → read [local.md](local.md).
 
-Host (`${CLAUDE_PLUGIN_ROOT}/bin/host.sh`; fails → ask) → [github.md](github.md) or [gitlab.md](gitlab.md); remote commands only from its table. PR: number, branch or URL as given; else the current branch's.
+PR: number, branch or URL as given; else the current branch's. A URL in another repo → that repo's checkout is the repo for everything here: the `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh` path whose `origin` is it (none → ask its path), each command one call starting `cd <it> &&` (the shell's folder resets).
+
+Host (`${CLAUDE_PLUGIN_ROOT}/bin/host.sh`; fails → ask) → [github.md](github.md) or [gitlab.md](gitlab.md); remote commands only from its table.
 
 - File: `<${CLAUDE_PLUGIN_ROOT}/bin/ai-dir.sh --write reviews>/<number>.md` (exits 2 → stop).
 - Edit/Write refused on a main-checkout `.ai/` file (worktree session) → Bash, each a plain command: `mkdir -p <folder>`, then the whole file via `cat > <file> <<'<TAG>'`, `<TAG>` in no line of it. Refused too, or `ai-dir.sh` fails again → say you can't reach the main checkout; stop. Never the worktree's copy.

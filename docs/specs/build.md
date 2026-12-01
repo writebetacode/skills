@@ -24,6 +24,7 @@ It builds from `plan`'s folder (approved specs, a ticket per PR, tasks), `resear
 - When landing, it rebases, fixes CI and answers threads, then waits for your go-ahead to push and post, never merging.
 - A CI test that passes locally goes to `research`. `build` fixes the PR's fault and reports anything else.
 - A PR someone else wrote goes to `review`.
+- Given the link of a PR in another repo, it lands it in that repo's checkout, asking where that is when it isn't one of your related repos.
 - Once every PR merges, it prunes their branches and offers to archive the plan.
 
 ## Decisions
