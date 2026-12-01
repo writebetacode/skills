@@ -3,7 +3,7 @@ name: review
 description: Review a GitHub PR or GitLab MR into a file you edit before it posts. Use when asked to review or re-review a PR or MR, post a review, answer replies to your review comments, or review local changes.
 ---
 
-Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, once per session. Never for text only an agent reads.
+Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
 Uncommitted local changes, no PR → read [local.md](local.md).
 

@@ -3,7 +3,7 @@ name: plan
 description: Plan work into specs, tickets and tasks you approve. Use when asked to plan, spec or scope work, plan a fix from findings, or split a branch.
 ---
 
-Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, once per session. Never for text only an agent reads.
+Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
 A change to an existing plan, asked or handed back by `build` → read [revise.md](revise.md). Splitting a branch → plan it as below, with [split.md](split.md).
 

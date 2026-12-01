@@ -3,7 +3,7 @@ name: commit
 description: Commit staged changes as a ticket-scoped conventional commit. Use whenever the user asks to commit.
 ---
 
-Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, once per session. Never for text only an agent reads.
+Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
 Commit only what's staged; never stage. Nothing staged → say so and stop. Else write:
 

@@ -13,8 +13,8 @@ errors = []
 # the total skips; bodies load on each call. Raise only with the user's OK. Bodies only warn: shortness isn't the goal,
 # and a reason or context the reader needs is worth its words.
 DESC_MAX, DESCS_MAX, BODY_MAX, SIBLING_MAX = 55, 520, 750, 300
-VOICE_LINE = ("Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, once per "
-              "session. Never for text only an agent reads.")
+VOICE_LINE = ("Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its "
+              "rules are already in context. Never for text only an agent reads.")
 
 
 def check_cli_flags():

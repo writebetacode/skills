@@ -4,7 +4,7 @@ description: Plan your day from what's waiting on you across GitHub, GitLab, Jir
 disable-model-invocation: true
 ---
 
-Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, once per session. Never for text only an agent reads.
+Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
 No argument → Plan. `recap`, optionally a day → Recap that day (today if none; local time).
 

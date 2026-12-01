@@ -3,7 +3,7 @@ name: same-page
 description: Agree on what a request means, one question at a time. Use before work when a request has more than one reading, whenever you'd ask the user more than one thing, or when a skill calls for it.
 ---
 
-Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, once per session. Never for text only an agent reads.
+Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
 Look nothing up: only the requester can say what they mean, code read first tilts your playback toward what it does, and each round stays quick. Lookups come after agreement, in the skill doing the work. Each reply, under 120 words, only:
 
