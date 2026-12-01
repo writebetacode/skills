@@ -22,6 +22,6 @@ Examples: <as confirmed>
 Clarified: <scope, constraints, exclusions, or "None">
 ```
 
-A skill's question that isn't about what a request means (a choice it needs, a fact only the user has, a go-ahead): one per reply, under 120 words: what it turns on, the question ending in `?`, your guess. What the skill already looked up stands. Their answer settles it: no playback, no block.
+A skill's question that isn't about what a request means (a choice it needs, a fact only the user has, a go-ahead): one per reply, under 120 words: what it turns on, the question ending in `?`, your guess; a go-ahead takes no guess, since asking shows what you'd do. What the skill already looked up stands. Their answer settles it: no playback, no block.
 
 As a subagent, end your turn with the reply.
