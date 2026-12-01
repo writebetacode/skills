@@ -5,7 +5,7 @@ description: Plan work into specs, tickets and tasks you approve. Use when asked
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-A change to an existing plan, asked or handed back by `build` → read [revise.md](revise.md). Splitting a branch → plan it as below, with [split.md](split.md).
+A change to an existing plan, asked or handed back by `build` → read [revise.md](revise.md). An unfinished plan, named or handed back by `build` as unapproved → carry on at its first step not done, judged from its folder (specs there, `spec: draft` → step 5's walk). Splitting a branch → plan it as below, with [split.md](split.md).
 
 Folder: `<${CLAUDE_PLUGIN_ROOT}/bin/ai-dir.sh --write plan>/<name>/` (exits 2 → stop), `<name>` 2–4 kebab-case words, not already there.
 

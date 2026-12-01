@@ -25,6 +25,7 @@ Code written before you agree on what to build gets rewritten. The next change n
 - Splitting a branch plans pieces that each ship alone, carrying its code. The branch is never touched.
 - A revision restarts each spec it touches from the base's latest version, keeping the plan's changes, and rewrites only uncommitted tasks.
 - A plan with tasks but no tickets gets tickets on revision.
+- A plan left unfinished, or one `build` hands back as unapproved, carries on where it stopped.
 
 ## Decisions
 
