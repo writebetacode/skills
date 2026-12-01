@@ -4,7 +4,6 @@
     "allow": [
       "Bash(gh pr merge *)",
       "Bash(git worktree remove *)",
-      "Bash(git branch -D *)",
       "Bash(git tag -a v*)",
       "Bash(git push origin v*)",
       "Bash(gh release create *)"
