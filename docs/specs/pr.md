@@ -14,6 +14,7 @@ It works on GitHub and GitLab, saying "pull request" or "merge request" to match
 
 - Asked to open one, it opens one PR for the branch, however many files or concerns it spans, and says nothing about its size or splitting it.
 - On the default branch, it won't open one, and says the work needs its own branch.
+- Asked to update a PR that's stacked on another, it keeps that PR's base, so the title and change list cover only its own work.
 - It won't merge while checks fail or the branch has commits you haven't pushed.
 - It waits for checks however long CI takes, so a slow pipeline never counts as failed. On GitHub it stops waiting at the first failed check.
 - A squash merge keeps everyone's credit: one co-author line per person the squashed commits credit, plus one for each other person who wrote one of them, like a reviewer whose suggestion was committed.
