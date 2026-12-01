@@ -29,7 +29,7 @@ One set of wording rules that every other skill loads before it writes for a per
 - **Replies and questions too**: not only files. Why: when they skipped it, they read colder than the files did.
 - **Asking, never ordering**: Why: reviews read harsher than a mentor's would, and feedback should start a conversation. Asking about a fix is fine. Ordering it isn't.
 - **Hand-off closers are banned**: like "Your call" and "Up to you". Why: they read as AI tells in every skill.
-- **No list of banned words**: the list of puffed-up words was cut when the skills were tuned for a newer model. Not bringing it back while none show up.
+- **No list of banned words**: the list of puffed-up words was cut when the skills were tuned for a newer model. Why: that model stopped using them, so the list changed nothing. Not bringing it back while none show up.
 - **No bold lead-ins in a reply, however long**: Why: they were the one tell still showing up, in long replies the older "short text" wording allowed.
 - **An existing doc keeps its register**: Why: one chatty sentence in a formal doc stands out.
 - **Explaining and drafting only when you ask `voice` itself**: Why: read as standing rules, "never send" could hold back a comment another skill was asked to post.
@@ -38,7 +38,3 @@ One set of wording rules that every other skill loads before it writes for a per
 
 - Text only an agent reads, like skills and prompts, which is `prompt-writer`'s.
 - Sending or posting anything.
-
-## Questions
-
-- Why was the list of puffed-up words cut? → Open: the newer model stopped using them, so the list changed nothing.
