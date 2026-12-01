@@ -27,8 +27,8 @@ Read only: change nothing but the notes file and review files (re-reviewed throu
    - Update PRs (Dependabot, Renovate) in each active repo: [updates.md](updates.md).
    - Their open PRs/MRs: failing CI, changes requested, approved, conflicts.
    - Tickets assigned to them and not done, with status.
-   - Leftovers: the latest earlier recap in the notes (≤7 days back): its `Carried over` list, if any. No recap → `${CLAUDE_SKILL_DIR}/sessions.sh <day>` for the last earlier day with sessions (≤7 days back), unfinished work only.
-2. Show what's waiting under Reviews (re-reviewed PRs included), Replies owed, Updates, Your PRs, Tickets, Carried over (empty → leave out): each item linked, then why it's there in ≤15 words.
+   - Unfinished work: the latest earlier recap in the notes (≤7 days back): its `Carried over` list, if any. No recap → `${CLAUDE_SKILL_DIR}/sessions.sh <day>` for the last earlier day with sessions (≤7 days back), unfinished work only. Each is one more of today's items, never marked as left over, since it's all today's work: already gathered above → nothing added; naming a PR or ticket no source lists → left out, since it's merged, closed or no longer theirs (that source hit its limit or wasn't reached → kept); else under the heading it fits, work with no PR or ticket yet under Your PRs, saying it has no PR.
+2. Show what's waiting under Reviews (re-reviewed PRs included), Replies owed, Updates, Your PRs, Tickets (empty → leave out): each item linked, then why it's there in ≤15 words.
 3. Propose today's plan, numbered, never checkboxes (the recap, not ticks, records what got done): unblocking others first (reviews, replies), then update PRs, then their PRs closest to merging, then tickets by priority. Each item names the skill to start it with, a PR by its URL since this session may not be in its repo: `/wbc:review <url>`, `/wbc:build <url>`, `/wbc:plan ABC-123`.
 4. Settle it via `same-page`; show the changed plan in full outside it. Agreed → notes file set → write it per Notes as `Plan`. Reply: the plan, and the notes path if written.
 
