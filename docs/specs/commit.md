@@ -1,0 +1,40 @@
+# Commit
+
+`commit` turns what you've staged into a conventional commit whose message says why, tagged with the ticket from your branch name. You can run it yourself, and `build` commits through it.
+
+## Why
+
+A history that says what changed repeats the diff and tells the next reader nothing. The why is the part worth writing, and the part that gets skipped by hand.
+
+## Behaviour
+
+- It commits only what's staged, and never stages anything itself. With nothing staged, it says so and stops.
+- The subject reads `<type>(<ticket>): <Summary>`, 80 characters at most, the summary starting with a capital.
+- The ticket comes from the branch name, at its start or right after its type. With none, the subject has no ticket.
+- The body is up to five short bullets saying why the change was made.
+- A change to a skill, agent or prompt counts as code: `feat` or `fix`, never `docs`.
+- A commit is marked breaking, with `!` and a bullet saying what breaks, only when it removes or renames something the last release has.
+- Each commit ends with one co-author line naming the model, its effort level and the date, and no other trailer.
+- When a hook fails the commit, it shows the hook's output and each file the hook rewrote, then stops. It never skips hooks and never restages.
+
+## Sketch
+
+```text
+fix(ABC-123): Retry orders the payment API drops
+
+- Survive the payment API's 502s mid-deploy
+
+Co-Authored-By: <model> (<effort> effort, <date>) <noreply@anthropic.com>
+```
+
+## Decisions
+
+- **Bullets say why, never what**: Why: the diff already shows what changed.
+- **Skill, agent and prompt changes are code**: Why: they change what an agent does, and a `docs` commit wouldn't call for a release.
+- **Breaking only against the last release**: Why: nobody relies yet on something no release has.
+- **The co-author line keeps its email**: Why: it's what lets GitHub and GitLab show Claude as a co-author.
+- **A failed hook stops it, with no restaging**: Why: hooks are the repo's rules, and restaging a partly staged file would add changes nobody staged. `build`, which staged whole files itself, restages and tries once more.
+
+## Out of scope
+
+- Choosing what to stage, and pushing.

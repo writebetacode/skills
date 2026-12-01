@@ -60,7 +60,8 @@ def check_runs(f, run, ran):
 def check_skills():
     """Progressive disclosure only works if every pointer resolves and every sibling file is pointed at."""
     root, linked, descs, ran = ROOT, set(), 0, set()
-    for f in sorted([*root.glob("skills/*/*.md"), *root.glob("agents/*.md")]):
+    # .claude/skills/: this repo's own skills, never shipped, held to the same links and budgets.
+    for f in sorted([*root.glob("skills/*/*.md"), *root.glob("agents/*.md"), *root.glob(".claude/skills/*/*.md")]):
         t, rel = f.read_text(), f.relative_to(root)
         targets = [f.parent / l for l in re.findall(r"\]\(([^)\s#]+)\)", t) if not re.match(r"[a-z]+:|<", l)]
         run = [f.parent / l for l in re.findall(r"(?:\$\{CLAUDE_SKILL_DIR\}|<this skill's base directory>)/([\w./-]+\w)", t)]
@@ -105,7 +106,7 @@ def check_skills():
 def check_voice():
     """voice is the one voice for everything people read, so every other skill loads it before it talks or writes: the
     line opens the body, where nothing a skill says first can come before it."""
-    for f in sorted(ROOT.glob("skills/*/SKILL.md")):
+    for f in sorted([*ROOT.glob("skills/*/SKILL.md"), *ROOT.glob(".claude/skills/*/SKILL.md")]):
         body = re.sub(r"\A---\n.*?\n---\n", "", f.read_text(), flags=re.S)
         if f.parent.name != "voice" and next((l for l in body.splitlines() if l.strip()), "") != VOICE_LINE:
             errors.append(f"{f.relative_to(ROOT)}: its first body line isn't the voice line, word for word "

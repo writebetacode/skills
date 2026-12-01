@@ -14,7 +14,8 @@ It reviews a PR at its head, or local changes in the session: uncommitted ones, 
 
 - Findings land in a file in the main checkout, under the PR's link, and post only on "post it".
 - Given the link of a PR in another repo, it reviews it in that repo's checkout, found among your related repos. It asks where the checkout is when the repo isn't listed.
-- Each finding says what was noticed and asks one question, in a sentence or two, the way a teammate would. It links only what the author would open to check it, on the words that name it, at the reviewed commit, and shows an example when that makes the point clearer.
+- Each finding says what was noticed and asks one question, in a sentence or two, the way a teammate would. A few short sentences then give the author what their own change doesn't show: the case that triggers it, what happens then and to whom, and what it was compared with.
+- It links only what the author would open to check it, on the words that name it, at the reviewed commit, and shows an example when that makes the point clearer.
 - It follows every name the change touches to each use, here and in related repos, and lists repos it can't check.
 - Specs come from whichever folders the repo keeps them in, matched by the diff's key terms, as the PR leaves them.
 - Anything the PR first exposes, like a type it starts returning, is reviewed as new, even if an earlier PR defined it.
@@ -44,3 +45,8 @@ It reviews a PR at its head, or local changes in the session: uncommitted ones, 
 - **What a PR first exposes counts as new**: Why: callers first meet it in this PR, whoever defined it.
 - **Every name is followed into every related repo**: Why: a break outside the diff is easiest to miss, and judging a repo by its description misses consumers.
 - **Findings read like a teammate's comment, asking, never telling**: Why: a review should start a conversation, as a good mentor's would, and a comment the author has to decode doesn't. A fix can be asked about or offered ("Can we add…?"), never ordered, since it's the author's call.
+- **A finding carries its own context**: Why: the author knows their change, not what the review traced, so without the case, the consequence and the evidence they'd have to find it all again. Not a longer question: that stays a sentence or two, so the finding still reads like a teammate's.
+
+## Questions
+
+- This spec runs well over 600 words. Cut it? → No. Every line is a behaviour or a Decision made on purpose, and one that's cut can be undone later without anyone knowing why.

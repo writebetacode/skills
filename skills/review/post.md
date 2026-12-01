@@ -6,7 +6,7 @@ Comment body:
 <!-- review:<N> -->
 <label> (<decoration>): <the ask>
 
-<summary>
+<context>
 
 <example, if any>
 ```
