@@ -7,4 +7,4 @@ Land: make each open PR/MR mergeable; never merge. Plan → its `open` MRs in NN
 5. Anything changed → Task step 3.
 6. Stop; nothing to do → say it's ready to merge. Else reply per PR: rebased onto; CI fixes; thread fixes; reply drafts verbatim; what's left. End: "Look it over; say go to commit, push and post."
 
-Go: changes → `commit` skill, staging by path; `git push`, plus `--force-with-lease` if rebased; `reply` each draft; never resolve a thread, a bot's included: its opener, else the user, decides when it's settled, and a resolved one collapses before they check the fix. Then `checks`; failed → steps 3–6 again; 3 rounds → stop with what's left.
+Go: changes → `commit` skill, staging by path (a hook rewriting files → as in SKILL.md's Go step 1); `git push`, plus `--force-with-lease` if rebased; `reply` each draft; never resolve a thread, a bot's included: its opener, else the user, decides when it's settled, and a resolved one collapses before they check the fix. Then `checks`; failed → steps 3–6 again; 3 rounds → stop with what's left.

@@ -14,6 +14,7 @@ It builds from `plan`'s folder (approved specs, a ticket per PR, tasks), `resear
 
 - A request or findings that fit one PR, with nothing in doubt, are built without questions. Anything else goes to `plan`.
 - Each acceptance criterion gets a failing test, then the least code that passes. A bug's repro is the first test.
+- It runs the repo's formatter on the files it changed, then the linter, so CI doesn't fail on formatting. When a commit hook rewrites its files, it stages them again and tries once more.
 - `review` and its checker vet each change against its ticket, task and specs, once. The tests cover the fixes for what they find.
 - After each task it shows what it did and waits for your go-ahead to commit.
 - Changes you then ask for reshape only uncommitted tasks (a rename means later tasks use the new name).

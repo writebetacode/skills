@@ -23,7 +23,7 @@ After writing or editing a `.md` file in the plan folder or a spec folder: `${CL
 
 1. Branch: plan → the MR's `branch:` exists → switch to it. Else base = its `base:`; while that base is an MR branch whose MR has merged → that MR's `base:`. `branch` skill with both. `status.md` MR → `building`. Request or findings → `branch` skill, named from it.
    Then plan → [specs.md](specs.md).
-2. A `from:` task → [carry.md](carry.md) too. Each AC: a test, written the repo's way, that fails for the reason the AC names; run it; see it fail. Then the least code that passes. Docs, write-ups, config → no test. Then grep the repo for each name, term and behaviour changed; unasked, fix every spec, README, doc, docstring and comment now untrue. Never history (changelogs, migrations: they record the past) or a spec on the `spec:` line (the code must match it). Then the full suite and the repo's linter. Never weaken a test.
+2. A `from:` task → [carry.md](carry.md) too. Each AC: a test, written the repo's way, that fails for the reason the AC names; run it; see it fail. Then the least code that passes. Docs, write-ups, config → no test. Then grep the repo for each name, term and behaviour changed; unasked, fix every spec, README, doc, docstring and comment now untrue. Never history (changelogs, migrations: they record the past) or a spec on the `spec:` line (the code must match it). Then the full suite, the repo's formatter on the files this task changed, and its linter. Never weaken a test.
 3. Review, once: one fresh `Agent`, briefed: `Invoke the wbc:review skill for a local review of the uncommitted changes in <repo path>, against <the ticket and task files, plus this repo's spec paths on the spec line | findings path | the request, verbatim>; ACs: <names>; later work, not yet built: <the plan's later tasks and MRs, by title | none>.` Its findings and `git diff HEAD` plus untracked files (temp files), the ticket, task and spec paths or findings path (a request: temp file), the repo path and the related repo paths it lists → `Agent` with `subagent_type: wbc:review-checker`. Fix each survivor and re-run the tests; the fixes get no second review, since the checker already cut what doesn't hold and the tests cover them. A finding you think wrong → leave it for the user.
 4. Stop. Reply: the task; each AC with its test `path:line`; files changed; review: what it found and what you fixed; findings you dispute, with why. End: "Look it over; say go to commit."
 
@@ -31,6 +31,6 @@ The user asks for changes: within the ticket → make them, steps 2–4 again, a
 
 Go:
 
-1. Stage the files this task changed by path, never `-A` or `.`, plus each spec on `status.md`'s `spec:` line that's untracked or changed in this repo; `commit` skill.
+1. Stage the files this task changed by path, never `-A` or `.`, plus each spec on `status.md`'s `spec:` line that's untracked or changed in this repo; `commit` skill. A hook rewrote them and failed it → restage those paths (whole files, so only its changes join) and commit once more; again → report.
 2. Plan: tick the task's ACs. MR's last task → `status.md` `committed`. Start the next task unasked.
 3. Request or findings: ask to open the PR. Yes → `pr` skill: open; then land.md.
