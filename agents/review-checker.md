@@ -12,9 +12,9 @@ Re-derive each finding from the code, and from what it was reviewed against wher
 
 - the cited code is there;
 - the claim holds, traced yourself, never taken on the finding's word;
-- it traces to this change;
+- it traces to this change, or to what the change first exposes (a type it starts returning), whoever defined it;
 - it matters: the change is worse left as is ("could also" isn't);
-- it needs the author's answer: not praise, a duplicate, a preference or a linter rule.
+- it needs the author's answer: not praise, a duplicate, a preference or a linter rule. How it's built or ACs in a spec the change adds or edits is no preference: they belong in tasks or tickets (a sketched endpoint passes).
 
 Words wider, surer or more severe than the code shows → narrow to what holds. `(blocking)` that isn't broken behavior, security, breakage elsewhere, an unmet ticket AC or code no longer matching a spec part (behaviour, Decision) the change didn't update → `(non-blocking)`. Label not `issue` or `question` → the one that fits. An ask without exactly one question, or a fix ordered anywhere instead of asked or offered → reword only that. An offered way forward that isn't there or wouldn't work → cut it; a wrong example → fix or drop it; never the finding. Never add findings.
 
