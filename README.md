@@ -50,9 +50,8 @@ Nothing is committed, pushed, posted or merged until you say so:
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `setup` shows you every change first, and writes only once you confirm.
 - `daily` only reads, apart from your notes file and the review files it refreshes. It never posts, merges or moves a ticket.
-- `release` stops once the changelog is drafted, and ships only when you run `/wbc:release go`.
 
-`ticket`, `commit` and `pr` act as soon as you ask them to, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
+`ticket`, `commit`, `pr` and `release` act as soon as you ask them to, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
 
 Plans, findings and review files stay on your machine in `.ai/` in the repo's main folder, ignored by git and shared by every worktree. From a worktree session, Claude writes them with shell commands, which may ask for your permission.
 
@@ -96,7 +95,7 @@ Use it to open, update or merge a pull request (or GitLab merge request) without
 
 ### wbc:release
 
-Use it to ship a version without putting the changelog together by hand. `/wbc:release` drafts the changelog, in the shape yours already has, and bumps your version files for you to edit, then `/wbc:release go` merges, tags and publishes it, picking up where it left off if anything stops it.
+Use it to ship a version without putting the changelog together by hand. One run of `/wbc:release` works out the next version from your commits (or takes the one you name, like `/wbc:release patch`), writes the changelog in the shape yours already has, bumps your version files, then merges, tags and publishes it, picking up where it left off if anything stops it.
 
 ---
 

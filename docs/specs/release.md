@@ -20,8 +20,8 @@ It works on GitHub and GitLab, from the commits on origin's default branch since
 - It stops only when something fails, like a failed check or a refused merge, and says why.
 - The section has the version and date, a short bold theme, a link comparing it with the last release, and each commit's subject word for word, linked, under Breaking, Features, Fixes or Other.
 - A changelog already in another shape, like Keep a Changelog, gets its section in that shape. Entries under Unreleased move into it. Older sections are never reshaped.
-- If the version's tag already exists, here or on origin, it says so and stops.
-- A release that stopped partway picks up at its first step not done when you run it again. Its version is then whatever the newest changelog heading says, so an edit you made in between is kept. If you name a version or bump on that run and it comes to a different one, it stops and says which is under way.
+- If a new release's version is already tagged, here or on origin, it says so and stops.
+- A release that stopped partway picks up at its first step not done when you run it again, even one that stopped after its tag was made or pushed. Its version is then whatever the newest changelog heading says, so an edit you made in between is kept. If you name a version or bump on that run and it comes to a different one, it stops and says which is under way.
 - Its reply links the release and names the version and theme.
 - A repo with no origin can't be released, and it says so.
 
