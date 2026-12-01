@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.1 — 2026-12-01
+
+**Per-task criteria, and bolder tune-skills proposals**
+[v0.14.0...v0.14.1](https://github.com/writebetacode/skills/compare/v0.14.0...v0.14.1)
+
+### Features
+
+- feat: A criterion for each no-behaviour task, and bolder tune-skills proposals ([e72121e](https://github.com/writebetacode/skills/commit/e72121e850fb795512e2885cf234be7bb87717ef))
+
 ## 0.14.0 — 2026-12-01
 
 **Fuller review findings, and daily's standup and EOD**
