@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.15.0 — 2026-12-01
+
+**One-run releases, and skills tuned from real sessions**
+[v0.14.1...v0.15.0](https://github.com/writebetacode/skills/compare/v0.14.1...v0.15.0)
+
+### Breaking
+
+- feat!: Fewer stops and steadier rules, from a week of real sessions ([542a8af](https://github.com/writebetacode/skills/commit/542a8affe0efb79618d52795ecefe46d5f5c5f85))
+
+### Fixes
+
+- fix: Catch mid-turn messages in daily and late commits in a resumed release ([84aaad5](https://github.com/writebetacode/skills/commit/84aaad517b87449d92828a0c232c5dd7ac2e8c3b))
+
 ## 0.14.1 — 2026-12-01
 
 **Per-task criteria, and bolder tune-skills proposals**
