@@ -38,7 +38,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 5. `review` reviews the pull requests other people write.
 6. `release` ships a version.
 
-A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning it lists what's waiting on you, with the skill that starts each item, and at the end of the day it recaps what you did. `branch`, `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how every skill asks you something, one question at a time, and `voice` is how they all sound: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
+A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning its standup lists what's waiting on you, with the skill that starts each item, and at the end of the day its EOD says what got done and what's left. `branch`, `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how every skill asks you something, one question at a time, and `voice` is how they all sound: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
 
 ## What waits for you
 
@@ -66,7 +66,7 @@ Run it when you install the plugin, and again when you start on another repo. It
 
 ### wbc:daily
 
-Use it to start your day knowing what's waiting on you, and to end it with a recap you don't have to write. `/wbc:daily` gathers your reviews, replies owed, failing CI, dependency update PRs and tickets into a plan for the day, and `/wbc:daily recap` turns the day's sessions and commits into short bullets.
+Use it to start your day knowing what's waiting on you, and to end it with a write-up you don't have to write. `/wbc:daily standup` gathers your reviews, replies owed, failing CI, dependency update PRs and tickets into yesterday, today and blockers, and `/wbc:daily eod` turns the day's sessions and commits into what's done, what's still to do and what's blocked.
 
 To choose your sources and notes file, run `/wbc:setup`, or add this to your global `~/.claude/CLAUDE.md` (`{date}` becomes the day, like `2026-10-13`):
 
