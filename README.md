@@ -88,7 +88,7 @@ Use it to start new work from the latest default branch, with a name your team c
 
 ### wbc:commit
 
-Use it so your history explains why things changed, without you writing the message. It commits only what you've staged, as a conventional commit tagged with the ticket from your branch name.
+Use it so your history explains why things changed, without you writing the message. It commits what you've staged, or what the session just changed when nothing is staged, as a conventional commit tagged with the ticket from your branch name.
 
 ### wbc:pr
 
