@@ -22,5 +22,7 @@ Pass 1 (never commit or push):
    ```
 
    Each commit goes under the group the script gave it. No last tag → link `v<version>`'s commits instead of a compare.
+
+   A changelog already in another shape (Keep a Changelog's `## [Unreleased]`, `## [1.2.0] - 2026-01-02`, `### Added`, links at the end) → the section in its shape instead, each commit under its nearest group, its links updated. An Unreleased section → the new one goes below it, takes its entries plus each commit they don't cover, and leaves it empty. Never reshape older sections.
 4. Set the version files.
 5. Stop: ask the user to review and edit the diff, then say go (a later session: `/wbc:release go`).
