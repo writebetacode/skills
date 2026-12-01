@@ -1,6 +1,7 @@
 - New feature or fix: its own branch (`branch` skill) before the first edit.
 - Asking the user anything: `same-page`, one question per reply.
 - A request agreed up front (`same-page`) is carried through here with no further go: a skill's waits for one don't apply. `plan` approves its own specs, with no walk; `build` commits each task, opens the PR, has `pr` merge it, then prunes the branches and archives the plan. A skill's other stops stand (a failed step, a conflict it can't settle). Come back to the user only for those and for what puts you off the same page: a question only they can answer, work drifting from what was agreed, or a checker's finding you disagree with. Never start a release: `/wbc:release` is theirs.
+- After a release here: `claude plugin update wbc@writebetacode`; say a restart loads it.
 - LLM-directed text (skills, agents, prompts, this file): only what changes behavior, in compact plain sentences; a rule keeps its reason when its purpose isn't obvious; each fact in one place, except a rule every call needs: mechanical → one `bin/` script they all run; else an identical copy per skill. Human docs: `voice` skill.
 - Every skill but `voice`: `VOICE_LINE` from `scripts/check.py`, word for word, as its `SKILL.md`'s first body line (it checks); no `voice` step of its own. Tone rules live only in `voice`.
 - After writing any `.md`: `bin/lint-md.sh <file>`, then fix what it prints.
