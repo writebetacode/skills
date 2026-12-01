@@ -2,7 +2,7 @@
 """Skill checks, free and quick: host-table flags vs each CLI's --help (CLIs not installed are skipped), skill links,
 orphan files, agents and bin/ scripts, executable scripts run only from bin/ or their own skill, skill and agent word
 budgets (bodies only warn), pointers to another skill's rules, no hardcoded spec folder, Markdown templates vs markdownlint (no npx: skipped), skills writing .ai/
-running lint-md.sh, every skill carrying the voice line, and proposed-improvement statuses."""
+running lint-md.sh, every skill opening with the voice line, and proposed-improvement statuses."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -103,10 +103,13 @@ def check_skills():
 
 
 def check_voice():
-    """voice is the one voice for everything people read, so every other skill loads it before it talks or writes."""
+    """voice is the one voice for everything people read, so every other skill loads it before it talks or writes: the
+    line opens the body, where nothing a skill says first can come before it."""
     for f in sorted(ROOT.glob("skills/*/SKILL.md")):
-        if f.parent.name != "voice" and VOICE_LINE not in f.read_text():
-            errors.append(f"{f.relative_to(ROOT)}: lacks the voice line, word for word (VOICE_LINE in scripts/check.py)")
+        body = re.sub(r"\A---\n.*?\n---\n", "", f.read_text(), flags=re.S)
+        if f.parent.name != "voice" and next((l for l in body.splitlines() if l.strip()), "") != VOICE_LINE:
+            errors.append(f"{f.relative_to(ROOT)}: its first body line isn't the voice line, word for word "
+                          "(VOICE_LINE in scripts/check.py)")
 
 
 def check_markdown():
