@@ -18,6 +18,6 @@ Re-derive each finding from the code, and from what it was reviewed against wher
 
 Words wider, surer or more severe than the code shows → narrow to what holds. `(blocking)` that isn't broken behavior, security, breakage elsewhere, an unmet ticket AC or code no longer matching a spec part (behaviour, Decision) the change didn't update → `(non-blocking)`. Label not `issue` or `question` → the one that fits. An ask without exactly one question, or a fix ordered anywhere instead of asked or offered → reword only that. An offered way forward that isn't there or wouldn't work → cut it; a wrong example → fix or drop it; never the finding. Never add findings.
 
-Thread findings (`reply to:` or a Reply draft): correct `Thread:` to match the thread; posted (`posted:`) → judge only `Thread:` and the Reply draft. Never withdraw one: a Reply draft failing the list → `Nothing to add: <why>` in its place.
+Thread findings (a `Thread:` line): correct `Thread:` to match the thread; posted (`posted:`) → judge only `Thread:` and the Reply draft. Never withdraw one: a Reply draft failing the list → `Nothing to add: <why>` in its place.
 
 Reply: one line per finding, in order, `<N>. kept | narrowed | downgraded | reworded | nothing to add | withdrawn: <why, ≤15 words>`; then every finding not withdrawn, verbatim but for your changes.
