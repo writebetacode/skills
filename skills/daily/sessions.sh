@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Prints each Claude Code session active on a local day: start time, folder, branch, title, PRs, the skills Claude ran,
 # the user's prompts and Claude's last reply that day; then the commits you authored that day in each repo those
-# sessions ran in. Skips subagent transcripts and sessions run in temp dirs.
+# sessions ran in. A message typed while Claude worked, which Claude Code stores as a queued command, counts as a
+# prompt; a compaction summary and the output of a `!` command don't. Skips subagent transcripts and sessions run in
+# temp dirs.
 # Usage: sessions.sh [YYYY-MM-DD]   (default: today).
 set -euo pipefail
 day=${1:-$(date +%F)}
@@ -17,11 +19,18 @@ def command: if test("<command-name>") then
   else . end;
 [inputs | fromjson? | select(type == "object")] as $all
 | ($all | map(select(.isSidechain != true and ((.timestamp // "") | local("%Y-%m-%d")) == $d))) as $today
-| ($today | map(select(.type == "user" and .isMeta != true
-      and ([.message.content | arrays | .[] | select(.type? == "tool_result")] | length) == 0)
-    | .message.content | text
-    | select(test("^\\s*<(local-command|system-reminder|task-notification|user-prompt-submit-hook)") | not)
-    | command | clip(300) | select(length > 0))) as $prompts
+| ($today | map(
+      if .type == "attachment" then
+        select(.attachment.type? == "queued_command" and (.attachment.origin.kind? // "human") == "human")
+        | .attachment.prompt | text
+      else
+        select(.type == "user" and .isMeta != true and .isCompactSummary != true
+          and ([.message.content | arrays | .[] | select(.type? == "tool_result")] | length) == 0)
+        | .message.content | text
+        | select(test("^\\s*<(local-command|system-reminder|task-notification|user-prompt-submit-hook|bash-stdout|bash-stderr)") | not)
+        | command
+      end
+      | clip(300) | select(length > 0))) as $prompts
 | select($prompts | length > 0)
 | ($today | map(select(.cwd)) | last // {}) as $m
 | select(($m.cwd // "") | test("^(/private)?/(tmp|var/folders)/") | not)
