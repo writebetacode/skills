@@ -1,7 +1,7 @@
-Ship it; a stopped release resumes at its first step not done (commit made, PR open or merged, tag pushed):
+Ship it; a stopped release resumes at its first step not done (commit made, PR open or merged, tag pushed), after step 1, which every rerun does first:
 
-1. Version = the newest version heading as edited, never Unreleased. Set the version files and the section's links to match.
-2. Stage `CHANGELOG.md` and the version files by path; commit only them as `chore(release): v<version>`.
+1. Version = the newest version heading as edited, never Unreleased. Set the version files and the section's links to match. A rerun before the merge → fetch, then `<this skill's base directory>/next-version.sh <version>` (no argument when the heading isn't `<major>.<minor>.<patch>`; exit 3 → none to add): each commit it lists that the release branch lacks (`git rev-list HEAD..origin/<default>`) landed after the draft, so add it to the section under its group, written as [prepare.md](prepare.md) step 3 writes an entry; left out, it ends up inside the tag and in no changelog. A `commits call for …` line → pass it on in the reply.
+2. Stage `CHANGELOG.md` and the version files by path; commit only them as `chore(release): v<version>`, again when step 1 changed them after an earlier release commit.
 3. `pr` skill: open, titled `chore(release): v<version>` (Summary: the bold title and compare link), then merge with a merge commit; refused because the repo allows only squash merges → merge again, squashing. Either way the release commit lands as `chore(release): v<version>`: the next release skips commits by that subject, and under any other it'd list this one under Other.
 4. Fetch; the merge commit not on `origin/<default>` (`git merge-base --is-ancestor`) → stop. Annotated tag `v<version>` on it, unless a stopped run already made it; push it.
 5. Release named `v<version>`; notes = the section minus its heading.

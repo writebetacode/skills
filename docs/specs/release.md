@@ -22,6 +22,7 @@ It works on GitHub and GitLab, from the commits on origin's default branch since
 - A changelog already in another shape, like Keep a Changelog, gets its section in that shape. Entries under Unreleased move into it. Older sections are never reshaped.
 - If a new release's version is already tagged, here or on origin, it says so and stops.
 - A release that stopped partway picks up at its first step not done when you run it again, even one that stopped after its tag was made or pushed. Its version is then whatever the newest changelog heading says, so an edit you made in between is kept. If you name a version or bump on that run and it comes to a different one, it stops and says which is under way.
+- Picked up before its PR merges, it also adds to the changelog any commit that landed since the draft, and says so when the commits now call for a different version.
 - Its reply links the release and names the version and theme.
 - A repo with no origin can't be released, and it says so.
 
