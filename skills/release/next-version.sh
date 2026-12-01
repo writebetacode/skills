@@ -1,15 +1,16 @@
 #!/bin/sh
 # Works out the next release from the conventional commits on origin's default branch, fetched with its tags, since
-# the last v* tag (none: all of them). Prints `<last tag | none> <next version>`, then each commit to release, oldest
-# first, merges and chore(release) ones skipped, as `<group><TAB><full hash><TAB><subject>`. Its group: Breaking (a `!`
-# just before the colon, or a BREAKING CHANGE: footer), else Features (feat), Fixes (fix, perf) or Other.
+# the last v<major>.<minor>.<patch> tag, skipping pre-release and build tags like v1.3.0-rc.1 (none: all of them).
+# Prints `<last tag | none> <next version>`, then each commit to release, oldest first, merges and chore(release) ones
+# skipped, as `<group><TAB><full hash><TAB><subject>`. Its group: Breaking (a `!` just before the colon, or a
+# BREAKING CHANGE: footer), else Features (feat), Fixes (fix, perf) or Other.
 # The version: the last tag bumped by its biggest group: Breaking: major (minor below 1.0.0); Features: minor; Fixes:
 # patch. No tag: 0.1.0. Exit 3, saying why: nothing calls for a release. Exit 2: anything else failed.
 # Usage: next-version.sh
 default=$("$(dirname "$0")/../../bin/default-branch.sh") || exit 2
 git fetch --quiet --tags origin "$default" || { echo "couldn't fetch $default from origin" >&2; exit 2; }
 head=origin/$default
-if tag=$(git describe --tags --abbrev=0 --match 'v*' "$head" 2>/dev/null); then range=$tag..$head; else tag=none range=$head; fi
+if tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' --exclude '*[-+]*' "$head" 2>/dev/null); then range=$tag..$head; else tag=none range=$head; fi
 
 bump=0 commits= tab=$(printf '\t')
 nl='

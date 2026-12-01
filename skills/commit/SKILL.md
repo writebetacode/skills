@@ -12,7 +12,7 @@ Commit only what's staged; never stage. Nothing staged → say so and stop. Else
 
 - <why>
 
-Co-Authored-By: <model, e.g. Claude Opus 5.5>, ${CLAUDE_EFFORT} effort, <today, YYYY-MM-DD>
+Co-Authored-By: <model, e.g. Claude Opus 5.5> (${CLAUDE_EFFORT} effort, <today, YYYY-MM-DD>) <noreply@anthropic.com>
 ```
 
 - Subject ≤80 chars with prefix; summary starts with a capital.
@@ -22,4 +22,5 @@ Co-Authored-By: <model, e.g. Claude Opus 5.5>, ${CLAUDE_EFFORT} effort, <today, 
 - ≤5 bullets, ≤80 chars each, why only (the diff shows what):
   - ✗ `- Add retry to fetchOrders`
   - ✓ `- Survive the payment API's 502s mid-deploy`
-- No other trailer.
+- No other trailer. Keep its email: it's what lets GitHub and GitLab show Claude as a co-author.
+- A hook fails the commit → show its output and each file it rewrote; stop. Never `--no-verify`: hooks are the repo's rules. Never restage: a partly staged file would gain hunks nobody staged.

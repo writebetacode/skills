@@ -18,7 +18,7 @@ A plan's writer reads what they meant and fills its gaps without noticing. Anyth
 - It flags as missing anything in scope that nothing describes, a term never defined, or an open question that would block building.
 - It flags a ticket that says how, a criterion that traces to no spec behaviour and isn't one of the fixed ones, and a spec change that should have a criterion but has none.
 - It flags a ticket criterion under no task, or under more than one.
-- It searches the code and related repos past the paths tasks name, and flags a task that adds what already exists (reuse) or builds on a way the repo is moving away from (pattern).
+- It searches the code and related repos past the paths tasks name, and flags a task that adds what already exists (reuse) or builds on a way the repo is moving away from (pattern), telling which way is newer from git history.
 - It flags only what it can cite, never style or wording.
 - `plan` runs it once per draft and fixes the findings it agrees with. Whatever's left comes to you as open questions.
 
@@ -36,7 +36,7 @@ Verdict: ready | gaps
 - **Two runs, the second skipping approved specs**: Why: tickets are written against settled specs, and the second run doesn't reopen what you approved.
 - **It searches past the paths tasks name**: Why: tasks shouldn't add a second way to do something, and what they'd duplicate lives outside the files they name.
 - **One run per draft, then open questions**: Why: `plan` checks its own fixes, so a rerun mostly costs time, and what's left is yours to decide. Not rerunning until it's clean.
-- **It only reports**: Why: it judges and never edits.
+- **It only reports**: Why: it judges and never edits. Its shell is for reading git history alone: without it, nothing shows which code is newer.
 
 ## Out of scope
 

@@ -2,9 +2,9 @@ daily's own remote commands only from this table (`review` runs its own), plus `
 
 | Need | Command |
 | --- | --- |
-| GitHub: reviewed | `gh search prs --reviewed-by=@me --state=open --sort updated --json number,title,repository,url,author`, skipping your own |
+| GitHub: reviewed | `gh search prs --reviewed-by=@me --state=open --sort updated --limit 100 --json number,title,repository,url,author`, skipping your own |
 | GitHub: head, reviews | `gh pr view <n> --repo <owner/name> --json headRefOid,reviews`; your latest review's `commit.oid` |
-| GitLab: reviewed | `glab api --hostname <host> "merge_requests?scope=all&reviewer_username=<login>&state=opened&per_page=100"` (`sha`: head) |
+| GitLab: reviewed | `glab api --hostname <host> --paginate "merge_requests?scope=all&reviewer_username=<login>&state=opened&per_page=100"` (`sha`: head) |
 | GitLab: your last word | `glab api --hostname <host> "projects/<url-encoded path>/merge_requests/<iid>/notes?sort=desc"`: your latest note, approvals included |
 
 Each PR you reviewed: its repo is the active repo whose `origin` is the PR's repo; its review file `<this skill's base directory>/../../bin/ai-dir.sh reviews <repo>`/`<number>.md`.
