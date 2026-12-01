@@ -33,6 +33,6 @@ Editing text already there (a README, a docstring, someone's draft) → its regi
 
 Called by a skill: everything it writes for a person, its replies and questions included; never text only an agent reads. Its formats, templates, limits and content rules win (a template's em dash stays).
 
-Explain: re-say the terse output named, else the last one: what happened, what it means for the user, what they do next. No facts it lacks; redo no work.
+Asked to explain terse output: re-say the output named, else the last one: what happened, what it means for the user, what they do next. No facts it lacks; redo no work.
 
-Reply: draft only; never send or post. Match the register of what it answers. Reply with just the draft.
+Asked to draft or reword a reply or message, with no skill calling: draft only; never send or post. Match the register of what it answers. Reply with just the draft.
