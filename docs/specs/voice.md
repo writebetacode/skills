@@ -14,8 +14,8 @@ One set of wording rules that every other skill loads before it writes for a per
 
 - Text makes its point first, then gives only the context a newcomer needs, in everyday words and short sentences.
 - Questions and feedback come the way a warm mentor's would: what was noticed, then one plain question. A fix is asked about or offered, never ordered.
-- It never uses em dashes as punctuation, stock openers, closers or praise, preambles before a question, or lists of three for rhythm.
-- Replies are prose, with bullets only for real lists and no bold lead-ins or emoji. Headings are for docs.
+- It never uses em dashes as punctuation, bold lead-ins, stock openers, closers or praise, preambles before a question, or lists of three for rhythm.
+- Replies are prose, with bullets only for real lists and no emoji. Headings are for docs.
 - A skill's own formats, templates, limits and content rules win, so a template's em dash or bold title stays.
 - Editing text that's already there keeps its register, terms and layout, unless you ask for a reword.
 - Text only an agent reads never goes through it.
@@ -30,7 +30,7 @@ One set of wording rules that every other skill loads before it writes for a per
 - **Asking, never ordering**: Why: reviews read harsher than a mentor's would, and feedback should start a conversation. Asking about a fix is fine. Ordering it isn't.
 - **Hand-off closers are banned**: like "Your call" and "Up to you". Why: they read as AI tells in every skill.
 - **No list of banned words**: the list of puffed-up words was cut when the skills were tuned for a newer model. Why: that model stopped using them, so the list changed nothing. Not bringing it back while none show up.
-- **No bold lead-ins in a reply, however long**: Why: they were the one tell still showing up, in long replies the older "short text" wording allowed.
+- **No bold lead-ins in a reply, however long, listed with the other tells**: Why: they were the one tell still showing up. Bold labels kept opening bullets in long replies even with `voice` loaded, while nothing on the list of tells showed up at all, so the rule moved onto that list with a before-and-after pair.
 - **An existing doc keeps its register**: Why: one chatty sentence in a formal doc stands out.
 - **Explaining and drafting only when you ask `voice` itself**: Why: read as standing rules, "never send" could hold back a comment another skill was asked to post.
 
