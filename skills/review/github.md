@@ -8,7 +8,7 @@ GitHub, via `gh`. Never add a flag not shown. `{owner}`/`{repo}` stay literal; g
 | threads | `gh api graphql --paginate --slurp -F owner='{owner}' -F name='{repo}' -F n=<n> -f query='query($owner:String!,$name:String!,$n:Int!,$endCursor:String){repository(owner:$owner,name:$name){pullRequest(number:$n){reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{isResolved isOutdated path line originalLine comments(first:100){nodes{databaseId author{login} body url createdAt}}}}}}}'` (one object per page) |
 | comments | `gh pr view <n> --json comments` (general comments: no line, no resolved state) |
 | batch | `gh api --method POST repos/{owner}/{repo}/pulls/<n>/reviews --input <json>`, then `reply` for each reply; unanchored → `gh pr comment <n> --body-file <file>` |
-| reply | `gh api --method POST repos/{owner}/{repo}/pulls/<n>/comments/<thread's first comment databaseId>/replies -F body=@<file>` |
+| reply | `gh api --method POST repos/{owner}/{repo}/pulls/<n>/comments/<thread's first comment databaseId>/replies -F body=@<file>`; to a general comment, which has no thread: `gh pr comment <n> --body-file <file>` |
 | permalink | `<PR url before /pull/>/blob/<sha>/<path>#L<a>`, a range `#L<a>-L<b>` |
 | approve | `"event": "APPROVE"` in `batch`; alone: `gh pr review <n> --approve` |
 
