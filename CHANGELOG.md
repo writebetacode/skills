@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.0 — 2026-12-01
+
+**Fuller review findings, and daily's standup and EOD**
+[v0.13.0...v0.14.0](https://github.com/writebetacode/skills/compare/v0.13.0...v0.14.0)
+
+### Breaking
+
+- feat!: Add tune-skills, give findings their context, fold leftovers into daily ([426eeb2](https://github.com/writebetacode/skills/commit/426eeb21888ec66fab24b5ff0d6ebad92fb4977c))
+- feat!: Give daily a standup and an EOD, each in one set format ([aed7775](https://github.com/writebetacode/skills/commit/aed7775c51771aa9611d343091a9a23d24d4a29f))
+
 ## 0.13.0 — 2026-11-30
 
 **Fewer stalls and guesses across every skill**
