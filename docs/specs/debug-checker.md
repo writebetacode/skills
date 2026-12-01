@@ -14,8 +14,10 @@ Whoever found a cause has already read the evidence as fitting it. A second look
 
 - It replies with a verdict (confirmed, weakened or rejected), a confidence level, a few sentences on why, and the checks that would settle what's left.
 - It rereads the evidence each claim cites, and names any other cause the evidence fits as well.
-- A cause with no proof (the failure going away once only that cause is patched out) gets medium confidence at most.
+- It asks whether the cause explains every symptom, including when and where it happens, and whether another cause was ruled out on weak grounds.
+- It reads each step of the failing path that the investigation only assumed, since another cause can hide there. A path nobody walked counts as a gap.
+- A cause with no proof (the failure going away once only that cause is patched out) gets medium confidence at most. It also asks whether the patch could have changed something else.
 
 ## Decisions
 
-- **Caller**: `research` only. Why: debugging moved from `plan` to `research`. Not `plan`, which now hands bugs to `research`.
+- **Only `research` calls it**: Why: `research` is where bugs are chased, and `plan` hands them there.
