@@ -5,7 +5,7 @@ ACs: observable, each in exactly one ticket. ✗ `SavedSearch rows persist` ✓ 
 Where nothing can fail first, a fixed AC, verbatim:
 
 - ships only specs: `specs ship (docs only: no new test)`;
-- changes no behaviour (a split's refactor): `suite passes (no behaviour change: no new test)`;
+- changes no behaviour (a split's refactor): `suite passes (no behaviour change: no new test)`; several tasks with this AC in one MR → one each, starting with what it covers, since an AC sits under exactly one task: `<what it covers>: suite passes (no behaviour change: no new test)`; a committed task keeps the AC it has, since a revision leaves it byte-for-byte;
 - bumps a dependency ([tasks.md](tasks.md)): `<package> <to>: suite passes (the bump is config: no new test)`, plus one tested AC per breaking change.
 
 A repo whose specs change but that gets no ticket → one ticket there, shipping them.
