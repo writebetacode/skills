@@ -15,6 +15,7 @@ It works on GitHub and GitLab, saying "pull request" or "merge request" to match
 - Asked to open one, it opens one PR for the branch, however many files or concerns it spans, and says nothing about its size or splitting it.
 - On the default branch, it won't open one, and says the work needs its own branch.
 - Asked to update a PR that's stacked on another, it keeps that PR's base, so the title and change list cover only its own work.
+- When it opens or updates one with uncommitted changes around, it says they aren't in it.
 - It won't merge while checks fail or the branch has commits you haven't pushed.
 - It waits for checks however long CI takes, so a slow pipeline never counts as failed. On GitHub it stops waiting at the first failed check.
 - A squash commit keeps GitHub's `(#123)` ending when the repo's history uses it.

@@ -9,7 +9,7 @@ Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (fails → ask). Read [github.md](gith
 
 **Open** (the branch has an open one → update it; merged or closed ones don't count). On the base branch → say it needs its own branch (`branch` skill); stop.
 
-1. Push: `git push -u origin <branch>` unless the remote has the same SHA. Never force; rejected → report; stop.
+1. Push: `git push -u origin <branch>` unless the remote has the same SHA. Never force; rejected → report; stop. Uncommitted changes → say they aren't in it.
 2. Title: the caller's, if given; else match the style of the last 20 merged titles (`merged`): ticket or not and where, casing, prefix. No clear style → commit-subject form: most significant type among the branch's commits, ticket from the branch, `!` if any commit has one: ✓ `fix(#142): Stop double-charging empty carts`.
 3. Body: fill the repo's PR/MR template if it has one, else:
 
