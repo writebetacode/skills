@@ -24,6 +24,7 @@ It reviews a PR at its head, or uncommitted changes for `build`. A checker agent
 - Work the PR's merge order or `build`'s brief leaves for later isn't flagged.
 - A spec the PR adds or changes, wherever it lives and whoever wrote it, is held to `plan`'s white-paper bar: build detail or criteria in it get a finding saying they belong in tasks or tickets. A sketched endpoint passes.
 - Every open thread, whoever started it, gets a finding saying where it stands, with a follow-up reply ready or a note that there's nothing to add.
+- It reads the PR's general comments too. The ones after a finding it posted there count as that finding's thread.
 - A re-review picks up new pushes and replies, and never raises a withdrawn finding again.
 - If the PR or a thread changed since the review, "post it" re-reviews and stops instead.
 - A local review also checks each criterion has a test failing without the change, and the code follows the spec's Decisions and the task's approach.
