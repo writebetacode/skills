@@ -1,5 +1,5 @@
-1. Head ≠ `reviewed at`, or a thread change the file lacks → re-review; stop for the user.
-2. Else one `batch`:
+1. Head ≠ `reviewed at`, or a thread change the file lacks → [changed.md](changed.md) first.
+2. One `batch`:
    - each `## <N>.` finding without `linked:`, `posted:` or `Nothing to add:`, on its line (not in the diff → unanchored, linking its `file:line`), or, where `reply to:`, its Reply draft as a reply;
    - each other Reply draft.
 
