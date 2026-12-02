@@ -1,0 +1,45 @@
+# Vault
+
+`vault` is how every skill, and any session, saves to your knowledge vault and looks things up in it. It puts each note where its kind lives, links it to its day and the hubs it's about, and keeps those hubs current. `/wbc:vault tidy` looks the whole vault over when you ask.
+
+## Why
+
+Without one way in, each skill would carry its own copy of the vault's rules, and the copies would drift. And a plain session, with no skill running, would have no way to keep what it just worked out.
+
+## What
+
+Claude starts it on its own, in any session. Other skills hand it what to keep, a record they wrote themselves included, like a review file. You can ask it directly too: "save this in the vault", "add a to-do". A question like "what do we know about checkout timeouts" goes to `research`, which asks `vault` before anything else. `setup` turns the vault on.
+
+## Behaviour
+
+- Anything worth keeping that a session researched, decided or learned is saved without asking.
+- A save puts the note where its kind lives, starts it from that kind's template, gives it a name nothing else in the vault has, and links it to its day and its hubs. A day with no note yet gets one from the daily template.
+- Each hub whose facts the note changes is updated in the same save, the new claim linking to the note with its date.
+- A hub that's missing is made from its template. Before making one, it looks for the same thing under another name, so one thing doesn't get two hubs.
+- A skill that keeps writing its own record, like a plan or a review, asks the vault's shared script where it goes, writes it, and hands it to `vault` to be linked.
+- A lookup gives the hubs and records for the names asked about, hubs first, each with how fresh it is.
+- Each save checks that its links resolve and that the note links to at least one hub.
+- Several sessions can save at once, and one save never undoes another's.
+- "Add a to-do" makes a to-do note, and "that's done" marks it done.
+- `/wbc:vault tidy` runs only when you ask. It finds broken links, notes nothing links to, two hubs for the same thing, tags spelled two ways, and hubs that are stale or that a newer record contradicts. It fixes notes agents wrote and asks before touching yours.
+- With no vault set, it links nothing, and answers a plain "save this" by suggesting `/wbc:setup`.
+- A vault that's set but can't be reached stops the save, and it says so.
+
+## Decisions
+
+- **One skill every save goes through**: Why: no other skill carries the vault's rules, and a skill outside this plugin can follow the same guide.
+- **Claude can start it, so its description loads into every session**: Why: it's how every agent saves, and it replaces rules you'd otherwise write by hand in `CLAUDE.md`. Not user-only, like `setup`.
+- **Saving needs no go**: Why: nothing is deleted and your words are never touched, so a save you don't want costs one note to remove. Asking each time would leave most of what's learned to end with the session.
+- **Tidy only on request**: Why: it reads the whole vault and can change many notes at once.
+- **Only `vault` and its shared scripts know which store holds what**: Why: another kind of vault, like a code index, can join later without any other skill changing.
+- **An unreachable vault stops a save**: Why: falling back to `.ai/` unseen would split your records across two places.
+- **Worth keeping means later work would rest on it**: a cause, a decision, how something works. Not a fact read straight off one file. Why: a vault full of one-line facts hides the notes that matter.
+
+## Out of scope
+
+- Answering questions from the vault, which is `research`'s.
+- Any vault but the knowledge vault.
+
+## Questions
+
+- This spec runs over 600 words. Cut it? → No. Every line is a behaviour or a Decision made on purpose.

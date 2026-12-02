@@ -23,6 +23,7 @@ It works through `gh`, `glab` and `acli`, in the current repo or one you name. `
 - Links are the tracker's own where it has them, or a line ending the body, like `Related: #47`. A parent's children always get their parent; other links and labels only when you ask.
 - Edits change only what you named, one ticket per write, never through a query. It deletes nothing.
 - The reply says what it did and links each ticket it touched.
+- With a vault, each ticket it files or links is added to its feature's hub. Viewing or searching a ticket writes nothing there.
 
 ## Decisions
 
@@ -31,6 +32,7 @@ It works through `gh`, `glab` and `acli`, in the current repo or one you name. `
 - **What and why, never how**: Why: whoever picks it up chooses the fix.
 - **Every ticket in the project counts, open or closed**: Why: a closed match is history worth linking, and an open one may already hold the work.
 - **An open match gets a comment, without asking, and nothing more**: Why: duplicates cost more than a comment you can edit, and a ticket someone may be building on stays as it was.
+- **Only filing and linking reach the vault**: Why: a feature's hub lists the tickets that make it up, and looking at one changes nothing about that.
 - **Filing anyway after a refused comment or failed search**: naming the match, or saying the search didn't run. Why: losing the report is worse than a possible duplicate.
 
 ## Out of scope
@@ -38,3 +40,7 @@ It works through `gh`, `glab` and `acli`, in the current repo or one you name. `
 - Searching before other writes, or in other projects.
 - Follow-up tickets for a match, editing its acceptance criteria, or giving it the request's parent or links.
 - An install link or upgrade hint when a tracker's CLI is missing or too old.
+
+## Questions
+
+- This spec runs over 600 words. Cut it? → No. Every line is a behaviour or a Decision made on purpose.
