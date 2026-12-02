@@ -1,0 +1,13 @@
+views:
+  - type: table
+    name: Records
+    filters:
+      and:
+        - file.hasLink(this.file)
+    groupBy:
+      property: type
+      direction: ASC
+    order:
+      - file.name
+      - status
+      - updated

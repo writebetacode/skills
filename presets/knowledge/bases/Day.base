@@ -1,0 +1,24 @@
+views:
+  - type: table
+    name: Records
+    filters:
+      and:
+        - file.hasLink(this.file)
+        - type != "todo"
+    order:
+      - file.name
+      - type
+      - status
+  - type: table
+    name: Open to-dos
+    filters:
+      and:
+        - type == "todo"
+        - status == "open"
+        - not:
+            - file.inFolder("templates")
+    order:
+      - file.name
+      - status
+      - about
+      - created

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Skill checks, free and quick: host-table flags vs each CLI's --help (CLIs not installed are skipped), skill links,
 orphan files, agents and bin/ scripts, executable scripts run only from bin/ or their own skill, skill and agent word
-budgets (bodies only warn), pointers to another skill's rules, no hardcoded spec folder, Markdown templates vs markdownlint (no npx: skipped), skills writing records
+budgets (bodies only warn), pointers to another skill's rules, no hardcoded spec folder, Markdown templates and the vault presets vs markdownlint (no npx: skipped), a template for
+each kind the presets' guide names, skills writing records
 (record-dir.sh or ai-dir.sh --write) running lint-md.sh, every skill opening with the voice line, and proposed-improvement statuses."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -142,6 +143,11 @@ def check_markdown():
                         where[name] = (f.relative_to(ROOT), start + 1)
                         Path(tmp, name).write_text("\n".join(body) + "\n")
                     fence = None
+        # The vault's presets are copied into a vault as they are, so each whole file must lint clean.
+        for f in sorted([*ROOT.glob("presets/knowledge/*.md"), *ROOT.glob("presets/knowledge/templates/*.md")]):
+            name = f"{len(where)}.md"
+            where[name] = (f.relative_to(ROOT), 0)
+            Path(tmp, name).write_text(f.read_text())
         # The repo's rules, plus placeholders like <name>, which read as inline HTML.
         cfg = json.loads(re.sub(r"^\s*//.*$", "", (ROOT / ".markdownlint-cli2.jsonc").read_text(), flags=re.M))
         cfg["config"]["MD033"] = False
@@ -154,6 +160,29 @@ def check_markdown():
     for m in re.finditer(r"^(\d+\.md):(\d+)\S* (?:error )?(.*)$", r.stderr, re.M):
         rel, start = where[m[1]]
         errors.append(f"{rel}:{start + int(m[2])}: template fails markdownlint: {m[3]}")
+
+
+def check_presets():
+    """setup copies the presets into a new vault and the vault scripts fall back to them, so each kind of note the guide's
+    table names needs its template."""
+    d = ROOT / "presets/knowledge"
+    guide, table, kinds = d / "Vault guide.md", False, 0
+    if not guide.exists():
+        errors.append("presets/knowledge/Vault guide.md: missing: setup copies it into every new vault")
+        return
+    for line in guide.read_text().splitlines():
+        cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
+        if not line.startswith("|"):
+            table = False
+        elif cells[0] == "Kind":
+            table = True
+        elif table and not re.fullmatch(r":?-+:?", cells[0]):
+            kinds += 1
+            if not (d / "templates" / f"{cells[0]}.md").exists():
+                errors.append(f"presets/knowledge/Vault guide.md: names the kind {cells[0]}, which has no template in "
+                              "presets/knowledge/templates/")
+    if not kinds:
+        errors.append("presets/knowledge/Vault guide.md: no table of kinds found: its header's first cell must be Kind")
 
 
 def check_proposals():
@@ -179,6 +208,7 @@ check_cli_flags()
 check_skills()
 check_voice()
 check_markdown()
+check_presets()
 check_proposals()
 for e in errors:
     print(f"✗ {e}", flush=True)
