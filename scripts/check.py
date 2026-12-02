@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Skill checks, free and quick: host-table flags vs each CLI's --help (CLIs not installed are skipped), skill links,
 orphan files, agents and bin/ scripts, executable scripts run only from bin/ or their own skill, skill and agent word
-budgets (bodies only warn), pointers to another skill's rules, no hardcoded spec folder, Markdown templates vs markdownlint (no npx: skipped), skills writing .ai/
-running lint-md.sh, every skill opening with the voice line, and proposed-improvement statuses."""
+budgets (bodies only warn), pointers to another skill's rules, no hardcoded spec folder, Markdown templates vs markdownlint (no npx: skipped), skills writing records
+(record-dir.sh or ai-dir.sh --write) running lint-md.sh, every skill opening with the voice line, and proposed-improvement statuses."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -116,11 +116,12 @@ def check_voice():
 
 def check_markdown():
     """Skills write files from their templates, so a template that fails markdownlint fails in every file made from it;
-    a skill writing .ai/ files that never runs lint-md.sh leaves them all unlinted."""
+    a skill writing record or .ai/ files (record-dir.sh or ai-dir.sh --write) that never runs lint-md.sh leaves them all
+    unlinted."""
     for d in sorted([*ROOT.glob("skills/*/"), *ROOT.glob(".claude/skills/*/")]):
         t = "".join(f.read_text() for f in sorted(d.glob("*.md")))
-        if "ai-dir.sh --write" in t and "bin/lint-md.sh" not in t:
-            errors.append(f"{d.relative_to(ROOT)}: writes .ai/ files but never runs bin/lint-md.sh")
+        if re.search(r"(?:record|ai)-dir\.sh --write", t) and "bin/lint-md.sh" not in t:
+            errors.append(f"{d.relative_to(ROOT)}: writes record files but never runs bin/lint-md.sh")
     if not shutil.which("npx"):
         print("· npx not installed: templates go unlinted", flush=True)
         return

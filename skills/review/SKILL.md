@@ -11,7 +11,7 @@ PR: number, branch or URL as given; else the current branch's. A URL in another 
 
 Host (`${CLAUDE_PLUGIN_ROOT}/bin/host.sh`; fails → ask) → [github.md](github.md) or [gitlab.md](gitlab.md); remote commands only from its table.
 
-- File: `<${CLAUDE_PLUGIN_ROOT}/bin/ai-dir.sh --write reviews>/<number>.md` (exits 2 → stop).
+- File: `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh --write reviews>/<number>.md` (exits 2 → stop).
 - Edit/Write refused on a main-checkout `.ai/` file (worktree session) → Bash, each a plain command: `mkdir -p <folder>`, then the whole file via `cat > <file> <<'<TAG>'`, `<TAG>` in no line of it. Refused too, or `ai-dir.sh` fails again → say you can't reach the main checkout; stop. Never the worktree's copy.
 - After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 - Code: `fetch-ref`, then `git worktree add --detach ${TMPDIR:-/tmp}/review-<repo>-<number> <head sha>` (exists → `git -C <it> checkout --detach <head sha>`); read code only there. Never `--force`.
