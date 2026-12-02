@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Skill checks, free and quick: host-table flags vs each CLI's --help (CLIs not installed are skipped), skill links,
 orphan files, agents and bin/ scripts, executable scripts run only from bin/ or their own skill, skill and agent word
-budgets (bodies only warn), pointers to another skill's rules, no hardcoded spec folder, Markdown templates and the vault presets vs markdownlint (no npx: skipped), a template for
-each kind the presets' guide names, skills writing records
-(record-dir.sh or ai-dir.sh --write) running lint-md.sh, every skill opening with the voice line, and proposed-improvement statuses."""
+budgets (bodies only warn), pointers to another skill's rules, no hardcoded spec folder, Markdown templates and the
+vault presets vs markdownlint (no npx: skipped), a template for each kind the presets' guide names, skills writing
+records (record-dir.sh or ai-dir.sh --write) running lint-md.sh, every skill opening with the voice line, each vault
+line word for word, and proposed-improvement statuses."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -16,6 +17,13 @@ errors = []
 DESC_MAX, DESCS_MAX, BODY_MAX, SIBLING_MAX = 55, 520, 750, 300
 VOICE_LINE = ("Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its "
               "rules are already in context. Never for text only an agent reads.")
+# The vault line: VAULT_SAVE_LINE for a skill that keeps records, VAULT_LINE for one that looks things up as well.
+VAULT_OPENER = "Vault (a `## Vault` section"
+VAULT_SAVE_LINE = ("Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, "
+                   "for each record written, moved or finished and each fact that changes what a hub says.")
+VAULT_LINE = ("Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, "
+              "before reading code or calling tools; `vault` skill, save, for each record written, moved or finished "
+              "and each fact that changes what a hub says.")
 
 
 def check_cli_flags():
@@ -115,6 +123,16 @@ def check_voice():
                           "(VOICE_LINE in scripts/check.py)")
 
 
+def check_vault_line():
+    """Every skill that keeps records saves and looks up alike, through vault alone: a line that opens as the vault line
+    does is one of its two forms, word for word."""
+    for f in sorted([*ROOT.glob("skills/*/*.md"), *ROOT.glob(".claude/skills/*/*.md")]):
+        for line in f.read_text().splitlines():
+            if line.startswith(VAULT_OPENER) and line not in (VAULT_SAVE_LINE, VAULT_LINE):
+                errors.append(f"{f.relative_to(ROOT)}: a vault line that isn't VAULT_LINE or VAULT_SAVE_LINE in "
+                              "scripts/check.py, word for word")
+
+
 def check_markdown():
     """Skills write files from their templates, so a template that fails markdownlint fails in every file made from it;
     a skill writing record or .ai/ files (record-dir.sh or ai-dir.sh --write) that never runs lint-md.sh leaves them all
@@ -207,6 +225,7 @@ def check_proposals():
 check_cli_flags()
 check_skills()
 check_voice()
+check_vault_line()
 check_markdown()
 check_presets()
 check_proposals()
