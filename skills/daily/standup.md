@@ -25,6 +25,7 @@ Standup, always in this format: every section, in this order, an empty one holdi
 2. Yesterday: that day's Done.
 3. Today: everything waiting on the user, numbered, never checkboxes (the EOD, not ticks, records what got done).
    - Order: unblocking others first (reviews, re-reviewed PRs included, and replies owed), then update PRs, then their PRs closest to merging, then tickets by priority.
+   - Reviews in merge order: [order.md](order.md).
    - Each item names the skill to start it with, a PR by its URL since this session may not be in its repo: `/wbc:review <url>`, `/wbc:build <url>`, `/wbc:plan ABC-123`.
    - That day's Still to do joins as ordinary items, never marked as left over, since it's all today's work: already gathered → nothing added; naming a PR or ticket no source lists → left out, since it's merged, closed or no longer theirs (that source hit its limit or wasn't reached → kept); work with no PR or ticket yet → with their PRs, saying it has no PR.
 4. Blockers: their PRs waiting on review, and that day's Blockers still true.
