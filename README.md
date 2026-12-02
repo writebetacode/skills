@@ -80,7 +80,7 @@ To choose your sources and notes file, run `/wbc:setup`, or add this to your glo
 
 ### wbc:vault
 
-Use it to keep what a session works out, so the next one starts from it instead of finding it all again. Once you have a knowledge vault, a folder of Markdown notes built for Obsidian, Claude saves causes, decisions and how things work there without being asked, onto a short note for each repo, feature, topic or person that links the record each claim came from, and looks there first, trusting a note about code only while that code hasn't changed since it was checked.
+Use it to keep what a session works out, so the next one starts from it instead of finding it all again. Once you have a knowledge vault, a folder of Markdown notes built for Obsidian, Claude saves causes, decisions and how things work there without being asked, onto a short note for each repo, feature, topic or person that links the record each claim came from, keeps each to-do you add as its own note until you say it's done, and looks there first, trusting a note about code only while that code hasn't changed since it was checked.
 
 ---
 
