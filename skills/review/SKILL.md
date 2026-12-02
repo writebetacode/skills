@@ -19,7 +19,7 @@ Host (`${CLAUDE_PLUGIN_ROOT}/bin/host.sh`; fails → ask) → [github.md](github
 
 ## Review
 
-Head = the file's `reviewed at` → only steps 5–7 and Re-review, for thread changes the file lacks; none → say it's current; stop, unless posting. Else:
+Head = the file's `reviewed at` → only steps 5–7 and Re-review, for thread changes the file lacks; none → rewrite the file's Goal, Fit and Status (missing in an older file, or stale after the user's edits) and say it's current, with them; stop, unless posting. Else:
 
 1. Context:
    - The ticket named in the title, body or branch (`ticket` skill: view); the description; general comments (`comments`); the diff; the trace in [trace.md](trace.md).
@@ -48,7 +48,7 @@ Head = the file's `reviewed at` → only steps 5–7 and Re-review, for thread c
    - Then only what moves it on (a claim confirmed or refuted, a fix at the head, what's still open): unposted, or replies after ours → `Reply draft:`; nothing → `Nothing to add: <why>`.
    - A resolved thread whose problem is still in the code, not explained away → a new comment, its context linking the thread; explained away → `linked:`.
 6. Checker: `Agent`, `subagent_type: wbc:review-checker` (never a fork or another type: one that saw this conversation shares your bias), given only paths: new or changed findings but 0s, threads, general comments, diff, ticket if any (temp files), spec if any, worktree, each related repo's worktree or clone read. Its result is final, since arguing with it brings that bias back; findings it withdraws are never written.
-7. Write the file: survivors numbered blocking first; a re-review numbers on from the file's highest, never renumbering (posted comments carry their number). Reply: the file's path and the PR's URL.
+7. Write the file: Goal, Fit and Status, then survivors numbered blocking first; a re-review numbers on from the file's highest, never renumbering (posted comments carry their number). Reply: Goal, Fit and Status, then the file's path and the PR's URL.
 
 Re-review also: a finding the head fixes, or whose thread is resolved → `## Resolved`.
 

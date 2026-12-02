@@ -128,7 +128,7 @@ Use it to turn a plan, a bug's findings or a small change into tested, reviewed 
 
 ### wbc:review
 
-Use it to review a pull request or merge request into a file you can edit before anything posts, or your own local changes right in the session. It traces every name the change touches, in this repo and your related ones, holds the change to its ticket and your specs, checks the code against its own names and every other use of the patterns it follows, and has a separate checker agent cut any finding that doesn't hold up.
+Use it to review a pull request or merge request into a file you can edit before anything posts, or your own local changes right in the session. It traces every name the change touches, in this repo and your related ones, holds the change to its ticket and your specs, checks the code against its own names and every other use of the patterns it follows, has a separate checker agent cut any finding that doesn't hold up, and opens the file with what the change is for, how well it fits your repo and whether to approve.
 
 To have it check repos that depend on this one, run `/wbc:setup`, or list them yourself in the repo's `CLAUDE.md` or `CLAUDE.local.md` (`plan` and `research` read the same list):
 
