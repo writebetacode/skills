@@ -1,0 +1,361 @@
+#!/bin/sh
+# Makes, moves and marks notes in your knowledge vault (vault-root.sh): the one way skills change where a note lives or
+# what its properties say. With Obsidian's command-line tool on (vault-root.sh --cli) it runs only obsidian create, move
+# and property:set, from the vault's folder, each with a time limit and checked by what it did, since the tool exits 0
+# even when a command fails; anything else, or a command that didn't work, is done with plain files. A note is given by
+# its path (holding a / or ending in .md) or its name, cleaned as new cleans it. A plan or research folder's working
+# files aren't notes: no name is looked up among them.
+#   new <kind> <name> [folder]   A note from the vault's templates/<kind>.md, else the plugin's preset, {{title}} and
+#                                {{date}} filled. Each character a note's name or a link can't hold (/ \ : # ^ | [ ] * "
+#                                < > ?) becomes a space, so take the name from the path printed. Placed by its kind, or
+#                                in [folder]: a review's, or any folder when no vault is set. Prints the new path.
+#                                Exit 3: a note already has that name (case aside, templates/ aside); its path printed.
+#   move <note> <folder>         Prints the new path. A folder record, or its own note, moves whole. Exit 3: the target
+#                                exists.
+#   rename <note> <name>         The note under a new name, cleaned as new cleans it, each link to it fixed: through
+#                                Obsidian's move, else by rewriting [[old name]] links (case aside) in every note. A folder
+#                                record's own note renames its folder too, a date in front kept. Prints the new path.
+#                                Exit 3: a note already has that name; its path printed.
+#   set <note> <property> <value>...    Several values make a list, and so does one in a property that holds a list
+#                                       or that notes keep as one (aliases, tags, repos, tickets, about, day).
+#   push <note> <property> <value>      Adds the value to a list unless it's there.
+#   add <note> <heading> <line>         The line at the end of that heading's section; a missing heading is added just
+#                                       above "## My notes". Never under "## My notes", which is the user's.
+#   path <name>                  The note with that name. Exit 1: none.
+# set, push, add and rename's link fixes hold a lock beside each note while they read and write it, so two calls at once
+# both land. A note keeps its mode, and a symlinked note is written where it points.
+# Exit 2: the vault is needed (new with no folder, path, a note given by name) and none is set or reachable.
+usage() { sed -n '/^#   /p' "$0" | sed 's/^# *//' >&2; exit 1; }
+die() { echo "$*" >&2; exit 1; }
+vault=$("$(dirname "$0")/vault-root.sh" 2>/dev/null); vst=$?
+need_vault() {
+  [ "$vst" -eq 0 ] && return 0
+  [ "$vst" -eq 1 ] && echo "no knowledge vault set: '## Vault' in your global CLAUDE.md names none" >&2
+  [ "$vst" -eq 1 ] || "$(dirname "$0")/vault-root.sh" >/dev/null
+  exit 2
+}
+cli=
+[ "$vst" -eq 0 ] && "$(dirname "$0")/vault-root.sh" --cli && cli=1
+in_vault() { [ "$vst" -eq 0 ] && case $1 in "$vault"/*) true ;; *) false ;; esac; }
+
+# obsidian <args>, from the vault's folder, given 10 seconds: a question Obsidian asks in its window would hold it.
+ob() {
+  (cd "$vault" && exec obsidian "$@") >/dev/null 2>&1 &
+  pid=$! n=0
+  while kill -0 "$pid" 2>/dev/null; do
+    [ "$n" -ge 100 ] && { kill "$pid" 2>/dev/null; return 1; }
+    sleep 0.1; n=$((n + 1))
+  done
+  wait "$pid"
+}
+
+# The name with each character a note's name or a link can't hold as a space, runs of spaces as one.
+clean() { printf '%s\n' "$1" | sed 's@[][/\\:#^|*"<>?]@ @g; s/  */ /g; s/^ //; s/ $//'; }
+
+# The vault's notes, one path a line: templates/, .obsidian/ and .trash/ aside, and a plan or research folder's working
+# files (in plans/<name>/, plans/completed/<date>-<name>/ or research/<name>/, all but that folder's own <name>.md),
+# which lint-md.sh tells apart the same way.
+notes() {
+  find "$vault" \( -path "$vault/templates" -o -path "$vault/.obsidian" -o -path "$vault/.trash" \) -prune -o \
+    -type f -name '*.md' -print | V=$vault/ awk '
+      { x = substr($0, length(ENVIRON["V"]) + 1)
+        if (x ~ /^plans\/completed\/[^\/]+\//) sub(/^plans\/completed\//, "", x)
+        else if (x ~ /^(plans|research)\/[^\/]+\//) sub(/^[^\/]+\//, "", x)
+        else { print; next }
+        f = x; sub(/\/.*/, "", f); nm = f; sub(/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-/, "", nm)
+        x = substr(x, length(f) + 2)
+        if (x == nm ".md" || x == f ".md") print }'
+}
+
+# The path of the note named $1 (case aside).
+find_name() {
+  notes | N=$1 awk '{ b = $0; sub(/.*\//, "", b); sub(/\.md$/, "", b); if (tolower(b) == tolower(ENVIRON["N"])) { print; exit } }'
+}
+
+# The folder of the plan or research record whose own note is $1, else nothing.
+record_folder() {
+  in_vault "$1" || return 0
+  d=$(dirname "$1")
+  case ${d#"$vault"/} in
+    plans/completed/*/*) return 0 ;;
+    plans/completed/*) ;;
+    plans/completed) return 0 ;;
+    plans/*/* | research/*/*) return 0 ;;
+    plans/* | research/*) ;;
+    *) return 0 ;;
+  esac
+  f=$(basename "$d") b=$(basename "$1" .md)
+  nm=$(printf '%s\n' "$f" | sed 's/^[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}-//')
+  if [ "$b" = "$nm" ] || [ "$b" = "$f" ]; then echo "$d"; fi
+}
+
+abs() { (cd "$(dirname "$1")" 2>/dev/null && printf '%s/%s\n' "$(pwd -P)" "$(basename "$1")"); }
+
+# A note given by path (as it stands, or from the vault's root) or by name. A bare name is always a name, so a file or
+# folder of that name where the session runs is never taken for the note.
+note_of() {
+  case $1 in
+    */* | *.md)
+      [ -e "$1" ] && { abs "$1"; return; }
+      need_vault
+      [ -e "$vault/$1" ] && { abs "$vault/$1"; return; } ;;
+    *) need_vault ;;
+  esac
+  p=$(find_name "$(clean "${1%.md}")")
+  [ -n "$p" ] || die "no note named $1 in $vault"
+  echo "$p"
+}
+
+lock=
+unlock() { [ -n "$lock" ] && rmdir "$lock" 2>/dev/null; lock=; }
+take_lock() {
+  lock=$(dirname "$1")/.$(basename "$1").lock n=0
+  until mkdir "$lock" 2>/dev/null; do
+    [ "$n" -ge 100 ] && { lock=; die "$1 is locked by another call: if none is running, remove $(dirname "$1")/.$(basename "$1").lock"; }
+    sleep 0.1; n=$((n + 1))
+  done
+  trap unlock EXIT
+  trap 'unlock; exit 1' INT TERM
+}
+
+# Writes stdin over the note through a temp file beside it, so a reader never sees half a note. The note keeps its mode
+# (a new one gets the umask's); a symlinked note is written where it points, in place, so the link stays.
+replace() {
+  if [ -L "$1" ]; then
+    tmp=$(mktemp) || return 1
+    cat > "$tmp" && cat "$tmp" > "$1"; st=$?; rm -f "$tmp"; return $st
+  fi
+  tmp=$(mktemp "$(dirname "$1")/.vault-note.XXXXXX") || return 1
+  if [ -f "$1" ]; then cp -p "$1" "$tmp"; else chmod "$(printf '%o' $((0666 & ~$(umask))))" "$tmp"; fi &&
+    cat > "$tmp" && mv "$tmp" "$1"
+}
+
+# Whether the note $1's property $2 holds a list, or is one that notes keep as a list.
+is_list() {
+  case $2 in aliases | tags | repos | tickets | about | day) return 0 ;; esac
+  PROP=$2 awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit }
+    hit { if ($0 ~ /^[ \t]*- /) list = 1; exit }
+    index($0, ENVIRON["PROP"] ":") == 1 { x = substr($0, length(ENVIRON["PROP"]) + 2); gsub(/^[ \t]+|[ \t]+$/, "", x)
+      if (x ~ /^\[.*\]$/) list = 1; if (x != "") exit; hit = 1 }
+    END { exit !list }' "$1"
+}
+
+# Rewrites each [[link]] to the note named $1 (case aside, a path in the link aside) into a link to $2, in every note,
+# each under its lock.
+relink() {
+  notes | while IFS= read -r f; do
+    grep -qiF "[[" "$f" || continue
+    new=$(OLD=$1 NEW=$2 awk '
+      { s = $0; out = ""
+        while ((i = index(s, "[[")) > 0) {
+          out = out substr(s, 1, i + 1); s = substr(s, i + 2)
+          match(s, /^[^]|#]*/); t = substr(s, 1, RLENGTH); b = t; sub(/.*\//, "", b); sub(/\.md$/, "", b)
+          if (b != "" && tolower(b) == tolower(ENVIRON["OLD"]) && substr(s, RLENGTH + 1, 1) ~ /[]|#]/) {
+            out = out ENVIRON["NEW"]; s = substr(s, RLENGTH + 1); hit = 1 }
+        }
+        print out s }
+      END { exit !hit }' "$f") || continue
+    take_lock "$f"
+    printf '%s\n' "$new" | replace "$f" || die "can't write $f"
+    unlock
+  done
+}
+
+# Prints the note with its frontmatter's property ENVIRON[PROP] set to the lines of ENVIRON[VALS] (MODE set), or with
+# ENVIRON[VALS] added to its list unless there (MODE push). A note with no frontmatter gains one.
+props() {
+  awk '
+    function q(v) {
+      if (v ~ /^[A-Za-z0-9_.\/+-]([A-Za-z0-9 _.\/@+-]*[A-Za-z0-9_.\/@+-])?$/) return v
+      gsub(/\\/, "\\\\", v); gsub(/"/, "\\\"", v); return "\"" v "\""
+    }
+    function unq(v) {
+      sub(/^[ \t]+/, "", v); sub(/[ \t]+$/, "", v)
+      if (v ~ /^".*"$/) { v = substr(v, 2, length(v) - 2); gsub(/\\"/, "\"", v); gsub(/\\\\/, "\\", v) }
+      else if (v ~ /^\047.*\047$/) v = substr(v, 2, length(v) - 2)
+      return v
+    }
+    # Splits an inline list s into a[] on its commas outside quotes; returns the count.
+    function splitq(s, a,   i, c, cur, qc, k) {
+      k = 0; cur = ""; qc = ""
+      for (i = 1; i <= length(s); i++) {
+        c = substr(s, i, 1)
+        if (qc != "") { cur = cur c; if (c == "\\" && qc == "\"") { i++; cur = cur substr(s, i, 1) } else if (c == qc) qc = "" }
+        else if (c == "\"" || c == "\047") { qc = c; cur = cur c }
+        else if (c == ",") { a[++k] = cur; cur = "" }
+        else cur = cur c
+      }
+      a[++k] = cur; return k
+    }
+    function entry(   i, out) {
+      if (ENVIRON["MODE"] == "set" && n == 1 && ENVIRON["ISLIST"] == "") return prop ": " q(item[1])
+      if (n == 0) return prop ": []"
+      out = prop ":"
+      for (i = 1; i <= n; i++) out = out "\n  - " q(item[i])
+      return out
+    }
+    function add(v,   i) { for (i = 1; i <= n; i++) if (item[i] == v) return; item[++n] = v }
+    BEGIN {
+      prop = ENVIRON["PROP"]; n = 0
+      if (ENVIRON["MODE"] == "set") { c = split(ENVIRON["VALS"], v, "\n"); for (i = 1; i <= c; i++) item[++n] = v[i] }
+    }
+    { line[NR] = $0 }
+    END {
+      if (line[1] != "---") { print "---"; if (ENVIRON["MODE"] == "push") add(ENVIRON["VALS"]); print entry(); print "---"; if (NR) print ""; for (i = 1; i <= NR; i++) print line[i]; exit }
+      for (e = 2; e <= NR && line[e] != "---"; e++) ;
+      for (i = 2; i < e; i++) if (index(line[i], prop ":") == 1) break
+      s = i
+      if (s < e) {
+        rest = substr(line[s], length(prop) + 2)
+        for (t = s + 1; t < e && line[t] ~ /^([ \t]|-)/; t++)
+          if (ENVIRON["MODE"] == "push" && line[t] ~ /^[ \t]*- /) { x = line[t]; sub(/^[ \t]*- /, "", x); add(unq(x)) }
+        if (ENVIRON["MODE"] == "push") {
+          sub(/^[ \t]+/, "", rest); sub(/[ \t]+$/, "", rest)
+          if (rest ~ /^\[.*\]$/) { rest = substr(rest, 2, length(rest) - 2); c = splitq(rest, v); for (j = 1; j <= c; j++) if (unq(v[j]) != "") add(unq(v[j])) }
+          else if (rest != "") add(unq(rest))
+        }
+      } else t = s
+      if (ENVIRON["MODE"] == "push") add(ENVIRON["VALS"])
+      for (i = 1; i < s; i++) print line[i]
+      print entry()
+      for (i = t; i <= NR; i++) print line[i]
+    }'
+}
+
+case $1 in
+  new)
+    kind=$2 name=$(clean "$3") folder=$4
+    [ -n "$kind" ] && [ -n "$name" ] || usage
+    if [ -n "$folder" ]; then
+      mkdir -p "$folder" || die "can't make $folder"
+      dir=$(cd "$folder" && pwd -P)
+    else
+      need_vault
+      case $kind in
+        repo) dir=$vault/repos ;; feature) dir=$vault/features ;; topic) dir=$vault/topics ;;
+        person) dir=$vault/people ;; todo) dir=$vault/todos ;; day) dir=$vault/daily ;;
+        plan) dir=$vault/plans/$name ;; research) dir=$vault/research/$name ;;
+        *) die "a $kind note goes in a folder you name: vault-note.sh new $kind <name> <folder>" ;;
+      esac
+    fi
+    if in_vault "$dir/x"; then hit=$(find_name "$name")
+    else hit=$(find "$dir" -maxdepth 1 -type f -name '*.md' | awk -v n="$name" '{ b = $0; sub(/.*\//, "", b); sub(/\.md$/, "", b); if (tolower(b) == tolower(n)) { print; exit } }')
+    fi
+    [ -n "$hit" ] && { echo "$hit"; exit 3; }
+    tmpl=$(dirname "$0")/../presets/knowledge/templates/$kind.md
+    own=
+    [ "$vst" -eq 0 ] && [ -f "$vault/templates/$kind.md" ] && { tmpl=$vault/templates/$kind.md; own=1; }
+    [ -f "$tmpl" ] || die "no template for a $kind note"
+    mkdir -p "$dir" || die "can't make $dir"
+    out=$dir/$name.md
+    # Obsidian fills a template only from the folder its Templates settings name.
+    if [ -n "$cli" ] && [ -n "$own" ] && in_vault "$out" && grep -qs '"folder": *"templates/*"' "$vault/.obsidian/templates.json"; then
+      ob create path="${out#"$vault"/}" template="$kind"
+    fi
+    if [ ! -s "$out" ]; then
+      today=$(date +%Y-%m-%d)
+      esc=$(printf '%s\n' "$name" | sed 's/[&\\@]/\\&/g')
+      sed -e "s@{{title}}@$esc@g" -e "s@{{date}}@$today@g" "$tmpl" | replace "$out" || die "can't write $out"
+    fi
+    echo "$out" ;;
+  move)
+    [ -n "$2" ] && [ -n "$3" ] || usage
+    src=$(note_of "$2") || exit $?
+    folder=$(record_folder "$src"); [ -n "$folder" ] && src=$folder
+    mkdir -p "$3" || die "can't make $3"
+    to=$(cd "$3" && pwd -P)
+    dest=$to/$(basename "$src")
+    [ -e "$dest" ] && { echo "$dest"; exit 3; }
+    # Through Obsidian only when it updates links unasked: else it asks first, in its window, and the command waits.
+    if [ -n "$cli" ] && [ -f "$src" ] && in_vault "$src" && in_vault "$dest" && grep -qs '"alwaysUpdateLinks": *true' "$vault/.obsidian/app.json"; then
+      ob move path="${src#"$vault"/}" to="${to#"$vault"/}/"
+    fi
+    [ -e "$dest" ] || mv "$src" "$dest" || die "can't move $src to $to"
+    echo "$dest" ;;
+  rename)
+    [ -n "$2" ] && [ -n "$3" ] || usage
+    src=$(note_of "$2") || exit $?
+    name=$(clean "$3"); [ -n "$name" ] || usage
+    old=$(basename "$src" .md)
+    if in_vault "$src"; then
+      hit=$(find_name "$name"); [ -n "$hit" ] && [ "$hit" != "$src" ] && { echo "$hit"; exit 3; }
+    fi
+    folder=$(record_folder "$src")
+    if [ -n "$folder" ]; then
+      # The tool moves one note at a time, so a folder record goes as plain files.
+      f=$(basename "$folder")
+      pre=$(printf '%s\n' "$f" | sed -n 's/^\([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}-\).*/\1/p')
+      nf=$(dirname "$folder")/$pre$name
+      [ -e "$nf" ] && { echo "$nf"; exit 3; }
+      mv "$folder" "$nf" && mv "$nf/$(basename "$src")" "$nf/$name.md" || die "can't rename $folder to $nf"
+      dest=$nf/$name.md
+    else
+      dest=$(dirname "$src")/$name.md
+      if [ "$(printf '%s' "$old" | tr '[:upper:]' '[:lower:]')" != "$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')" ]; then
+        [ -e "$dest" ] && { echo "$dest"; exit 3; }
+      fi
+      # Through Obsidian only when it updates links unasked, as for move.
+      if [ -n "$cli" ] && in_vault "$src" && grep -qs '"alwaysUpdateLinks": *true' "$vault/.obsidian/app.json"; then
+        ob move path="${src#"$vault"/}" to="${dest#"$vault"/}"
+      fi
+      if ls "$(dirname "$dest")" | grep -qxF "$name.md"; then echo "$dest"; exit 0; fi
+      mv "$src" "$dest" || die "can't rename $src to $dest"
+    fi
+    in_vault "$dest" && relink "$old" "$name"
+    echo "$dest" ;;
+  set | push)
+    [ -n "$2" ] && [ -n "$3" ] && [ $# -ge 4 ] || usage
+    [ "$1" = push ] && [ $# -ne 4 ] && usage
+    mode=$1 note=$(note_of "$2") || exit $?
+    prop=$3; shift 3
+    take_lock "$note"
+    islist=; is_list "$note" "$prop" && islist=1
+    # Obsidian's property:set writes one value; a list it would store as one string.
+    if [ "$mode" = set ] && [ $# -eq 1 ] && [ -z "$islist" ] && [ -n "$cli" ] && in_vault "$note"; then
+      ob property:set path="${note#"$vault"/}" name="$prop" value="$1"
+      PROP=$prop VAL=$1 awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit }
+        index($0, ENVIRON["PROP"] ":") == 1 { x = substr($0, length(ENVIRON["PROP"]) + 2); gsub(/^[ \t"]+|[ \t"]+$/, "", x)
+          ok = (x == ENVIRON["VAL"]); exit }
+        END { exit !ok }' "$note" && { unlock; echo "$note"; exit 0; }
+    fi
+    vals=$(for v in "$@"; do printf '%s\n' "$v"; done)
+    MODE=$mode PROP=$prop VALS=$vals ISLIST=$islist props < "$note" | replace "$note" || die "can't write $note"
+    unlock; echo "$note" ;;
+  add)
+    [ -n "$2" ] && [ -n "$3" ] && [ -n "$4" ] || usage
+    note=$(note_of "$2") || exit $?
+    heading=$(printf '%s\n' "$3" | sed 's/^#* *//')
+    [ "$heading" = "My notes" ] && die "## My notes is the user's: agents never write there"
+    take_lock "$note"
+    HEADING=$heading LINE=$4 awk '
+      { line[NR] = $0 }
+      END {
+        h = ENVIRON["HEADING"]; mine = NR + 1
+        for (i = 1; i <= NR; i++) if (line[i] == "## My notes") { mine = i; break }
+        for (i = 1; i < mine; i++) if (line[i] ~ /^#+ / && substr(line[i], index(line[i], " ") + 1) == h) break
+        if (i < mine) {
+          lvl = index(line[i], " ") - 1
+          for (end = i + 1; end < mine; end++) if (line[end] ~ /^#+ / && index(line[end], " ") - 1 <= lvl) break
+          for (last = end - 1; last > i && line[last] ~ /^[ \t]*$/; last--) ;
+          for (k = 1; k <= last; k++) print line[k]
+          if (last == i) print ""
+          print ENVIRON["LINE"]
+          if (end <= NR) print ""
+          for (k = end; k <= NR; k++) print line[k]
+        } else {
+          for (k = 1; k < mine; k++) print line[k]
+          if (mine > 1 && line[mine - 1] !~ /^[ \t]*$/) print ""
+          print "## " h; print ""; print ENVIRON["LINE"]
+          if (mine <= NR) print ""
+          for (k = mine; k <= NR; k++) print line[k]
+        }
+      }' < "$note" | replace "$note" || die "can't write $note"
+    unlock; echo "$note" ;;
+  path)
+    [ -n "$2" ] || usage
+    need_vault
+    p=$(find_name "$(clean "${2%.md}")")
+    [ -n "$p" ] || exit 1
+    echo "$p" ;;
+  *) usage ;;
+esac
