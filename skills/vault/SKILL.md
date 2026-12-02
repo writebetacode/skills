@@ -17,6 +17,8 @@ Always:
 - A person's hub holds only work facts drawn from records: never an opinion, anything about performance, or anything personal.
 - A PR, ticket or thread is a full link. A claim about code names its repo, files and names, never line numbers.
 
+Look up what's known about a repo, feature, topic, tool, person or ticket → [lookup.md](lookup.md).
+
 Save, for now: a new note → `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh new <kind> <name>`, then its text above `## My notes`. Exit 3 → it printed the note already holding that name: the same thing → update that note; else another name.
 
 Changing a note that exists: `vault-note.sh add`, `set` or `push`, one line or property a call; a new name → `vault-note.sh rename`, which fixes every link to it. Anything else → Edit, never Write: read the note right before, and when it changed in between, read it again and redo.

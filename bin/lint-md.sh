@@ -4,23 +4,15 @@
 # above it up to the repo's top, or markdownlint in its package.json), follows that setup, as the repo's linter would.
 # Anything else (gitignored, like .ai/ and CLAUDE.local.md; outside a repo; no setup) follows this plugin's
 # .markdownlint-cli2.jsonc, read through stdin so no config near the file applies.
-# In your knowledge vault (vault-root.sh), a note is left as it is, since a fix would rewrite lines you wrote. A folder
-# record's working files (in plans/<name>/, plans/completed/<date>-<name>/ or research/<name>/, all but that folder's
-# own <name>.md) are the skills' formats, linted by this plugin's rules as in .ai/.
+# In your knowledge vault (vault-root.sh), a note or template is left as it is, since a fix would rewrite lines you
+# wrote. A folder record's working files (vault-files.sh says which) are the skills' formats, linted by this plugin's
+# rules as in .ai/.
 # Usage: lint-md.sh <file>...
 [ $# -gt 0 ] || { echo "usage: lint-md.sh <file>..." >&2; exit 1; }
 plugin=$(cd "$(dirname "$0")/.." && pwd -P)
 vault=$("$(dirname "$0")/vault-root.sh" 2>/dev/null)
-# Prints "note" for a vault note, "work" for a folder record's working file, nothing outside the vault.
-in_vault() {
-  [ -n "$vault" ] || return 0
-  case $1 in "$vault"/*) ;; *) return 0 ;; esac
-  rel=${1#"$vault"/}
-  case $rel in plans/completed/*/*) rel=${rel#plans/completed/} ;; plans/*/* | research/*/*) rel=${rel#*/} ;; *) echo note; return ;; esac
-  folder=${rel%%/*}
-  name=$(printf '%s\n' "$folder" | sed -E 's/^[0-9]{4}-[0-9]{2}-[0-9]{2}-//')
-  case ${rel#*/} in "$name.md" | "$folder.md") echo note ;; *) echo work ;; esac
-}
+# What vault-files.sh calls the file (note, work, template), nothing outside the vault.
+in_vault() { [ -z "$vault" ] || "$(dirname "$0")/vault-files.sh" "$1" 2>/dev/null | cut -f1; }
 # --no-globs: a config's globs would lint, and fix, the whole repo.
 lint() { npx --yes markdownlint-cli2@0.23.3 --no-globs "$@"; }
 # Error lines name the file as markdownlint saw it ($1); print them with its full path ($2) instead.
@@ -30,7 +22,7 @@ for f in "$@"; do
   dir=$(cd "$(dirname "$f")" 2>/dev/null && pwd -P) && [ -f "$f" ] || { echo "no such file: $f" >&2; status=1; continue; }
   file=$dir/$(basename "$f")
   kind=$(in_vault "$file")
-  [ "$kind" = note ] && continue
+  case $kind in note | template) continue ;; esac
   own=
   if [ -z "$kind" ] && top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) && ! git -C "$top" check-ignore -q -- "$file"; then
     d=$dir

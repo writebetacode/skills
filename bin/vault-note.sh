@@ -4,7 +4,7 @@
 # and property:set, from the vault's folder, each with a time limit and checked by what it did, since the tool exits 0
 # even when a command fails; anything else, or a command that didn't work, is done with plain files. A note is given by
 # its path (holding a / or ending in .md) or its name, cleaned as new cleans it. A plan or research folder's working
-# files aren't notes: no name is looked up among them.
+# files aren't notes (vault-files.sh says which): no name is looked up among them.
 #   new <kind> <name> [folder]   A note from the vault's templates/<kind>.md, else the plugin's preset, {{title}} and
 #                                {{date}} filled. Each character a note's name or a link can't hold (/ \ : # ^ | [ ] * "
 #                                < > ?) becomes a space, so take the name from the path printed. Placed by its kind, or
@@ -52,20 +52,8 @@ ob() {
 # The name with each character a note's name or a link can't hold as a space, runs of spaces as one.
 clean() { printf '%s\n' "$1" | sed 's@[][/\\:#^|*"<>?]@ @g; s/  */ /g; s/^ //; s/ $//'; }
 
-# The vault's notes, one path a line: templates/, .obsidian/ and .trash/ aside, and a plan or research folder's working
-# files (in plans/<name>/, plans/completed/<date>-<name>/ or research/<name>/, all but that folder's own <name>.md),
-# which lint-md.sh tells apart the same way.
-notes() {
-  find "$vault" \( -path "$vault/templates" -o -path "$vault/.obsidian" -o -path "$vault/.trash" \) -prune -o \
-    -type f -name '*.md' -print | V=$vault/ awk '
-      { x = substr($0, length(ENVIRON["V"]) + 1)
-        if (x ~ /^plans\/completed\/[^\/]+\//) sub(/^plans\/completed\//, "", x)
-        else if (x ~ /^(plans|research)\/[^\/]+\//) sub(/^[^\/]+\//, "", x)
-        else { print; next }
-        f = x; sub(/\/.*/, "", f); nm = f; sub(/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-/, "", nm)
-        x = substr(x, length(f) + 2)
-        if (x == nm ".md" || x == f ".md") print }'
-}
+# The vault's notes, one path a line, as vault-files.sh tells them apart.
+notes() { "$(dirname "$0")/vault-files.sh" | awk -F '\t' '$1 == "note" { print $2 }'; }
 
 # The path of the note named $1 (case aside).
 find_name() {
@@ -75,18 +63,7 @@ find_name() {
 # The folder of the plan or research record whose own note is $1, else nothing.
 record_folder() {
   in_vault "$1" || return 0
-  d=$(dirname "$1")
-  case ${d#"$vault"/} in
-    plans/completed/*/*) return 0 ;;
-    plans/completed/*) ;;
-    plans/completed) return 0 ;;
-    plans/*/* | research/*/*) return 0 ;;
-    plans/* | research/*) ;;
-    *) return 0 ;;
-  esac
-  f=$(basename "$d") b=$(basename "$1" .md)
-  nm=$(printf '%s\n' "$f" | sed 's/^[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}-//')
-  if [ "$b" = "$nm" ] || [ "$b" = "$f" ]; then echo "$d"; fi
+  "$(dirname "$0")/vault-files.sh" "$1" | awk -F '\t' '$1 == "note" && $3 != "" { print $3 }'
 }
 
 abs() { (cd "$(dirname "$1")" 2>/dev/null && printf '%s/%s\n' "$(pwd -P)" "$(basename "$1")"); }
