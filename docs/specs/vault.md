@@ -21,7 +21,7 @@ Claude starts it on its own, in any session. Other skills hand it what to keep, 
 - Each save checks that its links resolve and that the note links to at least one hub.
 - Several sessions can save at once, and one save never undoes another's.
 - "Add a to-do" makes a to-do note, and "that's done" marks it done.
-- `/wbc:vault tidy` runs only when you ask. It finds broken links, notes nothing links to, two hubs for the same thing, tags spelled two ways, and hubs that are stale or that a newer record contradicts. It fixes notes agents wrote and asks before touching yours.
+- `/wbc:vault tidy` runs only when you ask. It finds broken links, notes with no links in or out, two hubs for the same thing, tags spelled two ways, and hubs that are stale or that a newer record contradicts. It fixes notes agents wrote and asks before touching yours.
 - With no vault set, it links nothing, and answers a plain "save this" by suggesting `/wbc:setup`.
 - A vault that's set but can't be reached stops the save, and it says so.
 
