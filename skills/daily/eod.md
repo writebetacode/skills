@@ -20,7 +20,7 @@ EOD, always in this format: every section, in this order, an empty one holding `
    - The repo when there's more than one; PR and ticket numbers when known.
    - Dead ends and chit-chat → left out. No secrets, paths or code, in any section.
    - ✗ `- Ran the build skill on .ai/plan/empty-cart-total; the review found 0 issues`
-   - ✓ `- Fixed the empty-cart total in shop (PR #142)`
+   - ✓ `- Fixed the empty-cart total in shop ([PR #142](https://github.com/acme/shop/pull/142))`
 3. Still to do: each Today item of that day's standup (its note's `Standup` section) no Done bullet covers; then work started and not finished, saying what's left.
 4. Blockers: what the day's work now waits on someone or something else for (a PR opened and waiting on review, a question asked and unanswered), and the standup's Blockers nothing cleared.
 5. Where: as asked; else the notes file, per SKILL.md's Notes, as `EOD`; else the terminal.
