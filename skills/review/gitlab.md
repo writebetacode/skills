@@ -12,5 +12,6 @@ GitLab, via `glab` ≥1.122.0. Never add a flag not shown.
 | approve | `glab mr approve <n> --sha <head sha>` |
 | permalink | `<web_url before /-/merge_requests/>/-/blob/<sha>/<path>#L<a>`, a range `#L<a>-<b>` |
 | reply | `glab mr note create <n> --reply <discussion id> --message "$(cat <file>)"` (posts at once) |
+| resolve | `glab mr note resolve <n> <discussion id>` |
 
 Drafts stay private until `publish`; ones a failed post left behind would stop the next post as existing drafts, so it deletes its own.

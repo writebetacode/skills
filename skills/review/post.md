@@ -4,8 +4,9 @@
    - each other Reply draft.
 
    Bodies and JSON in files under `${TMPDIR:-/tmp}`; check each holds what it should before sending. Approve or request changes only when the user's message names it: the file's `Status:` line never does. Nothing else, since only what the user saw in the file posts: no summary, overview or counts.
-3. Under each sent finding: `posted: <YYYY-MM-DD> <url the host returned, if any>`; drop sent drafts. A send fails → mark what did send `posted:` first, then report; stop: left unmarked, the next post sends it again.
-4. Then `git worktree remove` each worktree this review made, related repos' too (`git worktree list`).
+3. Under each sent finding: `posted: <YYYY-MM-DD> <url the host returned, if any>`; drop sent drafts. A send fails → mark what did send `posted:` first, with `resolve: <thread url>` under each thank-you sent, then report; stop: left unmarked, the next post sends it again.
+4. Each thank-you sent (a Reply draft under `## Resolved` whose entry has no `Thread:` line) → `resolve` its thread, resolved before the post or not, since GitLab reopens a thread when a draft reply to it is published (a GitHub finding posted unanchored has none: the reply alone). One fails → report it and add `resolve: <thread url>` under its entry; each later post first resolves those, dropping the line. The host refuses for lack of rights → say so, no `resolve:` line: the reply stands alone. Never a thread someone else opened: its opener decides when it's settled.
+5. Then `git worktree remove` each worktree this review made, related repos' too (`git worktree list`).
 
 Comment body:
 
