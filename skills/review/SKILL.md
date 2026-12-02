@@ -19,7 +19,7 @@ Host (`${CLAUDE_PLUGIN_ROOT}/bin/host.sh`; fails → ask) → [github.md](github
 
 ## Review
 
-Head = the file's `reviewed at` → only steps 5–7, for thread changes the file lacks; none → rewrite the file's Goal, Fit and Status (missing in an older file, or stale after the user's edits) and say it's current, with them; stop, unless posting. Else every step, fresh: with a file, read only its `reviewed at` line (grep it), and none of our `<!-- review:<N> -->` comments, until step 4 has drafted from the code at the head, since old findings would steer what you look for (step 1's general comments wait until then too: `comments` returns ours among them); then merge per [rereview.md](rereview.md) before step 5. This session already read or wrote the file → a fresh `Agent` drafts the whole diff instead, briefed as in step 3.
+Head = the file's `reviewed at` → only steps 5–7, for thread changes the file lacks; none → rewrite the file's Goal, Fit and Status (missing in an older file, or stale after the user's edits) and say it's current, with them; stop, unless posting. Else every step, fresh: with a file, read only its `reviewed at` line (grep it), and none of our `<!-- review:<N> -->` comments, until step 4 has drafted from the code at the head, since old findings would steer what you look for (step 1's general comments wait until then too: `comments` returns ours among them); then merge per [rereview.md](rereview.md) before step 5. This session already read or wrote the file → fresh `Agent`s draft instead, per [fresh.md](fresh.md).
 
 1. Context:
    - The ticket named in the title, body or branch (`ticket` skill: view); the description; general comments (`comments`); the diff; the trace in [trace.md](trace.md).
@@ -36,7 +36,7 @@ Head = the file's `reviewed at` → only steps 5–7, for thread changes the fil
 
    Agreeing with the ticket, a spec, the code it copied or its own tests proves nothing: each can share its gap.
 
-   A fresh `Agent` drafting for you gets none of the file's findings, briefed: `Invoke the wbc:review skill for a local review of <paths> in <worktree>, diff in <temp diff file>, against <ticket, description and spec temp paths>; ACs: <names>; related repos read: <worktree paths>.` Check each candidate it returns against the code yourself; those that hold go to step 4.
+   A large PR (over about 30 changed files or 1,500 changed lines, generated and lock files aside), or a fresh `Agent` drafting for you → [fresh.md](fresh.md).
 4. Label and draft:
    - `(blocking)`: broken behavior, security, breakage elsewhere, an unmet ticket AC, or code no longer matching a spec part (behaviour, Decision) the change didn't update; for the spec, ask which should change, code or spec, citing the spec's line.
    - `(non-blocking)`: its context says why it matters to this change.
