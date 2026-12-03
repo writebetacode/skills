@@ -49,8 +49,8 @@ Nothing is committed, pushed, posted or merged until you say so:
 - `review` writes its findings to a file you can edit, and posts only when you say "post it". Then it also thanks the author on each of your threads they fixed, and resolves it.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `setup` shows you every change first, and writes only once you confirm.
-- `daily` only reads, apart from your notes file and the review files it refreshes. It never posts, merges or moves a ticket.
-- `vault` saves to your knowledge vault without asking, since it never deletes a note or changes your words. `/wbc:vault tidy` runs only when you ask.
+- `daily` only reads, apart from your notes file, the review files it refreshes and the to-dos it saves or closes in your vault. It never posts, merges or moves a ticket.
+- `vault` saves to your knowledge vault without asking, since it never deletes a note or changes your words. `/wbc:vault tidy` runs only when you ask, and asks before it changes a note you wrote.
 
 `ticket`, `commit`, `pr` and `release` act as soon as you ask them to, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
 
@@ -66,7 +66,7 @@ Run it when you install the plugin, and again when you start on another repo. It
 
 ### wbc:daily
 
-Use it to start your day knowing what's waiting on you, and to end it with a write-up you don't have to write. `/wbc:daily standup` gathers your reviews in the order they need to merge, replies owed (naming but leaving out any on a thread quiet for over two weeks), failing CI, dependency update PRs and tickets into yesterday, today and blockers, and `/wbc:daily eod` turns the day's sessions and commits into what's done, what's still to do and what's blocked.
+Use it to start your day knowing what's waiting on you, and to end it with a write-up you don't have to write. `/wbc:daily standup` gathers your reviews in the order they need to merge, replies owed (naming but leaving out any on a thread quiet for over two weeks), failing CI, dependency update PRs, tickets and your vault's open to-dos into yesterday, today and blockers, and `/wbc:daily eod` turns the day's records in your vault, sessions and commits into what's done, what's still to do and what's blocked, saving your unfinished work that has no PR or ticket as to-dos in your vault and closing the ones the day finished.
 
 To choose your sources and notes file, run `/wbc:setup`, or add this to your global `~/.claude/CLAUDE.md` (`{date}` becomes the day, like `2026-10-13`):
 
@@ -80,7 +80,7 @@ To choose your sources and notes file, run `/wbc:setup`, or add this to your glo
 
 ### wbc:vault
 
-Use it to keep what a session works out, so the next one starts from it instead of finding it all again. Once you have a knowledge vault, a folder of Markdown notes built for Obsidian, Claude saves causes, decisions and how things work there without being asked, onto a short note for each repo, feature, topic or person that links the record each claim came from, and looks there first, trusting a note about code only while that code hasn't changed since it was checked.
+Use it to keep what a session works out, so the next one starts from it instead of finding it all again. Once you have a knowledge vault, a folder of Markdown notes built for Obsidian, Claude saves causes, decisions and how things work there without being asked, onto a short note for each repo, feature, topic or person that links the record each claim came from, keeps each to-do you add as its own note until you say it's done, and looks there first, trusting a note about code only while that code hasn't changed since it was checked, and `/wbc:vault tidy` looks the whole vault over for broken links, notes with no links in or out, two hubs for one thing, tags spelled two ways, and hubs that are stale or that a newer record contradicts.
 
 ---
 

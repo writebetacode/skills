@@ -16,7 +16,9 @@ Sources: `## Daily` in the loaded `~/.claude/CLAUDE.md`, a line each:
 
 No section → GitHub and Jira if their login check in sources.md passes, and each GitLab host `glab auth status --all` shows logged in; end the reply suggesting `/wbc:setup`.
 
-Read only: change nothing but the notes file and review files (re-reviewed through `review`); never post, reply, merge or move a ticket: acting is for the skill each Today item names. A source you can't reach → `Not checked: <source>: <why>` in the reply; carry on.
+With a vault: a `## Vault` section in the loaded `~/.claude/CLAUDE.md`.
+
+Read only: change nothing but the notes file, review files (re-reviewed through `review`) and to-dos (through `vault`); never post, reply, merge or move a ticket: acting is for the skill each Today item names. A source you can't reach → `Not checked: <source>: <why>` in the reply; carry on.
 
 ## Notes
 

@@ -7,6 +7,7 @@
 #                           sits alone in the graph; day notes and the guide aside); duplicate <a> <b> (two hubs whose
 #                           names or aliases match, case, punctuation and a plural s aside); tag <a> <b> (tags equal but
 #                           for case, - and _); stale <hub> <verified|never> (a hub verified over 90 days ago, or never).
+#                           A hub a tidy marked status: replaced is settled: never a duplicate or stale.
 # Links are read as Obsidian reads them: a [[link]] by name, a [text](path) link from the note's folder, else the
 # vault's root, else by name; a link holding a folder only by a file whose path ends in it. Not in code spans or code
 # blocks. A link to any file counts, a base
@@ -136,6 +137,7 @@ NOTE=$note VAULT=$vault CUTOFF=$cutoff CLI_UNRESOLVED=$cli_unresolved CLI_ORPHAN
           v = unq(v); if (v ~ /^\[.*\]$/) v = substr(v, 2, length(v) - 2)
           if (k == "type") type[r] = v
           else if (k == "verified") verified[r] = v
+          else if (k == "status") status[r] = v
           else if (k == "aliases" && v != "") { c = split(v, a, ","); for (j = 1; j <= c; j++) alias[r] = alias[r] "\034" unq(a[j]) }
           else if (k == "tags" && v != "") { c = split(v, a, ","); for (j = 1; j <= c; j++) tag(unq(a[j])) }
           continue
@@ -172,7 +174,7 @@ NOTE=$note VAULT=$vault CUTOFF=$cutoff CLI_UNRESOLVED=$cli_unresolved CLI_ORPHAN
       c = split(ENVIRON["CLI_ORPHANS"], L, "\n"); for (j = 1; j < c; j++) if (L[j] in dead) alone[L[j]] = 1
     } else for (r in file) if (!inc[r] && !out[r]) alone[r] = 1
     for (r in alone) if ((r in file) && r !~ /^daily\// && r != "Vault guide.md" && type[r] != "day") print "orphan " r
-    for (r in file) if (hub[type[r]]) {
+    for (r in file) if (hub[type[r]] && status[r] != "replaced") {
       b = r; sub(/.*\//, "", b); sub(/\.md$/, "", b)
       c = split(b alias[r], a, "\034")
       for (j = 1; j <= c; j++) if ((kk = key(a[j])) != "") {
