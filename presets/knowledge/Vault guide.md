@@ -16,7 +16,7 @@ Hubs say what's true now. Records say what happened, and stop changing once thei
 | `research` | `research/<name>/` | `templates/research.md` | A research run's own note, beside its working files |
 | `review` | `reviews/<repo>/active/` | `templates/review.md` | A review of one pull request, moved to `merged/` or `closed/` beside `active/` when it's done |
 
-A finished plan moves to `plans/completed/<date>-<name>/`. The lists in a day's note and a hub come from `bases/Day.base` and `bases/Hub.base`. A plan or research folder's other files (its status, specs, tickets, tasks and findings) are the skills' working files, not notes: they keep the names and formats the skills read.
+A finished plan moves to `plans/completed/<date>-<name>/`. The lists in a day's note and a hub come from `bases/Day.base` and `bases/Hub.base`. A plan or research folder's other files (its request, status, specs, tickets, tasks and findings) are the skills' working files, not notes: they keep the names and formats the skills read.
 
 ## Properties
 
