@@ -66,7 +66,7 @@ Run it when you install the plugin, and again when you start on another repo. It
 
 ### wbc:daily
 
-Use it to start your day knowing what's waiting on you, and to end it with a write-up you don't have to write. `/wbc:daily standup` gathers your reviews in the order they need to merge, replies owed (naming but leaving out any on a thread quiet for over two weeks), failing CI, dependency update PRs, tickets and your vault's open to-dos into yesterday, today and blockers, and `/wbc:daily eod` turns the day's sessions and commits into what's done, what's still to do and what's blocked, saving your unfinished work that has no PR or ticket as to-dos in your vault and closing the ones the day finished.
+Use it to start your day knowing what's waiting on you, and to end it with a write-up you don't have to write. `/wbc:daily standup` gathers your reviews in the order they need to merge, replies owed (naming but leaving out any on a thread quiet for over two weeks), failing CI, dependency update PRs, tickets and your vault's open to-dos into yesterday, today and blockers, and `/wbc:daily eod` turns the day's records in your vault, sessions and commits into what's done, what's still to do and what's blocked, saving your unfinished work that has no PR or ticket as to-dos in your vault and closing the ones the day finished.
 
 To choose your sources and notes file, run `/wbc:setup`, or add this to your global `~/.claude/CLAUDE.md` (`{date}` becomes the day, like `2026-10-13`):
 

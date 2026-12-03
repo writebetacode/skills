@@ -14,7 +14,7 @@ EOD, always in this format: every section, in this order, an empty one holding `
 - <what's stuck, and who or what it waits on>
 ```
 
-1. `<this skill's base directory>/sessions.sh <YYYY-MM-DD>`: each session that day, by start time (folder, branch, title, PRs, the skills Claude ran, the user's prompts, Claude's last reply), then the user's commits that day per repo. Plus each source's activity that day. Leave out daily's own runs.
+1. With a vault, first `<this skill's base directory>/../../bin/vault-find.sh --day <YYYY-MM-DD>`: the records and done to-dos it lists were that day's work. Then `<this skill's base directory>/sessions.sh <YYYY-MM-DD>`: each session that day, by start time (folder, branch, title, PRs, the skills Claude ran, the user's prompts, Claude's last reply), then the user's commits that day per repo. Plus each source's activity that day. Leave out daily's own runs.
 2. Done:
    - One bullet per thing done or decided, not per session, prompt or source; merge what several say about the same thing. Commits say what shipped; prompts only what was asked.
    - The repo when there's more than one; PR and ticket numbers when known.
