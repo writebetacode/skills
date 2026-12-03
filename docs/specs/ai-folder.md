@@ -8,7 +8,7 @@ A repo can have a main checkout and many worktrees, including Claude Code's unde
 
 ## What
 
-`plan` keeps each plan in `.ai/plan/<name>/`: its specs, research, tickets, tasks and status. `research` keeps findings in `.ai/research/<name>/`, and `review` keeps one file per pull request under `.ai/reviews/`, in `active/` while its pull request is open and in `merged/` or `closed/` after. `build` works from the plans there. Only specs leave `.ai/`: `build` commits each into the repo's spec folder with its change. Beyond that, skills write only the code and docs you commit, plus `setup`'s gitignored `CLAUDE.local.md`.
+`plan` keeps each plan in `.ai/plan/<name>/`: the request as agreed, its specs, research, tickets, tasks and status. `research` keeps findings in `.ai/research/<name>/`, and `review` keeps one file per pull request under `.ai/reviews/`, in `active/` while its pull request is open and in `merged/` or `closed/` after. `build` works from the plans there. Only specs leave `.ai/`: `build` commits each into the repo's spec folder with its change. Beyond that, skills write only the code and docs you commit, plus `setup`'s gitignored `CLAUDE.local.md`.
 
 ## Behaviour
 
@@ -35,7 +35,7 @@ $ bin/ai-dir.sh --write plan ~/code/shop/.claude/worktrees/fix-cart
 
 ~/code/shop/.ai/
   .gitignore                     *
-  plan/empty-cart-total/         status.md, specs/, research/, tickets/, tasks/
+  plan/empty-cart-total/         request.md, status.md, specs/, research/, tickets/, tasks/
   research/flaky-cart-test/      findings.md
   reviews/active/shop-142.md
   reviews/merged/shop-131.md

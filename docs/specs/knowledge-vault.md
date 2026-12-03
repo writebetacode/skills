@@ -45,7 +45,7 @@ One vault per machine, outside every repo, so its notes link across repos and an
   topics/<topic>.md
   people/<name>.md
   todos/<title>.md
-  plans/<name>/<name>.md                     beside status.md, specs/, tickets/, tasks/, research/
+  plans/<name>/<name>.md                     beside request.md, status.md, specs/, tickets/, tasks/, research/
   plans/completed/<date>-<name>/
   research/<name>/<name>.md
   reviews/<repo>/active/<repo>-<number>.md
