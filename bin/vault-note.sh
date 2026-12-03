@@ -24,7 +24,10 @@
 #   path <name>                  The note with that name. Exit 1: none.
 # set, push, add and rename's link fixes hold a lock beside each note while they read and write it, so two calls at once
 # both land. A note keeps its mode, and a symlinked note is written where it points.
-# Exit 2: the vault is needed (new with no folder, path, a note given by name) and none is set or reachable.
+# With a vault set, each note and folder given must be in it, so a permission that lets the script run unasked reaches no
+# other file; with none set (a vault setup is still building, a review in a repo's .ai/), any is taken.
+# Exit 2: the vault is needed (new with no folder, path, a note given by name, a note or folder given while it's set but
+# unreachable) and none is set or reachable.
 usage() { sed -n '/^#   /p' "$0" | sed 's/^# *//' >&2; exit 1; }
 die() { echo "$*" >&2; exit 1; }
 vault=$("$(dirname "$0")/vault-root.sh" 2>/dev/null); vst=$?
@@ -68,12 +71,27 @@ record_folder() {
 
 abs() { (cd "$(dirname "$1")" 2>/dev/null && printf '%s/%s\n' "$(pwd -P)" "$(basename "$1")"); }
 
+# The absolute path $1 has, or will have once made: its nearest folder that's there, resolved, then the rest.
+resolve() {
+  case $1 in /*) r=$1 ;; *) r=$(pwd -P)/$1 ;; esac
+  r=${r%/} rest=
+  until [ -z "$r" ] || [ -d "$r" ]; do rest=/${r##*/}$rest; r=${r%/*}; done
+  r=$(cd "${r:-/}" && pwd -P); printf '%s%s\n' "${r%/}" "$rest"
+}
+
+# With a vault set, refuses a path outside it (exit 1), or any path while it can't be reached (exit 2).
+inside() {
+  [ "$vst" -eq 1 ] && return 0
+  need_vault
+  in_vault "$1" || die "${1%/x} isn't in the knowledge vault at $vault: with a vault set, only notes there are changed"
+}
+
 # A note given by path (as it stands, or from the vault's root) or by name. A bare name is always a name, so a file or
 # folder of that name where the session runs is never taken for the note.
 note_of() {
   case $1 in
     */* | *.md)
-      [ -e "$1" ] && { abs "$1"; return; }
+      [ -e "$1" ] && { p=$(abs "$1"); inside "$p"; echo "$p"; return; }
       need_vault
       [ -e "$vault/$1" ] && { abs "$vault/$1"; return; } ;;
     *) need_vault ;;
@@ -204,6 +222,7 @@ case $1 in
     kind=$2 name=$(clean "$3") folder=$4
     [ -n "$kind" ] && [ -n "$name" ] || usage
     if [ -n "$folder" ]; then
+      inside "$(resolve "$folder")/x"
       mkdir -p "$folder" || die "can't make $folder"
       dir=$(cd "$folder" && pwd -P)
     else
@@ -239,6 +258,7 @@ case $1 in
     [ -n "$2" ] && [ -n "$3" ] || usage
     src=$(note_of "$2") || exit $?
     folder=$(record_folder "$src"); [ -n "$folder" ] && src=$folder
+    inside "$(resolve "$3")/x"
     mkdir -p "$3" || die "can't make $3"
     to=$(cd "$3" && pwd -P)
     dest=$to/$(basename "$src")
