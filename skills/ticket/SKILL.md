@@ -16,4 +16,4 @@ Origin's host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (fails → ask). Read [github
 
 List or search (`list`; Jira: `search`): any query, read-only, ≤20 results: key, title, status, assignee, URL.
 
-Any write (create, edit, comment, assign, link, close, reopen) → read [write.md](write.md) first; a create → [match.md](match.md) too.
+Any write (create, edit, comment, assign, link, close, reopen) → read [write.md](write.md) first, and the [templates.md](templates.md) it writes by; a create → [match.md](match.md) too.

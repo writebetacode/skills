@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-`standup`, or no argument → read [standup.md](standup.md). `eod`, optionally a day → read [eod.md](eod.md), for that day (today if none; local time). Anything else → name the two commands; stop.
+`standup`, or no argument → read [standup.md](standup.md), whose steps send you to [reviews.md](reviews.md) (`threads` and `comments` from review's [../review/github.md](../review/github.md) or [../review/gitlab.md](../review/gitlab.md), then [walk.md](walk.md)), [updates.md](updates.md) and [today.md](today.md) (then [order.md](order.md), and with a vault [todos.md](todos.md)). `eod`, optionally a day → read [eod.md](eod.md), for that day (today if none; local time), and with a vault [todos.md](todos.md) at its step 3. Anything else → name the two commands; stop.
 
 Sources: `## Daily` in the loaded `~/.claude/CLAUDE.md`, a line each:
 
