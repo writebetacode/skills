@@ -23,10 +23,11 @@ presets=$(dirname "$0")/../../presets/knowledge
 nl='
 '
 # The kinds and folders in a guide's table, "<kind>\t<folder>" a line: the rows under a header whose first cell is Kind.
+# A folder is compared without slashes at either end, so `repos`, `/repos/` and `repos/` name one folder.
 kinds() {
   [ -f "$1" ] || return 0
   awk -F '|' '!/^\|/ { t = 0; next }
-    { k = $2; f = $3; gsub(/[ `]/, "", k); gsub(/[ `]/, "", f) }
+    { k = $2; f = $3; gsub(/`/, "", k); gsub(/^ +| +$/, "", k); gsub(/`/, "", f); gsub(/^ +| +$/, "", f); gsub(/^\/+|\/+$/, "", f) }
     k == "Kind" { t = 1; next }
     t && k !~ /^:?-+:?$/ { print k "\t" f }' "$1"
 }

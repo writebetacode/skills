@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up the wbc skills on this machine: check git, gh, glab, acli, jq and npx, link related repos and list debug tools in each repo's CLAUDE.local.md, build your knowledge vault, and choose daily's sources. Run it again to add repos.
+description: Set up the wbc skills on this machine: check git, gh, glab, acli, jq and npx, link related repos and list debug tools in each repo's CLAUDE.local.md, build your knowledge vault, and choose daily's sources. Run it again to add repos or check the vault.
 disable-model-invocation: true
 ---
 
@@ -31,4 +31,4 @@ Each repo's files live in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/main-che
 5. Vault: whether they want a knowledge vault, and where, per [vault.md](vault.md).
 6. Daily's sources, for `## Daily` in `~/.claude/CLAUDE.md`: offer each host logged in at step 2 (`GitHub`, `GitLab: <host>`, `Jira`) and each connected tool in this session that reads chat, docs or tickets (`Slack: <tool>, <channels or DMs>`); ask for a notes file (`Notes: <path, {date} for the day>, under <heading>`), offering the current `Notes:` line. One `Notes:` line only: a different answer replaces it. A `## Daily` there → add only source lines it lacks.
 7. Show every change, per repo, for the vault, and for `~/.claude/CLAUDE.md` and `~/.claude/settings.json`, then ask to confirm; write only once they do, per [write.md](write.md).
-8. Reply: the tool checklist, with each fix; per file (each repo's, `~/.claude/CLAUDE.md`, `~/.claude/settings.json`), the lines added; the vault's folders, files and hubs added; anything not written, and why; what's left for the user.
+8. Reply: the tool checklist, with each fix; per file (each repo's, `~/.claude/CLAUDE.md`, `~/.claude/settings.json`), the lines added; the vault's folders, files and hubs added, and where its guide differs from the layout; anything not written, and why; what's left for the user.
