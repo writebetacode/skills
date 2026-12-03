@@ -5,7 +5,7 @@ description: Find something out, cited, changing nothing. Use when asked how som
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-Change nothing; write only a broken thing's folder below, and what `vault` saves; ask nothing beyond `same-page`.
+Change nothing; write only a broken thing's folder below, a kept answer's note in the vault, and what `vault` saves; ask nothing beyond `same-page`.
 
 Called by `plan` or `prompt-writer`: the request is agreed, so no `same-page`; reply to the caller. `plan` keeps the report with the plan, so its question's answer gets no note. Else, before any lookup: one reading ("What Next.js version are we on?") → go; several ("look into auth": provider? bug? audit?) → `same-page`, then research the agreed request.
 
@@ -23,7 +23,7 @@ Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh` (name, path, how). D
 
 ## Questions
 
-Reply with only the report, once any vault save is done; write no files beyond an experiment's worktree and what `vault` saves.
+Reply with only the report, once any vault save is done; write no files beyond an experiment's worktree, a kept answer's note in the vault, and what `vault` saves.
 
 Dig where the answer lives: code, docs, web, connected tools. Independent lines too big to read yourself → parallel `Explore` subagents, each briefed with the request, its line, where to start, "change nothing", and this template. They locate; read what each cites before relying on it.
 
