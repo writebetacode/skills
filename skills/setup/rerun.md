@@ -1,4 +1,4 @@
-A rerun of the vault step: a vault is set, at the folder `vault-root.sh` printed ([vault.md](vault.md)). Ask nothing about where. Check each of these, shown at SKILL.md step 7 and written per [write.md](write.md):
+A rerun of the vault step: a vault is set, at the folder `vault-root.sh` printed ([vault.md](vault.md)). Ask nothing about where. Check each of these, shown at SKILL.md step 8 and written per [write.md](write.md):
 
 - `<this skill's base directory>/vault-layout.sh <vault>`, written with `--write` and never `--obsidian`, which would add Obsidian settings a rerun doesn't show:
   - `add`: a layout folder, or a preset where the guide, a base or a kind's template is missing. A file that's there is never overwritten, even when it differs from the preset.
