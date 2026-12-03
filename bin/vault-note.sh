@@ -24,8 +24,9 @@
 #   path <name>                  The note with that name. Exit 1: none.
 # set, push, add and rename's link fixes hold a lock beside each note while they read and write it, so two calls at once
 # both land. A note keeps its mode, and a symlinked note is written where it points.
-# With a vault set, each note and folder given must be in it, so a permission that lets the script run unasked reaches no
-# other file; with none set (a vault setup is still building, a review in a repo's .ai/), any is taken.
+# With a vault set, each note and folder given must be in it, and hold no ".." part, so a permission that lets the script
+# run unasked reaches no other file; with none set (a vault setup is still building, a review in a repo's .ai/), any is
+# taken.
 # Exit 2: the vault is needed (new with no folder, path, a note given by name, a note or folder given while it's set but
 # unreachable) and none is set or reachable.
 usage() { sed -n '/^#   /p' "$0" | sed 's/^# *//' >&2; exit 1; }
@@ -86,14 +87,22 @@ inside() {
   in_vault "$1" || die "${1%/x} isn't in the knowledge vault at $vault: with a vault set, only notes there are changed"
 }
 
+# With a vault set, refuses a path given with a ".." part, before anything is made: resolve keeps the part that isn't
+# there yet as text, so a ".." in it could climb out of the vault once mkdir makes it.
+no_dots() {
+  [ "$vst" -eq 1 ] && return 0
+  case /$1/ in */../*) die "$1: a path with .. in it isn't taken while a knowledge vault is set" ;; esac
+}
+
 # A note given by path (as it stands, or from the vault's root) or by name. A bare name is always a name, so a file or
 # folder of that name where the session runs is never taken for the note.
 note_of() {
   case $1 in
     */* | *.md)
+      no_dots "$1"
       [ -e "$1" ] && { p=$(abs "$1"); inside "$p"; echo "$p"; return; }
       need_vault
-      [ -e "$vault/$1" ] && { abs "$vault/$1"; return; } ;;
+      [ -e "$vault/$1" ] && { p=$(abs "$vault/$1"); inside "$p"; echo "$p"; return; } ;;
     *) need_vault ;;
   esac
   p=$(find_name "$(clean "${1%.md}")")
@@ -222,6 +231,7 @@ case $1 in
     kind=$2 name=$(clean "$3") folder=$4
     [ -n "$kind" ] && [ -n "$name" ] || usage
     if [ -n "$folder" ]; then
+      no_dots "$folder"
       inside "$(resolve "$folder")/x"
       mkdir -p "$folder" || die "can't make $folder"
       dir=$(cd "$folder" && pwd -P)
@@ -258,6 +268,7 @@ case $1 in
     [ -n "$2" ] && [ -n "$3" ] || usage
     src=$(note_of "$2") || exit $?
     folder=$(record_folder "$src"); [ -n "$folder" ] && src=$folder
+    no_dots "$3"
     inside "$(resolve "$3")/x"
     mkdir -p "$3" || die "can't make $3"
     to=$(cd "$3" && pwd -P)
