@@ -22,8 +22,9 @@ Each skill calls the CLI for the host it's working with, so install only the one
 - [GitHub CLI](https://github.com/cli/cli#installation) (`gh`) for GitHub pull requests, issues and releases.
 - [GitLab CLI](https://gitlab.com/gitlab-org/cli/-/blob/main/docs/installation_options.md) (`glab`) 1.115 or later for GitLab merge requests, issues and releases. `review` needs 1.122 or later, and so do `build` and `daily` when they read review comments.
 - [Atlassian CLI](https://developer.atlassian.com/cloud/acli/guides/install-acli/) (`acli`) for Jira work items.
-- [jq](https://jqlang.org/download/), which `review` uses to build GitHub comments, `daily` uses to read your sessions, and the GitLab skills use to look up your username.
+- [jq](https://jqlang.org/download/), which `review` uses to build GitHub comments, `daily` uses to read your sessions, `setup` uses to let Claude into your knowledge vault, and the GitLab skills use to look up your username.
 - [Node.js](https://nodejs.org/en/download) (`npx`), which the skills use to run markdownlint on the Markdown files they write, like specs, changelogs, plans, findings and review files. A file your repo commits follows the repo's own markdownlint config if it has one.
+- [Obsidian](https://obsidian.md/download) 1.12 or later, only if you want the skills to use its command-line tool in your knowledge vault. The vault works as plain Markdown without it.
 
 `/wbc:setup` checks which of these you have, whether you're logged in, and whether your git is new enough.
 
@@ -38,7 +39,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 5. `review` reviews the pull requests other people write.
 6. `release` ships a version.
 
-A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning its standup lists what's waiting on you, with the skill that starts each item, and at the end of the day its EOD says what got done and what's left. `vault` keeps what any session works out in your knowledge vault, if you have one, so later work starts from it. `branch`, `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills like `plan`, `setup` and `daily` settle things with you, one question at a time, and `voice` is how every skill sounds: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
+A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning its standup lists what's waiting on you, with the skill that starts each item, and at the end of the day its EOD says what got done and what's left. `vault` keeps what any session works out in your knowledge vault, if you have one (`setup` builds it), so later work starts from it. `branch`, `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills like `plan`, `setup` and `daily` settle things with you, one question at a time, and `voice` is how every skill sounds: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
 
 ## What waits for you
 
@@ -63,6 +64,8 @@ Plans, findings and review files stay on your machine in `.ai/` in the repo's ma
 ### wbc:setup
 
 Run it when you install the plugin, and again when you start on another repo. It checks the CLIs and logins the skills need, works out which of your repos depend on each other, suggests debug tools for each, and sets up `daily`'s sources, writing nothing until you confirm.
+
+If you want a knowledge vault, it builds one in a folder you pick, with the plugin's folders, guide and templates and a note for each repo, and walks you through turning on Obsidian's command-line tool if you use it. It adds a short `## Vault` section to your global `~/.claude/CLAUDE.md` so every session knows where the vault is, and offers a change to your Claude Code settings so writing there doesn't ask each time. Already keep notes in a vault? It ports them into a new one in the plugin's layout and leaves your old vault as it was: day notes come over as they are, a note about a repo, feature, topic, tool or person becomes that note with your words kept, and each item of a to-do list becomes a note of its own. It asks about anything it can't place, and about a note on someone that holds more than work facts, and shows you the whole plan before it copies anything. Run it again and it checks the vault: it adds any folder, template or repo note that's missing, never overwrites a template you changed, tells you where your vault's guide differs from the plugin's layout, and leaves folders you added alone.
 
 ### wbc:daily
 
