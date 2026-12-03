@@ -46,10 +46,10 @@ Nothing is committed, pushed, posted or merged until you say so:
 
 - `build` stops after each task for you to look it over, and commits only when you say go. It asks before opening pull requests, and pushes or posts replies only after another go. It never merges.
 - `build` starts on a plan only once you've approved its specs.
-- `review` writes its findings to a file you can edit, and posts only when you say "post it". Then it also thanks the author on each of your threads they fixed, and resolves it.
+- `review` writes its findings to a file you can edit, and posts only when you say "post it". Then it also thanks the author on each of your threads they fixed, and resolves it. Once the PR merges or closes, it removes its worktrees and files the review away under merged or closed, never deleting it.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `setup` shows you every change first, and writes only once you confirm.
-- `daily` only reads, apart from your notes file, the review files it refreshes and the to-dos it saves or closes in your vault. It never posts, merges or moves a ticket.
+- `daily` only reads, apart from your notes file, the review files it refreshes, or files away with their worktrees once their PRs merge or close, and the to-dos it saves or closes in your vault. It never posts, merges or moves a ticket.
 - `vault` saves to your knowledge vault without asking, since it never deletes a note or changes your words. `/wbc:vault tidy` runs only when you ask, and asks before it changes a note you wrote.
 
 `ticket`, `commit`, `pr` and `release` act as soon as you ask them to, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
@@ -66,7 +66,7 @@ Run it when you install the plugin, and again when you start on another repo. It
 
 ### wbc:daily
 
-Use it to start your day knowing what's waiting on you, and to end it with a write-up you don't have to write. `/wbc:daily standup` gathers your reviews in the order they need to merge, replies owed (naming but leaving out any on a thread quiet for over two weeks), failing CI, dependency update PRs, tickets and your vault's open to-dos into yesterday, today and blockers, and `/wbc:daily eod` turns the day's records in your vault, sessions and commits into what's done, what's still to do and what's blocked, saving your unfinished work that has no PR or ticket as to-dos in your vault and closing the ones the day finished.
+Use it to start your day knowing what's waiting on you, and to end it with a write-up you don't have to write. `/wbc:daily standup` gathers your reviews in the order they need to merge (running `review` on each still active, so one with new commits gets a fresh look and one whose PR merged or closed is filed away), replies owed (naming but leaving out any on a thread quiet for over two weeks), failing CI, dependency update PRs, tickets and your vault's open to-dos into yesterday, today and blockers, and `/wbc:daily eod` turns the day's records in your vault, sessions and commits into what's done, what's still to do and what's blocked, saving your unfinished work that has no PR or ticket as to-dos in your vault and closing the ones the day finished.
 
 To choose your sources and notes file, run `/wbc:setup`, or add this to your global `~/.claude/CLAUDE.md` (`{date}` becomes the day, like `2026-10-13`):
 
@@ -133,7 +133,7 @@ Use it to turn a plan, a bug's findings or a small change into tested, reviewed 
 
 ### wbc:review
 
-Use it to review a pull request or merge request into a file you can edit before anything posts, opening with what the change is for, how well it fits your repo and whether to approve, or to review your own local changes right in the session. It traces every name the change touches, in this repo and your related ones, holds the change to its ticket, your specs, its own names and the patterns it follows, reviews each new push fresh, thanks the author for each fix, shares a large PR out by area among fresh agents, and has a separate checker agent cut any finding that doesn't hold up.
+Use it to review a pull request or merge request into a file you can edit before anything posts, opening with what the change is for, how well it fits your repo and whether to approve, or to review your own local changes right in the session. It traces every name the change touches, in this repo and your related ones, holds the change to its ticket, your specs, its own names and the patterns it follows, reviews each new push fresh, thanks the author for each fix, files the review away once the PR merges or closes, shares a large PR out by area among fresh agents, and has a separate checker agent cut any finding that doesn't hold up. With a knowledge vault, it first reads the feature's note and the research linked there, and still drafts fresh, without its own earlier findings. It links each review to its feature, its plan and that research, and adds a line to the feature's note when the PR merges.
 
 To have it check repos that depend on this one, run `/wbc:setup`, or list them yourself in the repo's `CLAUDE.md` or `CLAUDE.local.md` (`plan` and `research` read the same list):
 

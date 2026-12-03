@@ -1,9 +1,19 @@
 The review file:
 
 ````
-# [<PR|MR> <#|!><number>](<url>): <title>
+---
+type: review
+status: active
+repos: []
+tickets: []
+about: []
+day: []
+reviewed_at: <head sha>
+created: <YYYY-MM-DD>
+updated: <YYYY-MM-DD>
+---
 
-<!-- reviewed at <head sha> -->
+# [<PR|MR> <#|!><number>](<url>): <title>
 
 Goal: <what the PR is trying to solve, from its ticket and description; 1–2 sentences>
 
@@ -56,8 +66,11 @@ Reply draft: <thanks, and what the fix does; ≤2 sentences>
 The ask: <the ask>
 
 Not worth posting: <why, ≤15 words>
+
+## My notes
 ````
 
+- Frontmatter and `## My notes`: from the review template `<this skill's base directory>/../../bin/vault-note.sh new` used, the vault's or the preset, so they may differ from these. `status` is where the file sits, never the verdict. A write fills only what's between them: properties change only through `vault-note.sh set` (`reviewed_at`: the head sha, every write); `## My notes` and all below it stay byte for byte, being the user's. An older file, with a `<!-- reviewed at <sha> -->` line and no `reviewed_at`: read that sha, then write it whole in this form, without the line, keeping its properties.
 - Context: the author knows their change, not your trace, so give what they'd otherwise have to find again: the case that triggers it, what happens then and to whom, and what you compared it with (a caller, its peers, the spec's line, an AC), each named and linked. Never restate the ask; none only when the ask already says all of it.
   - ✗ ``The ask: `retryAfter` is in seconds now. Should the web client change with it?``, with nothing after it
   - ✓ ``The ask: `retryAfter` now comes back in seconds, and [web's backoff](<permalink>) still reads it as milliseconds. Should the client change in this PR?``, then ``After a 429 with `retryAfter: 30`, web retries after 30 ms, not 30 s, so a rate-limited user stays blocked. [The API spec](<permalink>) still says milliseconds.``
