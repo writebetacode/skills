@@ -5,5 +5,5 @@ A save, for a skill or a session:
 3. Its properties, through `vault-note.sh set` and `push`: `repos` (`"[[<name>]]"`, from `<this skill's base directory>/../../bin/repo-name.sh` in each repo), `tickets`, `about`, today on `day`, `updated`. Moved or finished → its `status` too, as the guide names them.
 4. Hubs, per [hubs.md](hubs.md).
 5. A record whose work is done isn't changed again, beyond step 3's `status`, `day` and `updated`, and, once replaced, a line under its properties linking what replaced it.
-6. `<this skill's base directory>/../../bin/vault-check.sh <note>`, for the record and each hub this save touched: fix each unresolved link (the note it meant; a thing it names that the record is about → that thing's hub); `no-hub` → its repo's hub at least.
+6. `<this skill's base directory>/../../bin/vault-check.sh <note>`, for the record and each hub this save touched: fix each unresolved link (the note it meant; a thing it names that the record is about → that thing's hub, when this save made the record; on one already there, ask first, as in [tidy.md](tidy.md), since it may name an idea you deleted); `no-hub` → its repo's hub at least.
 7. Reply to the caller in a line: the record's path, if any, the hubs touched, and any link still unresolved.

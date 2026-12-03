@@ -1,6 +1,6 @@
 A lookup, for a skill or a session:
 
-1. `<this skill's base directory>/../../bin/vault-find.sh <name>…` for each thing asked about: repos, features, parts of the system, tools, people, tickets. Read the hubs first, then the records they link that bear on the question.
+1. `<this skill's base directory>/../../bin/vault-find.sh <name>…` for each thing asked about: repos, features, parts of the system, tools, people, tickets, ideas. Read the hubs first, then the records they link that bear on the question.
 2. How fresh each claim is:
    - A claim about code: in its repo's checkout (the session's, or the `<this skill's base directory>/../../bin/related-repos.sh` path whose `origin` is that repo), `git fetch -q origin`, then `git log --first-parent --since="<verified> 00:00" --oneline origin/<default> -- <its files>`. `<verified>` is the note's own property; `<default>` is `<this skill's base directory>/../../bin/default-branch.sh <checkout>`. `--first-parent` catches a branch merged after that date, and `00:00` the whole day. Nothing → it holds. Else, or no `verified`, or no checkout here → it's a lead to check, not a fact.
    - Any other claim: its date, for the reader to judge.

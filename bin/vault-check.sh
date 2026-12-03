@@ -1,7 +1,9 @@
 #!/bin/sh
 # Checks notes in your knowledge vault (vault-root.sh). Paths print from the vault's root.
 #   vault-check.sh <note>   "unresolved <link>" for each link in its text or properties that leads nowhere, and
-#                           "no-hub" when a record or to-do links to no hub (repo, feature, topic, person).
+#                           "no-hub" when a record or to-do links to no hub (repo, feature, topic, person); a link to
+#                           an idea counts as one, and an idea itself needs none, in a vault with its own
+#                           templates/idea.md, where setup turned ideas on.
 #   vault-check.sh          What a tidy looks for, across the vault, a line each:
 #                           unresolved <note> <link>; orphan <note> (nothing links to it and it links to nothing, so it
 #                           sits alone in the graph; day notes and the guide aside); duplicate <a> <b> (two hubs whose
@@ -63,7 +65,7 @@ fi
 files=$(mktemp) || exit 1
 trap 'rm -f "$files"' EXIT
 "$(dirname "$0")/vault-files.sh" > "$files" || exit 2
-NOTE=$note VAULT=$vault CUTOFF=$cutoff CLI_UNRESOLVED=$cli_unresolved CLI_ORPHANS=$cli_orphans CLI_DEADENDS=$cli_deadends awk '
+NOTE=$note VAULT=$vault IDEAS=$([ -f "$vault/templates/idea.md" ] && echo 1) CUTOFF=$cutoff CLI_UNRESOLVED=$cli_unresolved CLI_ORPHANS=$cli_orphans CLI_DEADENDS=$cli_deadends awk '
   function unq(v) { sub(/^[ \t]+/, "", v); sub(/[ \t]+$/, "", v); if (v ~ /^".*"$/ || v ~ /^\047.*\047$/) v = substr(v, 2, length(v) - 2); return v }
   function key(n) { n = tolower(n); gsub(/[^a-z0-9]/, "", n); sub(/s$/, "", n); return n }
   function tagkey(t) { t = tolower(t); gsub(/[-_]/, "", t); return t }
@@ -153,7 +155,7 @@ NOTE=$note VAULT=$vault CUTOFF=$cutoff CLI_UNRESOLVED=$cli_unresolved CLI_ORPHAN
     # Links both ways; one from a note to itself does not count.
     for (r in file) for (j = 1; j <= nl[r]; j++) {
       t = to[r, j]
-      if (t != "" && t != r) { out[r] = 1; inc[t] = 1; if (hub[type[t]]) hashub[r] = 1 }
+      if (t != "" && t != r) { out[r] = 1; inc[t] = 1; if (hub[type[t]] || type[t] == "idea" && ENVIRON["IDEAS"] != "") hashub[r] = 1 }
     }
     one = ENVIRON["NOTE"]
     # Unresolved links from the files, and from the tool when on: the sort below drops a link both found.
@@ -166,7 +168,7 @@ NOTE=$note VAULT=$vault CUTOFF=$cutoff CLI_UNRESOLVED=$cli_unresolved CLI_ORPHAN
       else if (one == "" && (x[3] in file)) print "unresolved " x[3] " " x[1]
     }
     if (one != "") {
-      if (!hashub[one] && !hub[type[one]] && type[one] != "day") print "no-hub"
+      if (!hashub[one] && !hub[type[one]] && type[one] != "day" && !(type[one] == "idea" && ENVIRON["IDEAS"] != "")) print "no-hub"
       exit
     }
     if (ENVIRON["CLI_ORPHANS"] != "") {

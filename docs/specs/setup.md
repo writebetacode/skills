@@ -35,6 +35,7 @@ It writes related repos and debug tools into each repo's `CLAUDE.local.md`, and 
 - When `CLAUDE.md` already has a section for one of them, it offers to move that section's facts into a hub, one section at a time, and leaves the tool's rules where they are.
 - With a vault, a debug tool it already found for a repo isn't asked about again: it gets a hub like the rest, and its line under the repo's debug tools points there.
 - A rerun checks that the vault still has the layout's folders and says where the guide differs from the layout. It adds hubs for new repos, adds a template only for a kind of note that has none, and never overwrites one.
+- A kind of note the plugin gained since the vault was built, one its guide doesn't name and that has no template there, gets its template and its row in the guide, shown first like any change. A kind you took out of the guide yourself, keeping its template, is only mentioned. When a folder of yours already sits where the new kind would live, like your own `ideas/`, it adds nothing for that kind and leaves your folder as it is. It says so, and once you rename yours, the next rerun adds the kind.
 
 ## Sketch
 
@@ -69,6 +70,7 @@ The vault's section in `~/.claude/CLAUDE.md`:
 - **One job: setting up what the skills need on this machine**: your tools, repos, sources and vault. Why: learning rules from sessions, drafting wbc issues and migrating `## Recap` sections were second jobs. Not a separate `learn` skill: one more description in every session.
 - **Everything about your machine is learned here, never built into a skill**: Why: the plugin stays the same for everyone, and your tools, repos and vault stay yours.
 - **The vault is opt-in**: Why: with none set every skill keeps its files in each repo's `.ai/` as before, so nobody has to adopt it to use the plugin. Only reviews change there: they're filed under active, merged and closed, the same as in a vault.
+- **A rerun adds a kind the plugin gained, and leaves one you took out**: Why: a vault built before the plugin gained a kind would never get it otherwise, and the template you kept is how a rerun tells your choice from something new. Not rewriting the guide: it's yours, so the new kind's row is only added.
 - **A vault is ported into a new one, never changed in place**: Why: nothing is lost, and you can compare the two.
 - **The vault's place and rules in your global `CLAUDE.md`**: Why: that's how a plain session, with no skill running, knows the vault is there. The guide's details load only when something is saved or looked up.
 - **Access through Claude Code's own settings, shown first**: Why: without it every write to the vault prompts, and the settings are yours to change.
@@ -77,9 +79,10 @@ The vault's section in `~/.claude/CLAUDE.md`:
 ## Out of scope
 
 - Editing a repo's committed `CLAUDE.md`, `AGENTS.md` or `.gitignore`.
-- Changing an existing vault in place.
+- Changing an existing vault in place, beyond what a rerun adds: folders, templates, hubs and a new kind's row in the guide.
 
 ## Questions
 
 - Does a settings change really stop the prompts for a folder outside every repo? → Yes, tried in a scratch project: an allow rule for the vault's folder lets a session read and write there in the default mode, and a rule for each shared script runs it whatever the plugin's version.
+- A kind you took out of the guide and whose template you deleted too: is it offered again on each rerun? → Yes, as a new kind, shown with every other change before anything is written, so you can leave it out of the list each time.
 - This spec runs over 600 words. Cut it? → No, as for the review, daily and plan specs: every line is a behaviour or a Decision made on purpose.
