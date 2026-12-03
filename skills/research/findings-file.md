@@ -45,4 +45,6 @@ Recommended: <N>, <why>.
 
 Timeline and Impact: incidents only; otherwise leave both out. Other empty sections: "None."
 
+With a vault, save the folder first: its note `<name>.md` gives the problem and likely cause in two sentences and links `findings.md`, and the hubs it's about gain the cause with its confidence.
+
 Reply: the findings path; the likely cause and confidence in 1–2 sentences. Called by `plan` → that's all. Else: the fix fits one PR with no open design choices → suggest `/wbc:build <findings path>`; else `/wbc:plan <findings path>`.

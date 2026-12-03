@@ -112,7 +112,7 @@ Use it to file, find or update a GitHub, GitLab or Jira ticket without leaving y
 
 ### wbc:research
 
-Use it when you need an answer before you decide, or need to know why something's broken. It answers with citations from the code, docs and web, tries things in a throwaway worktree when only trying will tell, and for a bug, proves the cause and writes findings you can hand to `plan` or `build`.
+Use it when you need an answer before you decide, or need to know why something's broken. It answers with citations from the code, docs and web, tries things in a throwaway worktree when only trying will tell, for a bug proves the cause and writes findings you can hand to `plan` or `build`, and saves what's worth keeping to your knowledge vault, if you have one.
 
 To tell it which logs, error trackers and databases it can read when it's chasing a bug, run `/wbc:setup`, or list them in the repo's `CLAUDE.md` or `CLAUDE.local.md`:
 
