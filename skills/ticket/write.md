@@ -10,3 +10,7 @@ Links (parent, blocks, blocked by, related): native where the tracker file has a
 - One named ticket per write (the match [match.md](match.md) finds counts as named): never delete, never write via a query or filter, which can reach tickets nobody named.
 - After a write, show its key or number and URL.
 - No AI attribution: teammates read the ticket as the user's, and the commits already credit Claude.
+
+Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says.
+
+After a create or a link: save the ticket's full link and title onto its feature's hub (its parent's; none → its own, made if missing), the link in its `tickets` too. A new parent → its own hub, if any: `status` `replaced`, and a line linking the parent's. Other writes and reads (list, search, view) save nothing: only filing and linking change which tickets make up a feature.
