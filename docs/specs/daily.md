@@ -21,6 +21,7 @@ What needs you is spread across hosts, trackers, chat and this week's repos. Rev
 - A reply owed on a thread that's been quiet for more than two weeks stays out of Today, and the reply with the standup names what it left out, so you can bring one back.
 - Done is a past-tense bullet of 15 words or fewer per thing done or decided. Still to do holds the standup items the day didn't cover and work you started and didn't finish. An EOD has no secrets, paths or code.
 - With a vault, the standup and EOD go into that day's note there, made from the daily template when it's missing. Without one, they go into the notes file you set, created empty when missing. Either way, you can ask for the EOD elsewhere.
+- With a vault, day notes sit in a folder for their year and month, and a year that's over moves to `daily/past-years/`, so no folder grows long.
 - With a vault, the EOD starts from the records that link to the day, then fills in from your sessions and commits.
 - It names any source it can't reach as not checked, and says when a list may hold more than it read.
 - With no sources set, it reads the CLIs you're logged in to and suggests `/wbc:setup`.
@@ -44,7 +45,7 @@ What needs you is spread across hosts, trackers, chat and this week's repos. Rev
 - **Only the two words**: any other text gets the two commands named, even when it clearly means one of them. Why: you'd rather learn them than have `daily` guess.
 - **Each has one set format**: Why: every day's note reads the same, and the next standup picks up the last EOD by its sections.
 - **Sources in your global `~/.claude/CLAUDE.md`**: Why: `daily` spans all your repos.
-- **Writes only the day's note, what `review` keeps for a PR (its review file, worktrees and post files) through `review`, and to-dos through `vault`**: Why: it spans every repo and tracker; acting is for the skill each Today item names. Not plans under `~/.claude/`, which Claude Code protects.
+- **Writes only the day's note and where day notes sit, what `review` keeps for a PR (its review file, worktrees and post files) through `review`, and to-dos through `vault`**: Why: it spans every repo and tracker; acting is for the skill each Today item names. Not plans under `~/.claude/`, which Claude Code protects.
 - **Standup and EOD as headed sections of your note, Today numbered**: Why: the note is yours to edit, a heading lets a rerun replace that day's, and the EOD, not checkboxes, records what got done.
 - **Unfinished work is part of Today, never a list of its own**: Why: it's all work for today, and a list of its own showed a PR that's still open twice.
 - **Work with no PR or ticket yet sits with your PRs**, saying it has no PR. Why: it's your own work on its way to a PR.

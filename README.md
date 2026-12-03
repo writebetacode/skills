@@ -50,7 +50,7 @@ Nothing is committed, pushed, posted or merged until you say so:
 - `review` writes its findings to a file you can edit, and posts only when you say "post it". Then it also thanks the author on each of your threads they fixed, and resolves it. Once the PR merges or closes, it removes its worktrees and files the review away under merged or closed, never deleting it.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `setup` shows you every change first, and writes only once you confirm.
-- `daily` only reads, apart from three things: the day's note in your vault or your notes file, what `review` keeps when the standup runs it (the review files it refreshes, or files away with their worktrees once their PRs merge or close, and with a vault the line a merge adds to the feature's note), and the to-dos it saves or closes in your vault. It never posts, merges or moves a ticket.
+- `daily` only reads, apart from three things: the day's note in your vault (filing day notes into year and month folders as it goes) or your notes file, what `review` keeps when the standup runs it (the review files it refreshes, or files away with their worktrees once their PRs merge or close, and with a vault the line a merge adds to the feature's note), and the to-dos it saves or closes in your vault. It never posts, merges or moves a ticket.
 - `vault` saves to your knowledge vault without asking, whichever skill hands it something to keep, since it never deletes a note or changes your words. `/wbc:vault tidy` runs only when you ask, and asks before it changes a note you wrote or makes a hub for a link that leads nowhere, which a deleted idea may have left.
 
 `ticket`, `commit`, `pr` and `release` act as soon as you ask them to, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
@@ -79,7 +79,7 @@ To choose your sources and notes file, run `/wbc:setup`, or add this to your glo
 - Slack: Slack connector; DMs and mentions in #shop-dev
 ```
 
-With a knowledge vault, leave out the `Notes:` line: the standup and EOD go into that day's note in your vault, made from its daily template, which in Obsidian lists the day's records and open to-dos by itself.
+With a knowledge vault, leave out the `Notes:` line: the standup and EOD go into that day's note in your vault, made from its daily template, which in Obsidian lists the day's records and open to-dos by itself. Day notes sit in `daily/<year>/<month>/`, and once a year is over its notes move to `daily/past-years/`, so the folder stays short.
 
 ### wbc:vault
 

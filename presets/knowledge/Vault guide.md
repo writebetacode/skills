@@ -11,13 +11,13 @@ Hubs say what's true now. Records say what happened, and stop changing once thei
 | `topic` | `topics/` | `templates/topic.md` | A hub for a part of the system, a service, an environment or a tool |
 | `person` | `people/` | `templates/person.md` | A hub for someone you work with, holding only work facts drawn from records: never an opinion, anything about performance, or anything personal |
 | `todo` | `todos/` | `templates/todo.md` | One thing to do |
-| `day` | `daily/` | `templates/day.md` | One day: its standup and EOD, and lists of what links to it |
+| `day` | `daily/<YYYY>/<MM>/` | `templates/day.md` | One day: its standup and EOD, and lists of what links to it |
 | `plan` | `plans/<name>/` | `templates/plan.md` | A plan's own note, beside its working files |
 | `research` | `research/<name>/` | `templates/research.md` | A research run's own note, beside its working files |
 | `idea` | `ideas/<name>/` | `templates/idea.md` | Something you might build someday: its own note, beside your docs about it, which aren't notes. Its status is `exploring`, `building` or `dropped`. It needs no hub and changes none, and a to-do or record about it links to it in `about` instead. Agents never delete one; you may, folder and all |
 | `review` | `reviews/<repo>/active/` | `templates/review.md` | A review of one pull request, moved to `merged/` or `closed/` beside `active/` when it's done |
 
-A finished plan moves to `plans/completed/<date>-<name>/`. The lists in a day's note and a hub come from `bases/Day.base` and `bases/Hub.base`. A plan or research folder's other files (its request, status, specs, tickets, tasks and findings) are the skills' working files, not notes: they keep the names and formats the skills read. An idea's other files are your docs about it, not notes, and no skill reformats them.
+A finished plan moves to `plans/completed/<date>-<name>/`, and a day's note to `daily/past-years/<YYYY>/<MM>/` once its year is over, so `daily/` holds only this year and `past-years/`. The lists in a day's note and a hub come from `bases/Day.base` and `bases/Hub.base`. A plan or research folder's other files (its request, status, specs, tickets, tasks and findings) are the skills' working files, not notes: they keep the names and formats the skills read. An idea's other files are your docs about it, not notes, and no skill reformats them.
 
 ## Properties
 
