@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.2 — 2026-12-03
+
+**Day notes filed by year and month**
+[v0.16.1...v0.16.2](https://github.com/writebetacode/skills/compare/v0.16.1...v0.16.2)
+
+### Features
+
+- feat: File day notes by year and month, finished years under past-years ([5f35b76](https://github.com/writebetacode/skills/commit/5f35b761ea450af424e5d8ecb427f698f00251c1))
+
 ## 0.16.1 — 2026-12-03
 
 **Ideas get a home in the vault**
