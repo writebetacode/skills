@@ -16,9 +16,12 @@
 #                                 A kind printed as row or taken gets no guide line; one whose template is there was
 #                                 taken out of the guide by the user, and gets only its guide line.
 #   no-template <kind>            a kind the vault's guide names that has no template there and no preset
+#   daily-format .obsidian/daily-notes.json   Obsidian's Daily notes set with a date format other than
+#                                 YYYY/MM/YYYY-MM-DD, so its button makes a second day note beside the one in
+#                                 daily/<YYYY>/<MM>/. Left as it is: the settings are the user's.
 #   keep .obsidian/               with --obsidian, a vault that has Obsidian's settings already: they're left as they are
 # --obsidian, for a vault with no .obsidian/: Obsidian's settings for the layout too, so its own buttons match it:
-# daily notes in daily/ from templates/day, templates from templates/, and links updated when a note moves.
+# daily notes in daily/<YYYY>/<MM>/ from templates/day, templates from templates/, and links updated when a note moves.
 # --write makes each folder and copies each file it would add, never over a file that's there, and adds each row to
 # the guide, then prints the same.
 # A folder or file of yours that the layout doesn't know is never named. Exit 2: a folder or file couldn't be written.
@@ -112,7 +115,7 @@ if [ -n "$write" ]; then
     mkdir -p "$(dirname "$t")" && case $p in
       */) mkdir -p "$t" ;;
       .obsidian/app.json) printf '{\n  "alwaysUpdateLinks": true\n}\n' > "$t" ;;
-      .obsidian/daily-notes.json) printf '{\n  "folder": "daily",\n  "template": "templates/day"\n}\n' > "$t" ;;
+      .obsidian/daily-notes.json) printf '{\n  "folder": "daily",\n  "format": "YYYY/MM/YYYY-MM-DD",\n  "template": "templates/day"\n}\n' > "$t" ;;
       .obsidian/templates.json) printf '{\n  "folder": "templates"\n}\n' > "$t" ;;
       *) cp "$presets/$p" "$t" ;;
     esac || { echo "couldn't write $t" >&2; exit 2; }
@@ -133,6 +136,8 @@ printf '%s' "$taken" | awk -F '\t' 'NF == 2 { print "taken\t" $2 "/" }'
   NF == 2 { l[$1] = $2; if ($1 in held) next; if (!($1 in g)) print "guide\t" $1 "\t-\t" $2; else if (g[$1] != $2) print "guide\t" $1 "\t" g[$1] "\t" $2 }
   END { for (i = 1; i <= k; i++) if (!(order[i] in l)) print "guide\t" order[i] "\t" g[order[i]] "\t-" }'
 printf '%s' "$missing" | sed 's/^/no-template	/'
+grep -qs '"format": *"YYYY/MM/YYYY-MM-DD"' "$vault/.obsidian/daily-notes.json" ||
+  { [ -f "$vault/.obsidian/daily-notes.json" ] && printf 'daily-format\t.obsidian/daily-notes.json\n'; }
 # --obsidian added nothing only when the vault had Obsidian's settings already.
 [ -n "$obsidian" ] && ! printf '%s' "$adds" | grep -q '^\.obsidian/' && printf 'keep\t.obsidian/\n'
 exit 0

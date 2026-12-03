@@ -9,6 +9,7 @@
 #                                {{date}} filled. Each character a note's name or a link can't hold (/ \ : # ^ | [ ] * "
 #                                < > ?) becomes a space, so take the name from the path printed. Placed by its kind, or
 #                                in [folder]: a review's, or any folder when no vault is set. Prints the new path.
+#                                A day whose name starts with a date goes where days puts it, and days runs first.
 #                                Exit 3: a note already has that name (case aside, templates/ aside); its path printed.
 #                                An idea only in a vault with its own templates/idea.md, the sign setup turned ideas on
 #                                there: else exit 1, making nothing, since an ideas/ folder there may be the user's.
@@ -24,13 +25,17 @@
 #   add <note> <heading> <line>         The line at the end of that heading's section; a missing heading is added just
 #                                       above "## My notes". Never under "## My notes", which is the user's.
 #   path <name>                  The note with that name. Exit 1: none.
+#   days                         Files each day note in daily/ whose name starts with a date (YYYY-MM-DD) in
+#                                daily/<YYYY>/<MM>/, or daily/past-years/<YYYY>/<MM>/ once that year is over, so no
+#                                folder holds a year's worth. Prints each new path. Plain moves, since links go by name.
+#                                One whose place holds a note already stays where it is, said on stderr.
 # set, push, add and rename's link fixes hold a lock beside each note while they read and write it, so two calls at once
 # both land. A note keeps its mode, and a symlinked note is written where it points.
 # With a vault set, each note and folder given must be in it, and hold no ".." part, so a permission that lets the script
 # run unasked reaches no other file; with none set (a vault setup is still building, a review in a repo's .ai/), any is
 # taken.
-# Exit 2: the vault is needed (new with no folder, path, a note given by name, a note or folder given while it's set but
-# unreachable) and none is set or reachable.
+# Exit 2: the vault is needed (new with no folder, path, days, a note given by name, a note or folder given while it's
+# set but unreachable) and none is set or reachable.
 usage() { sed -n '/^#   /p' "$0" | sed 's/^# *//' >&2; exit 1; }
 die() { echo "$*" >&2; exit 1; }
 vault=$("$(dirname "$0")/vault-root.sh" 2>/dev/null); vst=$?
@@ -64,6 +69,35 @@ notes() { "$(dirname "$0")/vault-files.sh" | awk -F '\t' '$1 == "note" { print $
 # The path of the note named $1 (case aside).
 find_name() {
   notes | N=$1 awk '{ b = $0; sub(/.*\//, "", b); sub(/\.md$/, "", b); if (tolower(b) == tolower(ENVIRON["N"])) { print; exit } }'
+}
+
+# The folder a day note named $1 belongs in: daily/<YYYY>/<MM>, under daily/past-years once that year is over; daily
+# itself for a name that doesn't start with a date.
+day_dir() {
+  case $1 in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*) ;; *) echo "$vault/daily"; return ;; esac
+  dy=${1%%-*} dm=${1#*-}; dm=${dm%%-*}
+  if [ "$dy" -lt "$(date +%Y)" ]; then echo "$vault/daily/past-years/$dy/$dm"; else echo "$vault/daily/$dy/$dm"; fi
+}
+
+# days: each day note in daily/ whose name starts with a date, moved to its day_dir; the folders it leaves empty go,
+# daily/ and daily/past-years/ aside, a lone .DS_Store with them: Finder leaves one in each folder it opens.
+file_days() {
+  [ -d "$vault/daily" ] || return 0
+  (cd "$vault/daily" && find . -type f -name '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*.md' ! -path '*/.*') |
+    while IFS= read -r f; do
+      f=$vault/daily/${f#./} dn=$(basename "$f")
+      to=$(day_dir "${dn%.md}")
+      [ "$(dirname "$f")" = "$to" ] && continue
+      [ -e "$to/$dn" ] && { echo "left $f where it is: $to/$dn is there" >&2; continue; }
+      { mkdir -p "$to" && mv "$f" "$to/$dn"; } || { echo "can't move $f to $to" >&2; continue; }
+      echo "$to/$dn"
+      from=$(dirname "$f")
+      while [ "$from" != "$vault/daily" ] && [ "$from" != "$vault/daily/past-years" ]; do
+        [ "$(ls -A "$from")" = .DS_Store ] && rm -f "$from/.DS_Store"
+        rmdir "$from" 2>/dev/null || break
+        from=$(dirname "$from")
+      done
+    done
 }
 
 # The folder of the plan, research or idea record whose own note is $1, else nothing.
@@ -243,7 +277,7 @@ case $1 in
       need_vault
       case $kind in
         repo) dir=$vault/repos ;; feature) dir=$vault/features ;; topic) dir=$vault/topics ;;
-        person) dir=$vault/people ;; todo) dir=$vault/todos ;; day) dir=$vault/daily ;;
+        person) dir=$vault/people ;; todo) dir=$vault/todos ;; day) file_days > /dev/null; dir=$(day_dir "$name") ;;
         plan) dir=$vault/plans/$name ;; research) dir=$vault/research/$name ;; idea) dir=$vault/ideas/$name ;;
         *) die "a $kind note goes in a folder you name: vault-note.sh new $kind <name> <folder>" ;;
       esac
@@ -369,5 +403,8 @@ case $1 in
     p=$(find_name "$(clean "${2%.md}")")
     [ -n "$p" ] || exit 1
     echo "$p" ;;
+  days)
+    need_vault
+    file_days ;;
   *) usage ;;
 esac
