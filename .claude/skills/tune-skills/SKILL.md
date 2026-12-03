@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-Every tracked file here was written with models older than you, this one included, and the user runs these skills on the newest model, in their daily work. None of it is settled: what a skill does, a spec decides or a repo rule requires is today's best attempt. Make each file the best it can be: a rewrite keeps every behavior; a behavior change is yours to propose wherever one would work better, and lands only once the user agrees. Leave only history (`CHANGELOG.md` records the past), `LICENSE` and what `docs/knowledge-graph.md` aims for: reword that doc, keeping its date and version; never change its aims to match the code, since only the user changes the direction.
+Every tracked file here was written with models older than you, this one included, and the user runs these skills on the newest model, in their daily work. None of it is settled: what a skill does, a spec decides or a repo rule requires is today's best attempt. Make each file the best it can be: a rewrite keeps every behavior; a behavior change is yours to propose wherever one would work better, and lands only once the user agrees. Leave only history (`CHANGELOG.md` records the past) and `LICENSE`.
 
 Specs end as exactly one per area (a skill, an agent, something several of them share), each true of what its area does. Where a spec and what's written differ, the user's work runs on what's written, so the spec changes, unless the spec's way would work better or the behavior looks unintended (step 1).
 

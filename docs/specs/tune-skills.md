@@ -13,7 +13,7 @@ You run it when a newer model comes out, with notes for the run if you have any.
 ## Behaviour
 
 - Only you can start it.
-- It reads every tracked file whole, itself, and changes nothing while it audits. It leaves only the changelog and the licence alone, and it may reword the north star but never changes what that aims for (the repo rules spec).
+- It reads every tracked file whole, itself, and changes nothing while it audits. It leaves only the changelog and the licence alone.
 - For a line whose purpose isn't clear, it reads the commit that added it, to learn what went wrong without it and for which model.
 - It also reads your sessions from the past two weeks, or back to the last tune run if that was longer ago, for where you corrected a skill, asked for the same thing twice, or a rule didn't hold in a reply. Each is a lead that comes back as a proposal. Claude Code keeps sessions for 30 days unless you've set it otherwise, so the audit says how far back they went.
 - It saves the audit in the plan's folder before its first question.
