@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.0 — 2026-12-02
+
+**A knowledge vault behind every skill**
+[v0.15.0...v0.16.0](https://github.com/writebetacode/skills/compare/v0.15.0...v0.16.0)
+
+### Features
+
+- feat: Back the skills with a knowledge vault, and keep what a week of reviews and standups asked for ([6e4b37e](https://github.com/writebetacode/skills/commit/6e4b37e00725504b2afe5080ac9556e5265c0932))
+
 ## 0.15.0 — 2026-12-01
 
 **One-run releases, and skills tuned from real sessions**
