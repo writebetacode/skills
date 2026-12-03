@@ -1,8 +1,8 @@
 #!/bin/sh
 # Lists the notes in your knowledge vault (vault-root.sh) for the names asked about, case aside: those whose name or
 # aliases hold a name, then those whose repos, tickets or about properties do, then up to 20 whose text does, a folder
-# record counting its working files' or docs' names and text as its own. Hubs (repo, feature, topic, person) come first, then
-# the rest, each in that order and newest first within it. With no name, every note that fits.
+# record counting its working files' or docs' names and text as its own. Hubs (repo, feature, topic, person) come
+# first, then the rest, each in that order and newest first within it. With no name, every note that fits.
 # --type, --status and --day narrow it: a property equal to that kind or status, or a day property holding that date.
 # One line per note, tab-separated: its path, type, status, verified (else updated). The guide and anything that isn't
 # a note (vault-files.sh says which) are skipped. Exit 2: no vault set, or it can't be reached.
