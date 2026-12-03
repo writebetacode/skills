@@ -129,7 +129,7 @@ Use it before anything bigger than a quick fix, so you and Claude agree on what 
 
 ### wbc:build
 
-Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of every commit. It builds one task at a time, tests first, has a fresh agent review each change and waits for your go before each commit or push, then gets the pull requests through CI and review.
+Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of every commit. It builds one task at a time, tests first, has a fresh agent review each change and waits for your go before each commit or push, then gets the pull requests through CI and review, noting in your knowledge vault, if you have one, what shipped and in which pull request.
 
 ### wbc:review
 

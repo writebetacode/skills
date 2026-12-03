@@ -1,0 +1,1 @@
+The user asks for changes at a stop (Task step 4, or land.md step 6): within the ticket → make them, Task steps 2–4 again, and rewrite later uncommitted tasks they reshape (a rename → the new name). Changes a ticket's what, why or ACs, or what a spec says or means, or outgrows one PR → stop; `plan` (revise, or new for a request); resume once approved.
