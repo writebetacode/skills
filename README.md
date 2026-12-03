@@ -63,7 +63,7 @@ Plans, findings and review files live in your knowledge vault if you have one. W
 
 ### wbc:setup
 
-Run it when you install the plugin, and again when you start on another repo. It checks the CLIs and logins the skills need, works out which of your repos depend on each other, suggests debug tools for each and sets up `daily`'s sources, and if you want a knowledge vault, it builds one (or ports the one you already use, leaving the old one as it was), moves each repo's plans, research and reviews into it from `.ai/` (and your open plans and active reviews back out if you turn it off), walks you through Obsidian's command-line tool, gives each tool you use a note on how agents reach it, and checks it all again on each rerun, writing nothing until you confirm.
+Run it when you install the plugin, and again when you start on another repo. It checks the CLIs and logins the skills need, works out which of your repos depend on each other, suggests debug tools for each and sets up `daily`'s sources, and if you want a knowledge vault, it builds one (or ports the one you already use, leaving the old one as it was), moves each repo's plans, research and reviews into it from `.ai/` (and your open plans and active reviews back out if you turn it off), walks you through Obsidian's command-line tool, gives each tool you use a note on how agents reach it, and checks it all again on each rerun, adding any kind of note the plugin has gained since, writing nothing until you confirm.
 
 ### wbc:daily
 

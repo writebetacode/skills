@@ -6,11 +6,21 @@
 #   guide <kind> <its folder> <the layout's>   the vault's guide puts a kind in another folder than the layout, or
 #                                 names a kind the layout lacks, or leaves one out ("-" for the side without it).
 #                                 Nothing moves: the vault scripts keep the layout whatever the guide says.
+#   row <kind>                    a kind the plugin gained since the vault was built: its guide's table of kinds lacks
+#                                 it and there's no template for it, so its template is an add and --write puts the
+#                                 preset guide's row for it at the end of that table, changing no other line. A guide
+#                                 with no table of kinds gets none.
+#   taken <folder>/               such a kind, held back: a folder of the user's sits where it would live, holding
+#                                 files (hidden ones aside) and none of that kind's notes, so nothing is made for it
+#                                 until they rename theirs
+#                                 A kind printed as row or taken gets no guide line; one whose template is there was
+#                                 taken out of the guide by the user, and gets only its guide line.
 #   no-template <kind>            a kind the vault's guide names that has no template there and no preset
 #   keep .obsidian/               with --obsidian, a vault that has Obsidian's settings already: they're left as they are
 # --obsidian, for a vault with no .obsidian/: Obsidian's settings for the layout too, so its own buttons match it:
 # daily notes in daily/ from templates/day, templates from templates/, and links updated when a note moves.
-# --write makes each folder and copies each file it would add, never over a file that's there, then prints the same.
+# --write makes each folder and copies each file it would add, never over a file that's there, and adds each row to
+# the guide, then prints the same.
 # A folder or file of yours that the layout doesn't know is never named. Exit 2: a folder or file couldn't be written.
 # Usage: vault-layout.sh [--write] [--obsidian] <vault>
 write= obsidian=
@@ -34,6 +44,44 @@ kinds() {
 layout=$(kinds "$presets/Vault guide.md")
 guide=$vault/Vault\ guide.md
 [ -f "$guide" ] && mine=$(kinds "$guide") || mine=$layout
+tab=$(printf '\t')
+
+# Kinds the layout has and the vault guide's table lacks, with no template there: new to this vault, a line each in
+# new; taken holds "<kind>\t<folder>" for each one whose folder holds the user's files and none of its notes. A guide
+# with no table of kinds has nowhere to put a row: none is new.
+new= taken=
+if [ -f "$guide" ] && [ -n "$mine" ]; then
+  while IFS="$tab" read -r k f; do
+    [ -n "$k" ] || continue
+    printf '%s\n' "$mine" | cut -f1 | grep -qxF "$k" && continue
+    [ -e "$vault/templates/$k.md" ] && continue
+    top=${f%%/*}
+    if [ -n "$top" ] && [ -d "$vault/$top" ] && [ -n "$(find "$vault/$top" -type f ! -path '*/.*' | head -n 1)" ] &&
+      ! grep -rqsE --include='*.md' "^type:[[:space:]]*\"?$k\"?[[:space:]]*\$" "$vault/$top"; then
+      taken=$taken$k$tab$top$nl
+    else new=$new$k$nl
+    fi
+  done <<EOF
+$layout
+EOF
+fi
+
+# The preset guide's table row for the kind $1.
+row_of() {
+  awk -F '|' -v K="$1" '/^\|/ { k = $2; gsub(/`/, "", k); gsub(/^ +| +$/, "", k); if (k == K) { print; exit } }' "$presets/Vault guide.md"
+}
+
+# Puts the line $1 right after the last row of the vault guide's table of kinds; exit 1 when it has no such table.
+add_row() {
+  tmp=$(mktemp) || return 1
+  ROW=$1 awk -F '|' '
+    { line[NR] = $0 }
+    /^\|/ { k = $2; gsub(/`/, "", k); gsub(/^ +| +$/, "", k); if (k == "Kind" && !done) t = 1; if (t) last = NR; next }
+    t { t = 0; done = 1 }
+    END { if (!last) exit 1; for (i = 1; i <= NR; i++) { print line[i]; if (i == last) print ENVIRON["ROW"] } }' "$guide" > "$tmp" &&
+    cat "$tmp" > "$guide"
+  st=$?; rm -f "$tmp"; return $st
+}
 
 adds=
 for d in daily templates bases repos features topics people todos plans plans/completed research ideas reviews; do
@@ -50,6 +98,9 @@ while IFS="$(printf '\t')" read -r k f; do
 done <<EOF
 $mine
 EOF
+for k in $new; do
+  [ -f "$presets/templates/$k.md" ] && adds=${adds}templates/$k.md$nl
+done
 if [ -n "$obsidian" ] && [ ! -d "$vault/.obsidian" ]; then
   adds="${adds}.obsidian/app.json$nl.obsidian/daily-notes.json$nl.obsidian/templates.json$nl"
 fi
@@ -66,13 +117,20 @@ if [ -n "$write" ]; then
       *) cp "$presets/$p" "$t" ;;
     esac || { echo "couldn't write $t" >&2; exit 2; }
   done || exit 2
+  for k in $new; do
+    r=$(row_of "$k")
+    [ -n "$r" ] && add_row "$r" || { echo "couldn't add the $k row to $guide" >&2; exit 2; }
+  done
 fi
 
 printf '%s' "$adds" | sed 's/^/add	/'
+for k in $new; do printf 'row\t%s\n' "$k"; done
+printf '%s' "$taken" | awk -F '\t' 'NF == 2 { print "taken\t" $2 "/" }'
 # Each kind whose folder differs between the vault's guide and the layout, either side "-" when it lacks the kind.
-[ -f "$guide" ] && printf '%s\n' "$layout" | MINE=$mine awk -F '\t' '
-  BEGIN { n = split(ENVIRON["MINE"], m, "\n"); for (i = 1; i <= n; i++) if (split(m[i], c, "\t") == 2) { g[c[1]] = c[2]; order[++k] = c[1] } }
-  NF == 2 { l[$1] = $2; if (!($1 in g)) print "guide\t" $1 "\t-\t" $2; else if (g[$1] != $2) print "guide\t" $1 "\t" g[$1] "\t" $2 }
+[ -f "$guide" ] && printf '%s\n' "$layout" | MINE=$mine HELD="$new$(printf '%s' "$taken" | cut -f1)" awk -F '\t' '
+  BEGIN { n = split(ENVIRON["MINE"], m, "\n"); for (i = 1; i <= n; i++) if (split(m[i], c, "\t") == 2) { g[c[1]] = c[2]; order[++k] = c[1] }
+    n = split(ENVIRON["HELD"], h, "\n"); for (i = 1; i <= n; i++) held[h[i]] = 1 }
+  NF == 2 { l[$1] = $2; if ($1 in held) next; if (!($1 in g)) print "guide\t" $1 "\t-\t" $2; else if (g[$1] != $2) print "guide\t" $1 "\t" g[$1] "\t" $2 }
   END { for (i = 1; i <= k; i++) if (!(order[i] in l)) print "guide\t" order[i] "\t" g[order[i]] "\t-" }'
 printf '%s' "$missing" | sed 's/^/no-template	/'
 # --obsidian added nothing only when the vault had Obsidian's settings already.
