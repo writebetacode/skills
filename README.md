@@ -108,7 +108,7 @@ Use it to ship a version without putting the changelog together by hand. One run
 
 ### wbc:ticket
 
-Use it to file, find or update a GitHub, GitLab or Jira ticket without leaving your session. It checks for an existing ticket before filing, and each kind has its own template that says what people see and why, never how to fix it.
+Use it to file, find or update a GitHub, GitLab or Jira ticket without leaving your session. It checks for an existing ticket before filing, writes each kind from its own template that says what people see and why but never how to fix it, and adds each ticket it files or links to its feature's note in your knowledge vault, if you have one.
 
 ### wbc:research
 
