@@ -5,6 +5,6 @@ A rerun of the vault step: a vault is set, at the folder `vault-root.sh` printed
   - `guide <kind> <its folder> <the layout's>`: a place the guide's table of kinds and folders differs from the layout. Said, and nothing moves: the scripts keep the layout whatever the guide says.
   - `no-template <kind>`: a kind the guide names that no note can be made from until they add its template.
   - A folder it doesn't name is theirs: never moved, changed or called a problem.
-- A hub per repo in this run, as vault.md step 3 has it: one that's missing is made.
+- A hub per repo in this run, per [hubs.md](hubs.md): one that's missing is made.
 - The `Knowledge:` line says the command-line tool → `vault-root.sh --cli` exits 0 and `vault-root.sh --app <vault>` prints `tool: yes`. Else say which failed, and offer to turn the tool on again ([obsidian.md](obsidian.md)) or drop it from the brackets.
 - Access, per [access.md](access.md): no difference → it holds.
