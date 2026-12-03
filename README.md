@@ -125,7 +125,7 @@ To tell it which logs, error trackers and databases it can read when it's chasin
 
 ### wbc:plan
 
-Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you and keeps it as agreed, writes a short spec for each area it touches, and once you approve them, splits the work into tickets (one per pull request) and tasks (one per commit), linking the plan in your knowledge vault, if you have one, to its feature, its repos and the research it rests on.
+Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you and keeps it as agreed, starts from what your knowledge vault already knows, if you have one, writes a short spec for each area it touches, and once you approve them, splits the work into tickets (one per pull request) and tasks (one per commit), linking the plan in the vault to its feature, its repos and the research it rests on.
 
 ### wbc:build
 
