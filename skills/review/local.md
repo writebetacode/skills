@@ -1,4 +1,4 @@
-Local review of uncommitted changes, or of a branch's commits when nothing is uncommitted: no PR, host commands, worktree, file, threads or posting.
+Local review of uncommitted changes, or of a branch's commits when nothing is uncommitted: no PR, host commands, worktree, file, threads, posting or vault save.
 
 - Diff: `git diff HEAD` plus untracked files; nothing uncommitted → the branch's commits, `git diff origin/<default>...HEAD` (`<default>`: `<this skill's base directory>/../../bin/default-branch.sh`), unless a skill asked for the uncommitted changes: then `No findings.` Code and specs from the current checkout. Handed a diff file and a checkout (some or all of a PR) → that diff instead, code and specs from that checkout, without the test and task checks below, so it meets the PR's bar.
 - Review steps 1–4, the spec, ticket and task files and caller's ACs (else the request) standing in for ticket and description; score nothing: every finding goes to the checker, which decides what's worth raising. With a spec, ticket or task, also: each AC has a test failing without the change; the code follows the spec's Decisions and the task's how.
