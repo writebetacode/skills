@@ -15,13 +15,15 @@ Edit/Write refused on a main-checkout `.ai/` file (worktree session) → Bash, e
 
 After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 
-Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says.
+Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, before reading code or calling tools; `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says.
+
+With a vault, after any `same-page`, look up the names in the question first. What comes back says which files, tools and threads to start from and what was decided, never where to stop: still read the code, docs, web and connected tools, and answer from all of it, since a note can be stale. Evidence contradicting a note → answer from the evidence, and save the correction: the claim and its date (`vault` moves `verified` only once the whole note holds).
 
 Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh` (name, path, how). Debug tools: that section of the `CLAUDE.md` and `CLAUDE.local.md` in `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh`'s checkout.
 
 ## Questions
 
-Reply with only the report, once any vault save below is done; write no files beyond an experiment's worktree and that save.
+Reply with only the report, once any vault save is done; write no files beyond an experiment's worktree and what `vault` saves.
 
 Dig where the answer lives: code, docs, web, connected tools. Independent lines too big to read yourself → parallel `Explore` subagents, each briefed with the request, its line, where to start, "change nothing", and this template. They locate; read what each cites before relying on it.
 
