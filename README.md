@@ -50,7 +50,7 @@ Nothing is committed, pushed, posted or merged until you say so:
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `setup` shows you every change first, and writes only once you confirm.
 - `daily` only reads, apart from your notes file, the review files it refreshes and the to-dos it saves or closes in your vault. It never posts, merges or moves a ticket.
-- `vault` saves to your knowledge vault without asking, since it never deletes a note or changes your words. `/wbc:vault tidy` runs only when you ask.
+- `vault` saves to your knowledge vault without asking, since it never deletes a note or changes your words. `/wbc:vault tidy` runs only when you ask, and asks before it changes a note you wrote.
 
 `ticket`, `commit`, `pr` and `release` act as soon as you ask them to, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
 
@@ -80,7 +80,7 @@ To choose your sources and notes file, run `/wbc:setup`, or add this to your glo
 
 ### wbc:vault
 
-Use it to keep what a session works out, so the next one starts from it instead of finding it all again. Once you have a knowledge vault, a folder of Markdown notes built for Obsidian, Claude saves causes, decisions and how things work there without being asked, onto a short note for each repo, feature, topic or person that links the record each claim came from, keeps each to-do you add as its own note until you say it's done, and looks there first, trusting a note about code only while that code hasn't changed since it was checked.
+Use it to keep what a session works out, so the next one starts from it instead of finding it all again. Once you have a knowledge vault, a folder of Markdown notes built for Obsidian, Claude saves causes, decisions and how things work there without being asked, onto a short note for each repo, feature, topic or person that links the record each claim came from, keeps each to-do you add as its own note until you say it's done, and looks there first, trusting a note about code only while that code hasn't changed since it was checked, and `/wbc:vault tidy` looks the whole vault over for broken links, notes with no links in or out, two hubs for one thing, tags spelled two ways, and hubs that are stale or that a newer record contradicts.
 
 ---
 
