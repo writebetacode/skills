@@ -22,8 +22,9 @@ Each skill calls the CLI for the host it's working with, so install only the one
 - [GitHub CLI](https://github.com/cli/cli#installation) (`gh`) for GitHub pull requests, issues and releases.
 - [GitLab CLI](https://gitlab.com/gitlab-org/cli/-/blob/main/docs/installation_options.md) (`glab`) 1.115 or later for GitLab merge requests, issues and releases. `review` needs 1.122 or later, and so do `build` and `daily` when they read review comments.
 - [Atlassian CLI](https://developer.atlassian.com/cloud/acli/guides/install-acli/) (`acli`) for Jira work items.
-- [jq](https://jqlang.org/download/), which `review` uses to build GitHub comments, `daily` uses to read your sessions, and the GitLab skills use to look up your username.
+- [jq](https://jqlang.org/download/), which `review` uses to build GitHub comments, `daily` uses to read your sessions, `setup` uses to let Claude into your knowledge vault, and the GitLab skills use to look up your username.
 - [Node.js](https://nodejs.org/en/download) (`npx`), which the skills use to run markdownlint on the Markdown files they write, like specs, changelogs, plans, findings and review files. A file your repo commits follows the repo's own markdownlint config if it has one.
+- [Obsidian](https://obsidian.md/download) 1.12 or later, only if you want the skills to use its command-line tool in your knowledge vault. The vault works as plain Markdown without it.
 
 `/wbc:setup` checks which of these you have, whether you're logged in, and whether your git is new enough.
 
@@ -38,7 +39,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 5. `review` reviews the pull requests other people write.
 6. `release` ships a version.
 
-A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning its standup lists what's waiting on you, with the skill that starts each item, and at the end of the day its EOD says what got done and what's left. `branch`, `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills like `plan`, `setup` and `daily` settle things with you, one question at a time, and `voice` is how every skill sounds: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
+A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning its standup lists what's waiting on you, with the skill that starts each item, and at the end of the day its EOD says what got done and what's left. `vault` keeps what any session works out in your knowledge vault, if you have one (`setup` builds it), and `research`, `plan` and `review` look there before they read code, so later work starts from what earlier work found. `branch`, `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills like `plan`, `setup` and `daily` settle things with you, one question at a time, and `voice` is how every skill sounds: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
 
 ## What waits for you
 
@@ -46,36 +47,43 @@ Nothing is committed, pushed, posted or merged until you say so:
 
 - `build` stops after each task for you to look it over, and commits only when you say go. It asks before opening pull requests, and pushes or posts replies only after another go. It never merges.
 - `build` starts on a plan only once you've approved its specs.
-- `review` writes its findings to a file you can edit, and posts only when you say "post it".
+- `review` writes its findings to a file you can edit, and posts only when you say "post it". Then it also thanks the author on each of your threads they fixed, and resolves it. Once the PR merges or closes, it removes its worktrees and files the review away under merged or closed, never deleting it.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `setup` shows you every change first, and writes only once you confirm.
-- `daily` only reads, apart from your notes file and the review files it refreshes. It never posts, merges or moves a ticket.
+- `daily` only reads, apart from three things: the day's note in your vault or your notes file, what `review` keeps when the standup runs it (the review files it refreshes, or files away with their worktrees once their PRs merge or close, and with a vault the line a merge adds to the feature's note), and the to-dos it saves or closes in your vault. It never posts, merges or moves a ticket.
+- `vault` saves to your knowledge vault without asking, whichever skill hands it something to keep, since it never deletes a note or changes your words. `/wbc:vault tidy` runs only when you ask, and asks before it changes a note you wrote.
 
 `ticket`, `commit`, `pr` and `release` act as soon as you ask them to, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
 
-Plans, findings and review files stay on your machine in `.ai/` in the repo's main folder, ignored by git and shared by every worktree. From a worktree session, Claude writes them with shell commands, which may ask for your permission.
+Plans, findings and review files live in your knowledge vault if you have one. Without one, they stay on your machine in `.ai/` in the repo's main folder, ignored by git and shared by every worktree, and from a worktree session Claude writes them with shell commands, which may ask for your permission. Once you have a vault, a repo whose `.ai/` still holds some stops the skills that need them, and they point you to `/wbc:setup` to move them in.
 
 ---
 
-## Setup and daily skills
+## Setup, daily and vault skills
 
 ### wbc:setup
 
-Run it when you install the plugin, and again when you start on another repo. It checks the CLIs and logins the skills need, works out which of your repos depend on each other, suggests debug tools for each, and sets up `daily`'s sources, writing nothing until you confirm.
+Run it when you install the plugin, and again when you start on another repo. It checks the CLIs and logins the skills need, works out which of your repos depend on each other, suggests debug tools for each and sets up `daily`'s sources, and if you want a knowledge vault, it builds one (or ports the one you already use, leaving the old one as it was), moves each repo's plans, research and reviews into it from `.ai/` (and your open plans and active reviews back out if you turn it off), walks you through Obsidian's command-line tool, gives each tool you use a note on how agents reach it, and checks it all again on each rerun, writing nothing until you confirm.
 
 ### wbc:daily
 
-Use it to start your day knowing what's waiting on you, and to end it with a write-up you don't have to write. `/wbc:daily standup` gathers your reviews, replies owed, failing CI, dependency update PRs and tickets into yesterday, today and blockers, and `/wbc:daily eod` turns the day's sessions and commits into what's done, what's still to do and what's blocked.
+Use it to start your day knowing what's waiting on you, and to end it with a write-up you don't have to write. `/wbc:daily standup` gathers your reviews in the order they need to merge (running `review` on each still active, so one with new commits gets a fresh look and one whose PR merged or closed is filed away), replies owed (naming but leaving out any on a thread quiet for over two weeks), failing CI, dependency update PRs, tickets and your vault's open to-dos into yesterday, today and blockers, and `/wbc:daily eod` turns the day's records in your vault, sessions and commits into what's done, what's still to do and what's blocked, saving your unfinished work that has no PR or ticket as to-dos in your vault and closing the ones the day finished.
 
 To choose your sources and notes file, run `/wbc:setup`, or add this to your global `~/.claude/CLAUDE.md` (`{date}` becomes the day, like `2026-10-13`):
 
 ```md
 ## Daily
-- Notes: ~/vault/Daily/{date}.md, under `## Claude`
+- Notes: ~/notes/{date}.md, under `## Claude`
 - GitHub
 - Jira
 - Slack: Slack connector; DMs and mentions in #shop-dev
 ```
+
+With a knowledge vault, leave out the `Notes:` line: the standup and EOD go into that day's note in your vault, made from its daily template, which in Obsidian lists the day's records and open to-dos by itself.
+
+### wbc:vault
+
+Use it to keep what a session works out, so the next one starts from it instead of finding it all again. Once you have a knowledge vault, a folder of Markdown notes built for Obsidian, Claude saves causes, decisions and how things work there without being asked, onto a short note for each repo, feature, topic or person that links the record each claim came from, keeps each to-do you add as its own note until you say it's done, and looks there first, trusting a note about code only while that code hasn't changed since it was checked, and `/wbc:vault tidy` looks the whole vault over for broken links, notes with no links in or out, two hubs for one thing, tags spelled two ways, and hubs that are stale or that a newer record contradicts.
 
 ---
 
@@ -103,11 +111,11 @@ Use it to ship a version without putting the changelog together by hand. One run
 
 ### wbc:ticket
 
-Use it to file, find or update a GitHub, GitLab or Jira ticket without leaving your session. It checks for an existing ticket before filing, and each kind has its own template that says what people see and why, never how to fix it.
+Use it to file, find or update a GitHub, GitLab or Jira ticket without leaving your session. It checks for an existing ticket before filing, writes each kind from its own template that says what people see and why but never how to fix it, and adds each ticket it files or links to its feature's note in your knowledge vault, if you have one.
 
 ### wbc:research
 
-Use it when you need an answer before you decide, or need to know why something's broken. It answers with citations from the code, docs and web, tries things in a throwaway worktree when only trying will tell, and for a bug, proves the cause and writes findings you can hand to `plan` or `build`.
+Use it when you need an answer before you decide, or need to know why something's broken. It starts from what your knowledge vault already knows, if you have one, then answers with citations from the code, docs and web, tries things in a throwaway worktree when only trying will tell, for a bug proves the cause and writes findings you can hand to `plan` or `build`, and saves what's worth keeping to the vault.
 
 To tell it which logs, error trackers and databases it can read when it's chasing a bug, run `/wbc:setup`, or list them in the repo's `CLAUDE.md` or `CLAUDE.local.md`:
 
@@ -118,17 +126,19 @@ To tell it which logs, error trackers and databases it can read when it's chasin
 - Database: read-only replica via `psql $REPLICA_URL`
 ```
 
+With a vault, `setup` gives each of these a note there saying how to reach it, and the line points to that note; a tool several repos share gets its line in your global `~/.claude/CLAUDE.md` instead. `research` reads that note before it uses the tool.
+
 ### wbc:plan
 
-Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you, writes a short spec for each area it touches, and once you approve them, splits the work into tickets (one per pull request) and tasks (one per commit).
+Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you and keeps it as agreed, starts from what your knowledge vault already knows, if you have one, writes a short spec for each area it touches, and once you approve them, splits the work into tickets (one per pull request) and tasks (one per commit), linking the plan in the vault to its feature, its repos and the research it rests on.
 
 ### wbc:build
 
-Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of every commit. It builds one task at a time, tests first, has a fresh agent review each change and waits for your go before each commit or push, then gets the pull requests through CI and review.
+Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of every commit. It builds one task at a time, tests first, has a fresh agent review each change and waits for your go before each commit or push, then gets the pull requests through CI and review, noting in your knowledge vault, if you have one, what shipped and in which pull request.
 
 ### wbc:review
 
-Use it to review a pull request or merge request into a file you can edit before anything posts, or your own local changes right in the session. It traces every name the change touches, in this repo and your related ones, holds the change to its ticket and your specs, checks the code against its own names and every other use of the patterns it follows, and has a separate checker agent cut any finding that doesn't hold up.
+Use it to review a pull request or merge request into a file you can edit before anything posts, opening with what the change is for, how well it fits your repo and whether to approve, or to review your own local changes right in the session. It reads the feature's note and its research in your knowledge vault first, if you have one, then traces every name the change touches, in this repo and your related ones, holds the change to its ticket, your specs, its own names and the patterns it follows, reviews each new push fresh, thanks the author for each fix, shares a large PR out by area among fresh agents, has a separate checker agent cut any finding that doesn't hold up, files the review away once the PR merges or closes, and in your vault links each review to its feature, plan and research, adding a line to the feature's note when the PR merges.
 
 To have it check repos that depend on this one, run `/wbc:setup`, or list them yourself in the repo's `CLAUDE.md` or `CLAUDE.local.md` (`plan` and `research` read the same list):
 

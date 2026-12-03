@@ -8,11 +8,14 @@ Code written before you agree on what to build gets rewritten. The next change n
 
 ## What
 
-`plan` talks a request through with you, has `research` find what it needs, and writes a plan folder for `build`, shared by every worktree. A separate spec checker reads it before you do.
+`plan` talks a request through with you, has `research` find what it needs, and writes a plan folder for `build`, shared by every worktree, in your vault or, without one, the repo's `.ai/` folder. A separate spec checker reads it before you do.
 
 ## Behaviour
 
 - It agrees on the request with you, one question at a time. A bug goes to `research` first, unless you bring its findings.
+- It keeps the request as agreed with the plan, so the why survives.
+- With a vault, it starts from the hubs for the repos, features and topics the request touches, and from the plans and research already linked there.
+- With a vault, the plan is linked to its feature, its repos and the research it rests on.
 - Each area the change touches, or whose spec it makes untrue, gets one spec: the file specifying that area today, whatever its name.
 - A new area's spec goes in the folder with the most specs, named like them, else `docs/specs/`.
 - A spec is a short white paper of what the area does, why, and how it behaves, in `voice`'s plain words. Older ones get rewritten that way when they next change.
@@ -37,6 +40,7 @@ Code written before you agree on what to build gets rewritten. The next change n
 - **A change to a ticket or spec goes back through `plan`**: Why: they're what you approved and the checker read.
 - **Upgrades are tasks, never specs**, even when the whole request is one. A split's bump is redone, not carried over. Why: a spec holds whatever versions you pick, and lockfile changes rarely apply once the base moves.
 - **Fixed criteria where no test can fail**, like `specs ship (docs only: no new test)`, so specs can ship alone. Why: `build` must know when no failing test is possible, and commits specs only with a task. Several tasks with the no-behaviour criterion in one MR each need their own, so each then names what it covers. Not on a lone one: tickets already written stay valid.
+- **The agreed request is kept with the plan**: Why: specs say what each area does and why, not what was asked, and a revision or a later session needs the request itself.
 - **No epics**: Why: a plan per feature does the same with one less layer.
 
 ## Out of scope

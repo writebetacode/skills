@@ -1,6 +1,6 @@
 # Shared scripts
 
-The plugin's `bin/` folder holds the scripts more than one skill runs, so each shared answer has one source: a repo's related repos, host, default branch and spec folders, and whether Markdown lints clean. It's for the skills that run them and whoever maintains the skills.
+The plugin's `bin/` folder holds the scripts more than one skill runs, so each shared answer has one source: a repo's related repos, host, default branch and spec folders, whether Markdown lints clean, and where your knowledge vault is, whether Obsidian answers for it, and how a note in it is made, moved, found and checked. It's for the skills that run them and whoever maintains the skills.
 
 ## Why
 
@@ -18,10 +18,16 @@ Each script prints one answer for any skill that asks. Before each commit here, 
 - `default-branch.sh [path]` prints origin's default branch, read fresh from origin.
 - `specs-dir.sh [path]` prints the repo's spec folders relative to its root, most specs first: each outermost folder named `specs` holding tracked Markdown, like `docs/superpowers/specs` or `openspec/specs`. With none, it prints `docs/specs`; outside a repo, it fails.
 - `plan` puts a new spec in the first folder printed; `plan` and `review` find specs in all of them.
-- `lint-md.sh <file>…` fixes what it can in just those files, then prints each problem left as `<file>:<line> <rule>`.
+- `lint-md.sh <file>…` fixes what it can in just those files, then prints each problem left as `<file>:<line> <rule>`. In the vault it leaves notes alone, and still lints the working files of a plan or research folder by the plugin's rules.
+- `vault-root.sh` prints your knowledge vault's folder, as your global `CLAUDE.md` names it. It fails one way when no vault is set, and another when one is set but can't be reached. Asked about a folder instead, it says whether Obsidian's command-line tool answers for it as a vault, and whether Bases, the Obsidian feature that draws the lists in a day's note and a hub, is on there.
+- `repo-name.sh [path]` prints the name a repo goes by in the vault and in its review files: its hub's name when it has one, else its origin's repo name, else its folder's.
+- `vault-note.sh` makes a note from its kind's template, moves or renames one, sets a property or adds to one that holds a list, or adds a line under a heading. A rename fixes every link to the note. In a new note's name, each character a name can't hold becomes a space. It refuses a name the vault already has, and never writes under `## My notes`.
+- `vault-files.sh` says what each file in the vault is: a note, a plan or research folder's working file, a template, or anything else. The other vault scripts and `lint-md.sh` ask it, so they all agree on what counts as a note.
+- `vault-find.sh [<name>…]` lists the notes for those names, hubs first, each with its type, status and when it was last verified. It narrows by type, status or day, and with no name lists every note that fits.
+- `vault-check.sh [note]` lists a note's links that don't resolve and says when it links to no hub. With no note, it lists what a tidy looks for across the vault.
 - `plan`, `research`, `review`, `release`, `prompt-writer` and `setup` lint the Markdown they write in a repo; `build` lints only plan files and specs.
 - When a script fails, the skill tells you why in the script's words.
-- `check.py` fails, naming the file, on a shared script that's missing, not executable or run by nothing; a skill running another skill's script, writing `.ai/` files without `lint-md.sh`, or naming `docs/specs`; and a template that markdownlint rejects, ignoring placeholders like `<name>`. Without `npx`, it skips templates and says so.
+- `check.py` fails, naming the file, on a shared script that's missing, not executable or run by nothing; a skill running another skill's script, writing `.ai/` files without `lint-md.sh`, or naming `docs/specs`; and a template that markdownlint rejects, ignoring placeholders like `<name>`. Without `npx`, it skips templates and says so. It holds the vault's preset templates to the same bar, and fails when the preset guide names a kind of note that has no preset template.
 
 ## Sketch
 
@@ -36,9 +42,16 @@ docs/specs
 - **Shared scripts in the plugin's `bin/`**: Why: each answer has one source, and no skill reaches into another's folder. Not a copy per skill: copies drift.
 - **Spec folders are found, most specs first, from tracked Markdown only**: Why: repos keep specs in many places, and one script means every skill agrees. The folder with the most specs is the one the team uses, and a plan's own `specs/`, under the gitignored `.ai/`, isn't the repo's.
 - **Skills lint only the Markdown they write**: never your own files, like your notes file and `~/.claude/CLAUDE.md`. Why: fixing yours would rewrite your lines. Not a plugin hook: it would run on every edit in every repo, rewriting your Markdown to rules you never picked.
+- **Vault notes are never linted, and a plan or research folder's working files still are**: Why: a fix can rewrite lines you wrote in a note, and the preset templates already lint clean. A plan's status, specs, tickets and tasks and a bug's findings are formats the skills read back, the same files as in `.ai/`.
+- **Skills reach Obsidian only through these scripts**: Why: its command-line tool can also delete notes and run code, so the scripts run only the few commands the vault needs, and one permission covers them.
+- **The vault's presets ship with the plugin, outside any skill's folder**: Why: `setup` copies them into a new vault and the vault scripts fall back to them, so they belong to neither skill.
 - **A repo's own markdownlint setup for files it commits, the plugin's rules for the rest**: Why: committed files face the repo's CI, while `.ai/` files and `CLAUDE.local.md` hold formats the skills read back. Markdownlint's default 80-character limit would hard-wrap plan files, and a required title heading would break `status.md`.
 
 ## Out of scope
 
-- Finding a folder's main checkout and `.ai/` folder (the .ai folder spec), cleaning up merged branches (the pr spec), and `setup` editing Related repos lines (the setup spec).
+- Finding a folder's main checkout, its `.ai/` folder and where a skill's files go (the .ai folder spec), the vault's layout and notes (the knowledge vault spec), cleaning up merged branches (the pr spec), and `setup` editing Related repos lines (the setup spec).
 - Scripts only one skill runs, which stay in its folder.
+
+## Questions
+
+- This spec runs over 600 words. Cut it? → No, as for the review, daily and plan specs: every line is a behaviour or a Decision made on purpose.

@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
 """Skill checks, free and quick: host-table flags vs each CLI's --help (CLIs not installed are skipped), skill links,
-orphan files, agents and bin/ scripts, executable scripts run only from bin/ or their own skill, skill and agent word
-budgets (bodies only warn), pointers to another skill's rules, no hardcoded spec folder, Markdown templates vs markdownlint (no npx: skipped), skills writing .ai/
-running lint-md.sh, every skill opening with the voice line, and proposed-improvement statuses."""
+orphan files, agents and bin/ scripts, executable scripts run only from bin/ or their own skill, description budgets,
+SKILL.md length and files read only through a sibling (both only warn), pointers to another skill's rules, no
+hardcoded spec folder, Markdown templates and the vault presets vs markdownlint (no npx: skipped), a template for
+each kind the presets' guide names, skills writing records (record-dir.sh or ai-dir.sh --write) running lint-md.sh,
+every skill opening with the voice line, each vault line word for word, and proposed-improvement statuses."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 errors = []
-# Word budgets: descriptions sit in every session's context, except user-only skills' (disable-model-invocation), which
-# the total skips; bodies load on each call. Raise only with the user's OK. Bodies only warn: shortness isn't the goal,
-# and a reason or context the reader needs is worth its words.
-DESC_MAX, DESCS_MAX, BODY_MAX, SIBLING_MAX = 55, 520, 750, 300
+# Budgets: AGENTS.md says where each comes from. The descriptions total skips user-only skills'
+# (disable-model-invocation), since only theirs stay out of Claude's context.
+DESC_MAX, DESCS_MAX, BODY_LINES = 55, 520, 500
 VOICE_LINE = ("Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its "
               "rules are already in context. Never for text only an agent reads.")
+# The vault line: VAULT_SAVE_LINE for a skill that keeps records, VAULT_LINE for one that looks things up as well.
+VAULT_OPENER = "Vault (a `## Vault` section"
+VAULT_SAVE_LINE = ("Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, "
+                   "for each record written, moved or finished and each fact that changes what a hub says.")
+VAULT_LINE = ("Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, "
+              "before reading code or calling tools; `vault` skill, save, for each record written, moved or finished "
+              "and each fact that changes what a hub says.")
 
 
 def check_cli_flags():
@@ -59,7 +67,7 @@ def check_runs(f, run, ran):
 
 def check_skills():
     """Progressive disclosure only works if every pointer resolves and every sibling file is pointed at."""
-    root, linked, descs, ran = ROOT, set(), 0, set()
+    root, linked, descs, ran, links_from = ROOT, set(), 0, set(), {}
     # .claude/skills/: this repo's own skills, never shipped, held to the same links and budgets.
     for f in sorted([*root.glob("skills/*/*.md"), *root.glob("agents/*.md"), *root.glob(".claude/skills/*/*.md")]):
         t, rel = f.read_text(), f.relative_to(root)
@@ -83,8 +91,10 @@ def check_skills():
                 descs += n
             if n > DESC_MAX:
                 errors.append(f"{rel}: description is {n} words (budget {DESC_MAX})")
-        if (n := len(t[fm.end():].split()) if fm else len(t.split())) > (cap := BODY_MAX if fm else SIBLING_MAX):
-            print(f"· {rel}: {n} words, over its {cap}-word budget: cut what changes nothing, never a reason", flush=True)
+            if f.name == "SKILL.md" and (n := len(t[fm.end():].splitlines())) > BODY_LINES:
+                print(f"· {rel}: body is {n} lines, over {BODY_LINES}: move what only some paths need to a sibling file",
+                      flush=True)
+        links_from[f.resolve()] = {x.resolve() for x in targets}
     if descs > DESCS_MAX:
         errors.append(f"skills: descriptions in Claude's context total {descs} words (budget {DESCS_MAX})")
     for f in sorted(p for p in [*root.glob("skills/*/*"), *root.glob(".claude/skills/*/*"), *root.glob("bin/*")]
@@ -97,6 +107,17 @@ def check_skills():
     for f in sorted(p for p in [*root.glob("skills/*/*"), *root.glob(".claude/skills/*/*")] if p.is_file()):
         if f.name != "SKILL.md" and f.resolve() not in linked:
             errors.append(f"{f.relative_to(root)}: no skill file links to it, so it never loads")
+        elif f.name != "SKILL.md" and f.suffix == ".md" and \
+                f.resolve() not in links_from.get((f.parent / "SKILL.md").resolve(), ()):
+            print(f"· {f.relative_to(root)}: linked only from another sibling: link it from SKILL.md too, one level deep",
+                  flush=True)
+    for skill in sorted([*root.glob("skills/*/SKILL.md"), *root.glob(".claude/skills/*/SKILL.md")]):
+        here = skill.parent.resolve()
+        for x in sorted({x for f in skill.parent.glob("*.md") if f.name != "SKILL.md"
+                         for x in links_from.get(f.resolve(), ()) if x.suffix == ".md" and x.parent != here}
+                        - links_from.get(skill.resolve(), set())):
+            print(f"· {skill.parent.relative_to(root)}: reads {os.path.relpath(x, root)} only through a sibling: link it "
+                  "from SKILL.md too, one level deep", flush=True)
     skill_text = "".join(f.read_text() for f in root.glob("skills/*/*.md"))
     plugin = json.loads((root / ".claude-plugin/plugin.json").read_text())["name"]
     for a in sorted(root.glob("agents/*.md")):
@@ -114,13 +135,24 @@ def check_voice():
                           "(VOICE_LINE in scripts/check.py)")
 
 
+def check_vault_line():
+    """Every skill that keeps records saves and looks up alike, through vault alone: a line that opens as the vault line
+    does is one of its two forms, word for word."""
+    for f in sorted([*ROOT.glob("skills/*/*.md"), *ROOT.glob(".claude/skills/*/*.md")]):
+        for line in f.read_text().splitlines():
+            if line.startswith(VAULT_OPENER) and line not in (VAULT_SAVE_LINE, VAULT_LINE):
+                errors.append(f"{f.relative_to(ROOT)}: a vault line that isn't VAULT_LINE or VAULT_SAVE_LINE in "
+                              "scripts/check.py, word for word")
+
+
 def check_markdown():
     """Skills write files from their templates, so a template that fails markdownlint fails in every file made from it;
-    a skill writing .ai/ files that never runs lint-md.sh leaves them all unlinted."""
+    a skill writing record or .ai/ files (record-dir.sh or ai-dir.sh --write) that never runs lint-md.sh leaves them all
+    unlinted."""
     for d in sorted([*ROOT.glob("skills/*/"), *ROOT.glob(".claude/skills/*/")]):
         t = "".join(f.read_text() for f in sorted(d.glob("*.md")))
-        if "ai-dir.sh --write" in t and "bin/lint-md.sh" not in t:
-            errors.append(f"{d.relative_to(ROOT)}: writes .ai/ files but never runs bin/lint-md.sh")
+        if re.search(r"(?:record|ai)-dir\.sh --write", t) and "bin/lint-md.sh" not in t:
+            errors.append(f"{d.relative_to(ROOT)}: writes record files but never runs bin/lint-md.sh")
     if not shutil.which("npx"):
         print("· npx not installed: templates go unlinted", flush=True)
         return
@@ -141,6 +173,11 @@ def check_markdown():
                         where[name] = (f.relative_to(ROOT), start + 1)
                         Path(tmp, name).write_text("\n".join(body) + "\n")
                     fence = None
+        # The vault's presets are copied into a vault as they are, so each whole file must lint clean.
+        for f in sorted([*ROOT.glob("presets/knowledge/*.md"), *ROOT.glob("presets/knowledge/templates/*.md")]):
+            name = f"{len(where)}.md"
+            where[name] = (f.relative_to(ROOT), 0)
+            Path(tmp, name).write_text(f.read_text())
         # The repo's rules, plus placeholders like <name>, which read as inline HTML.
         cfg = json.loads(re.sub(r"^\s*//.*$", "", (ROOT / ".markdownlint-cli2.jsonc").read_text(), flags=re.M))
         cfg["config"]["MD033"] = False
@@ -153,6 +190,29 @@ def check_markdown():
     for m in re.finditer(r"^(\d+\.md):(\d+)\S* (?:error )?(.*)$", r.stderr, re.M):
         rel, start = where[m[1]]
         errors.append(f"{rel}:{start + int(m[2])}: template fails markdownlint: {m[3]}")
+
+
+def check_presets():
+    """setup copies the presets into a new vault and the vault scripts fall back to them, so each kind of note the guide's
+    table names needs its template."""
+    d = ROOT / "presets/knowledge"
+    guide, table, kinds = d / "Vault guide.md", False, 0
+    if not guide.exists():
+        errors.append("presets/knowledge/Vault guide.md: missing: setup copies it into every new vault")
+        return
+    for line in guide.read_text().splitlines():
+        cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
+        if not line.startswith("|"):
+            table = False
+        elif cells[0] == "Kind":
+            table = True
+        elif table and not re.fullmatch(r":?-+:?", cells[0]):
+            kinds += 1
+            if not (d / "templates" / f"{cells[0]}.md").exists():
+                errors.append(f"presets/knowledge/Vault guide.md: names the kind {cells[0]}, which has no template in "
+                              "presets/knowledge/templates/")
+    if not kinds:
+        errors.append("presets/knowledge/Vault guide.md: no table of kinds found: its header's first cell must be Kind")
 
 
 def check_proposals():
@@ -177,7 +237,9 @@ def check_proposals():
 check_cli_flags()
 check_skills()
 check_voice()
+check_vault_line()
 check_markdown()
+check_presets()
 check_proposals()
 for e in errors:
     print(f"✗ {e}", flush=True)

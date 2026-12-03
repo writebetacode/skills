@@ -1,14 +1,16 @@
 ---
 name: setup
-description: Set up the wbc skills on this machine: check git, gh, glab, acli, jq and npx, link related repos and list debug tools in each repo's CLAUDE.local.md, and choose daily's sources. Run it again to add repos.
+description: Set up the wbc skills on this machine: check git, gh, glab, acli, jq and npx, link related repos and list debug tools in each repo's CLAUDE.local.md, build your knowledge vault with a note per tool you use, and choose daily's sources. Run it again to add repos or check the vault.
 disable-model-invocation: true
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-Walk the user through each step. Ask via `same-page`; step 6's changes are shown in full outside it. Write nothing before step 6's confirm.
+Walk the user through each step. Ask via `same-page`; step 8's changes are shown in full outside it. Write nothing before step 8's confirm.
 
 Each repo's files live in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh <path>` (fails → skip that path, saying why).
+
+`~/.claude/` means `$CLAUDE_CONFIG_DIR` when that's set: Claude Code and the plugin's scripts read `CLAUDE.md` and `settings.json` there.
 
 1. Repos: the repo you're in, if any, plus the paths the user names, or each git repo up to two levels under a folder they name (`find <folder> -maxdepth 3 -name .git -type d`: skips worktrees and submodules). Re-run → also each repo already under `## Related repos` in those repos' `CLAUDE.md` or `CLAUDE.local.md`.
 2. Tools: in each repo, `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (fails → ask) and the host from `git remote get-url origin` (an SSH alias → `ssh -G <alias> | awk '/^hostname /{print $2}'`); ask whether they use Jira. Per host, installed (`command -v`) and logged in; `git --version` 2.38 or later. Never install or log in yourself; tell them to run the login with `!`.
@@ -26,6 +28,8 @@ Each repo's files live in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/main-che
    - ✓ `- acme/web (../web): imports @acme/cart; calls /api/cart/*`
 4. Debug tools, only for repos with no `## Debug tools` in `CLAUDE.md` or `CLAUDE.local.md`: propose lines from what the repo shows (cluster manifests → logs, error-tracker config, compose → logs, a read-only database by its variable or secret name, never a value, since every session loads this file as plain text) and the connected tools in this session; the user confirms or fills them in.
    - ✓ ``- Logs: `kubectl logs -n shop deploy/api --since=24h` ``
-5. Daily's sources, for `## Daily` in `~/.claude/CLAUDE.md`: offer each host logged in at step 2 (`GitHub`, `GitLab: <host>`, `Jira`) and each connected tool in this session that reads chat, docs or tickets (`Slack: <tool>, <channels or DMs>`); ask for a notes file (`Notes: <path, {date} for the day>, under <heading>`), offering the current `Notes:` line. One `Notes:` line only: a different answer replaces it. A `## Daily` there → add only source lines it lacks.
-6. Show every change, per repo and for `~/.claude/CLAUDE.md`, then ask to confirm; write only once they do, per [write.md](write.md).
-7. Reply: the tool checklist, with each fix; per file (each repo's, `~/.claude/CLAUDE.md`), the lines added; anything not written, and why; what's left for the user.
+5. Vault: whether they want a knowledge vault, and where, per [vault.md](vault.md), which sends you to [rerun.md](rerun.md) when a vault is set, [port.md](port.md) and [port-map.md](port-map.md) to port one they use, [obsidian.md](obsidian.md) for Obsidian, [hubs.md](hubs.md) for each repo's hub and [access.md](access.md) for Claude Code's access. A vault set and reachable, or made here → each repo's `.ai/` plans, research and reviews move into it, per [move.md](move.md). Asked to turn it off → move.md's Out instead. move.md reads a review's PR state from review's [../review/github.md](../review/github.md) or [../review/gitlab.md](../review/gitlab.md).
+6. Tool hubs, only with a vault in use (set and reachable, or agreed at step 5): per [tools.md](tools.md).
+7. Daily's sources, for `## Daily` in `~/.claude/CLAUDE.md`: offer each host logged in at step 2 (`GitHub`, `GitLab: <host>`, `Jira`) and each connected tool in this session that reads chat, docs or tickets (`Slack: <tool>, <channels or DMs>`); ask for a notes file (`Notes: <path, {date} for the day>, under <heading>`), offering the current `Notes:` line, only when step 5 left no vault set (with one, [vault.md](vault.md) drops that line). One `Notes:` line only: a different answer replaces it. A `## Daily` there → add only source lines it lacks.
+8. Show every change, per repo, for the vault, and for `~/.claude/CLAUDE.md` and `~/.claude/settings.json`, then ask to confirm; write only once they do, per [write.md](write.md).
+9. Reply: the tool checklist, with each fix; each tool hub's way in and check, with any fix; per file (each repo's, `~/.claude/CLAUDE.md`, `~/.claude/settings.json`), the lines added; the vault's folders, files and hubs added, the records moved in or out, and where its guide differs from the layout; anything not written, and why; what's left for the user.

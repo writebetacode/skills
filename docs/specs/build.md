@@ -27,6 +27,8 @@ It builds from `plan`'s folder (approved specs, a ticket per PR, tasks), `resear
 - A PR someone else wrote goes to `review`.
 - Given the link of a PR in another repo, it lands it in that repo's checkout, asking where that is when it isn't one of your related repos.
 - Once every PR merges, it prunes their branches and offers to archive the plan.
+- With a vault, as PRs open and merge it adds what shipped, and in which PR, to the feature's hub, or to each repo's hub when there's no feature. Archiving marks the plan's note completed.
+- With a vault, the archived plan keeps each spec as it was approved and links to the repo's copy, which is the one that stays current.
 
 ## Decisions
 
@@ -38,6 +40,11 @@ It builds from `plan`'s folder (approved specs, a ticket per PR, tasks), `resear
 - **Docs a change makes untrue are fixed in its commit, unasked, never history or the plan's specs**: Why: whoever makes a change knows what it made untrue. A changelog records the past, and the plan's specs are what the code must match.
 - **The plan's specs ship in its first commit**: Why: it's the first change relying on them.
 - **A spec changed on the base goes back to `plan`**: Why: overwriting it would undo someone's change. Not telling this plan's own merged changes apart: rare, and costs one revision.
+- **Specs still ship in each repo, and the vault keeps what was approved**: Why: teammates, their agents and CI read specs in the repo, and `review` holds PRs to them there. The plan's copy is the record of what was agreed.
 - **`build` stays in your worktree**: Why: switching the main checkout would change another session's branch.
 - **A split carries the branch's code and tests, and never touches the branch**: Why: the work's done and tested, and the branch is the only full copy until every piece merges. Carried code that fails alone goes back to `plan`.
 - **CI findings serve only their own PR, and an older flaky test is only reported**: Why: a test can fail on a later PR for a new reason, and fixing one mid-landing mixes unrelated work in.
+
+## Questions
+
+- This spec runs over 600 words. Cut it? → No. Every line is a behaviour or a Decision made on purpose.

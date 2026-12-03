@@ -8,19 +8,21 @@ This repo is built by agents end to end, and every go the skills waited for got 
 
 ## What
 
-The rules live in the repo's `AGENTS.md`, which every session here reads. They change how `plan`, `build`, `pr` and `tune-skills` run in this repo. Where one of them and a skill's own wait differ, the repo's rule wins here.
+The rules live in the repo's `AGENTS.md`, which every session here reads. They change how `plan`, `build`, `pr` and `tune-skills` run in this repo, and when new work gets its own branch. Where one of them and a skill's own wait differ, the repo's rule wins here.
 
 ## Behaviour
 
 - Once a request is agreed up front through `same-page`, the skills carry it through without waiting for a go. `plan` approves its own specs. `build` commits each task, opens the PR, merges it, then prunes the branches and archives the plan.
 - They come back to you only for what puts you off the same page: a question only you can answer, work that drifts from what was agreed, or a checker's finding the agent disagrees with.
 - A step that fails still stops where its skill says, like failed checks or a refused merge. Only the waits for a go are gone.
+- New work starts on its own branch, but follow-up work you ask for in the same session stays on that session's branch until it merges, unless you ask for its own.
 - Nothing starts a release but you.
 - After a release here, your installed plugin is updated, and you're told a restart loads it.
 
 ## Decisions
 
 - **No go between agreeing and merging, in this repo only**: Why: the repo is built by agents end to end, and every go was answered the same way. The rule sits in the repo's own rules, not in the skills, so the shipped skills still wait for everyone else, whose repos have reviewers and CI a merge should wait for.
+- **Follow-ups stay on the session's branch**: Why: a second fix asked for in the same session went onto a new branch and worktree, and you wanted it all in one.
 - **Releasing stays yours**: Why: a release is what reaches everyone who installed the plugin, so you choose when.
 - **A release here ends with the plugin update**: Why: the skills you run are the installed copy, and you asked for the update after every release.
 

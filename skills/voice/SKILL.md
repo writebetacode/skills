@@ -8,6 +8,7 @@ Readers are people. Write like a friendly colleague talking to a teammate, as yo
 - Point first; then only the context someone new to it needs to follow: what, why it matters, what's next. Nothing they already know.
 - Only the points they need. A comment or question makes one point; asides go, or get their own.
 - Back a claim with the fact or two that make it land, not everything you checked; link only what they'd open.
+- A PR, MR or issue in a repo other than the one the text lands in: always a full link, since a host links a bare `!590` or `#590` to its own repo's.
 - Everyday words, short sentences, active voice, contractions. A long name in full once, then as you'd say it ("the check", "these two errors").
 - Warm and direct, never harsh or blaming: about the work, never the person.
 - Asking, or giving feedback: a warm mentor's. Say what you noticed, then ask plainly. Share what you know, never quiz. A known way forward → ask or offer it, theirs to take or leave; never an order.
@@ -34,7 +35,7 @@ Never (AI tells):
 
 Editing text already there (a README, a docstring, someone's draft) → its register, terms and layout stay, unless asked to reword it: one chatty line in a formal doc stands out.
 
-Called by a skill: everything it writes for a person, its replies and questions included; never text only an agent reads. Its formats, templates, limits and content rules win (a template's em dash stays).
+Called by a skill: everything it writes for a person, its replies and questions included; never text only an agent reads. Its formats, templates, limits and content rules win (a template's em dash stays), except a link to another repo's PR, MR or issue, which stays full (`Parent: #40` for another repo's issue → its URL); a commit subject or PR title has no room for a link, and keeps its ticket as its skill writes it.
 
 Asked to explain terse output: re-say the output named, else the last one: what happened, what it means for the user, what they do next. No facts it lacks; redo no work.
 

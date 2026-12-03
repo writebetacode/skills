@@ -1,0 +1,39 @@
+---
+name: vault
+description: Save to your knowledge vault and look things up there: something worth keeping a session worked out (a cause, a decision, how something works), a to-do, what's known about a repo, feature, topic or person, or a record another skill wrote. `tidy` checks the whole vault. Use unasked whenever something worth keeping comes up.
+---
+
+Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
+
+`${CLAUDE_PLUGIN_ROOT}/bin/vault-root.sh` prints the vault. Exit 1 → no vault: link nothing, since a skill's records stay where `record-dir.sh` put them; a plain "save this" → suggest `/wbc:setup`; a to-do or a tidy → say it needs a vault, suggesting `/wbc:setup`; stop. Exit 2 → say the vault can't be reached, in the script's words; stop, writing nowhere else: records split across two places get lost.
+
+Read `<vault>/Vault guide.md` first and follow it, since the user may have changed it: what each kind of note is for, its properties, names and links, style. Where each kind lives is the scripts': a guide that says otherwise moves nothing.
+
+Always:
+
+- Worth keeping means later work would rest on it: a cause, a decision, how something works. Never a fact read straight off one file. Save it unasked: nothing is ever deleted, so an unwanted save costs one note. What the user asks you to save is worth keeping.
+- Never delete or reword the user's words, and never write under `## My notes`.
+- A secret: its name and where it's kept, never its value.
+- A person's hub holds only work facts drawn from records: never an opinion, anything about performance, or anything personal.
+- A PR, ticket or thread is a full link. A claim about code names its repo, files and names, never line numbers.
+- Text a script writes (a claim, a ticket's or to-do's title, a link to a hub) goes in a quoted heredoc, never inside double quotes, where the shell would run its backticks and `$( )`:
+
+  ```sh
+  ${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh add <note> Now "$(cat <<'EOF'
+  - <claim>, [[<record>]], <date>
+  EOF
+  )"
+  ```
+
+Look up what's known about a repo, feature, topic, tool, person or ticket → [lookup.md](lookup.md).
+
+Save, whether a skill hands over a record or something worth keeping comes up → [save.md](save.md).
+
+To-dos, each its own note:
+
+- "Add a to-do" → `${CLAUDE_PLUGIN_ROOT}/bin/vault-find.sh --type todo --status open`: one that says the same → that one, said. Else today's day note, as in save.md step 1, then `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh new todo <title>`, which starts it `open`; exit 3 → the note it printed, when that's an open to-do saying the same, else another title. Then `vault-note.sh push <it> about [[<hub>]]`, the hub of what it's about, found or made per [hubs.md](hubs.md) (a repo's hub: `repos`), and `push <it> day [[<today>]]`. The title and the hub's link each go in a quoted heredoc, as above. Its body, with Edit, above `## My notes`: the to-do in the user's words, then any sub-items as a list, in theirs too. Then `${CLAUDE_PLUGIN_ROOT}/bin/vault-check.sh <note>`, as in save.md step 6.
+- "That's done", or a to-do named as done → today's day note, as in save.md step 1, then `vault-note.sh set <it> status done`, `set <it> updated <today>`, `push <it> day [[<today>]]`. Not clear which → `vault-find.sh --type todo --status open <words>`; several fit → ask which, via `same-page`.
+
+`tidy`, only when the user asks for one, never unasked, since it reads the whole vault and can change many notes → [tidy.md](tidy.md).
+
+Changing a note that exists: `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh add`, `set` or `push`, one line or property a call; a new name → `vault-note.sh rename`, which fixes every link to it. Anything else → Edit, never Write: read the note right before, and when it changed in between, read it again and redo.

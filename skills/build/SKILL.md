@@ -7,17 +7,19 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 Input, first match:
 
-- PR/MR number or URL, or the current branch's when asked to get it green or through review → read [land.md](land.md).
-- A plan: `<${CLAUDE_PLUGIN_ROOT}/bin/ai-dir.sh plan>/<name>/` as named; nothing given → the only one outside `completed/`; several → ask. `spec:` neither `approved` nor `none` (only upgrades) → `plan`; stop.
-- A request, or findings (`.ai/research/<name>/findings.md`: its recommended fix): fits one PR and nothing about it is in doubt (what changes, where, what done looks like) → one task, no folder; else → `plan` skill; stop. Never `same-page` a request (a doubt means it needs `plan`): write its ACs from it as asked. Findings → its repro is the first AC.
+- PR/MR number or URL, or the current branch's when asked to get it green or through review → read [land.md](land.md), which reads [ci.md](ci.md) at its CI step, and review's [../review/github.md](../review/github.md) or [../review/gitlab.md](../review/gitlab.md) for threads, comments and replies; [vault.md](vault.md) reads the same tables for permalinks.
+- A plan: `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh plan>/<name>/` as named (exits 2 → stop); nothing given → the only one outside `completed/`; several → ask. `spec:` neither `approved` nor `none` (only upgrades) → `plan`; stop.
+- A request, or findings (a `findings.md` path: its recommended fix): fits one PR and nothing about it is in doubt (what changes, where, what done looks like) → one task, no folder; else → `plan` skill; stop. Never `same-page` a request (a doubt means it needs `plan`): write its ACs from it as asked. Findings → its repro is the first AC.
 
 Plan: the specs on `status.md`'s `spec:` line (the plan's `specs/`) and the MR's `tickets/` file are the source of truth: read each whole; never `research/`, `findings.md` or the tracker's tickets, which can differ from what the user approved and the checker read. `tasks/` but no `tickets/` → `plan` (revise); stop. Next task: the first `tasks/NN-*.md` with an unticked AC, its first task with one. Its branch already holds uncommitted work on it (a session ended before go) → from Task step 3; never build it again. None left, or no `tasks/` → read [finish.md](finish.md).
 
-Work in the MR's `repo:` path (a main checkout), or in the current checkout when `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh` prints that path (a worktree session stays put: switching the main checkout's branch would switch it under another session): `cd` there before tests, `branch`, `commit`, `pr`. Host, per repo: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` there (fails → ask). MR state: `view` in [../pr/github.md](../pr/github.md) or [../pr/gitlab.md](../pr/gitlab.md); seen merged → `status.md` `merged`.
+Work in the MR's `repo:` path (a main checkout), or in the current checkout when `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh` prints that path (a worktree session stays put: switching the main checkout's branch would switch it under another session): `cd` there before tests, `branch`, `commit`, `pr`. Host, per repo: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` there (fails → ask). MR state: `view` in [../pr/github.md](../pr/github.md) or [../pr/gitlab.md](../pr/gitlab.md); seen merged → `status.md` `merged`, then save per [vault.md](vault.md).
 
 Edit/Write refused on a main-checkout `.ai/` file (worktree session) → Bash, each a plain command: `mkdir -p <folder>`, then the whole file via `cat > <file> <<'<TAG>'`, `<TAG>` in no line of it. Refused too, or `ai-dir.sh` fails again → say you can't reach the main checkout; stop. Never the worktree's copy.
 
 After writing or editing a `.md` file in the plan folder or a spec folder: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
+
+Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says.
 
 ## Task
 
@@ -27,10 +29,10 @@ After writing or editing a `.md` file in the plan folder or a spec folder: `${CL
 3. Review, once: one fresh `Agent`, briefed: `Invoke the wbc:review skill for a local review of the uncommitted changes in <repo path>, against <the ticket and task files, plus this repo's spec paths on the spec line | findings path | the request, verbatim>; ACs: <names>; later work, not yet built: <the plan's later tasks and MRs, by title | none>.` Its findings and `git diff HEAD` plus untracked files (temp files), the ticket, task and spec paths or findings path (a request: temp file), the repo path and the related repo paths it lists → `Agent` with `subagent_type: wbc:review-checker`. Fix each survivor and re-run the tests; the fixes get no second review, since the checker already cut what doesn't hold and the tests cover them. A finding you think wrong → leave it for the user.
 4. Stop. Reply: the task; each AC with its test `path:line`; files changed; review: what it found and what you fixed; findings you dispute, with why. End: "Look it over; say go to commit."
 
-The user asks for changes: within the ticket → make them, steps 2–4 again, and rewrite later uncommitted tasks they reshape (a rename → the new name). Changes a ticket's what, why or ACs, or what a spec says or means, or outgrows one PR → stop; `plan` (revise, or new for a request); resume once approved.
+The user asks for changes at a stop (Task step 4, land.md step 6) → [changes.md](changes.md).
 
 Go:
 
 1. Stage the files this task changed by path, never `-A` or `.`, plus each spec on `status.md`'s `spec:` line that's untracked or changed in this repo; `commit` skill. A hook rewrote them and failed it → restage those paths (whole files, so only its changes join) and commit once more; again → report.
 2. Plan: tick the task's ACs. MR's last task → `status.md` `committed`. Start the next task unasked.
-3. Request or findings: ask to open the PR. Yes → `pr` skill: open; then land.md.
+3. Request or findings: ask to open the PR. Yes → `pr` skill: open, then save per [vault.md](vault.md); then land.md.
