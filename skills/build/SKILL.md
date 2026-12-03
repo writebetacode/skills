@@ -8,7 +8,7 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 Input, first match:
 
 - PR/MR number or URL, or the current branch's when asked to get it green or through review → read [land.md](land.md).
-- A plan: `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh plan>/<name>/` as named; nothing given → the only one outside `completed/`; several → ask. `spec:` neither `approved` nor `none` (only upgrades) → `plan`; stop.
+- A plan: `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh plan>/<name>/` as named (exits 2 → stop); nothing given → the only one outside `completed/`; several → ask. `spec:` neither `approved` nor `none` (only upgrades) → `plan`; stop.
 - A request, or findings (a `findings.md` path: its recommended fix): fits one PR and nothing about it is in doubt (what changes, where, what done looks like) → one task, no folder; else → `plan` skill; stop. Never `same-page` a request (a doubt means it needs `plan`): write its ACs from it as asked. Findings → its repro is the first AC.
 
 Plan: the specs on `status.md`'s `spec:` line (the plan's `specs/`) and the MR's `tickets/` file are the source of truth: read each whole; never `research/`, `findings.md` or the tracker's tickets, which can differ from what the user approved and the checker read. `tasks/` but no `tickets/` → `plan` (revise); stop. Next task: the first `tasks/NN-*.md` with an unticked AC, its first task with one. Its branch already holds uncommitted work on it (a session ended before go) → from Task step 3; never build it again. None left, or no `tasks/` → read [finish.md](finish.md).

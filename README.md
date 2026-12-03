@@ -55,7 +55,7 @@ Nothing is committed, pushed, posted or merged until you say so:
 
 `ticket`, `commit`, `pr` and `release` act as soon as you ask them to, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
 
-Plans, findings and review files stay on your machine in `.ai/` in the repo's main folder, ignored by git and shared by every worktree. From a worktree session, Claude writes them with shell commands, which may ask for your permission.
+Plans, findings and review files stay on your machine in `.ai/` in the repo's main folder, ignored by git and shared by every worktree. From a worktree session, Claude writes them with shell commands, which may ask for your permission. With a knowledge vault they go there instead, and while a repo's `.ai/` still holds some, the skills that need them stop and point you to `/wbc:setup` to move them in.
 
 ---
 
@@ -66,6 +66,8 @@ Plans, findings and review files stay on your machine in `.ai/` in the repo's ma
 Run it when you install the plugin, and again when you start on another repo. It checks the CLIs and logins the skills need, works out which of your repos depend on each other, suggests debug tools for each, and sets up `daily`'s sources, writing nothing until you confirm.
 
 If you want a knowledge vault, it builds one in a folder you pick, with the plugin's folders, guide and templates and a note for each repo, and walks you through turning on Obsidian's command-line tool if you use it. It adds a short `## Vault` section to your global `~/.claude/CLAUDE.md` so every session knows where the vault is, drops `daily`'s `Notes:` line there since the standup and EOD then go into the vault's day notes, and offers a change to your Claude Code settings so writing there doesn't ask each time. Already keep notes in a vault? It ports them into a new one in the plugin's layout and leaves your old vault as it was: day notes come over as they are, a note about a repo, feature, topic, tool or person becomes that note with your words kept, and each item of a to-do list becomes a note of its own. It asks about anything it can't place, and about a note on someone that holds more than work facts, and shows you the whole plan before it copies anything. Run it again and it checks the vault: it adds any folder, template or repo note that's missing, never overwrites a template you changed, tells you where your vault's guide differs from the plugin's layout, and leaves folders you added alone.
+
+When it sets up a vault, and on every rerun, it moves each repo's plans, research and reviews out of `.ai/` and into the vault, showing you every move first, with each review filed under active, merged or closed by its PR's state. Ask it to turn the vault off and it moves your open plans and active reviews back to each repo's `.ai/`, leaving finished records, hubs and to-dos in the vault.
 
 ### wbc:daily
 

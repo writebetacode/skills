@@ -3,7 +3,9 @@
 # (vault-root.sh): <vault>/plans, <vault>/research or <vault>/reviews/<repo-name.sh's name>, made on --write. With none:
 # ai-dir.sh's answer, the main checkout's .ai/<area>; --write reviews first moves each review file of the old layout,
 # <number>.md right in that folder, to active/<repo-name.sh's name>-<number>.md, leaving one whose target exists.
-# Exit 2: the vault is set but can't be reached, or ai-dir.sh's 2.
+# With a vault set, a repo whose main checkout's .ai/<area> still holds a file (dotfiles aside) exits 2 too, saying so:
+# a record written to the vault beside it would start a second copy, and /wbc:setup moves them in.
+# Exit 2: the vault is set but can't be reached, its .ai/<area> still holds files, or ai-dir.sh's 2.
 # Usage: record-dir.sh [--write] <area> [path]
 write=
 [ "$1" = --write ] && write=1
@@ -30,6 +32,11 @@ case $? in
     exit 0 ;;
   *) exit 2 ;;
 esac
+if root=$("$(dirname "$0")/main-checkout.sh" "${path:-.}" 2>/dev/null) &&
+  [ -n "$(find "$root/.ai/$area" -type f ! -name '.*' 2>/dev/null | head -n 1)" ]; then
+  echo "$root/.ai/$area still holds files: /wbc:setup moves them into the vault, naming any it can't move" >&2
+  exit 2
+fi
 case $area in
   plan) dir=$vault/plans ;;
   research) dir=$vault/research ;;
