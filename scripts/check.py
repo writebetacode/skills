@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Skill checks, free and quick: host-table flags vs each CLI's --help (CLIs not installed are skipped), skill links,
 orphan files, agents and bin/ scripts, executable scripts run only from bin/ or their own skill, description budgets,
-SKILL.md length and siblings linked only from another sibling (both only warn), pointers to another skill's rules, no
+SKILL.md length and files read only through a sibling (both only warn), pointers to another skill's rules, no
 hardcoded spec folder, Markdown templates and the vault presets vs markdownlint (no npx: skipped), a template for
 each kind the presets' guide names, skills writing records (record-dir.sh or ai-dir.sh --write) running lint-md.sh,
 every skill opening with the voice line, each vault line word for word, and proposed-improvement statuses."""
@@ -111,6 +111,13 @@ def check_skills():
                 f.resolve() not in links_from.get((f.parent / "SKILL.md").resolve(), ()):
             print(f"· {f.relative_to(root)}: linked only from another sibling: link it from SKILL.md too, one level deep",
                   flush=True)
+    for skill in sorted([*root.glob("skills/*/SKILL.md"), *root.glob(".claude/skills/*/SKILL.md")]):
+        here = skill.parent.resolve()
+        for x in sorted({x for f in skill.parent.glob("*.md") if f.name != "SKILL.md"
+                         for x in links_from.get(f.resolve(), ()) if x.suffix == ".md" and x.parent != here}
+                        - links_from.get(skill.resolve(), set())):
+            print(f"· {skill.parent.relative_to(root)}: reads {os.path.relpath(x, root)} only through a sibling: link it "
+                  "from SKILL.md too, one level deep", flush=True)
     skill_text = "".join(f.read_text() for f in root.glob("skills/*/*.md"))
     plugin = json.loads((root / ".claude-plugin/plugin.json").read_text())["name"]
     for a in sorted(root.glob("agents/*.md")):
