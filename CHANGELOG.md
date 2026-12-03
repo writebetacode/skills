@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.1 — 2026-12-03
+
+**Ideas get a home in the vault**
+[v0.16.0...v0.16.1](https://github.com/writebetacode/skills/compare/v0.16.0...v0.16.1)
+
+### Features
+
+- feat: Keep ideas in the vault, each in a folder of its own ([d936c89](https://github.com/writebetacode/skills/commit/d936c89386f8fde9ef58daf4928b83ea084ebb3c))
+
 ## 0.16.0 — 2026-12-02
 
 **A knowledge vault behind every skill**
