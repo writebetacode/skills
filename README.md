@@ -50,7 +50,7 @@ Nothing is committed, pushed, posted or merged until you say so:
 - `review` writes its findings to a file you can edit, and posts only when you say "post it". Then it also thanks the author on each of your threads they fixed, and resolves it. Once the PR merges or closes, it removes its worktrees and files the review away under merged or closed, never deleting it.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `setup` shows you every change first, and writes only once you confirm.
-- `daily` only reads, apart from your notes file, the review files it refreshes, or files away with their worktrees once their PRs merge or close, and the to-dos it saves or closes in your vault. It never posts, merges or moves a ticket.
+- `daily` only reads, apart from the day's note in your vault or your notes file, the review files it refreshes, or files away with their worktrees once their PRs merge or close, and the to-dos it saves or closes in your vault. It never posts, merges or moves a ticket.
 - `vault` saves to your knowledge vault without asking, since it never deletes a note or changes your words. `/wbc:vault tidy` runs only when you ask, and asks before it changes a note you wrote.
 
 `ticket`, `commit`, `pr` and `release` act as soon as you ask them to, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
@@ -65,7 +65,7 @@ Plans, findings and review files stay on your machine in `.ai/` in the repo's ma
 
 Run it when you install the plugin, and again when you start on another repo. It checks the CLIs and logins the skills need, works out which of your repos depend on each other, suggests debug tools for each, and sets up `daily`'s sources, writing nothing until you confirm.
 
-If you want a knowledge vault, it builds one in a folder you pick, with the plugin's folders, guide and templates and a note for each repo, and walks you through turning on Obsidian's command-line tool if you use it. It adds a short `## Vault` section to your global `~/.claude/CLAUDE.md` so every session knows where the vault is, and offers a change to your Claude Code settings so writing there doesn't ask each time. Already keep notes in a vault? It ports them into a new one in the plugin's layout and leaves your old vault as it was: day notes come over as they are, a note about a repo, feature, topic, tool or person becomes that note with your words kept, and each item of a to-do list becomes a note of its own. It asks about anything it can't place, and about a note on someone that holds more than work facts, and shows you the whole plan before it copies anything. Run it again and it checks the vault: it adds any folder, template or repo note that's missing, never overwrites a template you changed, tells you where your vault's guide differs from the plugin's layout, and leaves folders you added alone.
+If you want a knowledge vault, it builds one in a folder you pick, with the plugin's folders, guide and templates and a note for each repo, and walks you through turning on Obsidian's command-line tool if you use it. It adds a short `## Vault` section to your global `~/.claude/CLAUDE.md` so every session knows where the vault is, drops `daily`'s `Notes:` line there since the standup and EOD then go into the vault's day notes, and offers a change to your Claude Code settings so writing there doesn't ask each time. Already keep notes in a vault? It ports them into a new one in the plugin's layout and leaves your old vault as it was: day notes come over as they are, a note about a repo, feature, topic, tool or person becomes that note with your words kept, and each item of a to-do list becomes a note of its own. It asks about anything it can't place, and about a note on someone that holds more than work facts, and shows you the whole plan before it copies anything. Run it again and it checks the vault: it adds any folder, template or repo note that's missing, never overwrites a template you changed, tells you where your vault's guide differs from the plugin's layout, and leaves folders you added alone.
 
 ### wbc:daily
 
@@ -75,11 +75,13 @@ To choose your sources and notes file, run `/wbc:setup`, or add this to your glo
 
 ```md
 ## Daily
-- Notes: ~/vault/Daily/{date}.md, under `## Claude`
+- Notes: ~/notes/{date}.md, under `## Claude`
 - GitHub
 - Jira
 - Slack: Slack connector; DMs and mentions in #shop-dev
 ```
+
+With a knowledge vault, leave out the `Notes:` line: the standup and EOD go into that day's note in your vault, made from its daily template, which in Obsidian lists the day's records and open to-dos by itself.
 
 ### wbc:vault
 

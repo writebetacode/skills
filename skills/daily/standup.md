@@ -21,8 +21,8 @@ Standup, always in this format: every section, in this order, an empty one holdi
    - Update PRs (Dependabot, Renovate) in each active repo: [updates.md](updates.md).
    - Their open PRs/MRs: failing CI, changes requested, approved, conflicts; none of those and not a draft → waiting on review.
    - Tickets assigned to them and not done, with status.
-   - The last day worked, ≤7 days back: the latest earlier EOD in the notes; none → `<this skill's base directory>/sessions.sh <day>` for the last earlier day with sessions, read into Done and Still to do as [eod.md](eod.md) steps 2–3 would write them.
+   - The last day worked, ≤7 days back: the latest earlier EOD in the day notes; none → `<this skill's base directory>/sessions.sh <day>` for the last earlier day with sessions, read into Done and Still to do as [eod.md](eod.md) steps 2–3 would write them.
 2. Yesterday: that day's Done.
 3. Today: everything waiting on the user, per [today.md](today.md).
 4. Blockers: their PRs waiting on review, and that day's Blockers still true.
-5. Before Today's first `same-page` round, list each reply owed left out as quiet, linked, so the user can bring one back before anything's written. Settle Today via `same-page`; show the changed standup in full outside it. Agreed → notes file set → write it per SKILL.md's Notes as `Standup`. Reply: the standup, the notes path if written, those replies again, and each PR filed away, with the user's open threads on it.
+5. Before Today's first `same-page` round, list each reply owed left out as quiet, linked, so the user can bring one back before anything's written. Settle Today via `same-page`; show the changed standup in full outside it. Agreed → write it per SKILL.md's Notes as `Standup`. Reply: the standup, the note's path if written, those replies again, and each PR filed away, with the user's open threads on it.
