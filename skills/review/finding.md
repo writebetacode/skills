@@ -1,8 +1,0 @@
-Each finding, reply draft and thank-you in the review file ([file.md](file.md)):
-
-- Context: the author knows their change, not your trace, so give what they'd otherwise have to find again: the case that triggers it, what happens then and to whom, and what you compared it with (a caller, its peers, the spec's line, an AC), each named and linked. Never restate the ask; none only when the ask already says all of it.
-  - ✗ ``The ask: `retryAfter` is in seconds now. Should the web client change with it?``, with nothing after it
-  - ✓ ``The ask: `retryAfter` now comes back in seconds, and [web's backoff](<permalink>) still reads it as milliseconds. Should the client change in this PR?``, then ``After a 429 with `retryAfter: 30`, web retries after 30 ms, not 30 s, so a rate-limited user stays blocked. [The API spec](<permalink>) still says milliseconds.``
-- Reply draft: the thread's next message, in plain sentences, adding only context it lacks; with `reply to:`, in place of The ask, context and Example. ✗ `issue (blocking): Does this still race?` ✓ `Still seeing this at abc123: two saves landing together both write.`
-- Example: whenever code makes the claim harder to misread. `reply to:`, `linked:`, `posted:`, `resolve:`, `Thread:`, Reply draft, Nothing to add, empty sections: only when they apply.
-- Links, below the heading, only to what the author would open: each a `permalink` from the host's table, at the head sha (a related repo's: its `origin/<default>` sha, under `origin`'s web URL), on the words that name it, never an added citation: ✗ `the spec (:248, :254-:258)` ✓ `the spec's [1-hour session rule](<permalink>)`, `[requireUser()](<permalink>)`. Code only the base has: plain `file:line`.
