@@ -83,14 +83,17 @@ Every vault `setup` builds has this layout. It's a first draft, to be tuned alon
   Vault guide.md                         how this vault works, for you and every agent
   daily/                                 one note per day, from the daily template
   templates/                             a template per kind of note
+  bases/                                 the lists a day's note and each hub show
   repos/<repo>.md                        hubs
   features/<key> <title>.md
   topics/<topic>.md
   people/<name>.md
   todos/<title>.md                       one note per to-do
   plans/<name>/                          overview, specs, tickets, tasks, research
+  plans/<name>/<name>.md                 the folder's own note, which hubs link to
   plans/completed/<date>-<name>/
   research/<name>/
+  research/<name>/<name>.md              the same, for a research run
   reviews/<repo>/active/<repo>-<number>.md
   reviews/<repo>/merged/<repo>-<number>.md
   reviews/<repo>/closed/<repo>-<number>.md
@@ -190,7 +193,7 @@ Turning the vault on also moves each repo's `.ai/` plans, research and reviews i
 
 ## Suggested order
 
-Each piece is its own plan, and each pickup checks that this order still makes sense.
+Each piece is its own plan, and each pickup checks that this order still makes sense. Pieces 1 to 8 are built, so the code vault is what's left.
 
 1. Groundwork: tune the preset layout and templates. `wbc:vault` saves, places and links notes, choosing the vault or `.ai/`. `setup` asks about Obsidian and its CLI, builds the vault, writes the guide and the `## Vault` section, and gives Claude Code access. A new `vault` spec says how it works.
 2. Porting an existing vault into a new one.
