@@ -36,7 +36,7 @@ guide=$vault/Vault\ guide.md
 [ -f "$guide" ] && mine=$(kinds "$guide") || mine=$layout
 
 adds=
-for d in daily templates bases repos features topics people todos plans plans/completed research reviews; do
+for d in daily templates bases repos features topics people todos plans plans/completed research ideas reviews; do
   [ -d "$vault/$d" ] || adds=$adds$d/$nl
 done
 [ -f "$guide" ] || adds="${adds}Vault guide.md$nl"

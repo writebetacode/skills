@@ -10,6 +10,8 @@
 #                                < > ?) becomes a space, so take the name from the path printed. Placed by its kind, or
 #                                in [folder]: a review's, or any folder when no vault is set. Prints the new path.
 #                                Exit 3: a note already has that name (case aside, templates/ aside); its path printed.
+#                                An idea only in a vault with its own templates/idea.md, the sign setup turned ideas on
+#                                there: else exit 1, making nothing, since an ideas/ folder there may be the user's.
 #   move <note> <folder>         Prints the new path. A folder record, or its own note, moves whole. Exit 3: the target
 #                                exists.
 #   rename <note> <name>         The note under a new name, cleaned as new cleans it, each link to it fixed: through
@@ -230,6 +232,8 @@ case $1 in
   new)
     kind=$2 name=$(clean "$3") folder=$4
     [ -n "$kind" ] && [ -n "$name" ] || usage
+    [ "$kind" = idea ] && [ "$vst" -eq 0 ] && [ ! -f "$vault/templates/idea.md" ] &&
+      die "this vault has no idea kind yet: a rerun of /wbc:setup adds it"
     if [ -n "$folder" ]; then
       no_dots "$folder"
       inside "$(resolve "$folder")/x"
@@ -240,7 +244,7 @@ case $1 in
       case $kind in
         repo) dir=$vault/repos ;; feature) dir=$vault/features ;; topic) dir=$vault/topics ;;
         person) dir=$vault/people ;; todo) dir=$vault/todos ;; day) dir=$vault/daily ;;
-        plan) dir=$vault/plans/$name ;; research) dir=$vault/research/$name ;;
+        plan) dir=$vault/plans/$name ;; research) dir=$vault/research/$name ;; idea) dir=$vault/ideas/$name ;;
         *) die "a $kind note goes in a folder you name: vault-note.sh new $kind <name> <folder>" ;;
       esac
     fi
