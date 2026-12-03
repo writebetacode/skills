@@ -1,7 +1,7 @@
 #!/bin/sh
 # Lists the notes in your knowledge vault (vault-root.sh) for the names asked about, case aside: those whose name or
 # aliases hold a name, then those whose repos, tickets or about properties do, then up to 20 whose text does, a folder
-# record counting its working files' names and text as its own. Hubs (repo, feature, topic, person) come first, then
+# record counting its working files' or docs' names and text as its own. Hubs (repo, feature, topic, person) come first, then
 # the rest, each in that order and newest first within it. With no name, every note that fits.
 # --type, --status and --day narrow it: a property equal to that kind or status, or a day property holding that date.
 # One line per note, tab-separated: its path, type, status, verified (else updated). The guide and anything that isn't
@@ -52,7 +52,7 @@ tab=$(printf '\t')
     function has(s,   i) { s = tolower(s); for (i = 1; i <= nn; i++) if (index(s, name[i])) return 1; return 0 }
     BEGIN { nn = split(tolower(ENVIRON["NAMES"]), name, "\n") }
     $2 == ENVIRON["GUIDE"] { next }
-    $1 == "work" { if (nn && !($4 in hit)) { read($2); if (has(base($2)) || has(text)) hit[$4] = 1 } next }
+    $1 == "work" || $1 == "doc" { if (nn && !($4 in hit)) { read($2); if (has(base($2)) || has(text)) hit[$4] = 1 } next }
     $1 != "note" { next }
     { read($2)
       if (ENVIRON["TYPE"] != "" && p["type"] != ENVIRON["TYPE"]) next

@@ -4,7 +4,7 @@
 # and property:set, from the vault's folder, each with a time limit and checked by what it did, since the tool exits 0
 # even when a command fails; anything else, or a command that didn't work, is done with plain files. A note is given by
 # its path (holding a / or ending in .md) or its name, cleaned as new cleans it. A plan or research folder's working
-# files aren't notes (vault-files.sh says which): no name is looked up among them.
+# files and an idea's docs aren't notes (vault-files.sh says which): no name is looked up among them.
 #   new <kind> <name> [folder]   A note from the vault's templates/<kind>.md, else the plugin's preset, {{title}} and
 #                                {{date}} filled. Each character a note's name or a link can't hold (/ \ : # ^ | [ ] * "
 #                                < > ?) becomes a space, so take the name from the path printed. Placed by its kind, or
@@ -66,7 +66,7 @@ find_name() {
   notes | N=$1 awk '{ b = $0; sub(/.*\//, "", b); sub(/\.md$/, "", b); if (tolower(b) == tolower(ENVIRON["N"])) { print; exit } }'
 }
 
-# The folder of the plan or research record whose own note is $1, else nothing.
+# The folder of the plan, research or idea record whose own note is $1, else nothing.
 record_folder() {
   in_vault "$1" || return 0
   "$(dirname "$0")/vault-files.sh" "$1" | awk -F '\t' '$1 == "note" && $3 != "" { print $3 }'
@@ -146,10 +146,10 @@ is_list() {
     END { exit !list }' "$1"
 }
 
-# Rewrites each [[link]] to the note named $1 (case aside, a path in the link aside) into a link to $2, in every note,
-# each under its lock.
+# Rewrites each [[link]] to the note named $1 (case aside, a path in the link aside) into a link to $2, in every note
+# and every idea's doc, as Obsidian would, each under its lock.
 relink() {
-  notes | while IFS= read -r f; do
+  "$(dirname "$0")/vault-files.sh" | awk -F '\t' '$1 == "note" || $1 == "doc" { print $2 }' | while IFS= read -r f; do
     grep -qiF "[[" "$f" || continue
     new=$(OLD=$1 NEW=$2 awk '
       { s = $0; out = ""
