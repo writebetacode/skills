@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
 """Skill checks, free and quick: host-table flags vs each CLI's --help (CLIs not installed are skipped), skill links,
-orphan files, agents and bin/ scripts, executable scripts run only from bin/ or their own skill, skill and agent word
-budgets (bodies only warn), pointers to another skill's rules, no hardcoded spec folder, Markdown templates and the
-vault presets vs markdownlint (no npx: skipped), a template for each kind the presets' guide names, skills writing
-records (record-dir.sh or ai-dir.sh --write) running lint-md.sh, every skill opening with the voice line, each vault
-line word for word, and proposed-improvement statuses."""
+orphan files, agents and bin/ scripts, executable scripts run only from bin/ or their own skill, description budgets,
+SKILL.md length and siblings linked only from another sibling (both only warn), pointers to another skill's rules, no
+hardcoded spec folder, Markdown templates and the vault presets vs markdownlint (no npx: skipped), a template for
+each kind the presets' guide names, skills writing records (record-dir.sh or ai-dir.sh --write) running lint-md.sh,
+every skill opening with the voice line, each vault line word for word, and proposed-improvement statuses."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 errors = []
-# Word budgets: descriptions sit in every session's context, except user-only skills' (disable-model-invocation), which
-# the total skips; bodies load on each call. Raise only with the user's OK. Bodies only warn: shortness isn't the goal,
-# and a reason or context the reader needs is worth its words.
-DESC_MAX, DESCS_MAX, BODY_MAX, SIBLING_MAX = 55, 520, 750, 300
+# Budgets: AGENTS.md says where each comes from. The descriptions total skips user-only skills'
+# (disable-model-invocation), since only theirs stay out of Claude's context.
+DESC_MAX, DESCS_MAX, BODY_LINES = 55, 520, 500
 VOICE_LINE = ("Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its "
               "rules are already in context. Never for text only an agent reads.")
 # The vault line: VAULT_SAVE_LINE for a skill that keeps records, VAULT_LINE for one that looks things up as well.
@@ -68,7 +67,7 @@ def check_runs(f, run, ran):
 
 def check_skills():
     """Progressive disclosure only works if every pointer resolves and every sibling file is pointed at."""
-    root, linked, descs, ran = ROOT, set(), 0, set()
+    root, linked, descs, ran, links_from = ROOT, set(), 0, set(), {}
     # .claude/skills/: this repo's own skills, never shipped, held to the same links and budgets.
     for f in sorted([*root.glob("skills/*/*.md"), *root.glob("agents/*.md"), *root.glob(".claude/skills/*/*.md")]):
         t, rel = f.read_text(), f.relative_to(root)
@@ -92,8 +91,10 @@ def check_skills():
                 descs += n
             if n > DESC_MAX:
                 errors.append(f"{rel}: description is {n} words (budget {DESC_MAX})")
-        if (n := len(t[fm.end():].split()) if fm else len(t.split())) > (cap := BODY_MAX if fm else SIBLING_MAX):
-            print(f"· {rel}: {n} words, over its {cap}-word budget: cut what changes nothing, never a reason", flush=True)
+            if f.name == "SKILL.md" and (n := len(t[fm.end():].splitlines())) > BODY_LINES:
+                print(f"· {rel}: body is {n} lines, over {BODY_LINES}: move what only some paths need to a sibling file",
+                      flush=True)
+        links_from[f.resolve()] = {x.resolve() for x in targets}
     if descs > DESCS_MAX:
         errors.append(f"skills: descriptions in Claude's context total {descs} words (budget {DESCS_MAX})")
     for f in sorted(p for p in [*root.glob("skills/*/*"), *root.glob(".claude/skills/*/*"), *root.glob("bin/*")]
@@ -106,6 +107,10 @@ def check_skills():
     for f in sorted(p for p in [*root.glob("skills/*/*"), *root.glob(".claude/skills/*/*")] if p.is_file()):
         if f.name != "SKILL.md" and f.resolve() not in linked:
             errors.append(f"{f.relative_to(root)}: no skill file links to it, so it never loads")
+        elif f.name != "SKILL.md" and f.suffix == ".md" and \
+                f.resolve() not in links_from.get((f.parent / "SKILL.md").resolve(), ()):
+            print(f"· {f.relative_to(root)}: linked only from another sibling: link it from SKILL.md too, one level deep",
+                  flush=True)
     skill_text = "".join(f.read_text() for f in root.glob("skills/*/*.md"))
     plugin = json.loads((root / ".claude-plugin/plugin.json").read_text())["name"]
     for a in sorted(root.glob("agents/*.md")):
