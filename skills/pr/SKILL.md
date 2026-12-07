@@ -31,8 +31,8 @@ Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (fails → ask). Read [github.md](gith
    - `<file>`: <one line>
    ```
 
-   Merge order only when the caller gives one (MRs that ship together, across repos too). Either way between `<!-- pr-body:start -->` and `<!-- pr-body:end -->`. ≤10 Changes bullets; more → one per group. Link an issue only after `issue` finds it. Write the body to a temp file outside the repo.
-4. New → `create`, assigned to the user; show the URL. Existing → replace only between the markers (none → insert at the top), keep the rest, which others may have written, byte-for-byte, `edit-body`; `edit-title` if the title no longer fits.
+   Merge order only when the caller gives one (MRs that ship together, across repos too). Wrap the body (template or default) in `<!-- pr-body:start -->` and `<!-- pr-body:end -->`. ≤10 Changes bullets; more → one per group. Link an issue only after `issue` finds it. Write the body to a temp file outside the repo.
+4. New → `create`, assigned to the user; show the URL. Existing → replace only between the markers (none → insert at the top), keep the rest byte-for-byte (others may have written it), then run `edit-body`; also `edit-title` if the title no longer fits.
 
 **Draft/ready**: only when asked; already so → say so.
 

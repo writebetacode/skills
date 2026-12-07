@@ -3,7 +3,7 @@ To-dos, with a vault: each is a note there, and they carry the user's own unfini
 Standup, from [today.md](today.md):
 
 - Each open to-do (`<this skill's base directory>/../../bin/vault-find.sh --type todo --status open`) → with their PRs, like work with no PR: its title and what it's about (`about`, else `repos`).
-- That day's Still to do, work with no PR or ticket yet: a to-do says the same, open or done (`vault-find.sh --type todo <a key word or two>`) → left out, since it carries the work or the work is done; none → with their PRs, saying it has no PR.
+- The last worked day's Still to do, work with no PR or ticket yet: a to-do says the same, open or done (`vault-find.sh --type todo <a key word or two>`) → left out, since it carries the work or the work is done; none → with their PRs, saying it has no PR.
 
 EOD, from [eod.md](eod.md) step 3:
 

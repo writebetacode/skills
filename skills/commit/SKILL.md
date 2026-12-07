@@ -5,7 +5,7 @@ description: Commit what's staged, or the session's own changes when nothing is,
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-Something staged → commit only that; add nothing to it. Nothing staged → stage the files this session changed, by path, never `-A` or `.`, and say which. Changes it didn't make stay out, named, since they may not be meant for this commit; a file holding both goes in whole, named as carrying changes the session didn't make. It changed nothing → say so and stop. Then write:
+Something staged → commit only that; add nothing to it. Nothing staged → stage the files this session changed, by path, never `-A` or `.`, and say which. Changes this session didn't make stay out, named, since they may not be meant for this commit; a file holding both goes in whole, named as carrying changes this session didn't make. This session changed nothing → say so and stop. Then write:
 
 ```
 <type>(<ticket>): <summary>
@@ -23,4 +23,4 @@ Co-Authored-By: <model, e.g. Claude Opus 5.5> (${CLAUDE_EFFORT} effort, <today, 
   - ✗ `- Add retry to fetchOrders`
   - ✓ `- Survive the payment API's 502s mid-deploy`
 - No other trailer. Keep its email: it's what lets GitHub and GitLab show Claude as a co-author.
-- A hook fails the commit → show its output and each file it rewrote. Never `--no-verify`: hooks are the repo's rules. Files you staged yourself above: the hook rewrote them → restage them (whole files) and commit once more. It rewrote nothing, or fails again → unstage them (`git restore --staged`), so a fix made next joins the next commit; stop. Files the user staged → stop; never restage: a partly staged file would gain hunks nobody staged.
+- A hook fails the commit → show its output and each file it rewrote. Never `--no-verify`: hooks are the repo's rules. Files you staged yourself above: the hook rewrote them → restage them (whole files) and commit once more. If the hook rewrote nothing, or the retry fails → unstage them (`git restore --staged`), so a fix made next joins the next commit; stop. Files the user staged → stop; never restage: a partly staged file would gain hunks nobody staged.

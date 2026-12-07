@@ -8,7 +8,7 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 One run, start to published release, with no stop for a go: running it is the user's go. Stop only when a step fails; say why. No `origin` → say a release needs one; stop. Under way (a `chore/release-v*` branch or `origin/<default>`, its newest `CHANGELOG.md` version untagged on `origin`) → read [publish.md](publish.md), on that branch if there is one. None → read [prepare.md](prepare.md), then publish.md.
 
-Version: the one the commits call for, unless the user names a version or a bump (`patch`, `minor`, `major`), in the arguments or their words: pass it to `next-version.sh`; never choose one yourself. Any other word (an old `go`) changes nothing. Under way, and the one they name comes to another version than its newest changelog heading (a bump: the version `next-version.sh <bump>` prints) → stop, saying which is under way: shipping either would be a guess.
+Version: the one the commits call for, unless the user names a version or a bump (`patch`, `minor`, `major`), in the arguments or their words: pass it to `next-version.sh`; never choose one yourself. Any other word (e.g. a leftover `go`) changes nothing. Under way, and the requested version differs from the newest changelog heading (a bump: the version `next-version.sh <bump>` prints) → stop, saying which is under way: shipping either would be a guess.
 
 Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (fails → ask). Read [github.md](github.md) or [gitlab.md](gitlab.md).
 

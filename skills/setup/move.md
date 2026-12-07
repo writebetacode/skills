@@ -20,7 +20,7 @@ After write.md step 5, each record moved in, so it gets its hub lines:
 
 Asked to turn the vault off. Finished records, hubs and to-dos stay.
 
-- Each plan outside `plans/completed/` → `<ai-dir.sh plan <path>>/<name>/`, `<path>` the main checkout (`<this skill's base directory>/../../bin/main-checkout.sh`) of the `repo:` in the `tasks/` file of its first MR `status.md` doesn't call `merged`, else of its last MR. No `tasks/` yet → this run's repo whose hub its note's `repos` names first.
+- Each plan outside `plans/completed/` → `<ai-dir.sh plan <path>>/<name>/`, `<path>` being the main checkout (`<this skill's base directory>/../../bin/main-checkout.sh`) for the `repo:` in the `tasks/` file of the first MR in `status.md` not marked `merged` (or the last MR if all are `merged`). No `tasks/` yet → this run's repo whose hub its note's `repos` names first.
 - Each review in `reviews/<repo-name>/active/` → `<ai-dir.sh reviews <repo>>/active/`, `<repo>` this run's repo of that name.
 - No such checkout, or the target taken → left, said.
 - Shown as `ai-dir.sh` prints them. Written: `ai-dir.sh --write` first, never a plain `mkdir` in its place, since it keeps `.ai/.gitignore` holding `*`; then `mkdir -p` the target's folder, which `--write` doesn't make; then `mv`.

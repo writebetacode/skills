@@ -13,4 +13,4 @@ Links (parent, blocks, blocked by, related): native where the tracker file has a
 
 Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says.
 
-After a create or a link: save the ticket's full link and title onto its feature's hub (its parent's; none → its own, made if missing), the link in its `tickets` too. A new parent → its own hub, if any: `status` `replaced`, and a line linking the parent's. Other writes and reads (list, search, view) save nothing: only filing and linking change which tickets make up a feature.
+After a create or a link: save the ticket's full link and title onto its feature's hub (its parent's; none → its own, made if missing), the link in its `tickets` too. If a ticket gets a new parent and already has its own hub → mark that old hub `status: replaced` with a line linking to the parent's hub. Other writes and reads (list, search, view) save nothing: only filing and linking change which tickets make up a feature.

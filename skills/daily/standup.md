@@ -25,4 +25,4 @@ Standup, always in this format: every section, in this order, an empty one holdi
 2. Yesterday: that day's Done.
 3. Today: everything waiting on the user, per [today.md](today.md).
 4. Blockers: their PRs waiting on review, and that day's Blockers still true.
-5. Before Today's first `same-page` round, list each reply owed left out as quiet, linked, so the user can bring one back before anything's written. Settle Today via `same-page`; show the changed standup in full outside it. Agreed → write it per SKILL.md's Notes as `Standup`. Reply: the standup, the note's path if written, those replies again, and each PR filed away, with the user's open threads on it.
+5. Before Today's first `same-page` round, list each reply owed that aged out (over 14 days quiet), linked, so the user can bring one back before anything's written. Settle Today via `same-page`; show the changed standup in full outside it. Agreed → write it per SKILL.md's Notes as `Standup`. Reply: the standup, the note's path if written, those replies again, and each PR filed away, with the user's open threads on it.

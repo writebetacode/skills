@@ -1,6 +1,6 @@
 Draft the release; publish.md commits and ships it:
 
-1. `<this skill's base directory>/next-version.sh`, plus the version or bump the user named, if any: it fetches, then prints the last tag (or `none`) and the next version, then each commit to release, oldest first, with its changelog group. A `commits call for …` line on stderr → pass it on in the reply. Exit 3 → the last tag has its section in `CHANGELOG.md` but no release (`released` fails): a run that stopped after tagging, so publish.md step 5 for it. Else reply `Nothing to release since <last tag>` with the reason it printed; stop.
+1. `<this skill's base directory>/next-version.sh`, plus the version or bump the user named, if any: it fetches, then prints the last tag (or `none`) and the next version, then each commit to release, oldest first, with its changelog group. A `commits call for …` line on stderr → pass it on in the reply. On exit 3: if the last tag has its section in `CHANGELOG.md` but no release (`released` fails), a previous run stopped after tagging, so run publish.md step 5 for it; otherwise reply `Nothing to release since <last tag>` with the reason it printed and stop.
 2. `branch` skill: `chore/release-v<version>`.
 3. Prepend to `CHANGELOG.md` (new file: under `# Changelog`), empty groups omitted:
 
