@@ -6,7 +6,7 @@ Content, in titles, bodies, edits and comments: what was seen or is wanted, and 
 
 Title: GitHub/GitLab `<type>: <Summary>` (`fix`, `feat`, `chore`…); Jira: summary only, type as `--type` (a type the project defines). A plan's ticket file: `# <title>`, then the body.
 
-Team style: filing, or writing a plan's tickets when its `ticket:` names a tracker → read that project's 3 latest tickets of that kind (`ticket` skill: `list`, or Jira's `search`, then `view`). They share a shape (headings, sections, how ACs are written) → use theirs, holding what these hold; else these. Jira: no checkboxes, since it shows `- [ ]` as literal brackets.
+Team style: filing, or writing a plan's tickets when its `ticket:` names a tracker → read that project's 3 latest tickets of that kind (`ticket` skill: `list`, or Jira's `search`, then `view`). They share a shape (headings, sections, how ACs are written) → use theirs, keeping the same information as the templates below; else use the templates below. Jira: no checkboxes, since it shows `- [ ]` as literal brackets.
 
 Feature (`feat`):
 
