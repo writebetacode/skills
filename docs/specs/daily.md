@@ -14,7 +14,7 @@ What needs you is spread across hosts, trackers, chat and this week's repos. Rev
 - Today is everything waiting on you, as one numbered list: reviews and replies, update PRs, your PRs closest to merging, then tickets by priority. Each item is linked, says why it's there, and names the skill that starts it, with a PR's link so it works from whichever repo you're in. You settle it together, one question at a time.
 - Reviews in Today come in the order they need to merge: a PR before any PR that builds on it, across repos too, with any review whose request says it's urgent first, after only the reviews it builds on.
 - What the last EOD left still to do joins Today like anything else: once, with nothing marking it as left over. Work with no PR or ticket yet sits with your PRs. An item whose PR or ticket is no longer open is left out.
-- With a vault, each open to-do joins Today the same way, and what a day leaves to do with no PR or ticket is saved as a to-do, one note each, so the next standup reads it from there.
+- Vault to-dos stay out of `daily`: standup doesn't pull them into Today, and EOD doesn't create or close them. Unfinished work with no PR or ticket carries over through the EOD's Still to do, with or without a vault.
 - A standup's Blockers are your PRs waiting on someone's review, and earlier blockers that still hold.
 - Every review still active in your active repos goes through `review` each morning. One whose PR has new commits gets a fresh re-review, ready to post, and one whose PR merged or closed is filed away. A PR reviewed another way is listed once it has new pushes.
 - Today includes unanswered comments on your PRs, with what each asks, and the Dependabot and Renovate PRs open in your active repos, one item each.
@@ -45,7 +45,7 @@ What needs you is spread across hosts, trackers, chat and this week's repos. Rev
 - **Only the two words**: any other text gets the two commands named, even when it clearly means one of them. Why: you'd rather learn them than have `daily` guess.
 - **Each has one set format**: Why: every day's note reads the same, and the next standup picks up the last EOD by its sections.
 - **Sources in your global `~/.claude/CLAUDE.md`**: Why: `daily` spans all your repos.
-- **Writes only the day's note and where day notes sit, what `review` keeps for a PR (its review file, worktrees and post files) through `review`, and to-dos through `vault`**: Why: it spans every repo and tracker; acting is for the skill each Today item names. Not plans under `~/.claude/`, which Claude Code protects.
+- **Writes only the day's note and where day notes sit, and what `review` keeps for a PR (its review file, worktrees and post files) through `review`**: Why: it spans every repo and tracker; acting is for the skill each Today item names. Not plans under `~/.claude/`, which Claude Code protects.
 - **Standup and EOD as headed sections of your note, Today numbered**: Why: the note is yours to edit, a heading lets a rerun replace that day's, and the EOD, not checkboxes, records what got done.
 - **Unfinished work is part of Today, never a list of its own**: Why: it's all work for today, and a list of its own showed a PR that's still open twice.
 - **Work with no PR or ticket yet sits with your PRs**, saying it has no PR. Why: it's your own work on its way to a PR.
@@ -53,8 +53,8 @@ What needs you is spread across hosts, trackers, chat and this week's repos. Rev
 - **Every active review is walked, not only open PRs'**: Why: files and worktrees for merged PRs piled up until you deleted them by hand, and listing only open PRs never reached them. `review` does the filing away, since its files are its job. Not leaving them where `review` put them, as before.
 - **Reviews ordered by what has to merge first**: Why: you asked for that order three times, and reviewing a PR before the one it builds on means reading it again once that one changes.
 - **A reply owed leaves Today after two quiet weeks**: Why: a month-old question kept coming back after you'd dropped it, and by then the asker has usually moved on. Two weeks is a rough line. Named in the reply, so nothing disappears unseen.
-- **With a vault, to-dos carry unfinished work**: Why: a to-do can be marked done from any day's list, and it shows next to what it's about. Without a vault the EOD's Still to do carries it, as before.
-- **The day's note comes from the vault's daily template**: Why: in Obsidian the template lists the day's records and open to-dos by itself, so `daily` writes only its two sections into a note that's otherwise yours.
+- **Vault to-dos stay separate from `daily`**: Why: vault to-dos are longer-term items to tackle when you have time, not today's commitments. Pulling them into Today crowded the standup, and turning unfinished daily work into to-dos mixed the two. The EOD's Still to do carries unfinished day-to-day work instead, with or without a vault.
+- **The day's note comes from the vault's daily template**: Why: in Obsidian the template lists the day's records by itself, so `daily` writes only its two sections into a note that's otherwise yours.
 - **Active repos: the main checkouts of the past 7 days' sessions, plus their related repos**: Why: it's where you work and what that touches.
 - **Update PRs right after reviews and replies**: Why: most merge once CI passes, and one left with tickets slips.
 
