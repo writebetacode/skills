@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.4 — 2026-12-07
+
+**Vault to-dos kept separate from daily**
+[v0.16.3...v0.16.4](https://github.com/writebetacode/skills/compare/v0.16.3...v0.16.4)
+
+### Breaking
+
+- feat!: Keep vault to-dos separate from daily and day notes ([e388bb2](https://github.com/writebetacode/skills/commit/e388bb21d9067b18f8522ae142b61376f3808622))
+
 ## 0.16.3 — 2026-12-06
 
 **Clearer skill wording with fewer misread traps**
