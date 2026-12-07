@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.3 — 2026-12-06
+
+**Clearer skill wording with fewer misread traps**
+[v0.16.2...v0.16.3](https://github.com/writebetacode/skills/compare/v0.16.2...v0.16.3)
+
+### Fixes
+
+- fix: Clarify skill wording to remove ambiguity and misread risks ([e172f8c](https://github.com/writebetacode/skills/commit/e172f8cd612c05ba9681bbcfc0817ee9f31f7edf))
+
 ## 0.16.2 — 2026-12-03
 
 **Day notes filed by year and month**
