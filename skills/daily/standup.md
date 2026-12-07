@@ -15,7 +15,7 @@ Standup, always in this format: every section, in this order, an empty one holdi
 ```
 
 1. Gather from each source:
-   - Waiting on the user: review requests, unanswered mentions, threads, DMs, to-dos.
+   - Waiting on the user: review requests, unanswered mentions, threads, DMs, source to-dos (never vault to-dos, which are longer-term items separate from `daily`).
    - Active repos, for the next two: `<this skill's base directory>/active-repos.sh`, one main checkout per line.
    - PRs they reviewed, and comments on their own PRs (each unresolved thread or comment whose last word isn't theirs → a reply owed, with what it asks): [reviews.md](reviews.md).
    - Update PRs (Dependabot, Renovate) in each active repo: [updates.md](updates.md).

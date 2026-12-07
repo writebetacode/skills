@@ -3,7 +3,7 @@ type: day
 created: {{date}}
 ---
 
-This day's standup and EOD, then the records and open to-dos that link to it.
+This day's standup and EOD, then the records that link to it.
 
 ## Standup
 
@@ -12,9 +12,5 @@ This day's standup and EOD, then the records and open to-dos that link to it.
 ## Records
 
 ![[Day.base#Records]]
-
-## Open to-dos
-
-![[Day.base#Open to-dos]]
 
 ## My notes

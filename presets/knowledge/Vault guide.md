@@ -10,8 +10,8 @@ Hubs say what's true now. Records say what happened, and stop changing once thei
 | `feature` | `features/` | `templates/feature.md` | A hub for one piece of work tracked by a ticket: that ticket's parent when it has one, else the ticket itself. Named for that ticket's key and title. Work with no ticket has no feature hub, and hangs on its repos' hubs |
 | `topic` | `topics/` | `templates/topic.md` | A hub for a part of the system, a service, an environment or a tool |
 | `person` | `people/` | `templates/person.md` | A hub for someone you work with, holding only work facts drawn from records: never an opinion, anything about performance, or anything personal |
-| `todo` | `todos/` | `templates/todo.md` | One thing to do |
-| `day` | `daily/<YYYY>/<MM>/` | `templates/day.md` | One day: its standup and EOD, and lists of what links to it |
+| `todo` | `todos/` | `templates/todo.md` | Something you want to tackle later: a longer-term task, improvement or follow-up, kept separate from `daily` |
+| `day` | `daily/<YYYY>/<MM>/` | `templates/day.md` | One day: its standup and EOD, and the records that link to it |
 | `plan` | `plans/<name>/` | `templates/plan.md` | A plan's own note, beside its working files |
 | `research` | `research/<name>/` | `templates/research.md` | A research run's own note, beside its working files |
 | `idea` | `ideas/<name>/` | `templates/idea.md` | Something you might build someday: its own note, beside your docs about it, which aren't notes. Its status is `exploring`, `building` or `dropped`. It needs no hub and changes none, and a to-do or record about it links to it in `about` instead. Agents never delete one; you may, folder and all |

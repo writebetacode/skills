@@ -29,10 +29,11 @@ Look up what's known about a repo, feature, topic, tool, person, ticket or idea 
 
 Save, whether a skill hands over a record or something worth keeping comes up → [save.md](save.md).
 
-To-dos, each its own note:
+To-dos, each its own note, for longer-term things to tackle later (separate from `daily`):
 
 - "Add a to-do" → `${CLAUDE_PLUGIN_ROOT}/bin/vault-find.sh --type todo --status open`: one that says the same → report that existing one and stop. Else today's day note, as in save.md step 1, then `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh new todo <title>`, which starts it `open`; exit 3 → the note it printed, when that's an open to-do saying the same, else another title. Then `vault-note.sh push <it> about [[<hub>]]`, the hub of what it's about, found or made per [hubs.md](hubs.md) (a repo's hub: `repos`), and `push <it> day [[<today>]]`. The title and the hub's link each go in a quoted heredoc, as above. Its body, with Edit, above `## My notes`: the to-do in the user's words, then any sub-items as a list, in theirs too. Then `${CLAUDE_PLUGIN_ROOT}/bin/vault-check.sh <note>`, as in save.md step 6.
 - "That's done", or a to-do named as done → today's day note, as in save.md step 1, then `vault-note.sh set <it> status done`, `set <it> updated <today>`, `push <it> day [[<today>]]`. Not clear which → `vault-find.sh --type todo --status open <words>`; several fit → ask which, via `same-page`.
+- "What to-dos do I have" → `vault-find.sh --type todo --status open` (or the `--status` they ask for).
 
 Ideas, each a folder of its own. An idea says what might be, so no hub links to it, changes for it or is made for it:
 

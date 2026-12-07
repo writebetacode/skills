@@ -20,7 +20,7 @@ Claude starts it on its own, in any session. Other skills hand it what to keep, 
 - A lookup gives the hubs and records for the names asked about, hubs first, each with how fresh it is.
 - Each save checks that its links resolve and that the note links to at least one hub, an idea aside.
 - Several sessions can save at once, and one save never undoes another's.
-- "Add a to-do" makes a to-do note, and "that's done" marks it done.
+- "Add a to-do" makes a to-do note for a longer-term item to tackle later, "what to-dos do I have" lists them, and "that's done" marks one done.
 - "Save this as an idea" makes an idea in a folder of its own, in your words, starting as exploring. Asked, it marks one building or dropped, or lists your ideas and where each stands. It never deletes one: that's yours to do. In a vault without the idea kind yet, it saves no idea and says a rerun of `setup` adds it.
 - An idea changes no hub's facts, so no hub links to it. A to-do or record about an idea links to the idea, which counts as its hub.
 - `/wbc:vault tidy` runs only when you ask. It finds broken links, notes with no links in or out, two hubs for the same thing, tags spelled two ways, and hubs that are stale or that a newer record contradicts. It fixes notes agents wrote and asks before touching yours. It never hangs an idea on a hub, and asks before making a hub for a link that leads nowhere, since it may be left by an idea you deleted.
