@@ -13,7 +13,7 @@ The rules live in the repo's `AGENTS.md`, which every session here reads. They c
 ## Behaviour
 
 - Once a request is agreed up front through `same-page`, the skills carry it through without waiting for a go. `plan` approves its own specs. `build` commits each task, opens the PR, merges it, then prunes the branches and archives the plan.
-- They come back to you only for what puts you off the same page: a question only you can answer, work that drifts from what was agreed, or a checker's finding the agent disagrees with.
+- They come back to you only for what puts you off the same page: a question only you can answer, work that drifts from what was agreed, or a checker's or reviewer's finding the agent disagrees with.
 - A step that fails still stops where its skill says, like failed checks or a refused merge. Only the waits for a go are gone.
 - New work starts on its own branch, but follow-up work you ask for in the same session stays on that session's branch until it merges, unless you ask for its own.
 - Nothing starts a release but you.
