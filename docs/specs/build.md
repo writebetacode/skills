@@ -15,7 +15,7 @@ It builds from `plan`'s folder (approved specs, a ticket per PR, tasks), `resear
 - A request or findings that fit one PR, with nothing in doubt, are built without questions. Anything else goes to `plan`.
 - Each acceptance criterion gets a failing test, then the least code that passes. A bug's repro is the first test.
 - It runs the repo's formatter on the files it changed, then the linter, so CI doesn't fail on formatting. When a commit hook rewrites its files, it stages them again and tries once more.
-- `review` and its checker vet each change against its ticket, task and specs, once. The tests cover the fixes for what they find.
+- One fresh `review` subagent vets each change against its ticket, task and specs, once, verifying its own findings before returning them. The tests cover the fixes for what it finds.
 - After each task it shows what it did and waits for your go-ahead to commit.
 - A task left uncommitted when a session ended is picked up at its review. It isn't built again.
 - Changes you then ask for reshape only uncommitted tasks (a rename means later tasks use the new name).
@@ -34,7 +34,7 @@ It builds from `plan`'s folder (approved specs, a ticket per PR, tasks), `resear
 
 - **`build` never asks what you mean**: Why: doubt means planning isn't finished.
 - **A direct request is one PR's worth**: Why: splitting work into PRs is planning, however exact the request.
-- **One review per change**: Why: the checker already cut what doesn't hold and the tests cover the fixes, so a second review mostly costs time. Not reviewing again until nothing's left.
+- **One fresh review pass per change, with no separate checker**: Why: the reviewer is already a fresh context separate from the builder, verifies its own findings before returning them, and the tests cover the fixes. Not a second checker pass or reviewing again until nothing's left: across real builds the second pass kept almost everything while doubling latency and tokens.
 - **The plan's ticket file, not the tracker's**: Why: it's what `plan` checked and split into tasks. A filed copy can drift or not exist yet. A plan without tickets goes back to `plan`.
 - **At a pause, changes reshape only later tasks, and a ticket or spec change needs replanning**: Why: committed work stays as reviewed, and tickets and specs are what you approved.
 - **Docs a change makes untrue are fixed in its commit, unasked, never history or the plan's specs**: Why: whoever makes a change knows what it made untrue. A changelog records the past, and the plan's specs are what the code must match.
@@ -44,6 +44,10 @@ It builds from `plan`'s folder (approved specs, a ticket per PR, tasks), `resear
 - **`build` stays in your worktree**: Why: switching the main checkout would change another session's branch.
 - **A split carries the branch's code and tests, and never touches the branch**: Why: the work's done and tested, and the branch is the only full copy until every piece merges. Carried code that fails alone goes back to `plan`.
 - **CI findings serve only their own PR, and an older flaky test is only reported**: Why: a test can fail on a later PR for a new reason, and fixing one mid-landing mixes unrelated work in.
+
+## Out of scope
+
+- A second review-checker pass after the fresh local review.
 
 ## Questions
 

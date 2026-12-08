@@ -18,8 +18,10 @@ What needs you is spread across hosts, trackers, chat and this week's repos. Rev
 - A standup's Blockers are your PRs waiting on someone's review, and earlier blockers that still hold.
 - Every review still active in your active repos goes through `review` each morning. One whose PR has new commits gets a fresh re-review, ready to post, and one whose PR merged or closed is filed away. A PR reviewed another way is listed once it has new pushes.
 - Today includes unanswered comments on your PRs, with what each asks, and the Dependabot and Renovate PRs open in your active repos, one item each.
+- On GitHub, standup checks your open PRs' conflicts, review status and failing checks per PR rather than with repeated search queries, avoiding GitHub's search rate limit.
 - A reply owed on a thread that's been quiet for more than two weeks stays out of Today, and the reply with the standup names what it left out, so you can bring one back.
 - Done is a past-tense bullet of 15 words or fewer per thing done or decided. Still to do holds the standup items the day didn't cover and work you started and didn't finish. An EOD has no secrets, paths or code.
+- On Jira, EOD looks up your account ID before querying that day's updated issues, and falls back to issues assigned to, reported by, or transitioned by you on that day when no account ID can be found.
 - With a vault, the standup and EOD go into that day's note there, made from the daily template when it's missing. Without one, they go into the notes file you set, created empty when missing. Either way, you can ask for the EOD elsewhere.
 - With a vault, day notes sit in a folder for their year and month, and a year that's over moves to `daily/past-years/`, so no folder grows long.
 - With a vault, the EOD starts from the records that link to the day, then fills in from your sessions and commits.
@@ -54,6 +56,8 @@ What needs you is spread across hosts, trackers, chat and this week's repos. Rev
 - **Reviews ordered by what has to merge first**: Why: you asked for that order three times, and reviewing a PR before the one it builds on means reading it again once that one changes.
 - **A reply owed leaves Today after two quiet weeks**: Why: a month-old question kept coming back after you'd dropped it, and by then the asker has usually moved on. Two weeks is a rough line. Named in the reply, so nothing disappears unseen.
 - **Vault to-dos stay separate from `daily`**: Why: vault to-dos are longer-term items to tackle when you have time, not today's commitments. Pulling them into Today crowded the standup, and turning unfinished daily work into to-dos mixed the two. The EOD's Still to do carries unfinished day-to-day work instead, with or without a vault.
+- **GitHub PR status fetched per PR instead of repeated searches**: Why: firing four back-to-back PR searches tripped GitHub's search rate limit even with zero open PRs, while a single per-PR lookup already ran for merge conflicts and returns review and check status too.
+- **Jira activity resolves the user's account ID first**: Why: Jira Cloud's `updatedBy()` rejects nested `currentUser()` and requires an account ID, while Jira auth status only prints an email address. Resolving the ID from the user's issues keeps `updatedBy()` working without extra setup, and a `CHANGED BY` fallback covers accounts with no assigned or reported issues.
 - **The day's note comes from the vault's daily template**: Why: in Obsidian the template lists the day's records by itself, so `daily` writes only its two sections into a note that's otherwise yours.
 - **Active repos: the main checkouts of the past 7 days' sessions, plus their related repos**: Why: it's where you work and what that touches.
 - **Update PRs right after reviews and replies**: Why: most merge once CI passes, and one left with tickets slips.

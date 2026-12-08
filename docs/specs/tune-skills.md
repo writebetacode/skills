@@ -1,10 +1,10 @@
 # Tune skills
 
-`tune-skills` re-tunes everything in this repo for a newer model: skills, agents, docs and scripts. It proposes what would work better, changes behaviour only once you agree, and leaves one true spec per area. It lives in this repo only and never ships with the plugin.
+`tune-skills` re-tunes everything in this repo for current frontier models: skills, agents, docs and scripts. It proposes what would work better, changes behaviour only once you agree, and leaves one true spec per area. It lives in this repo only and never ships with the plugin.
 
 ## Why
 
-Skills tuned for an older model carry lines a newer one no longer needs. Rewriting them by hand each time is hard to repeat, and a behaviour change slips into a rewrite easily. And a full read of the repo is the best time to ask what would work better.
+Skills tuned for older models carry lines newer ones no longer need, or lean on one vendor's quirks. Rewriting them by hand each time is hard to repeat, and a behaviour change slips into a rewrite easily. And a full read of the repo is the best time to ask what would work better.
 
 ## What
 
@@ -26,11 +26,12 @@ You run it when a newer model comes out, with notes for the run if you have any.
 - Specs end as exactly one per area, each true. Where a spec and the text differ, the spec changes to match, unless the spec's way would work better or the behaviour looks unintended, which it asks you about.
 - It plans one MR, with its audit as the research: the specs first, then one commit per rewritten skill, agent, doc or script, starting with the rule files (`prompt-writer`'s and `voice`'s rules, and the spec rules), then one per agreed change.
 - Agreeing its proposals is the only agreement it asks for. `plan` doesn't play the request back a second time, and from there it plans, builds, merges and cleans up without waiting for a go, as this repo's rules let any agreed request (the repo rules spec). Releasing stays with you.
-- Text an agent reads is rewritten by `prompt-writer`'s rules and text people read by `voice`'s. Rewritten code keeps the same output, exit code and effects.
+- Text an agent reads is rewritten by `prompt-writer`'s rules for frontier models generally (not one vendor's quirks), and text people read by `voice`'s. Rewritten code keeps the same output, exit code and effects.
 
 ## Decisions
 
 - **A stored command, with no model named in it**: Why: each re-tune is repeatable, and the command doesn't go stale with the model.
+- **Target frontier models generally, not one vendor's quirks**: Why: you run these skills mainly on Claude Opus 5.5, and also on other frontier models like Gemini, so clear, agnostic wording works cleanly everywhere without breaking Claude Code's plugin mechanics.
 - **Nothing is settled, specs and repo rules included**: Why: each is the best attempt so far, and a re-tune that keeps what's there by default only trims words.
 - **Behaviour changes are agreed before the plan**: Why: otherwise one slips into a rewrite unnoticed.
 - **Unsure means keep**: Why: a line costs a few words, and a lost behaviour misfires in your daily work.
