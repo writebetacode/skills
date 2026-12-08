@@ -10,6 +10,7 @@ Per repo in this run, its `plan`, `research` and `reviews` folders from `<this s
 - A review whose name the vault already has → left, named in the reply: it's a second file for the same PR, theirs to merge or drop, since `review` only ever opens `<repo-name>-<number>.md`.
 - A plan or research name the vault has (a rerun: `vault-note.sh path <name>` exits 0) or this run gives (a hub, a ported note, another move) → `<name>-<repo-name>`, shown. A folder's name is its own note's, a date in front aside.
 - Anything else there → left, named in the reply: skills stop on that repo until they move it.
+- After moving a repo's records into the vault, remove any emptied area folders left behind (`plan/completed`, `plan`, `research`, `reviews/active`, `reviews/merged`, `reviews/closed`, `reviews`, removing a lone `.DS_Store` if empty otherwise). If nothing remains in `.ai/` besides `.ai/.gitignore` and `.DS_Store`, remove those and `.ai/` too, and say so in the reply (turning the vault off later recreates `.ai/.gitignore` via `ai-dir.sh --write`). Never touch any folder that still holds files.
 
 After write.md step 5, each record moved in, so it gets its hub lines:
 
