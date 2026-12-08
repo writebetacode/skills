@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.0 — 2026-12-08
+
+**Single-pass reviews, email-free trailers, and daily fixes**
+[v0.16.4...v0.17.0](https://github.com/writebetacode/skills/compare/v0.16.4...v0.17.0)
+
+### Breaking
+
+- feat!: Single-pass review, email-free model trailers, and daily/setup fixes ([9a742a1](https://github.com/writebetacode/skills/commit/9a742a1f9b8a7c0e402f37c9bbcf70f080d6eced))
+
 ## 0.16.4 — 2026-12-07
 
 **Vault to-dos kept separate from daily**
