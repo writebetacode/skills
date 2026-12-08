@@ -24,7 +24,7 @@ With a vault, what each save hands over → [vault.md](vault.md).
 ## Review
 
 - Same head as the file's `reviewed_at` property (an older file without one: its `<!-- reviewed at <sha> -->` line): run only steps 5–7 for thread changes the file lacks. No new thread changes → rewrite the file's Goal, Fit and Status per [file.md](file.md) (missing in an older file, or stale after the user's edits) and say it's current, including Goal, Fit and Status in the reply; stop, unless posting.
-- New head or no file: run every step, fresh. With an existing file, read only its `reviewed_at` (grep it), and none of our `<!-- review:<N> -->` comments, until step 4 has drafted from the code at the head, since old findings would steer what you look for (step 1's general comments wait until then too: `comments` returns ours among them); then merge per [rereview.md](rereview.md) before step 5. This session already read or wrote the file → fresh `Agent`s draft instead, per [fresh.md](fresh.md).
+- New head or no file: run every step, fresh. With an existing file, read only its `reviewed_at` (grep it), and none of our `<!-- review:<N> -->` comments, until step 4 has drafted from the code at the head, since old findings would steer what you look for (step 1's general comments wait until then too: `comments` returns ours among them); then merge per [rereview.md](rereview.md) before step 5. This session already read or wrote the file → fresh subagents draft instead, per [fresh.md](fresh.md).
 
 1. Context:
    - With a vault, first [vault.md](vault.md)'s lookup.
@@ -42,7 +42,7 @@ With a vault, what each save hands over → [vault.md](vault.md).
 
    Agreeing with the ticket, a spec, the code it copied or its own tests proves nothing: each can share its gap.
 
-   A large PR (over about 30 changed files or 1,500 changed lines, generated and lock files aside), or a fresh `Agent` drafting for you → [fresh.md](fresh.md).
+   A large PR (over about 30 changed files or 1,500 changed lines, generated and lock files aside), or a fresh subagent drafting for you → [fresh.md](fresh.md).
 4. Label and draft:
    - `(blocking)`: broken behavior, security, breakage elsewhere, an unmet ticket AC, or code no longer matching a spec part (Behaviour, Decisions) the change didn't update; for the spec, ask which should change, code or spec, citing the spec's line.
    - `(non-blocking)`: its context says why it matters to this change.

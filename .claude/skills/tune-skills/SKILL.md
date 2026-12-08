@@ -1,12 +1,12 @@
 ---
 name: tune-skills
-description: Tune everything in this repo for the newest model (skills, agents, docs, scripts), from its files and your recent sessions: rewriting what changes no behavior, proposing what would work better and leaving one true spec per area. Run when a newer model comes out.
+description: Tune everything in this repo for current frontier models (skills, agents, docs, scripts), from its files and recent sessions: rewriting what changes no behavior, proposing what would work better and leaving one true spec per area. Run when a newer model comes out.
 disable-model-invocation: true
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-Every tracked file here was written with models older than you, this one included, and the user runs these skills on the newest model, in their daily work. None of it is settled: what a skill does, a spec decides or a repo rule requires is today's best attempt. Make each file the best it can be: a rewrite keeps every behavior; a behavior change is yours to propose wherever one would work better, and lands only once the user agrees. Leave only history (`CHANGELOG.md` records the past) and `LICENSE`.
+Every tracked file here was written with older models, this one included, and the user runs these skills on current frontier models in their daily work. None of it is settled: what a skill does, a spec decides or a repo rule requires is today's best attempt. Make each file the best it can be: a rewrite keeps every behavior; a behavior change is yours to propose wherever one would work better, and lands only once the user agrees. Leave only history (`CHANGELOG.md` records the past) and `LICENSE`.
 
 Specs end as exactly one per area (a skill, an agent, something several of them share), each true of what its area does. Where a spec and what's written differ, the user's work runs on what's written, so the spec changes, unless the spec's way would work better or the behavior looks unintended (step 1).
 
@@ -16,7 +16,7 @@ A note on how something behaves is a lead: look into it and bring a proposal in 
 
 What a rewrite goes by:
 
-- Text an agent reads (skills, agents, AGENTS.md, this file): `skills/prompt-writer/SKILL.md`'s rules, for you (frontmatter pinning another model → for that one). Unsure you'd do something without its line → keep the line: it costs a few words, and a lost behavior misfires in the user's work.
+- Text an agent reads (skills, agents, AGENTS.md, this file): `skills/prompt-writer/SKILL.md`'s rules, targeting frontier models generally rather than one vendor's quirks (frontmatter pinning another model → for that one), while keeping Claude Code plugin paths and substitutions working. Unsure a model would do something without its line → keep the line: it costs a few words, and a lost behavior misfires in the user's work.
 - Text people read (README, docs, specs): `skills/voice/SKILL.md`'s rules, specs also `skills/plan/spec-file.md`'s, every fact kept. The reword is asked for, so existing text needn't keep its register or layout.
 - Code (scripts, checks, hooks): simpler and clearer, with the same output, exit code and effects for every input; run old and new on the same cases to show it.
 
