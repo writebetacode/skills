@@ -6,8 +6,8 @@ GitHub:
 | --- | --- |
 | login | `gh api user --jq .login` |
 | review requests | `gh search prs --review-requested=@me --state=open --limit 100 --json number,title,repository,url` |
-| your PRs | `gh search prs --author=@me --state=open --limit 100 --json number,title,repository,url,isDraft`; repeat with `--checks=failure`, `--review=changes_requested`, `--review=approved` |
-| conflicts | each PR of yours: `gh pr view <n> --repo <owner/name> --json mergeable` (`CONFLICTING`) |
+| your PRs | `gh search prs --author=@me --state=open --limit 100 --json number,title,repository,url,isDraft` |
+| your PR details | each PR of yours: `gh pr view <n> --repo <owner/name> --json mergeable,reviewDecision,latestReviews,statusCheckRollup` (`CONFLICTING`, `CHANGES_REQUESTED`, `APPROVED`, failing checks; when `reviewDecision` is empty on an unprotected or stacked branch, read `latestReviews` states) |
 | tickets | `gh search issues --assignee=@me --state=open --limit 100 --json number,title,repository,url,labels` |
 | replies owed | `gh api --paginate notifications`, skipping reasons `subscribed`, `ci_activity`; link: `subject.url` with `api.github.com/repos/` → `github.com/`, `/pulls/` → `/pull/` |
 | activity | `gh api --paginate "users/<login>/events?per_page=100" --jq '.[] \| select((.created_at \| fromdate \| strflocaltime("%Y-%m-%d")) == "<day>") \| {type, repo: .repo.name, payload}'` |
@@ -28,4 +28,5 @@ Jira:
 | --- | --- |
 | login | `acli jira auth status` |
 | tickets | `acli jira workitem search --jql "assignee = currentUser() AND statusCategory != Done ORDER BY priority DESC" --limit 20 --fields key,summary,status,priority --json`; link `https://<site>/browse/<key>`, `<site>`: the site `login` shows, else unlinked |
-| activity | `acli jira workitem search --jql "issuekey in updatedBy(currentUser(), '<day>', '<day>')" --limit 50 --fields key,summary,status --json` |
+| account id | `acli jira workitem search --jql "assignee = currentUser() ORDER BY updated DESC" --limit 1 --fields assignee --json` (`fields.assignee.accountId`; empty → `acli jira workitem search --jql "reporter = currentUser() ORDER BY updated DESC" --limit 1 --fields reporter --json`, reading `fields.reporter.accountId`) |
+| activity | with `<accountId>` from `account id`: `acli jira workitem search --jql "issuekey in updatedBy('<accountId>', '<day>', '<day>')" --limit 50 --fields key,summary,status --json`; no account id found → `acli jira workitem search --jql "(assignee = currentUser() OR reporter = currentUser() OR status CHANGED BY currentUser()) AND updated >= '<day>' AND updated < '<day+1>'" --limit 50 --fields key,summary,status --json` |
