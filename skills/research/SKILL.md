@@ -25,7 +25,7 @@ Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh` (name, path, how). D
 
 Reply with only the report, once any vault save is done; write no files beyond an experiment's worktree, a kept answer's note in the vault, and what `vault` saves.
 
-Dig where the answer lives: code, docs, web, connected tools. Independent lines too big to read yourself → parallel `Explore` subagents, each briefed with the request, its line, where to start, "change nothing", and the template below. They locate; read what each cites before relying on it.
+Dig where the answer lives: code, docs, web, connected tools. Independent lines too big to read yourself → parallel read-only research subagents (`Explore` in Claude Code), each briefed with the request, its line, where to start, "change nothing", and the template below. They locate; read what each cites before relying on it.
 
 Only trying answers it (will X work here, what breaks if Y, which of two approaches is smaller) → experiment: `git worktree add --detach ${TMPDIR:-/tmp}/research-<name> HEAD`; there, the least change that answers it; run what proves it (tests, build, a script). Cite each command and its output. Then `git worktree remove --force` it and stop each process you started; keep nothing.
 

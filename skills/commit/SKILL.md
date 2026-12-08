@@ -12,7 +12,7 @@ Something staged → commit only that; add nothing to it. Nothing staged → sta
 
 - <why>
 
-Co-Authored-By: <model, e.g. Claude Opus 5.5> (${CLAUDE_EFFORT} effort, <today, YYYY-MM-DD>) <noreply@anthropic.com>
+Co-Authored-By: <model> (${CLAUDE_EFFORT} effort, <today, YYYY-MM-DD>)
 ```
 
 - Subject ≤80 chars with prefix; summary starts with a capital.
@@ -22,5 +22,5 @@ Co-Authored-By: <model, e.g. Claude Opus 5.5> (${CLAUDE_EFFORT} effort, <today, 
 - ≤5 bullets, ≤80 chars each, why only (the diff shows what):
   - ✗ `- Add retry to fetchOrders`
   - ✓ `- Survive the payment API's 502s mid-deploy`
-- No other trailer. Keep its email: it's what lets GitHub and GitLab show Claude as a co-author.
+- No email on the model's trailer and no other trailer: omitting an email keeps commit credit yours on GitHub and GitLab while git history still records the model. If the effort slot above is empty or unexpanded, use your session's effort level, or drop `<effort> effort,` when unknown.
 - A hook fails the commit → show its output and each file it rewrote. Never `--no-verify`: hooks are the repo's rules. Files you staged yourself above: the hook rewrote them → restage them (whole files) and commit once more. If the hook rewrote nothing, or the retry fails → unstage them (`git restore --staged`), so a fix made next joins the next commit; stop. Files the user staged → stop; never restage: a partly staged file would gain hunks nobody staged.

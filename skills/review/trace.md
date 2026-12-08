@@ -1,4 +1,4 @@
-Trace the change to everything it reaches. A break this misses, nothing later finds: the checker only cuts.
+Trace the change to everything it reaches. A break this misses, nothing later finds: step 6 only verifies and cuts.
 
 1. Read each touched file whole, as the change leaves it (generated and lock files: their hunks).
 2. List every name the diff adds, changes, renames or removes: functions, types, fields, constants, config keys, env vars, flags, CLI args, routes, events, topics, tables, columns, errors and their messages, file paths, permissions. Add each spelling it takes elsewhere (`user_id`, `userId`, `USER_ID`, `user-id`).

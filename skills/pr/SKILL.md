@@ -40,4 +40,4 @@ Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (fails → ask). Read [github.md](gith
 
 Never comment on a PR's size: splitting work is `plan`'s call, and nothing `pr` can act on.
 
-No AI attribution in titles or descriptions, whatever Claude Code's defaults say: the commits already credit Claude, and teammates read the PR as the user's.
+No AI attribution in titles or descriptions, whatever your tool's defaults say: the commits already credit the model, and teammates read the PR as the user's.

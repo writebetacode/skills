@@ -9,7 +9,7 @@ Links (parent, blocks, blocked by, related): native where the tracker file has a
 - Bodies and comments → temp file outside the repo.
 - One named ticket per write (the match [match.md](match.md) finds counts as named): never delete, never write via a query or filter, which can reach tickets nobody named.
 - After a write, show its key or number and URL.
-- No AI attribution: teammates read the ticket as the user's, and the commits already credit Claude.
+- No AI attribution: teammates read the ticket as the user's, and the commits already credit the model.
 
 Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says.
 

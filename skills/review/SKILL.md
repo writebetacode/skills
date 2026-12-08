@@ -24,7 +24,7 @@ With a vault, what each save hands over → [vault.md](vault.md).
 ## Review
 
 - Same head as the file's `reviewed_at` property (an older file without one: its `<!-- reviewed at <sha> -->` line): run only steps 5–7 for thread changes the file lacks. No new thread changes → rewrite the file's Goal, Fit and Status per [file.md](file.md) (missing in an older file, or stale after the user's edits) and say it's current, including Goal, Fit and Status in the reply; stop, unless posting.
-- New head or no file: run every step, fresh. With an existing file, read only its `reviewed_at` (grep it), and none of our `<!-- review:<N> -->` comments, until step 4 has drafted from the code at the head, since old findings would steer what you look for (step 1's general comments wait until then too: `comments` returns ours among them); then merge per [rereview.md](rereview.md) before step 5. This session already read or wrote the file → fresh `Agent`s draft instead, per [fresh.md](fresh.md).
+- New head or no file: run every step, fresh. With an existing file, read only its `reviewed_at` (grep it), and none of our `<!-- review:<N> -->` comments, until step 4 has drafted from the code at the head, since old findings would steer what you look for (step 1's general comments wait until then too: `comments` returns ours among them); then merge per [rereview.md](rereview.md) before step 5. This session already read or wrote the file → fresh subagents draft instead, per [fresh.md](fresh.md).
 
 1. Context:
    - With a vault, first [vault.md](vault.md)'s lookup.
@@ -32,7 +32,7 @@ With a vault, what each save hands over → [vault.md](vault.md).
    - Repo rules: `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md` nearest each changed path; linter configs only to leave their rules to CI.
    - Specs: files in the folders `${CLAUDE_PLUGIN_ROOT}/bin/specs-dir.sh <worktree>` prints sharing the diff's area (grep its key terms: skill and feature names, behaviors, settings, paths), read in the worktree.
 2. Related repos: [related.md](related.md).
-3. Angles, on the diff and what it first exposes, even if an earlier PR defined it (a type it starts returning). As adversarial as possible in what you look for, never in wording: the checker cuts what doesn't hold.
+3. Angles, on the diff and what it first exposes, even if an earlier PR defined it (a type it starts returning). Be adversarial from the start in what you look for (your job is catching real issues before they ship), never in wording; step 6 verifies every candidate strictly before anything stays.
    - Each of the ticket's ACs, and what it says it does (the description; its own names, messages, descriptions, comments, docs): read from the code, never from the name.
    - A spec it adds or changes, in a spec folder or not, whoever wrote it, against [../plan/spec-file.md](../plan/spec-file.md): how it's built or ACs in it → `(non-blocking)`, since they belong in tasks or tickets; a sketched endpoint passes.
    - What it breaks, here or in related repos.
@@ -42,7 +42,7 @@ With a vault, what each save hands over → [vault.md](vault.md).
 
    Agreeing with the ticket, a spec, the code it copied or its own tests proves nothing: each can share its gap.
 
-   A large PR (over about 30 changed files or 1,500 changed lines, generated and lock files aside), or a fresh `Agent` drafting for you → [fresh.md](fresh.md).
+   A large PR (over about 30 changed files or 1,500 changed lines, generated and lock files aside), or a fresh subagent drafting for you → [fresh.md](fresh.md).
 4. Label and draft:
    - `(blocking)`: broken behavior, security, breakage elsewhere, an unmet ticket AC, or code no longer matching a spec part (Behaviour, Decisions) the change didn't update; for the spec, ask which should change, code or spec, citing the spec's line.
    - `(non-blocking)`: its context says why it matters to this change.
@@ -51,7 +51,7 @@ With a vault, what each save hands over → [vault.md](vault.md).
 
    Draft each per [file.md](file.md); score it 1 only if a busy author would want it raised, else 0 → `## Withdrawn`.
 5. Threads, after drafting: [threads.md](threads.md).
-6. Checker: `Agent`, `subagent_type: wbc:review-checker` (never a fork or another type: one that saw this conversation shares your bias), given only paths: new or changed findings (excluding 0s), threads, general comments, diff, ticket if any (temp files), spec if any, worktree, each related repo's worktree or clone read. Its result is final, since arguing with it brings that bias back; findings it withdraws are never written.
+6. Verify every new or changed finding (excluding 0s, and never rewording an unchanged finding the user may have edited) by re-deriving it from the code and what it was reviewed against (spec, ticket, task, findings, request or threads). Keep it only if: the cited code is there; the claim holds when traced yourself; it traces to this change or what the change first exposes, whoever defined it; it matters (the change is worse left as is; "could also" isn't); and it needs an answer (not praise, a duplicate, a preference or a linter rule; how it's built or ACs in a spec the change adds or edits still count). Drop anything that fails that bar, never writing it. Narrow claims wider, surer or more severe than the code shows; downgrade `(blocking)` outside step 4's blocking bar to `(non-blocking)`; fix any label other than `issue` or `question`; reword any ask without exactly one plain question or that orders a fix instead of asking or offering; cut any offered way forward that isn't there or wouldn't work; fix or drop any wrong example without dropping a valid finding. Thread findings (a `Thread:` line): never drop them; correct `Thread:` to match the thread, and on a `posted:` thread judge only `Thread:` and the Reply draft; a Reply draft failing the bar becomes `Nothing to add: <why>`.
 7. Write the file per [file.md](file.md): Goal, Fit and Status, then survivors numbered blocking first; a re-review numbers on from the file's highest, never renumbering (posted comments carry their number). Reply: Goal, Fit and Status, then the file's path and the PR's URL.
 
 ## Post
