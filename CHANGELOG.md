@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.1 — 2026-12-09
+
+**Keep moved vault notes visible in Obsidian**
+[v0.17.0...v0.17.1](https://github.com/writebetacode/skills/compare/v0.17.0...v0.17.1)
+
+### Fixes
+
+- fix: Avoid detaching vault notes moved into new Obsidian folders ([31eb584](https://github.com/writebetacode/skills/commit/31eb5846f8047f7d1103c2102c3f7a2aa9096022))
+
 ## 0.17.0 — 2026-12-08
 
 **Single-pass reviews, email-free trailers, and daily fixes**
