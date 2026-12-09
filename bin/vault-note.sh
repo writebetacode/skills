@@ -1,8 +1,8 @@
 #!/bin/sh
 # Makes, moves and marks notes in your knowledge vault (vault-root.sh): the one way skills change where a note lives or
-# what its properties say. With Obsidian's command-line tool on (vault-root.sh --cli) it runs only obsidian create, move
-# and property:set, from the vault's folder, each with a time limit and checked by what it did, since the tool exits 0
-# even when a command fails; anything else, or a command that didn't work, is done with plain files. A note is given by
+# what its properties say. With Obsidian's command-line tool on (vault-root.sh --cli) it runs only obsidian create, move,
+# folders and property:set, from the vault's folder, each with a time limit and checked by what it did, since the tool
+# exits 0 even when a command fails; anything else, or a command that didn't work, is done with plain files. A note is given by
 # its path (holding a / or ending in .md) or its name, cleaned as new cleans it. A plan or research folder's working
 # files and an idea's docs aren't notes (vault-files.sh says which): no name is looked up among them.
 #   new <kind> <name> [folder]   A note from the vault's templates/<kind>.md, else the plugin's preset, {{title}} and
@@ -49,15 +49,29 @@ cli=
 [ "$vst" -eq 0 ] && "$(dirname "$0")/vault-root.sh" --cli && cli=1
 in_vault() { [ "$vst" -eq 0 ] && case $1 in "$vault"/*) true ;; *) false ;; esac; }
 
-# obsidian <args>, from the vault's folder, given 10 seconds: a question Obsidian asks in its window would hold it.
+# obsidian <args>, from the vault's folder, its output in $ob_out, given 10 seconds: a question Obsidian asks in its
+# window would hold it; fails on a failing exit, a timeout or an "Error:" line, since the tool exits 0 on failure.
+ob_out=
 ob() {
-  (cd "$vault" && exec obsidian "$@") >/dev/null 2>&1 &
+  ob_tmp=$(mktemp) || return 1
+  (cd "$vault" && exec obsidian "$@") > "$ob_tmp" 2>&1 &
   pid=$! n=0
   while kill -0 "$pid" 2>/dev/null; do
-    [ "$n" -ge 100 ] && { kill "$pid" 2>/dev/null; return 1; }
+    [ "$n" -ge 100 ] && { kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; rm -f "$ob_tmp"; return 1; }
     sleep 0.1; n=$((n + 1))
   done
-  wait "$pid"
+  wait "$pid"; st=$?
+  ob_out=$(cat "$ob_tmp"); rm -f "$ob_tmp"
+  [ "$st" -eq 0 ] && ! printf '%s\n' "$ob_out" | grep -q '^Error:'
+}
+
+# Whether Obsidian's vault tree already has the folder $1 (an absolute path inside $vault). Calling obsidian create or
+# move into a folder mkdir just made, before Obsidian indexes it, can detach the file from the folder tree (parent =
+# null) so it vanishes in Obsidian until reload; falling back to plain files lets Obsidian's watcher index both cleanly.
+has_folder() {
+  [ "$1" = "$vault" ] && return 0
+  ob folders && printf '%s\n' "$ob_out" | tr -d '\r' |
+    F="${1#"$vault"/}" awk '{ sub(/^\/+/, ""); sub(/\/+$/, ""); if ($0 == ENVIRON["F"]) { f = 1; exit } } END { exit !f }'
 }
 
 # The name with each character a note's name or a link can't hold as a space, runs of spaces as one.
@@ -292,8 +306,8 @@ case $1 in
     [ -f "$tmpl" ] || die "no template for a $kind note"
     mkdir -p "$dir" || die "can't make $dir"
     out=$dir/$name.md
-    # Obsidian fills a template only from the folder its Templates settings name.
-    if [ -n "$cli" ] && [ -n "$own" ] && in_vault "$out" && grep -qs '"folder": *"templates/*"' "$vault/.obsidian/templates.json"; then
+    # Obsidian fills a template only from the folder its Templates settings name, and only cleanly into a folder it knows.
+    if [ -n "$cli" ] && [ -n "$own" ] && in_vault "$out" && grep -qs '"folder": *"templates/*"' "$vault/.obsidian/templates.json" && has_folder "$dir"; then
       ob create path="${out#"$vault"/}" template="$kind"
     fi
     if [ ! -s "$out" ]; then
@@ -312,9 +326,10 @@ case $1 in
     to=$(cd "$3" && pwd -P)
     dest=$to/$(basename "$src")
     [ -e "$dest" ] && { echo "$dest"; exit 3; }
-    # Through Obsidian only when it updates links unasked: else it asks first, in its window, and the command waits.
-    if [ -n "$cli" ] && [ -f "$src" ] && in_vault "$src" && in_vault "$dest" && grep -qs '"alwaysUpdateLinks": *true' "$vault/.obsidian/app.json"; then
-      ob move path="${src#"$vault"/}" to="${to#"$vault"/}/"
+    # Through Obsidian only when it updates links unasked and already knows the folder: else it asks in its window, or
+    # detaches the moved file from the folder tree until reload.
+    if [ -n "$cli" ] && [ -f "$src" ] && in_vault "$src" && in_vault "$dest" && grep -qs '"alwaysUpdateLinks": *true' "$vault/.obsidian/app.json" && has_folder "$to"; then
+      ob move path="${src#"$vault"/}" to="${dest#"$vault"/}"
     fi
     [ -e "$dest" ] || mv "$src" "$dest" || die "can't move $src to $to"
     echo "$dest" ;;
