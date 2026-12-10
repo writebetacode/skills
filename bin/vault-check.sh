@@ -42,7 +42,7 @@ ob() {
   (cd "$vault" && exec obsidian "$@") > "$tmp" 2>&1 &
   pid=$! n=0
   while kill -0 "$pid" 2>/dev/null; do
-    [ "$n" -ge 100 ] && { kill "$pid" 2>/dev/null; rm -f "$tmp"; return 1; }
+    [ "$n" -ge 100 ] && { kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; rm -f "$tmp"; return 1; }
     sleep 0.1; n=$((n + 1))
   done
   wait "$pid"; st=$?

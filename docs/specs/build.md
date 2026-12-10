@@ -20,15 +20,15 @@ It builds from `plan`'s folder (approved specs, a ticket per PR, tasks), `resear
 - A task left uncommitted when a session ended is picked up at its review. It isn't built again.
 - Changes you then ask for reshape only uncommitted tasks (a rename means later tasks use the new name).
 - Changing a ticket's what, why or criteria, or a spec, goes back to `plan`, whether you ask then or in a review thread.
-- It commits the plan's specs with the first task, each at its path in the repo, but never tickets or tasks.
+- It commits the plan's specs with the first task, each at its path in the repo, but never tickets or tasks. In a local-only repo with no `origin` remote, it checks for base spec changes against the local default branch without fetching, and treats a spec planned before the repo's first commit as new.
 - After the last task, it lists the PRs in merge order by ticket title and asks before opening them.
 - When landing, it rebases, fixes CI and answers threads, then waits for your go-ahead to push and post, never merging.
 - A CI test that passes locally goes to `research`. `build` fixes the PR's fault and reports anything else.
 - A PR someone else wrote goes to `review`.
 - Given the link of a PR in another repo, it lands it in that repo's checkout, asking where that is when it isn't one of your related repos.
 - Once every PR merges, it prunes their branches and offers to archive the plan.
-- With a vault, as PRs open and merge it adds what shipped, and in which PR, to the feature's hub, or to each repo's hub when there's no feature. Archiving marks the plan's note completed.
-- With a vault, the archived plan keeps each spec as it was approved and links to the repo's copy, which is the one that stays current.
+- With a vault, as PRs open and merge it records what shipped, and in which PR, on the feature's hub, or on each repo's hub when there's no feature. When a PR merges and its hub already holds an `opened` line for that PR, it updates that line in place to `merged` with the merge date instead of adding a second line. Archiving marks the plan's note completed.
+- With a vault, the archived plan keeps each spec as it was approved and links to the repo's copy, which is the one that stays current, or lists the spec's path on the local default branch when the repo has no `origin` remote or no remote PR link.
 
 ## Decisions
 
@@ -41,6 +41,7 @@ It builds from `plan`'s folder (approved specs, a ticket per PR, tasks), `resear
 - **The plan's specs ship in its first commit**: Why: it's the first change relying on them.
 - **A spec changed on the base goes back to `plan`**: Why: overwriting it would undo someone's change. Not telling this plan's own merged changes apart: rare, and costs one revision.
 - **Specs still ship in each repo, and the vault keeps what was approved**: Why: teammates, their agents and CI read specs in the repo, and `review` holds PRs to them there. The plan's copy is the record of what was agreed.
+- **A merged PR updates its `opened` hub line in place**: Why: hubs say what's true now, and appending a second line left stale `opened` bullets stacked right above `merged` ones for the same PR.
 - **`build` stays in your worktree**: Why: switching the main checkout would change another session's branch.
 - **A split carries the branch's code and tests, and never touches the branch**: Why: the work's done and tested, and the branch is the only full copy until every piece merges. Carried code that fails alone goes back to `plan`.
 - **CI findings serve only their own PR, and an older flaky test is only reported**: Why: a test can fail on a later PR for a new reason, and fixing one mid-landing mixes unrelated work in.
@@ -48,6 +49,7 @@ It builds from `plan`'s folder (approved specs, a ticket per PR, tasks), `resear
 ## Out of scope
 
 - A second review-checker pass after the fresh local review.
+- Appending a duplicate `merged` line beside an existing `opened` line for the same PR on a hub.
 
 ## Questions
 

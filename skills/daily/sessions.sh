@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-# Prints each Claude Code session active on a local day: start time, folder, branch, title, PRs, the skills Claude ran,
-# the user's prompts and Claude's last reply that day; then the commits you authored that day in each repo those
-# sessions ran in. A message typed while Claude worked, which Claude Code stores as a queued command, counts as a
-# prompt; a compaction summary and the output of a `!` command don't. Skips subagent transcripts and sessions run in
-# temp dirs.
+# Prints each Claude Code or Antigravity CLI session active on a local day: start time, folder, branch or model, title,
+# PRs, the skills run, the user's prompts and the last reply that day; then the commits you authored that day in each
+# repo those sessions ran in, your active repos (active-repos.sh) and the current checkout, even on days with no
+# recorded sessions. Silently skips whichever sessions folder doesn't exist, failing only when neither does. Skips
+# subagent transcripts and sessions run only in temp dirs.
 # Usage: sessions.sh [YYYY-MM-DD]   (default: today).
 set -euo pipefail
 day=${1:-$(date +%F)}
-dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects
-[ -d "$dir" ] || { echo "no sessions folder: $dir" >&2; exit 1; }
+claude_dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects
+agy_dir=${ANTIGRAVITY_CONFIG_DIR:-$HOME/.gemini/antigravity-cli}/brain
+[ -d "$claude_dir" ] || [ -d "$agy_dir" ] || { echo "no sessions folder: $claude_dir or $agy_dir" >&2; exit 1; }
+script_dir=$(dirname "$0")
+bin_dir=$script_dir/../../bin
+vault=$("$bin_dir/vault-root.sh" 2>/dev/null) || vault=
 
-prog='
+claude_prog='
 def local($f): sub("\\.[0-9]+Z$"; "Z") | (try (fromdate | strflocaltime($f)) catch "");
 def clip($n): gsub("\\s+"; " ") | if length > $n then .[0:$n] + "…" else . end;
 def text: if type == "string" then . else ([.[]? | select(.type? == "text") | .text] | join(" ")) end;
@@ -48,18 +52,93 @@ def command: if test("<command-name>") then
     "" ]
 | "\($start)\t\($m.cwd // "")\t\(join("\u001f"))"
 '
-# One line per session (start, folder, block with \x1f for its newlines) so sessions sort by start time.
-lines=$(find "$dir" -name '*.jsonl' -newermt "$day" -print0 | while IFS= read -r -d '' f; do
-  jq -nrR --arg d "$day" "$prog" "$f" || echo "(couldn't read $f)" >&2
-done | sort)
-[ -n "$lines" ] || { echo "No sessions on $day."; exit 0; }
-printf '%s\n' "$lines" | cut -f3- | tr '\037' '\n'
+
+agy_prog='
+def local($f): sub("\\.[0-9]+Z$"; "Z") | (try (fromdate | strflocaltime($f)) catch "");
+def clip($n): gsub("\\s+"; " ") | if length > $n then .[0:$n] + "…" else . end;
+def unwrap: if type == "string" then (try fromjson catch .) else empty end;
+def req: if test("<USER_REQUEST>") then (sub("(?s).*<USER_REQUEST>\\s*"; "") | sub("(?s)\\s*</USER_REQUEST>.*"; "")) else . end;
+[inputs | fromjson? | select(type == "object")] as $all
+| ($all | map(select(((.created_at // "") | local("%Y-%m-%d")) == $d))) as $today
+| ($today | map(select(.type == "USER_INPUT" and (.source // "USER_EXPLICIT") == "USER_EXPLICIT")
+    | (.content // "") | req | clip(300) | select(length > 0))) as $prompts
+| select($prompts | length > 0)
+| ([$today[] | select(.type == "PLANNER_RESPONSE") | .tool_calls[]? | .args | (.Path?, .Cwd?) | unwrap | strings]
+    | map(select(startswith($agy + "/") | not)
+        | select($vault == "" or (. != $vault and (startswith($vault + "/") | not))))) as $raw_paths
+| ($raw_paths | map(select(test("^(/private)?/(tmp|var/folders)/") | not)) | unique) as $paths
+| select(($raw_paths | length) == 0 or ($paths | length) > 0)
+| ([$today[] | select(.type == "PLANNER_RESPONSE") | .tool_calls[]? | select(.name == "read_file") | .args.Path? | unwrap | strings
+    | capture("/skills/(?<s>[^/]+)/SKILL\\.md$").s] | unique) as $skills
+| ([$today[] | select(.type == "PLANNER_RESPONSE" and (.content | type == "string") and (.content | length) > 0) | .content]
+    | last // "" | clip(400)) as $last
+| ([$today[] | select(.type == "PLANNER_RESPONSE") | .model | strings] | last // "antigravity") as $model
+| ($today[0].created_at | local("%H:%M")) as $start
+| [ "## \($start) __CWD__ (\($model))",
+    (if ($skills | length) > 0 then "Skills: " + ($skills | join(", ")) else empty end),
+    ($prompts[:40][] | "> " + .),
+    "Last reply: \($last)",
+    "" ]
+| "\($start)\u001c\($paths | join("\u001e"))\u001c\(join("\u001f"))"
+'
+
+resolve_agy_line() {
+  local start=$1 plist=$2 block=$3
+  local first_repo="" first_dir="" repos="" p dir repo
+  if [ -n "$plist" ]; then
+    while IFS= read -r p; do
+      [ -n "$p" ] || continue
+      if [ -d "$p" ]; then dir=$p
+      elif [ -d "$(dirname "$p")" ]; then dir=$(dirname "$p")
+      else continue
+      fi
+      [ -n "$first_dir" ] || first_dir=$dir
+      if repo=$("$bin_dir/main-checkout.sh" "$dir" 2>/dev/null); then
+        [ -n "$first_repo" ] || first_repo=$repo
+        repos=${repos:+$repos$'\036'}$repo
+      fi
+    done < <(printf '%s\n' "$plist" | tr '\036' '\n')
+  fi
+  local label=${first_repo:-${first_dir:-?}}
+  block=${block/__CWD__/$label}
+  printf '%s\t%s\t%s\n' "$start" "${repos:-$first_dir}" "$block"
+}
+
+# One line per session (start, folder(s), block with \x1f for its newlines) so sessions sort by start time.
+lines=$({
+  if [ -d "$claude_dir" ]; then
+    find "$claude_dir" -name '*.jsonl' -newermt "$day" -print0 | while IFS= read -r -d '' f; do
+      jq -nrR --arg d "$day" "$claude_prog" "$f" || echo "(couldn't read $f)" >&2
+    done
+  fi
+  if [ -d "$agy_dir" ]; then
+    find "$agy_dir" -maxdepth 4 -path '*/.system_generated/logs/transcript.jsonl' -newermt "$day" -print0 |
+      while IFS= read -r -d '' f; do
+        while IFS=$'\034' read -r start plist block; do
+          [ -n "$start" ] || continue
+          resolve_agy_line "$start" "$plist" "$block"
+        done < <(jq -nrR --arg d "$day" --arg agy "$agy_dir" --arg vault "$vault" "$agy_prog" "$f" || echo "(couldn't read $f)" >&2)
+      done
+  fi
+} | sort)
+
+if [ -n "$lines" ]; then
+  printf '%s\n' "$lines" | cut -f3- | tr '\037' '\n'
+else
+  printf 'No sessions on %s.\n\n' "$day"
+fi
 
 echo "# Commits on $day"
 # `if`, not `&&`: under set -e a folder outside git would end the loop early, and a repo with no commits that day would
 # fail the script. Author date, not commit date: a rebase recommits older work with today's commit date.
-printf '%s\n' "$lines" | cut -f2 | while IFS= read -r cwd; do
-  if [ -d "$cwd" ]; then git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || true; fi
+{
+  if [ -n "$lines" ]; then
+    printf '%s\n' "$lines" | cut -f2 | tr '\036' '\n'
+  fi
+  "$script_dir/active-repos.sh" 7 2>/dev/null || true
+  "$bin_dir/main-checkout.sh" . 2>/dev/null || true
+} | while IFS= read -r cwd; do
+  if [ -n "$cwd" ] && [ -d "$cwd" ]; then "$bin_dir/main-checkout.sh" "$cwd" 2>/dev/null || true; fi
 done | sort -u | while IFS= read -r repo; do
   email=$(git -C "$repo" config user.email) || continue
   log=$(git -C "$repo" log --all --since="$day 00:00:00" --author="$email" --date=format-local:%F --format='%ad %h %s' |

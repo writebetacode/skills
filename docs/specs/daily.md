@@ -22,6 +22,8 @@ What needs you is spread across hosts, trackers, chat and this week's repos. Rev
 - A reply owed on a thread that's been quiet for more than two weeks stays out of Today, and the reply with the standup names what it left out, so you can bring one back.
 - Done is a past-tense bullet of 15 words or fewer per thing done or decided. Still to do holds the standup items the day didn't cover and work you started and didn't finish. An EOD has no secrets, paths or code.
 - On Jira, EOD looks up your account ID before querying that day's updated issues, and falls back to issues assigned to, reported by, or transitioned by you on that day when no account ID can be found.
+- Active repos and daily sessions read transcripts from both Claude Code and Antigravity CLI when present, silently skipping whichever folder isn't there and failing only when neither exists.
+- For EOD, `daily` still lists commits you authored that day across that day's session repos, your active repos and the current checkout even on days with no recorded sessions.
 - With a vault, the standup and EOD go into that day's note there, made from the daily template when it's missing. Without one, they go into the notes file you set, created empty when missing. Either way, you can ask for the EOD elsewhere.
 - With a vault, day notes sit in a folder for their year and month, and a year that's over moves to `daily/past-years/`, so no folder grows long.
 - With a vault, the EOD starts from the records that link to the day, then fills in from your sessions and commits.
@@ -59,7 +61,8 @@ What needs you is spread across hosts, trackers, chat and this week's repos. Rev
 - **GitHub PR status fetched per PR instead of repeated searches**: Why: firing four back-to-back PR searches tripped GitHub's search rate limit even with zero open PRs, while a single per-PR lookup already ran for merge conflicts and returns review and check status too.
 - **Jira activity resolves the user's account ID first**: Why: Jira Cloud's `updatedBy()` rejects nested `currentUser()` and requires an account ID, while Jira auth status only prints an email address. Resolving the ID from the user's issues keeps `updatedBy()` working without extra setup, and a `CHANGED BY` fallback covers accounts with no assigned or reported issues.
 - **The day's note comes from the vault's daily template**: Why: in Obsidian the template lists the day's records by itself, so `daily` writes only its two sections into a note that's otherwise yours.
-- **Active repos: the main checkouts of the past 7 days' sessions, plus their related repos**: Why: it's where you work and what that touches.
+- **Active repos: the main checkouts of the past 7 days' sessions across Claude Code and Antigravity CLI, plus their related repos**: Why: work runs across both harnesses, and reading only Claude Code dropped repos and commits after a week spent in Antigravity CLI.
+- **Commits scan active repos even without same-day sessions**: Why: commits made from the terminal, an IDE or another tool still belong in the day's EOD.
 - **Update PRs right after reviews and replies**: Why: most merge once CI passes, and one left with tickets slips.
 
 ## Out of scope
@@ -68,6 +71,7 @@ What needs you is spread across hosts, trackers, chat and this week's repos. Rev
 - A list of carried-over work, and marking any item as left over.
 - The `recap` argument, and listing what's waiting under headings by kind, apart from Today.
 - A template for a notes file outside the vault.
+- Skipping commit discovery on days with no recorded sessions.
 
 ## Questions
 

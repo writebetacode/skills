@@ -18,6 +18,7 @@ Code written before you agree on what to build gets rewritten. The next change n
 - With a vault, the plan is linked to its feature, its repos and the research it rests on.
 - Each area the change touches, or whose spec it makes untrue, gets one spec: the file specifying that area today, whatever its name.
 - A new area's spec goes in the folder with the most specs, named like them, else `docs/specs/`.
+- In a local-only repo with no `origin` remote, it starts each existing spec from the local default branch, and treats an area in a repo with no commits yet as a new spec.
 - A spec is a short white paper of what the area does, why, and how it behaves, in `voice`'s plain words. Older ones get rewritten that way when they next change.
 - After the spec checker, `plan` walks you through each spec's decisions and open questions, approving it only when you say so.
 - Each MR gets a ticket (what, why, acceptance criteria) and tasks, one commit each, holding the how. Each criterion sits under one task.

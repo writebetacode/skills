@@ -355,8 +355,8 @@ case $1 in
       if [ "$(printf '%s' "$old" | tr '[:upper:]' '[:lower:]')" != "$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')" ]; then
         [ -e "$dest" ] && { echo "$dest"; exit 3; }
       fi
-      # Through Obsidian only when it updates links unasked, as for move.
-      if [ -n "$cli" ] && in_vault "$src" && grep -qs '"alwaysUpdateLinks": *true' "$vault/.obsidian/app.json"; then
+      # Through Obsidian only when it updates links unasked and already knows the folder, as for move.
+      if [ -n "$cli" ] && in_vault "$src" && grep -qs '"alwaysUpdateLinks": *true' "$vault/.obsidian/app.json" && has_folder "$(dirname "$dest")"; then
         ob move path="${src#"$vault"/}" to="${dest#"$vault"/}"
       fi
       if ls "$(dirname "$dest")" | grep -qxF "$name.md"; then echo "$dest"; exit 0; fi
