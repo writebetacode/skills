@@ -1,10 +1,11 @@
 #!/bin/sh
 # Copies a plan's specs into the repo you're in, each to its path. Its entries: the plan's status.md `spec:` line
-# (`<area> <repo>@<commit> <path>`, comma-separated) whose <repo> is this repo's main checkout folder name; the copy:
-# the plan's specs/<area>.md. Before writing any, it fetches origin's default branch and checks each copy that differs
-# from the file at its path: when the default branch's version (or its absence) matches neither the entry commit's nor
-# the copy, someone else changed that spec since the plan copied it, so it writes nothing, names each such path and
-# exits 3. Else it writes each copy that differs and prints its path.
+# (`<area> <repo>@<commit> <path>`, comma-separated; `<commit>` may be `none` for a repo planned before its first
+# commit) whose <repo> is this repo's main checkout folder name; the copy: the plan's specs/<area>.md. Before writing
+# any, it fetches origin's default branch (or uses the local default branch when there is no origin remote) and checks
+# each copy that differs from the file at its path: when the default branch's version (or its absence) matches neither
+# the entry commit's nor the copy, someone else changed that spec since the plan copied it, so it writes nothing, names
+# each such path and exits 3. Else it writes each copy that differs and prints its path.
 # --back: copies each of those files back over its plan copy instead, printing each copy it changed.
 # Exit 2: anything else failed.
 # Usage: sync-specs.sh [--back] <plan folder>
@@ -33,7 +34,12 @@ EOF
 fi
 
 default=$("$(dirname "$0")/../../bin/default-branch.sh") || exit 2
-git fetch --quiet origin "$default" || { echo "couldn't fetch $default from origin" >&2; exit 2; }
+if git remote get-url origin > /dev/null 2>&1; then
+  git fetch --quiet origin "$default" || { echo "couldn't fetch $default from origin" >&2; exit 2; }
+  base=origin/$default
+else
+  base=$default
+fi
 drift= write=
 nl='
 '
@@ -42,9 +48,13 @@ while read -r area commit path; do
   copy=$plan/specs/$area.md
   [ -f "$copy" ] || { echo "no plan copy: $copy" >&2; exit 2; }
   cmp -s "$copy" "$top/$path" && continue
-  git cat-file -e "$commit^{commit}" 2>/dev/null || { echo "$path: no commit $commit here" >&2; exit 2; }
-  now=$(git rev-parse --verify --quiet "origin/$default:$path")
-  was=$(git rev-parse --verify --quiet "$commit:$path")
+  if [ "$commit" = none ]; then
+    was=
+  else
+    git cat-file -e "$commit^{commit}" 2>/dev/null || { echo "$path: no commit $commit here" >&2; exit 2; }
+    was=$(git rev-parse --verify --quiet "$commit:$path")
+  fi
+  now=$(git rev-parse --verify --quiet "$base:$path")
   if [ "$now" != "$was" ] && [ "$now" != "$(git hash-object "$copy")" ]; then
     echo "$path: $default changed it since the plan copied it" >&2
     drift=1
