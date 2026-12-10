@@ -1,18 +1,23 @@
 #!/usr/bin/env bash
-# Prints every Claude Code session of the past <days> (default 14), oldest first, as a compact transcript, for the
-# tune-skills audit: a heading (start, folder, branch, file), then each of the user's prompts as `USER: …` (clipped to
-# 600 characters; a slash command as its name and arguments; a message typed while Claude worked, which Claude Code
-# stores as a queued command, counts), each of Claude's replies as `CLAUDE: …` (clipped to 1,200) and, under it, what
-# that turn ran as `TOOLS: …` (a Skill by name, an Agent by type and description, Bash by its first 160 characters, the
-# rest by name). Skips subagent transcripts, meta and tool-result messages, compaction summaries, system reminders, task
-# notifications, the output of `!` commands, sessions with no prompt of the user's, and sessions run in temp folders.
+# Prints every Claude Code or Antigravity CLI session of the past <days> (default 14), oldest first, as a compact
+# transcript, for the tune-skills audit: a heading (start, folder, branch or model, file), then each of the user's
+# prompts as `USER: …` (clipped to 600 characters; a slash command as its name and arguments; a message typed while
+# Claude worked, which Claude Code stores as a queued command, counts), each reply as `CLAUDE: …` or `MODEL: …`
+# (clipped to 1,200) and, under it, what that turn ran as `TOOLS: …` (a Skill by name, an Agent/subagent by type and
+# description/role, Bash/run_command by its first 160 characters, file tools by path, the rest by name). Silently skips
+# whichever sessions folder doesn't exist, failing only when neither does. Skips subagent transcripts, meta and
+# tool-result messages, compaction summaries, system reminders, task notifications, the output of `!` commands,
+# sessions with no prompt of the user's, and sessions run only in temp folders.
 # Usage: transcripts.sh [days]
 set -euo pipefail
 days=${1:-14}
-dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects
-[ -d "$dir" ] || { echo "no sessions folder: $dir" >&2; exit 1; }
+claude_dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects
+agy_dir=${ANTIGRAVITY_CONFIG_DIR:-$HOME/.gemini/antigravity-cli}/brain
+[ -d "$claude_dir" ] || [ -d "$agy_dir" ] || { echo "no sessions folder: $claude_dir or $agy_dir" >&2; exit 1; }
+bin_dir=$(dirname "$0")/../../../bin
+vault=$("$bin_dir/vault-root.sh" 2>/dev/null) || vault=
 
-prog='
+claude_prog='
 def local($f): sub("\\.[0-9]+Z$"; "Z") | (try (fromdate | strflocaltime($f)) catch "");
 def clip($n): gsub("\\s+"; " ") | if length > $n then .[0:$n] + "…" else . end;
 def text: if type == "string" then . else ([.[]? | select(.type? == "text") | .text] | join(" ")) end;
@@ -48,7 +53,73 @@ def tools: [.[]? | select(.type? == "tool_use") | .name + (
 | "\($start)\t" + (["## \($start | local("%Y-%m-%d %H:%M")) \($m.cwd // "?") (\($m.gitBranch // "no branch")) \($f)"]
     + $lines + [""] | join("\u001f"))
 '
+
+agy_prog='
+def local($f): sub("\\.[0-9]+Z$"; "Z") | (try (fromdate | strflocaltime($f)) catch "");
+def clip($n): gsub("\\s+"; " ") | if length > $n then .[0:$n] + "…" else . end;
+def unwrap: if type == "string" then (try fromjson catch .) else empty end;
+def req: if test("<USER_REQUEST>") then (sub("(?s).*<USER_REQUEST>\\s*"; "") | sub("(?s)\\s*</USER_REQUEST>.*"; "")) else . end;
+def tools: [.[]? | .name + (
+    if .name == "run_command" then "(" + ((.args.CommandLine? | unwrap // "") | clip(160)) + ")"
+    elif .name == "read_file" or .name == "write_file" or .name == "edit_file" then "(" + ((.args.Path? | unwrap // "") | clip(160)) + ")"
+    elif .name == "invoke_subagent" then "(" + ((.args.TypeName? | unwrap // "default") + ": " + (.args.Role? | unwrap // "")) + ")"
+    else "" end)] | join(" | ");
+[inputs | fromjson? | select(type == "object")] as $all
+| ([$all[] | select(.type == "PLANNER_RESPONSE") | .tool_calls[]? | .args | (.Path?, .Cwd?) | unwrap | strings]
+    | map(select(startswith($agy + "/") | not)
+        | select($vault == "" or (. != $vault and (startswith($vault + "/") | not))))) as $raw_paths
+| ($raw_paths | map(select(test("^(/private)?/(tmp|var/folders)/") | not)) | unique) as $paths
+| select(($raw_paths | length) == 0 or ($paths | length) > 0)
+| [ $all[] | select(.type == "USER_INPUT" or .type == "PLANNER_RESPONSE")
+    | if .type == "USER_INPUT" then
+        select((.source // "USER_EXPLICIT") == "USER_EXPLICIT")
+        | (.content // "") | req | clip(600) | select(length > 0) | "USER: " + .
+      else
+        (if (.content | type == "string") then (.content | clip(1200)) else "" end) as $t
+        | ((.tool_calls | arrays | tools) // "") as $k
+        | (if ($t | length) > 0 then "MODEL: " + $t else empty end),
+          (if ($k | length) > 0 then "  TOOLS: " + $k else empty end)
+      end ] as $lines
+| select(any($lines[]; startswith("USER: ")))
+| ([$all[] | select(.type == "PLANNER_RESPONSE") | .model | strings] | last // "antigravity") as $model
+| ([$all[] | .created_at // empty] | first // "") as $start
+| "\($start)\u001c\($paths | join("\u001e"))\u001c" + (["## \($start | local("%Y-%m-%d %H:%M")) __CWD__ (\($model)) \($f)"]
+    + $lines + [""] | join("\u001f"))
+'
+
+resolve_agy_cwd() {
+  local plist=$1 first_dir="" p dir repo
+  [ -n "$plist" ] || { printf '?'; return; }
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    if [ -d "$p" ]; then dir=$p
+    elif [ -d "$(dirname "$p")" ]; then dir=$(dirname "$p")
+    else continue
+    fi
+    [ -n "$first_dir" ] || first_dir=$dir
+    if repo=$("$bin_dir/main-checkout.sh" "$dir" 2>/dev/null); then
+      printf '%s' "$repo"
+      return
+    fi
+  done < <(printf '%s\n' "$plist" | tr '\036' '\n')
+  printf '%s' "${first_dir:-?}"
+}
+
 # One line per session (start, then its block with \x1f for newlines) so sessions sort by start time.
-find "$dir" -name '*.jsonl' -mtime "-$days" -print0 | while IFS= read -r -d '' f; do
-  jq -nrR --arg f "$f" "$prog" "$f" || echo "(couldn't read $f)" >&2
-done | sort | cut -f2- | tr '\037' '\n'
+{
+  if [ -d "$claude_dir" ]; then
+    find "$claude_dir" -name '*.jsonl' -mtime "-$days" -print0 | while IFS= read -r -d '' f; do
+      jq -nrR --arg f "$f" "$claude_prog" "$f" || echo "(couldn't read $f)" >&2
+    done
+  fi
+  if [ -d "$agy_dir" ]; then
+    find "$agy_dir" -maxdepth 4 -path '*/.system_generated/logs/transcript.jsonl' -mtime "-$days" -print0 |
+      while IFS= read -r -d '' f; do
+        while IFS=$'\034' read -r start plist block; do
+          [ -n "$start" ] || continue
+          cwd=$(resolve_agy_cwd "$plist")
+          printf '%s\t%s\n' "$start" "${block/__CWD__/$cwd}"
+        done < <(jq -nrR --arg f "$f" --arg agy "$agy_dir" --arg vault "$vault" "$agy_prog" "$f" || echo "(couldn't read $f)" >&2)
+      done
+  fi
+} | sort | cut -f2- | tr '\037' '\n'
