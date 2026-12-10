@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.2 — 2026-12-09
+
+**Multi-harness sessions, local-only repos, clean hub merges**
+[v0.17.1...v0.17.2](https://github.com/writebetacode/skills/compare/v0.17.1...v0.17.2)
+
+### Features
+
+- feat: Multi-harness sessions, local-only repo support, and clean PR hub merges ([4ae5773](https://github.com/writebetacode/skills/commit/4ae57736c531d4341ccf316f8a6f0b53aff1feb0))
+
 ## 0.17.1 — 2026-12-09
 
 **Keep moved vault notes visible in Obsidian**
