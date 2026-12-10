@@ -35,9 +35,9 @@ It reviews a PR at its head, or local changes in the session: uncommitted ones, 
 - If the PR or a thread changed since the review, "post it" re-reviews first. It posts straight away when that changed nothing that would post, and stops to show you when it did.
 - Once the PR has merged or closed, the next run removes its worktrees and the files it posted from, moves the review file to merged or closed, and names any of your threads still open on it.
 - Reviewing a PR whose review file is in merged or closed moves the file back to active first, so a reopened PR never has two.
-- With a vault, the review is linked to its feature's hub, its plan and any research it relied on. When the PR merges, that hub gets a line saying what merged.
+- With a vault, the review is linked to its feature's hub, its plan and any research it relied on. When the PR merges, that hub gets a line saying what merged, updating any existing `opened` line for that PR in place instead of adding a duplicate.
 - With a vault, it first reads the feature's hub and the research linked there, so it knows what the change is for and what was already found.
-- A local review also checks each criterion has a test failing without the change, and the code follows the spec's Decisions and the task's approach, then runs the same verification pass and returns only the survivors.
+- A local review also checks each criterion has a test failing without the change, and the code follows the spec's Decisions and the task's approach, then runs the same verification pass and returns only the survivors. In a local-only repo with no `origin` remote, a branch review diffs against the local default branch.
 
 ## Decisions
 
@@ -70,4 +70,4 @@ It reviews a PR at its head, or local changes in the session: uncommitted ones, 
 
 ## Questions
 
-- This spec runs well over 600 words. Cut it? → No. Every line is a behaviour or a Decision made on purpose, and one that's cut can be undone later without anyone knowing why.
+- This spec runs well over 600 words. Cut it? → No. Every line is a behaviour or a Decision made on purpose.

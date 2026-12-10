@@ -15,7 +15,7 @@ You run it when a newer model comes out, with notes for the run if you have any.
 - Only you can start it.
 - It reads every tracked file whole, itself, and changes nothing while it audits. It leaves only the changelog and the licence alone.
 - For a line whose purpose isn't clear, it reads the commit that added it, to learn what went wrong without it and for which model.
-- It also reads your sessions from the past two weeks, or back to the last tune run if that was longer ago, for where you corrected a skill, asked for the same thing twice, or a rule didn't hold in a reply. Each is a lead that comes back as a proposal. Claude Code keeps sessions for 30 days unless you've set it otherwise, so the audit says how far back they went.
+- It also reads your sessions from the past two weeks, or back to the last tune run if that was longer ago, across both Claude Code and Antigravity CLI when present (skipping whichever folder isn't there, and failing only when neither exists), for where you corrected a skill, asked for the same thing twice, or a rule didn't hold in a reply. Each is a lead that comes back as a proposal. Claude Code keeps sessions for 30 days unless you've set it otherwise, so the audit says how far back they went.
 - It saves the audit in the plan's folder before its first question.
 - It sorts what it would change into rewrites, which keep every behaviour and fact, and behaviour changes, which are yours to settle, as is a repo rule it would change.
 - It brings you each behaviour change on its own: what happens today, what it would change, what you'd see after, and why. It brings every change it expects to work better for you.
@@ -36,7 +36,7 @@ You run it when a newer model comes out, with notes for the run if you have any.
 - **Behaviour changes are agreed before the plan**: Why: otherwise one slips into a rewrite unnoticed.
 - **Unsure means keep**: Why: a line costs a few words, and a lost behaviour misfires in your daily work.
 - **It reads every file itself, never through a helper's summary**: Why: a summary can't show which lines change nothing.
-- **Sessions are part of the audit**: Why: a file shows what a skill says, and a session shows what it did. Two runs that read only the files found almost nothing, and the next, on the same model, found most of its proposals in the sessions.
+- **Sessions are part of the audit, across Claude Code and Antigravity CLI**: Why: a file shows what a skill says, and a session shows what it did. Reading only Claude Code left audits blind whenever recent work ran in Antigravity CLI.
 - **The audit is saved before the first question**: Why: agreeing a run's proposals takes many replies, and an audit kept only in the conversation can fall out of it.
 - **Agreeing its proposals is the only agreement**: Why: each proposal is settled with you one at a time, so playing the whole request back again in `plan`, or waiting for a go to build, asks for the same yes twice.
 - **Two weeks of sessions at least**: Why: tunes can run hours apart, and a window that starts at the last one would then hold almost nothing. A lead an earlier run already settled doesn't come back: it reads the audits of the tunes inside that window, and a session from before a fix shipped says nothing about the skill as it reads now.

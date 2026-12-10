@@ -17,7 +17,7 @@ Claude starts it on its own, in any session. Other skills hand it what to keep, 
 - Each hub whose facts the note changes is updated in the same save, the new claim linking to the note with its date.
 - A hub that's missing is made from its template. Before making one, it looks for the same thing under another name, so one thing doesn't get two hubs.
 - A skill that keeps writing its own record, like a plan or a review, asks the vault's shared script where it goes, writes it, and hands it to `vault` to be linked.
-- A lookup gives the hubs and records for the names asked about, hubs first, each with how fresh it is.
+- A lookup gives the hubs and records for the names asked about, hubs first, each with how fresh it is. In a local-only repo with no `origin` remote, freshness checks run against the local default branch without fetching, and an unborn repo with no commits yet is treated as a lead to check.
 - Each save checks that its links resolve and that the note links to at least one hub, an idea aside.
 - Several sessions can save at once, and one save never undoes another's.
 - "Add a to-do" makes a to-do note for a longer-term item to tackle later, "what to-dos do I have" lists them, and "that's done" marks one done.

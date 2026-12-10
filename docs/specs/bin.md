@@ -15,7 +15,7 @@ Each script prints one answer for any skill that asks. Before each commit here, 
 - `related-repos.sh [path]` prints the Related repos entries in the main checkout's `CLAUDE.md` and `CLAUDE.local.md`, tab-separated: name, absolute path, how they relate. Outside a repo, it reads the folder's own files.
 - An entry with no path gets the folder named for the repo beside the main checkout; paths that don't exist still print.
 - `host.sh` prints `github` or `gitlab` for origin, judged by origin's host name alone, since a repo's path can name the other host (`gitlab.com/acme/github-sync`). When it can't tell, the skill asks you, or `daily` marks the repo not checked.
-- `default-branch.sh [path]` prints origin's default branch, read fresh from origin.
+- `default-branch.sh [path]` prints origin's default branch, read fresh from origin. In a local-only repo with no `origin` remote, it falls back to the first local branch that exists among git's configured `init.defaultBranch`, `main`, `master`, or otherwise the current branch (covering custom names and repos with no commits yet). When `origin` exists but has no default branch, it still fails.
 - `specs-dir.sh [path]` prints the repo's spec folders relative to its root, most specs first: each outermost folder named `specs` holding tracked Markdown, like `docs/superpowers/specs` or `openspec/specs`. With none, it prints `docs/specs`; outside a repo, it fails.
 - `plan` puts a new spec in the first folder printed; `plan` and `review` find specs in all of them.
 - `lint-md.sh <file>…` fixes what it can in just those files, then prints each problem left as `<file>:<line> <rule>`. In the vault it leaves notes and an idea's docs alone, and still lints the working files of a plan or research folder by the plugin's rules.
@@ -40,6 +40,7 @@ docs/specs
 ## Decisions
 
 - **Shared scripts in the plugin's `bin/`**: Why: each answer has one source, and no skill reaches into another's folder. Not a copy per skill: copies drift.
+- **`default-branch.sh` falls back locally only when there is no `origin` remote**: Why: new local-only repos have no remote yet, and `branch` already works in them; falling back when `origin` exists but fails would mask a broken remote.
 - **Spec folders are found, most specs first, from tracked Markdown only**: Why: repos keep specs in many places, and one script means every skill agrees. The folder with the most specs is the one the team uses, and a plan's own `specs/`, under the gitignored `.ai/`, isn't the repo's.
 - **Skills lint only the Markdown they write**: never your own files, like your notes file and `~/.claude/CLAUDE.md`. Why: fixing yours would rewrite your lines. Not a plugin hook: it would run on every edit in every repo, rewriting your Markdown to rules you never picked.
 - **Vault notes are never linted, and a plan or research folder's working files still are**: Why: a fix can rewrite lines you wrote in a note, and the preset templates already lint clean. A plan's status, specs, tickets and tasks and a bug's findings are formats the skills read back, the same files as in `.ai/`. An idea's docs are yours, so they're left alone like notes.
