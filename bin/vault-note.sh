@@ -50,14 +50,24 @@ cli=
 in_vault() { [ "$vst" -eq 0 ] && case $1 in "$vault"/*) true ;; *) false ;; esac; }
 
 # obsidian <args>, from the vault's folder, its output in $ob_out, given 10 seconds: a question Obsidian asks in its
-# window would hold it; fails on a failing exit, a timeout or an "Error:" line, since the tool exits 0 on failure.
+# window would hold it, and if it ignores a plain kill, SIGKILL finishes it; fails on a failing exit, a timeout or an
+# "Error:" line, since the tool exits 0 on failure.
 ob_out=
 ob() {
+  ob_out=
   ob_tmp=$(mktemp) || return 1
-  (cd "$vault" && exec obsidian "$@") > "$ob_tmp" 2>&1 &
+  (cd "$vault" && exec obsidian "$@") </dev/null >"$ob_tmp" 2>&1 &
   pid=$! n=0
   while kill -0 "$pid" 2>/dev/null; do
-    [ "$n" -ge 100 ] && { kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; rm -f "$ob_tmp"; return 1; }
+    if [ "$n" -ge 100 ]; then
+      {
+        kill "$pid"
+        k=0; while [ "$k" -lt 5 ] && kill -0 "$pid"; do sleep 0.1; k=$((k + 1)); done
+        kill -0 "$pid" && kill -9 "$pid"
+        wait "$pid"
+      } 2>/dev/null
+      rm -f "$ob_tmp"; return 1
+    fi
     sleep 0.1; n=$((n + 1))
   done
   wait "$pid"; st=$?
