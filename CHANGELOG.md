@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.17.3 — 2026-12-11
+
+**Stop vault scripts from hanging on obsidian**
+[v0.17.2...v0.17.3](https://github.com/writebetacode/skills/compare/v0.17.2...v0.17.3)
+
+### Fixes
+
+- fix: Stop vault scripts from hanging when obsidian ignores SIGTERM ([9ffe1de](https://github.com/writebetacode/skills/commit/9ffe1ded4184aa7c37bc3b83d1a6ecb5ea00b094))
+
+### Other
+
+- chore: Re-import wbc plugin into agy after releases here ([baf90cd](https://github.com/writebetacode/skills/commit/baf90cdfd7d2dade113e1b58c095c9a8803dfe6f))
+
 ## 0.17.2 — 2026-12-09
 
 **Multi-harness sessions, local-only repos, clean hub merges**
