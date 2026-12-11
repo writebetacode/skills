@@ -34,15 +34,24 @@ if [ -n "$1" ]; then
 fi
 cutoff=$(date -v-90d +%Y-%m-%d 2>/dev/null || date -d '90 days ago' +%Y-%m-%d)
 
-# obsidian <args> from the vault's folder, its output in $out, given 10 seconds; fails on a failing exit or an "Error:"
-# line, since the tool exits 0 when a command fails.
+# obsidian <args> from the vault's folder, its output in $out, given 10 seconds (TERM, then KILL if it ignores a plain
+# kill); fails on a failing exit, a timeout or an "Error:" line, since the tool exits 0 when a command fails.
 out=
 ob() {
+  out=
   tmp=$(mktemp) || return 1
-  (cd "$vault" && exec obsidian "$@") > "$tmp" 2>&1 &
+  (cd "$vault" && exec obsidian "$@") </dev/null >"$tmp" 2>&1 &
   pid=$! n=0
   while kill -0 "$pid" 2>/dev/null; do
-    [ "$n" -ge 100 ] && { kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; rm -f "$tmp"; return 1; }
+    if [ "$n" -ge 100 ]; then
+      {
+        kill "$pid"
+        k=0; while [ "$k" -lt 5 ] && kill -0 "$pid"; do sleep 0.1; k=$((k + 1)); done
+        kill -0 "$pid" && kill -9 "$pid"
+        wait "$pid"
+      } 2>/dev/null
+      rm -f "$tmp"; return 1
+    fi
     sleep 0.1; n=$((n + 1))
   done
   wait "$pid"; st=$?
