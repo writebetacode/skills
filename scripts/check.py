@@ -35,16 +35,27 @@ def check_cli_flags():
         return tuple(words[:2] if words[1:2] == ["api"] else words)
 
     def help_text(s):
-        r = subprocess.run([*s, "--help"], capture_output=True, text=True, timeout=30)
-        return r.stdout + r.stderr
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "HOME": tmp, "XDG_CONFIG_HOME": tmp, "GH_CONFIG_DIR": os.path.join(tmp, "gh"),
+                   "GLAB_CONFIG_DIR": os.path.join(tmp, "glab-cli"), "GH_NO_UPDATE_NOTIFIER": "1",
+                   "GLAB_CHECK_UPDATE": "false"}
+            r = subprocess.run([*s, "--help"], env=env, capture_output=True, text=True, timeout=30)
+        return r.returncode, r.stdout + r.stderr
 
     subs = sorted({sub(c) for _, c in cmds if shutil.which(c.split()[0])})
     with ThreadPoolExecutor(8) as ex:
         helps = dict(zip(subs, ex.map(help_text, subs)))
+    failed = set()
+    for s, (rc, text) in helps.items():
+        if rc != 0:
+            failed.add(s)
+            msg = next((l.strip() for l in text.splitlines() if l.strip()), f"exit {rc}")
+            errors.append(f"`{' '.join(s)} --help` failed: {msg}")
     for f, c in cmds:
-        if (s := sub(c)) in helps:
+        if (s := sub(c)) in helps and s not in failed:
+            text = helps[s][1]
             for flag in sorted(set(re.findall(r"(?<![\w-])--[a-z][\w-]*", c))):
-                if not re.search(rf"(?<![\w-]){re.escape(flag)}(?![\w-])", helps[s]):
+                if not re.search(rf"(?<![\w-]){re.escape(flag)}(?![\w-])", text):
                     errors.append(f"{f.relative_to(ROOT)}: `{' '.join(s)} --help` lists no {flag}")
     for tool in sorted({c.split()[0] for _, c in cmds} - {s[0] for s in subs}):
         print(f"· {tool} not installed: its host tables go unchecked", flush=True)
@@ -185,9 +196,10 @@ def check_markdown():
         pin = re.search(r"markdownlint-cli2@[\d.]+", (ROOT / "bin/lint-md.sh").read_text())[0]
         r = subprocess.run(["npx", "--yes", pin, *(f":{n}" for n in where)], cwd=tmp, capture_output=True, text=True,
                            timeout=120)
-    if r.returncode not in (0, 1):
-        errors.append(f"markdownlint couldn't lint the templates: {r.stderr.strip()}")
-    for m in re.finditer(r"^(\d+\.md):(\d+)\S* (?:error )?(.*)$", r.stderr, re.M):
+    hits = list(re.finditer(r"^(\d+\.md):(\d+)\S* (?:error )?(.*)$", r.stderr, re.M))
+    if r.returncode != 0 and not hits:
+        errors.append(f"markdownlint couldn't lint the templates: {(r.stderr or r.stdout).strip()}")
+    for m in hits:
         rel, start = where[m[1]]
         errors.append(f"{rel}:{start + int(m[2])}: template fails markdownlint: {m[3]}")
 
