@@ -11,8 +11,11 @@
 # Usage: transcripts.sh [days]
 set -euo pipefail
 days=${1:-14}
-claude_dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects
-agy_dir=${ANTIGRAVITY_CONFIG_DIR:-$HOME/.gemini/antigravity-cli}/brain
+claude_root=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+claude_dir=$claude_root/projects
+agy_root=${ANTIGRAVITY_CONFIG_DIR:-$HOME/.gemini/antigravity-cli}
+agy_dir=$agy_root/brain
+gemini_cfg=$HOME/.gemini/config
 [ -d "$claude_dir" ] || [ -d "$agy_dir" ] || { echo "no sessions folder: $claude_dir or $agy_dir" >&2; exit 1; }
 bin_dir=$(dirname "$0")/../../../bin
 vault=$("$bin_dir/vault-root.sh" 2>/dev/null) || vault=
@@ -59,17 +62,18 @@ def local($f): sub("\\.[0-9]+Z$"; "Z") | (try (fromdate | strflocaltime($f)) cat
 def clip($n): gsub("\\s+"; " ") | if length > $n then .[0:$n] + "…" else . end;
 def unwrap: if type == "string" then (try fromjson catch .) else empty end;
 def req: if test("<USER_REQUEST>") then (sub("(?s).*<USER_REQUEST>\\s*"; "") | sub("(?s)\\s*</USER_REQUEST>.*"; "")) else . end;
+def under($d): $d != "" and (. == $d or startswith($d + "/"));
 def tools: [.[]? | .name + (
     if .name == "run_command" then "(" + ((.args.CommandLine? | unwrap // "") | clip(160)) + ")"
     elif .name == "read_file" or .name == "write_file" or .name == "edit_file" then "(" + ((.args.Path? | unwrap // "") | clip(160)) + ")"
     elif .name == "invoke_subagent" then "(" + ((.args.TypeName? | unwrap // "default") + ": " + (.args.Role? | unwrap // "")) + ")"
     else "" end)] | join(" | ");
 [inputs | fromjson? | select(type == "object")] as $all
-| ([$all[] | select(.type == "PLANNER_RESPONSE") | .tool_calls[]? | .args | (.Path?, .Cwd?) | unwrap | strings]
-    | map(select(startswith($agy + "/") | not)
-        | select($vault == "" or (. != $vault and (startswith($vault + "/") | not))))) as $raw_paths
+| ([$all[] | select(.type == "PLANNER_RESPONSE") | .tool_calls[]? | .args | (.Path?, .Cwd?) | unwrap | strings]) as $all_paths
+| (any($all_paths[]; under($vault))) as $touched_vault
+| ($all_paths | map(select((under($agy_root) or under($gemini_cfg) or under($claude_root) or under($vault)) | not))) as $raw_paths
 | ($raw_paths | map(select(test("^(/private)?/(tmp|var/folders)/") | not)) | unique) as $paths
-| select(($raw_paths | length) == 0 or ($paths | length) > 0)
+| select($touched_vault or ($raw_paths | length) == 0 or ($paths | length) > 0)
 | [ $all[] | select(.type == "USER_INPUT" or .type == "PLANNER_RESPONSE")
     | if .type == "USER_INPUT" then
         select((.source // "USER_EXPLICIT") == "USER_EXPLICIT")
@@ -83,13 +87,14 @@ def tools: [.[]? | .name + (
 | select(any($lines[]; startswith("USER: ")))
 | ([$all[] | select(.type == "PLANNER_RESPONSE") | .model | strings] | last // "antigravity") as $model
 | ([$all[] | .created_at // empty] | first // "") as $start
-| "\($start)\u001c\($paths | join("\u001e"))\u001c" + (["## \($start | local("%Y-%m-%d %H:%M")) __CWD__ (\($model)) \($f)"]
+| (if $touched_vault then $vault else "?" end) as $fallback
+| "\($start)\u001c\($fallback)\u001c\($paths | join("\u001e"))\u001c" + (["## \($start | local("%Y-%m-%d %H:%M")) __CWD__ (\($model)) \($f)"]
     + $lines + [""] | join("\u001f"))
 '
 
 resolve_agy_cwd() {
-  local plist=$1 first_dir="" p dir repo
-  [ -n "$plist" ] || { printf '?'; return; }
+  local fallback=$1 plist=$2 first_dir="" p dir repo
+  [ -n "$plist" ] || { printf '%s' "$fallback"; return; }
   while IFS= read -r p; do
     [ -n "$p" ] || continue
     if [ -d "$p" ]; then dir=$p
@@ -102,7 +107,7 @@ resolve_agy_cwd() {
       return
     fi
   done < <(printf '%s\n' "$plist" | tr '\036' '\n')
-  printf '%s' "${first_dir:-?}"
+  printf '%s' "${first_dir:-$fallback}"
 }
 
 # One line per session (start, then its block with \x1f for newlines) so sessions sort by start time.
@@ -115,11 +120,11 @@ resolve_agy_cwd() {
   if [ -d "$agy_dir" ]; then
     find "$agy_dir" -maxdepth 4 -path '*/.system_generated/logs/transcript.jsonl' -mtime "-$days" -print0 |
       while IFS= read -r -d '' f; do
-        while IFS=$'\034' read -r start plist block; do
+        while IFS=$'\034' read -r start fallback plist block; do
           [ -n "$start" ] || continue
-          cwd=$(resolve_agy_cwd "$plist")
+          cwd=$(resolve_agy_cwd "$fallback" "$plist")
           printf '%s\t%s\n' "$start" "${block/__CWD__/$cwd}"
-        done < <(jq -nrR --arg f "$f" --arg agy "$agy_dir" --arg vault "$vault" "$agy_prog" "$f" || echo "(couldn't read $f)" >&2)
+        done < <(jq -nrR --arg f "$f" --arg agy_root "$agy_root" --arg gemini_cfg "$gemini_cfg" --arg claude_root "$claude_root" --arg vault "$vault" "$agy_prog" "$f" || echo "(couldn't read $f)" >&2)
       done
   fi
 } | sort | cut -f2- | tr '\037' '\n'
