@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.4 — 2026-12-13
+
+**Cleaner session filtering, local-only hosts and checks**
+[v0.17.3...v0.17.4](https://github.com/writebetacode/skills/compare/v0.17.3...v0.17.4)
+
+### Features
+
+- feat: Session filtering, local-only host handling, idea day links and check.py fixes ([92e6145](https://github.com/writebetacode/skills/commit/92e614565459ed33c618305571633222c868188c))
+
 ## 0.17.3 — 2026-12-11
 
 **Stop vault scripts from hanging on obsidian**
