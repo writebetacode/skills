@@ -12,6 +12,7 @@ It works on GitHub and GitLab, saying "pull request" or "merge request" to match
 
 ## Behaviour
 
+- In a repo with no `origin` remote, it says there is no `origin` remote and stops instead of asking which host it uses.
 - Asked to open one, it opens one PR for the branch, however many files or concerns it spans, and says nothing about its size or splitting it.
 - On the default branch, it won't open one, and says the work needs its own branch.
 - Asked to update a PR that's stacked on another, it keeps that PR's base, so the title and change list cover only its own work.
