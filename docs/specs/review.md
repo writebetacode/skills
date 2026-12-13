@@ -12,6 +12,7 @@ It reviews a PR at its head, or local changes in the session: uncommitted ones, 
 
 ## Behaviour
 
+- For a PR review in a repo with no `origin` remote, it says there is no `origin` remote and stops instead of asking which host it uses.
 - Findings land in a file under the PR's link, in your vault or, without one, the repo's `.ai/` folder, and post only on "post it".
 - The file opens with a short verdict: what the PR is trying to solve, in a sentence or two from its ticket and description; whether it solves that well and in the repo's own style, in a sentence or two; and a status of approve, comment only or request changes. The status follows from what's still open: request changes while a blocking finding is unfixed, posted or not; comment only while only non-blocking ones or open threads needing a reply are; and approve otherwise. A thank-you never changes it. Every review rewrites it, the verdict never posts, and approving or requesting changes still happens only when you say so. The reply after a review gives the same verdict, with the file's path and the PR's link.
 - Given the link of a PR in another repo, it reviews it in that repo's checkout, found among your related repos. It asks where the checkout is when the repo isn't listed.

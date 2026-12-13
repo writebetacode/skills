@@ -13,7 +13,7 @@ Each repo's files live in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/main-che
 `~/.claude/` means `$CLAUDE_CONFIG_DIR` when that's set: Claude Code and the plugin's scripts read `CLAUDE.md` and `settings.json` there.
 
 1. Repos: the repo you're in, if any, plus the paths the user names, or each git repo up to two levels under a folder they name (`find <folder> -maxdepth 3 -name .git -type d`: skips worktrees and submodules). Re-run → also each repo already under `## Related repos` in those repos' `CLAUDE.md` or `CLAUDE.local.md`.
-2. Tools: in each repo, `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (fails → ask) and the host from `git remote get-url origin` (an SSH alias → `ssh -G <alias> | awk '/^hostname /{print $2}'`); ask whether they use Jira. Per host, installed (`command -v`) and logged in; `git --version` 2.38 or later. Never install or log in yourself; tell them to run the login with `!`.
+2. Tools: in each repo, `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2, no `origin` remote → skip host check for this repo; exit 1 → ask) and the host from `git remote get-url origin` (an SSH alias → `ssh -G <alias> | awk '/^hostname /{print $2}'`); ask whether they use Jira. Per host, installed (`command -v`) and logged in; `git --version` 2.38 or later. Never install or log in yourself; tell them to run the login with `!`.
 
    | Tool | Logged in | Login | Install |
    | --- | --- | --- | --- |

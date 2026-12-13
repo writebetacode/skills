@@ -10,7 +10,7 @@ One run, start to published release, with no stop for a go: running it is the us
 
 Version: the one the commits call for, unless the user names a version or a bump (`patch`, `minor`, `major`), in the arguments or their words: pass it to `next-version.sh`; never choose one yourself. Any other word (e.g. a leftover `go`) changes nothing. Under way, and the requested version differs from the newest changelog heading (a bump: the version `next-version.sh <bump>` prints) → stop, saying which is under way: shipping either would be a guess.
 
-Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (fails → ask). Read [github.md](github.md) or [gitlab.md](gitlab.md).
+Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → say a release needs `origin`; stop; exit 1 → ask). Read [github.md](github.md) or [gitlab.md](gitlab.md).
 
 After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 

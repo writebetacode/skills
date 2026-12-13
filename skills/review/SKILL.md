@@ -9,7 +9,7 @@ Local changes, no PR (uncommitted ones, or a branch's commits) → read [local.m
 
 PR: number, branch or URL as given; else the current branch's. A URL in another repo → that repo's checkout is the repo for everything here: the `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh` path whose `origin` is it (none → ask its path), each command one call starting `cd <it> &&` (the shell's folder resets).
 
-Host (`${CLAUDE_PLUGIN_ROOT}/bin/host.sh`; fails → ask) → [github.md](github.md) or [gitlab.md](gitlab.md); remote commands only from its table.
+Host (`${CLAUDE_PLUGIN_ROOT}/bin/host.sh`; exit 2 → say the repo has no `origin` remote; stop; exit 1 → ask) → [github.md](github.md) or [gitlab.md](gitlab.md); remote commands only from its table.
 
 - File: `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh --write reviews>/active/<repo>-<number>.md` (exits 2 → stop), `<repo>` from `${CLAUDE_PLUGIN_ROOT}/bin/repo-name.sh`. The PR merged or closed (`view`), or the file in `merged/` or `closed/` beside `active/` → [filed.md](filed.md) first. In none of the three → step 7 makes it: `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh new review <repo>-<number> <active/>`.
 - Edit/Write refused on a main-checkout `.ai/` file (worktree session) → Bash, each a plain command: `mkdir -p <folder>`, then the whole file via `cat > <file> <<'<TAG>'`, `<TAG>` in no line of it. Refused too, or `ai-dir.sh` fails again → say you can't reach the main checkout; stop. Never the worktree's copy.

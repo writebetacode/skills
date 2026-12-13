@@ -1,7 +1,9 @@
 #!/bin/sh
-# Prints the code host of origin for the repo in the current directory: github or gitlab. Can't tell → exits 1.
+# Prints the code host of origin for the repo in the current directory: github or gitlab.
+# Exit 2: no origin remote. Exit 1: origin exists, can't tell which host.
 # Judged by origin's host name alone, since a repo's path can name the other host (gitlab.com/acme/github-sync).
 url=$(git remote get-url origin 2>/dev/null)
+[ -n "$url" ] || { echo "no origin remote" >&2; exit 2; }
 host=${url#*://}   # scheme, if any
 host=${host%%/*}   # path; an scp-style remote (git@host:path) keeps its :path for now
 host=${host##*@}   # user and password

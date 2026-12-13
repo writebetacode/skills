@@ -5,8 +5,11 @@
 # skips whichever sessions folder doesn't exist, failing only when neither does.
 # Usage: active-repos.sh [days]
 days=${1:-7}
-claude_dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects
-agy_dir=${ANTIGRAVITY_CONFIG_DIR:-$HOME/.gemini/antigravity-cli}/brain
+claude_root=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+claude_dir=$claude_root/projects
+agy_root=${ANTIGRAVITY_CONFIG_DIR:-$HOME/.gemini/antigravity-cli}
+agy_dir=$agy_root/brain
+gemini_cfg=$HOME/.gemini/config
 [ -d "$claude_dir" ] || [ -d "$agy_dir" ] || { echo "no sessions folder: $claude_dir or $agy_dir" >&2; exit 1; }
 bin_dir=$(dirname "$0")/../../bin
 vault=$("$bin_dir/vault-root.sh" 2>/dev/null) || vault=
@@ -27,7 +30,7 @@ raw_paths() {
     find "$agy_dir" -maxdepth 4 -path '*/.system_generated/logs/transcript.jsonl' -mtime "-$days" \
       -exec sh -c 'prog=$1; shift; for f do jq -nrR "$prog" "$f" 2>/dev/null; done' _ "$agy_prog" {} + | sort -u |
       while IFS= read -r p; do
-        case $p in "$agy_dir"/*) continue ;; esac
+        case $p in "$agy_root" | "$agy_root"/* | "$gemini_cfg" | "$gemini_cfg"/* | "$claude_root" | "$claude_root"/*) continue ;; esac
         [ -n "$vault" ] && case $p in "$vault" | "$vault"/*) continue ;; esac
         if [ -d "$p" ]; then printf '%s\n' "$p"
         elif [ -d "$(dirname "$p")" ]; then dirname "$p"

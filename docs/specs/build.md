@@ -20,7 +20,7 @@ It builds from `plan`'s folder (approved specs, a ticket per PR, tasks), `resear
 - A task left uncommitted when a session ended is picked up at its review. It isn't built again.
 - Changes you then ask for reshape only uncommitted tasks (a rename means later tasks use the new name).
 - Changing a ticket's what, why or criteria, or a spec, goes back to `plan`, whether you ask then or in a review thread.
-- It commits the plan's specs with the first task, each at its path in the repo, but never tickets or tasks. In a local-only repo with no `origin` remote, it checks for base spec changes against the local default branch without fetching, and treats a spec planned before the repo's first commit as new.
+- It commits the plan's specs with the first task, each at its path in the repo, but never tickets or tasks. In a local-only repo with no `origin` remote, it treats the repo as local-only without asking for a code host, checks for base spec changes against the local default branch without fetching, treats a spec planned before the repo's first commit as new, and carries split tasks against the local default branch.
 - After the last task, it lists the PRs in merge order by ticket title and asks before opening them.
 - When landing, it rebases, fixes CI and answers threads, then waits for your go-ahead to push and post, never merging.
 - A CI test that passes locally goes to `research`. `build` fixes the PR's fault and reports anything else.

@@ -13,7 +13,7 @@ It writes related repos and debug tools into each repo's `CLAUDE.local.md`, and 
 ## Behaviour
 
 - It asks one thing at a time (repos, tools, links, debug tools, the vault, `daily`'s sources), then shows every change and writes once you confirm.
-- It checks git (2.38 or later), each host's CLI, Jira's if you use it, jq and npx. It gives you the install link or a login command to run with `!`, and never runs either.
+- It checks git (2.38 or later), each host's CLI, Jira's if you use it, jq and npx. For a local-only repo with no `origin` remote, it skips the host and login check instead of asking which host it uses. It gives you the install link or a login command to run with `!`, and never runs either.
 - A repo with no debug tools listed gets proposed lines for its logs and errors, to confirm or fill in.
 - A rerun keeps existing lines and never lists a repo twice.
 - A linked repo that moved gets its new path in every `CLAUDE.local.md`. It reports one it can't find, or a stale path in a committed `CLAUDE.md`, for you to fix.
@@ -21,7 +21,7 @@ It writes related repos and debug tools into each repo's `CLAUDE.local.md`, and 
 - An existing `## Daily` section only gains missing source lines. Your answer about notes replaces its `Notes:` line.
 - Refuse its write to `~/.claude/CLAUDE.md`, and you get the section to paste.
 - A failed write stops it. Its reply lists the tool checklist, lines added per file, anything not written, and what's left for you.
-- It asks whether you want a knowledge vault, and where. A new one gets the plugin's folders, guide and templates, and a hub for each repo it links.
+- It asks whether you want a knowledge vault, and where. A new one gets the plugin's folders, guide and templates, and a hub for each repo it links (setting a hub's `origin` property only when the repo has an `origin` remote).
 - It asks whether you use Obsidian, and whether the skills should use its command-line tool. If so, it walks you through turning the tool on and checks that it answers.
 - It writes a short `## Vault` section into your global `~/.claude/CLAUDE.md`: where the vault is, whether it's an Obsidian vault with the command-line tool on, and the few rules every session needs.
 - It gives Claude Code access to the vault, so a write there doesn't prompt each time. Refuse that change, and you get the lines to add yourself.

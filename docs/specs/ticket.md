@@ -12,7 +12,7 @@ It works through `gh`, `glab` and `acli`, in the current repo or one you name. `
 
 ## Behaviour
 
-- It picks the tracker from a Jira key, a link, a tracker you name or your branch's ticket, and otherwise asks once. A bare `#123` means origin's host.
+- It picks the tracker from a Jira key, a link, a tracker you name or your branch's ticket, and otherwise asks once. A bare `#123` means origin's host. When the repo has no `origin` remote, it doesn't infer or offer an origin host, using Jira when named or asking which tracker to use.
 - Lists and searches only read, showing up to 20 tickets.
 - It writes straight away unless you want a draft. It asks only for what it can't work out, like a Jira project key. It assigns new tickets to you.
 - Titles read `<type>: <Summary>`. On Jira it's just the summary; the type becomes the work item type.
