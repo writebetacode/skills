@@ -1,11 +1,11 @@
 ---
 name: plan
-description: Plan work into specs, tickets and tasks a fresh checker confirms. Use when asked to plan, spec or scope work, plan a fix from findings, or split a branch.
+description: Plan work into specs, tickets and tasks a fresh checker confirms. Use when asked to plan, spec or scope work, or plan a fix from findings.
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-A change to an existing plan, asked or handed back by `build` → read [revise.md](revise.md). An unfinished plan, named or handed back by `build` as unapproved → carry on at its first step not done, judged from its folder (the request: `request.md`, if any; tickets and tasks written, `spec: draft` → step 6). Splitting a branch → plan it as below, with revise.md's Split.
+A change to an existing plan, asked or handed back by `build` → read [revise.md](revise.md). An unfinished plan, named or handed back by `build` as unapproved → carry on at its first step not done, judged from its folder (the request: `request.md`, if any; tickets and tasks written, `spec: draft` → step 6).
 
 Folder: `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh --write plan>/<name>/` (exits 2 → stop), `<name>` 2–4 kebab-case words, not already there, nor a note's, since the plan's note takes it (`${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh path <name>` must exit 1). It holds:
 
@@ -54,14 +54,13 @@ Ask the user things only in `same-page` rounds: the request, then each open choi
    ```
    ticket: <key | URL | none>
    spec: <none | draft | approved YYYY-MM-DD>[: <area> <repo>@<commit> <path>, …]
-   from: <split branch | none>
 
    ## MRs
 
    - NN-<mr>[ (<ticket key | URL>)]: <todo | building | committed | open <url> | merged>
    ```
 
-5. Tickets and tasks: read [tickets.md](tickets.md), with the [../ticket/templates.md](../ticket/templates.md) it writes tickets by, and [tasks.md](tasks.md), and revise.md's Split when `status.md` has a `from:` branch; each MR's ticket, then its tasks.
+5. Tickets and tasks: read [tickets.md](tickets.md), with the [../ticket/templates.md](../ticket/templates.md) it writes tickets by, and [tasks.md](tasks.md); each MR's ticket, then its tasks.
 6. Check, once, over everything: a fresh subagent using `wbc:spec-checker`, at medium effort (never a fork or another agent: one that saw this conversation fills the gaps without noticing them), given only paths: this plan's folder, `${CLAUDE_SKILL_DIR}/spec-file.md`, `${CLAUDE_SKILL_DIR}/tickets.md`, `${CLAUDE_SKILL_DIR}/tasks.md`, and per repo it touches: its root, its spec folders and its related repos'. Fix each finding you agree with, in every file it reaches; don't rerun it, since your own check of the fixes is enough. Then the rest, and each `Open:` in the specs' Questions: one the request, the research or the code answers → settle it yourself, saying how in that spec's Questions; one only the user can answer → `same-page`, one question a reply, editing the files as answered (one changing the agreed request → `request.md` too). All settled → `spec: draft` → `spec: approved <date>`, keeping its entries. No walk through the specs.
 7. Vault: save, handed the plan folder's path and its note `<name>.md`: what the plan is for, in a sentence or two; `## Files`, relative links to `request.md`, `status.md` and each spec; `## Branches`, each MR's `branch:` (`review` finds a PR's plan by it); `repos` from the tasks' `repo:`; `tickets` from `status.md`; `about`, the feature's hub from `ticket:`, if any, and each vault research note the plan rests on. Reply: folder and spec paths; tickets in merge order with title, repo, branch, task count; next step: `build`. Nothing to build → say `build` closes it.
 
