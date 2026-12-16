@@ -6,7 +6,7 @@ Per repo in this run, its `plan`, `research` and `reviews` folders from `<this s
 
 - `plan/<name>/` → `<vault>/plans/<name>/`; `plan/completed/<date>-<name>/` → `<vault>/plans/completed/<date>-<name>/`.
 - `research/<name>/` → `<vault>/research/<name>/`.
-- A review file → `<vault>/reviews/<repo-name>/<state>/<repo-name>-<number>.md`, an older `<number>.md` renamed. `<state>`: its folder when that's `merged/` or `closed/`; else the PR's, from `view` in [../review/github.md](../review/github.md) or [../review/gitlab.md](../review/gitlab.md), run in the repo (host: `<this skill's base directory>/../../bin/host.sh`): open or can't tell → `active`. A new state → `<this skill's base directory>/../../bin/vault-note.sh set <its new path> status <state>` after the move.
+- A review file → `<vault>/reviews/<repo-name>/<state>/<repo-name>-<number>.md`. `<state>`: its folder when that's `merged/` or `closed/`; else the PR's, from `view` in [../review/github.md](../review/github.md) or [../review/gitlab.md](../review/gitlab.md), run in the repo (host: `<this skill's base directory>/../../bin/host.sh`): open or can't tell → `active`. A new state → `<this skill's base directory>/../../bin/vault-note.sh set <its new path> status <state>` after the move.
 - A review whose name the vault already has → left, named in the reply: it's a second file for the same PR, theirs to merge or drop, since `review` only ever opens `<repo-name>-<number>.md`.
 - A plan or research name the vault has (a rerun: `vault-note.sh path <name>` exits 0) or this run gives (a hub, a ported note, another move) → `<name>-<repo-name>`, shown. A folder's name is its own note's, a date in front aside.
 - Anything else there → left, named in the reply: skills stop on that repo until they move it.
