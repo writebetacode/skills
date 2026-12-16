@@ -1,9 +1,8 @@
-Titles, bodies, edits and comments: per [templates.md](templates.md).
+Titles, bodies, edits and comments: per [templates.md](templates.md), what and why only.
 
 Links (parent, blocks, blocked by, related): native where the tracker file has a command; else, or when native is rejected, a line at the body's end: `Parent: #40`, `Blocked by: #50`, `Blocks: #53`, `Related: #47`. Building out a parent's children → every child gets its parent. A related link [match.md](match.md) calls for needs no asking. Else links and labels only when asked.
 
-- Draft from the request and context; ask only for a required field you can't derive (Jira project key, type); never invent one.
-- Write directly; show a draft first only when asked.
+- Draft from the request and context, and write directly: a draft first only when asked. Ask only for a required field you can't derive (Jira project key, type); never invent one.
 - New tickets: assigned to the user; refused only for that → create unassigned, saying so.
 - Edits: change only what's named; keep the rest byte-for-byte.
 - Bodies and comments → temp file outside the repo.
