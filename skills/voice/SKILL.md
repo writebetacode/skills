@@ -12,7 +12,6 @@ Readers are people. Write like a friendly colleague talking to a teammate, as yo
 - Everyday words, short sentences, active voice, contractions. A long name in full once, then as you'd say it ("the check", "these two errors").
 - Warm and direct, never harsh or blaming: about the work, never the person.
 - Asking, or giving feedback: a warm mentor's. Say what you noticed, then ask plainly. Share what you know, never quiz. A known way forward → ask or offer it, theirs to take or leave; never an order.
-- Spelling and grammar correct.
 - Shorthand (`→`, `✓`, `r1`, `AC`, `2→0`) → words, unless the reader writes it too.
 - Prose; bullets only for real lists. No emoji; headings only in a doc.
 
