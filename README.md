@@ -39,7 +39,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 5. `review` reviews the pull requests other people write.
 6. `release` ships a version.
 
-A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning its standup lists what's waiting on you, with the skill that starts each item, and at the end of the day its EOD says what got done and what's left. `vault` keeps what any session works out in your knowledge vault, if you have one (`setup` builds it), and `research`, `plan` and `review` look there before they read code, so later work starts from what earlier work found. `branch`, `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills like `plan`, `setup` and `daily` settle things with you, one question at a time, and `voice` is how every skill sounds: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
+A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning its standup lists what's waiting on you, with the skill that starts each item, and at the end of the day its EOD says what got done and what's left. `vault` keeps what any session works out in your knowledge vault, if you have one (`setup` builds it), and `research`, `plan` and `review` look there before they read code, so later work starts from what earlier work found. `branch`, `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills like `plan` and `setup` settle things with you, one question at a time, and `voice` is how every skill sounds: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
 
 ## What waits for you
 
@@ -50,7 +50,7 @@ Nothing is committed, pushed, posted or merged until you say so:
 - `review` walks you through each finding one at a time, with why it matters and the comment exactly as it would post, so you can keep, edit or withdraw it, and posts only when you say "post it", resolving each of your threads the code has since fixed. Once the PR merges or closes, it removes its worktrees and files the review away under merged or closed, never deleting it.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `setup` shows you every change first, and writes only once you confirm.
-- `daily` only reads, apart from two things: the day's note in your vault (filing day notes into year and month folders as it goes) or your notes file, and what `review` keeps when the standup runs it (the review files it refreshes, or files away with their worktrees once their PRs merge or close, and with a vault the line a merge adds to the feature's note). It never posts, merges or moves a ticket.
+- `daily` only reads, apart from two things: the day's note in your vault (filing day notes into year and month folders as it goes) or your notes file, and the review files whose PRs merged or closed, which it files away with their worktrees. It never runs a review, posts, merges or moves a ticket.
 - `vault` saves to your knowledge vault without asking, whichever skill hands it something to keep, since it never deletes a note or changes your words. `/wbc:vault tidy` runs only when you ask, and asks before it changes a note you wrote or makes a hub for a link that leads nowhere, which a deleted idea may have left.
 
 `ticket`, `commit`, `pr` and `release` act as soon as you ask them to, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
@@ -67,7 +67,7 @@ Run it when you install the plugin, and again when you start on another repo. It
 
 ### wbc:daily
 
-Use it to start your day knowing what's waiting on you, and to end it with a write-up you don't have to write. `/wbc:daily standup` gathers your reviews in the order they need to merge (running `review` on each still active, so one with new commits gets a fresh look and one whose PR merged or closed is filed away), replies owed (naming but leaving out any on a thread quiet for over two weeks), failing CI, dependency update PRs and tickets into yesterday, today and blockers, and `/wbc:daily eod` turns the day's records in your vault, sessions and commits into what's done, what's still to do and what's blocked.
+Use it to start your day knowing what's waiting on you, and to end it with a write-up you don't have to write. `/wbc:daily standup` gathers the reviews waiting on you, oldest first (requests, and PRs you reviewed that have new pushes, each with the `/wbc:review` line to start it in a session of its own), replies owed, failing CI, dependency update PRs and tickets into yesterday, today and blockers, and writes it straight away; ask for changes after. A reply owed ages out after 14 of your working days (days you ran a standup, else weekdays), and the first standup after that names it once. It also files away the review of each PR that merged or closed. `/wbc:daily eod` turns the day's records in your vault, sessions and commits into what's done, what's still to do and what's blocked.
 
 To choose your sources and notes file, run `/wbc:setup`, or add this to your global `~/.claude/CLAUDE.md` (`{date}` becomes the day, like `2026-10-13`):
 
@@ -161,4 +161,4 @@ Use it to write or tighten a skill, agent, prompt or subagent brief so every lin
 
 ### wbc:same-page
 
-Use it so you and Claude agree on what you mean before work starts. It plays your request back with examples that would catch a misreading and asks one question at a time until you confirm; skills that settle things with you, like `plan`, `setup` and `daily`, ask through it.
+Use it so you and Claude agree on what you mean before work starts. It plays your request back with examples that would catch a misreading and asks one question at a time until you confirm; skills that settle things with you, like `plan` and `setup`, ask through it.

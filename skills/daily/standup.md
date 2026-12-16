@@ -14,15 +14,18 @@ Standup, always in this format: every section, in this order, an empty one holdi
 - <what's stuck, and who or what it waits on>
 ```
 
-1. Gather from each source:
-   - Waiting on the user: review requests, unanswered mentions, threads, DMs, source to-dos (never vault to-dos, which are longer-term items separate from `daily`).
-   - Active repos, for the next two: `<this skill's base directory>/active-repos.sh`, one main checkout per line.
-   - PRs they reviewed, and comments on their own PRs (each unresolved thread or comment whose last word isn't theirs → a reply owed, with what it asks): [reviews.md](reviews.md).
-   - Update PRs (Dependabot, Renovate) in each active repo: [updates.md](updates.md).
-   - Their open PRs/MRs: failing CI, changes requested, approved, conflicts; none of those and not a draft → waiting on review.
+1. Gather, per [sources.md](sources.md); active repos: `<this skill's base directory>/active-repos.sh`, one main checkout per line.
+   - Waiting on the user: review requests, unanswered mentions, threads, DMs, source to-dos (never vault to-dos: longer-term, not today's).
+   - PRs they reviewed with pushes since their latest review.
+   - Their open PRs: failing CI, changes requested, approved, conflicts; none of those and not a draft → waiting on review. On each, every unresolved thread or general comment whose last word isn't theirs → a reply owed, with what it asks.
+   - Update PRs (Dependabot, Renovate) in each active repo.
    - Tickets assigned to them and not done, with status.
    - The last day worked, ≤7 days back: the latest earlier EOD in the day notes; none → `<this skill's base directory>/sessions.sh <day>` for the last earlier day with sessions, read into Done and Still to do as [eod.md](eod.md) steps 2–3 would write them.
-2. Yesterday: that day's Done.
-3. Today: everything waiting on the user, per [today.md](today.md).
-4. Blockers: their PRs waiting on review, and that day's Blockers still true.
-5. Before Today's first `same-page` round, list each reply owed that aged out (over 14 days quiet), linked, so the user can bring one back before anything's written. Settle Today via `same-page`; show the changed standup in full outside it. Agreed → write it per SKILL.md's Notes as `Standup`. Reply: the standup, the note's path if written, those replies again, and each PR filed away, with the user's open threads on it.
+2. File away done reviews: in each active repo, each file in `<<this skill's base directory>/../../bin/record-dir.sh reviews <checkout>>/active/` (exits 2 → `Not checked: <repo>: <its words>`). Its PR is the link on its title line (`grep -m1 '^# '`): never read the rest, since it's `review`'s. Merged or closed → `<this skill's base directory>/../../bin/vault-note.sh move <file> <merged/ or closed/ beside active/>`, then `vault-note.sh set <its new path> status merged` or `closed`, and `git -C <it> worktree remove <it>`, never `--force`, for each of `${TMPDIR:-/tmp}/review-<repo>-<number>` and `${TMPDIR:-/tmp}/review-<related repo>-for-<repo>-<number>` there.
+3. Yesterday: that day's Done.
+4. Today, numbered, never checkboxes (the EOD, not ticks, records what got done): reviews and replies owed first, then update PRs, then their PRs closest to merging, then tickets by priority. Each item names the skill that starts it, a PR by its URL since this session may not be in its repo: `/wbc:review <url>`, `/wbc:build <url>`, `/wbc:plan ABC-123`.
+   - Reviews: requests and PRs with new pushes since their review, oldest first, each `/wbc:review <url>`, the latter saying it needs another look.
+   - A reply owed in a conversation (mention, thread, DM, comment) ages out on its 14th working day quiet, since by then the asker has moved on, and is left out. Working days: days whose note holds a standup (the vault's day notes, or dated `Notes:` files), weekdays before the first such note or with none; today counts. That day falling after the last day worked and by today → named once, in the reply. Others (an assignment, an approval asked, a source to-do) never age out.
+   - The last day worked's Still to do joins as ordinary items, never marked as left over: already gathered, or a reply aged out → nothing added; naming a PR or ticket no source lists → left out, since it's merged, closed or no longer theirs (that source hit its limit or wasn't reached → kept); work with no PR or ticket yet → with their PRs, saying it has no PR.
+5. Blockers: their PRs waiting on review, and that day's Blockers still true.
+6. Write it per SKILL.md's Notes as `Standup`; the user asks for changes after. Reply: the standup, the note's path if written, each reply owed named as aged out, linked, and each review filed away, with their threads still unresolved on its PR.
