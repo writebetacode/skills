@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0 — 2026-12-16
+
+**One review per change, every finding checked**
+[v0.17.4...v0.18.0](https://github.com/writebetacode/skills/compare/v0.17.4...v0.18.0)
+
+### Breaking
+
+- feat!: Checker-approved specs, one review per PR, and walked review findings ([59f6564](https://github.com/writebetacode/skills/commit/59f656466e96f1d156f1500632622530bb811c5a))
+
 ## 0.17.4 — 2026-12-13
 
 **Cleaner session filtering, local-only hosts and checks**
