@@ -102,7 +102,7 @@ Use it to open, update or merge a pull request (or GitLab merge request) without
 
 ### wbc:release
 
-Use it to ship a version without putting the changelog together by hand. One run of `/wbc:release` works out the next version from your commits (or takes the one you name, like `/wbc:release patch`), writes the changelog in the shape yours already has, bumps your version files, then merges, tags and publishes it, picking up where it left off if anything stops it.
+Use it to ship a version without putting the changelog together by hand. One run of `/wbc:release` works out the next version from your commits (or takes the one you name, like `/wbc:release patch`), writes the new version's changelog section in its own format, with the commits grouped, bumps your version files, then merges, tags and publishes it, picking up where it left off if anything stops it.
 
 ---
 
