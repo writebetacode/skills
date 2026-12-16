@@ -17,7 +17,7 @@ It works on GitHub and GitLab, from the commits on origin's default branch since
 - A version or bump you name wins, and it says when the commits called for something else. No commit calling for a release, and none named → it says why and stops; no commits at all → it stops whatever you name.
 - One run goes to the end: a release branch, a changelog section, the version in every manifest and lockfile that holds it, a commit of only those, a PR, the merge, a tag on the merged commit, and a published release with the section as its notes.
 - It stops only when something fails, saying why.
-- The section has the version and date, a short bold theme, a compare link, and each commit's subject word for word, linked, under Breaking, Features, Fixes or Other. A changelog in another shape gets its section in that shape, Unreleased entries moving in.
+- The section has the version and date, a short bold theme, a compare link, and each commit's subject word for word, linked, under Breaking, Features, Fixes or Other.
 - A version already tagged, here or on origin, stops a new release.
 - A release that stopped partway picks up at its first step not done, keeping the newest changelog heading's version; naming a different one stops it. Before its PR merges, commits landed since are added.
 - Its reply links the release and names the version and theme.
@@ -49,6 +49,7 @@ It works on GitHub and GitLab, from the commits on origin's default branch since
 
 - Maintenance-branch releases, backports, hotfixes and deploys.
 - A stop for editing the changelog, and asking whether to continue a release under way.
+- Changelogs in another shape, like Keep a Changelog's with its Unreleased section.
 
 ## Questions
 

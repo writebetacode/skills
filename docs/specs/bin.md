@@ -1,6 +1,6 @@
 # Shared scripts
 
-The plugin's `bin/` folder holds the scripts more than one skill runs, so each shared answer has one source: a repo's related repos, host, default branch and spec folders, whether Markdown lints clean, and where your knowledge vault is and how its notes are made, moved, found and checked.
+The plugin's `bin/` folder holds the scripts more than one skill runs, so each shared answer has one source: a repo's main checkout, related repos, host, default branch and spec folders, where a skill keeps its records, whether Markdown lints clean, and where your knowledge vault is and how its notes are made, moved, found and checked.
 
 ## Why
 
@@ -12,6 +12,8 @@ Each script prints one answer for any skill that asks. `scripts/check.py` checks
 
 ## Behaviour
 
+- `main-checkout.sh [path]` prints a folder's main checkout, where a repo's `CLAUDE.local.md` lives; a Claude Code worktree, still there or removed, maps to its repo, a submodule to its own checkout, and a bare repo's worktree to itself. A git folder fails.
+- `record-dir.sh [--write] <area> [path]` prints the vault's folder for a skill's plans, research or a repo's reviews, made on `--write`; with no vault set, or one that can't be reached, it fails, pointing you to `/wbc:setup` or saying why.
 - `related-repos.sh [path]` prints the main checkout's Related repos entries, tab-separated: name, absolute path, how they relate; an entry with no path gets the folder beside the main checkout named for it.
 - `host.sh` prints `github` or `gitlab` from origin's host name alone, failing one way for an unrecognized host (the skill asks) and another for no `origin` remote (the skill treats the repo as local-only or says so).
 - `default-branch.sh [path]` prints origin's default branch, read fresh; with no `origin` remote, the first local branch among `init.defaultBranch`, `main`, `master`, else the current one.
@@ -38,7 +40,7 @@ Each script prints one answer for any skill that asks. `scripts/check.py` checks
 
 ## Out of scope
 
-- Main checkouts and `.ai/` (the .ai folder spec), the vault's layout (the knowledge vault spec), branch cleanup (the pr spec), and scripts one skill runs.
+- Keeping records in a repo's `.ai/` folder, the vault's layout (the knowledge vault spec), branch cleanup (the pr spec), and scripts one skill runs.
 
 ## Questions
 

@@ -21,7 +21,7 @@ What needs you is spread across hosts, trackers, chat and this week's repos, and
 - The standup is written straight away; you ask for changes after.
 - Done is a past-tense bullet of 15 words or fewer per thing done or decided; Still to do holds what the day didn't cover. No secrets, paths or code.
 - EOD reads the day's vault records, sessions from Claude Code and Antigravity CLI, your commits that day across your repos (even with no sessions), and each source's activity.
-- With a vault, both go into that day's note, made from the daily template, filed by year and month; without one, into the notes file you set.
+- Both go into that day's note in your vault, made from the daily template, filed by year and month. With no vault, it stops and points you to `/wbc:setup`.
 - Sources come from `## Daily` in `~/.claude/CLAUDE.md`; with none set, it reads the CLIs you're logged in to and suggests `/wbc:setup`. It names any source it can't reach, and never posts, replies, merges or moves a ticket.
 
 ## Decisions
@@ -42,6 +42,7 @@ What needs you is spread across hosts, trackers, chat and this week's repos, and
 - Write-ups longer than a day, calendars and security alerts.
 - Running reviews, ordering reviews by stack, and settling Today before writing.
 - Vault to-dos, and marking any item as left over.
+- A notes file outside a vault.
 
 ## Questions
 

@@ -8,7 +8,6 @@ branch: <type>/<ticket>-<short-name>
 base: <branch>
 after: <NN | none>
 with: <NN, … | none>
-from: <branch | none>
 
 ## 1. <task: one commit>
 

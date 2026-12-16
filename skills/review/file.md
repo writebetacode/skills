@@ -65,7 +65,7 @@ resolve: <thread url>
 ````
 
 - Frontmatter and `## My notes` come from the template `vault-note.sh new` used, the vault's or the preset, so they may differ from these. `status` is where the file sits, never the verdict. A write fills only what's between them: properties change only through `vault-note.sh set` (`reviewed_at`: the head sha, every write); `## My notes` and all below it stay byte for byte, being the user's.
-- The ask, context and Example: as [rules.md](rules.md) has them. Reply draft: the thread's next message, plain sentences adding only what it lacks, with `reply to:` in place of the ask, context and Example: ✗ `issue (blocking): Does this still race?` ✓ `Still seeing this at abc123: two saves landing together both write.`
+- The ask, context and Example: as the drafter wrote them. Reply draft: the thread's next message, plain sentences adding only what it lacks, with `reply to:` in place of the ask, context and Example: ✗ `issue (blocking): Does this still race?` ✓ `Still seeing this at abc123: two saves landing together both write.`
 - Goal, Fit, Status: rewritten every write, Fit and Status from the open findings as written (none under `## Resolved` or `## Withdrawn`). Status: `request changes` while a blocking finding is unfixed, posted or not; `comment only` while only non-blocking findings or threads needing a reply remain; else `approve`. None of the three posts, and Status never approves or requests changes.
 - `proof:` and `possibly withdraw:` are notes for the walk; nothing posts them. `proof:` stays through re-reviews until a new proof replaces it.
 - `walked:`: the day the user went through the entry; whatever changes what it would post drops it, so it comes up again.

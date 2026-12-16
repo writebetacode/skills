@@ -39,7 +39,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 5. `review` reviews the pull requests other people write.
 6. `release` ships a version.
 
-A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning its standup lists what's waiting on you, with the skill that starts each item, and at the end of the day its EOD says what got done and what's left. `vault` keeps what any session works out in your knowledge vault, if you have one (`setup` builds it), and `research`, `plan` and `review` look there before they read code, so later work starts from what earlier work found. `branch`, `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills like `plan` and `setup` settle things with you, one question at a time, and `voice` is how every skill sounds: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
+A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning its standup lists what's waiting on you, with the skill that starts each item, and at the end of the day its EOD says what got done and what's left. `vault` keeps what any session works out in your knowledge vault (`setup` builds it), and `research`, `plan` and `review` look there before they read code, so later work starts from what earlier work found. `branch`, `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills like `plan` and `setup` settle things with you, one question at a time, and `voice` is how every skill sounds: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
 
 ## What waits for you
 
@@ -47,15 +47,15 @@ Nothing is pushed, posted or merged until you say so:
 
 - `build` commits each task as soon as its tests pass, on the pull request's branch, and stops once per pull request, after its one fresh review, for you to look over the whole of it, review fixes included. It asks before opening pull requests, and pushes or posts replies only after another go. It never merges.
 - `build` starts on a plan only once its specs are approved: the spec checker has read the whole plan, and anything it raised that only you can answer is settled.
-- `review` walks you through each finding one at a time, with why it matters and the comment exactly as it would post, so you can keep, edit or withdraw it, and posts only when you say "post it", resolving each of your threads the code has since fixed. Once the PR merges or closes, it removes its worktrees and files the review away under merged or closed, never deleting it.
+- `review` walks you through each finding one at a time, with why it matters and the comment exactly as it would post, so you can keep, edit or withdraw it, and posts only when you say "post it", resolving each of your threads the code has since fixed. Once the PR merges or closes, it removes its worktree and files the review away under merged or closed, never deleting it.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `setup` shows you every change first, and writes only once you confirm.
-- `daily` only reads, apart from two things: the day's note in your vault (filing day notes into year and month folders as it goes) or your notes file, and the review files whose PRs merged or closed, which it files away with their worktrees (with a vault, adding the line a merge puts on the feature's note). It never runs a review, posts, merges or moves a ticket.
+- `daily` only reads, apart from two things: the day's note in your vault (filing day notes into year and month folders as it goes), and the review files whose PRs merged or closed, which it files away with their worktree, adding the line a merge puts on the feature's note. It never runs a review, posts, merges or moves a ticket.
 - `vault` saves to your knowledge vault without asking, whichever skill hands it something to keep, since it never deletes a note or changes your words. `/wbc:vault tidy` runs only when you ask, and asks before it changes a note you wrote or makes a hub for a link that leads nowhere, which a deleted idea may have left.
 
 `ticket`, `commit`, `pr` and `release` act as soon as you ask them to, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
 
-Plans, findings and review files live in your knowledge vault if you have one. Without one, they stay on your machine in `.ai/` in the repo's main folder, ignored by git and shared by every worktree, and from a worktree session Claude writes them with shell commands, which may ask for your permission. Once you have a vault, a repo whose `.ai/` still holds some stops the skills that need them, and they point you to `/wbc:setup` to move them in.
+Plans, findings, review files and day notes live in your knowledge vault, outside every repo, so every worktree and session sees them. The skills that keep them need one: without it they stop and point you to `/wbc:setup`, which builds it. A research question or a local review writes nothing, so it runs either way.
 
 ---
 
@@ -63,23 +63,22 @@ Plans, findings and review files live in your knowledge vault if you have one. W
 
 ### wbc:setup
 
-Run it when you install the plugin, and again when you start on another repo. It checks the CLIs and logins the skills need, works out which of your repos depend on each other, suggests debug tools for each and sets up `daily`'s sources, and if you want a knowledge vault, it builds one, moves each repo's plans, research and reviews into it from `.ai/` (and your open plans and active reviews back out if you turn it off), walks you through Obsidian's command-line tool, gives each tool you use a note on how agents reach it, and checks it all again on each rerun, adding any kind of note the plugin has gained since, writing nothing until you confirm.
+Run it when you install the plugin, and again when you start on another repo. It checks the CLIs and logins the skills need, works out which of your repos depend on each other, suggests debug tools for each and sets up `daily`'s sources, builds the knowledge vault the skills keep their records in, walks you through Obsidian's command-line tool, gives each tool you use a note on how agents reach it, and checks it all again on each rerun, adding any kind of note the plugin has gained since, writing nothing until you confirm.
 
 ### wbc:daily
 
 Use it to start your day knowing what's waiting on you, and to end it with a write-up you don't have to write. `/wbc:daily standup` gathers the reviews waiting on you, oldest first (requests, and PRs you reviewed that have new pushes, each with the `/wbc:review` line to start it in a session of its own), replies owed, failing CI, dependency update PRs and tickets into yesterday, today and blockers, and writes it straight away; ask for changes after. A reply owed ages out after 14 of your working days (days you ran a standup, else weekdays), and the first standup after that names it once. It also files away the review of each PR that merged or closed. `/wbc:daily eod` turns the day's records in your vault, sessions and commits into what's done, what's still to do and what's blocked.
 
-To choose your sources and notes file, run `/wbc:setup`, or add this to your global `~/.claude/CLAUDE.md` (`{date}` becomes the day, like `2026-10-13`):
+To choose your sources, run `/wbc:setup`, or add this to your global `~/.claude/CLAUDE.md`:
 
 ```md
 ## Daily
-- Notes: ~/notes/{date}.md, under `## Claude`
 - GitHub
 - Jira
 - Slack: Slack connector; DMs and mentions in #shop-dev
 ```
 
-With a knowledge vault, leave out the `Notes:` line: the standup and EOD go into that day's note in your vault, made from its daily template, which in Obsidian lists the day's records by itself. Day notes sit in `daily/<year>/<month>/`, and once a year is over its notes move to `daily/past-years/`, so the folder stays short.
+The standup and EOD go into that day's note in your vault, made from its daily template, which in Obsidian lists the day's records by itself. Day notes sit in `daily/<year>/<month>/`, and once a year is over its notes move to `daily/past-years/`, so the folder stays short.
 
 ### wbc:vault
 
@@ -103,7 +102,7 @@ Use it to open, update or merge a pull request (or GitLab merge request) without
 
 ### wbc:release
 
-Use it to ship a version without putting the changelog together by hand. One run of `/wbc:release` works out the next version from your commits (or takes the one you name, like `/wbc:release patch`), writes the changelog in the shape yours already has, bumps your version files, then merges, tags and publishes it, picking up where it left off if anything stops it.
+Use it to ship a version without putting the changelog together by hand. One run of `/wbc:release` works out the next version from your commits (or takes the one you name, like `/wbc:release patch`), writes the new version's changelog section in its own format, with the commits grouped, bumps your version files, then merges, tags and publishes it, picking up where it left off if anything stops it.
 
 ---
 
@@ -126,11 +125,11 @@ To tell it which logs, error trackers and databases it can read when it's chasin
 - Database: read-only replica via `psql $REPLICA_URL`
 ```
 
-With a vault, `setup` gives each of these a note there saying how to reach it, and the line points to that note; a tool several repos share gets its line in your global `~/.claude/CLAUDE.md` instead. `research` reads that note before it uses the tool.
+`setup` gives each of these a note in your vault saying how to reach it, and the line points to that note; a tool several repos share gets its line in your global `~/.claude/CLAUDE.md` instead. `research` reads that note before it uses the tool.
 
 ### wbc:plan
 
-Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you and keeps it as agreed, starts from what your knowledge vault already knows, if you have one, writes a short spec for each area it touches, splits the work into tickets (one per pull request) and tasks (one per commit), and has a fresh agent check the whole plan once in place of your approval, bringing you only what that check can't settle, linking the plan in the vault to its feature, its repos and the research it rests on.
+Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you and keeps it as agreed, starts from what your knowledge vault already knows, writes a short spec for each area it touches, splits the work into tickets (one per pull request) and tasks (one per commit), and has a fresh agent check the whole plan once in place of your approval, bringing you only what that check can't settle, linking the plan in the vault to its feature, its repos and the research it rests on.
 
 ### wbc:build
 

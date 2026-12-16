@@ -20,8 +20,6 @@ What a rewrite goes by:
 - Text people read (README, docs, specs): `skills/voice/SKILL.md`'s rules, specs also `skills/plan/spec-file.md`'s, every fact kept. The reword is asked for, so existing text needn't keep its register or layout.
 - Code (scripts, checks, hooks): simpler and clearer, with the same output, exit code and effects for every input; run old and new on the same cases to show it.
 
-Edit/Write refused on a main-checkout `.ai/` file (worktree session) → Bash, each a plain command: `mkdir -p <folder>`, then the whole file via `cat > <file> <<'<TAG>'`, `<TAG>` in no line of it. Refused too, or `ai-dir.sh` fails again → say you can't reach the main checkout; stop. Never the worktree's copy.
-
 After writing or editing a `.md` file: `bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 
 1. Audit, changing no tracked file. Read every file whole, yourself: a subagent's summary can't show which lines change nothing. A line whose purpose you can't see → `git log -S` it: the commit that added it says what went wrong without it, and its `Co-Authored-By` trailer names the model it went wrong for.

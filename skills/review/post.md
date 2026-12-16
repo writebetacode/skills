@@ -28,7 +28,7 @@ Local, with no file: the entries are its findings, the body their ask, context a
 2. One `batch`: each `## <N>.` finding without `linked:`, `posted:` or `Nothing to add:`, on its line (not in the diff → unanchored, linking its `file:line`), or, with `reply to:`, its Reply draft as a reply; then each other Reply draft. Bodies and JSON in files under `${TMPDIR:-/tmp}/review-post-<repo>-<number>/`, each checked before sending. Approve or request changes only when the user's message says so. Nothing else posts, since only what the user saw does: no summary, overview or counts. Nothing to send → step 4.
 3. Under each sent: `posted: <YYYY-MM-DD> <url the host returned, if any>`; drop sent drafts. A send fails → mark what sent first, then report; stop: an unmarked one would send again.
 4. Each `resolve:` line → `resolve` that thread and drop the line. One fails → report it, keeping the line for the next post. The host refuses for lack of rights → say so; drop the line. Never resolve a thread someone else opened: its opener decides when it's settled.
-5. Remove each worktree this review made, related repos' too: `git -C <it> worktree remove <it>`.
+5. Remove this review's worktree: `git -C <it> worktree remove <it>`.
 
 Comment body:
 

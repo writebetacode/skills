@@ -9,13 +9,10 @@
 #   row <kind>                    a kind the plugin gained since the vault was built: its guide's table of kinds lacks
 #                                 it and there's no template for it, so its template is an add and --write puts the
 #                                 preset guide's row for it at the end of that table, changing no other line. A guide
-#                                 with no table of kinds gets none.
-#   taken <folder>/               such a kind, held back: a folder of the user's sits where it would live, holding
-#                                 files (hidden ones aside) and none of that kind's notes, so nothing is made for it
-#                                 until they rename theirs
-#                                 A kind printed as row or taken gets no guide line; one whose template is there was
-#                                 taken out of the guide by the user, and gets only its guide line.
-#   no-template <kind>            a kind the vault's guide names that has no template there and no preset
+#                                 with no table of kinds gets none. A folder of the user's already where it lives
+#                                 stays as it is, and the kind's notes go in beside their files.
+#                                 A kind printed as row gets no guide line; one whose template is there was taken out
+#                                 of the guide by the user, and gets only its guide line.
 #   daily-format .obsidian/daily-notes.json   Obsidian's Daily notes set with a date format other than
 #                                 YYYY/MM/YYYY-MM-DD, so its button makes a second day note beside the one in
 #                                 daily/<YYYY>/<MM>/. Left as it is: the settings are the user's.
@@ -50,20 +47,14 @@ guide=$vault/Vault\ guide.md
 tab=$(printf '\t')
 
 # Kinds the layout has and the vault guide's table lacks, with no template there: new to this vault, a line each in
-# new; taken holds "<kind>\t<folder>" for each one whose folder holds the user's files and none of its notes. A guide
-# with no table of kinds has nowhere to put a row: none is new.
-new= taken=
+# new. A guide with no table of kinds has nowhere to put a row: none is new.
+new=
 if [ -f "$guide" ] && [ -n "$mine" ]; then
   while IFS="$tab" read -r k f; do
     [ -n "$k" ] || continue
     printf '%s\n' "$mine" | cut -f1 | grep -qxF "$k" && continue
     [ -e "$vault/templates/$k.md" ] && continue
-    top=${f%%/*}
-    if [ -n "$top" ] && [ -d "$vault/$top" ] && [ -n "$(find "$vault/$top" -type f ! -path '*/.*' | head -n 1)" ] &&
-      ! grep -rqsE --include='*.md' "^type:[[:space:]]*\"?$k\"?[[:space:]]*\$" "$vault/$top"; then
-      taken=$taken$k$tab$top$nl
-    else new=$new$k$nl
-    fi
+    new=$new$k$nl
   done <<EOF
 $layout
 EOF
@@ -94,10 +85,8 @@ done
 for f in "$presets"/bases/*; do
   [ -f "$f" ] && [ ! -e "$vault/bases/${f##*/}" ] && adds=${adds}bases/${f##*/}$nl
 done
-missing=
 while IFS="$(printf '\t')" read -r k f; do
-  [ -n "$k" ] && [ ! -e "$vault/templates/$k.md" ] || continue
-  if [ -f "$presets/templates/$k.md" ]; then adds=${adds}templates/$k.md$nl; else missing=$missing$k$nl; fi
+  [ -n "$k" ] && [ ! -e "$vault/templates/$k.md" ] && [ -f "$presets/templates/$k.md" ] && adds=${adds}templates/$k.md$nl
 done <<EOF
 $mine
 EOF
@@ -128,14 +117,12 @@ fi
 
 printf '%s' "$adds" | sed 's/^/add	/'
 for k in $new; do printf 'row\t%s\n' "$k"; done
-printf '%s' "$taken" | awk -F '\t' 'NF == 2 { print "taken\t" $2 "/" }'
 # Each kind whose folder differs between the vault's guide and the layout, either side "-" when it lacks the kind.
-[ -f "$guide" ] && printf '%s\n' "$layout" | MINE=$mine HELD="$new$(printf '%s' "$taken" | cut -f1)" awk -F '\t' '
+[ -f "$guide" ] && printf '%s\n' "$layout" | MINE=$mine HELD=$new awk -F '\t' '
   BEGIN { n = split(ENVIRON["MINE"], m, "\n"); for (i = 1; i <= n; i++) if (split(m[i], c, "\t") == 2) { g[c[1]] = c[2]; order[++k] = c[1] }
     n = split(ENVIRON["HELD"], h, "\n"); for (i = 1; i <= n; i++) held[h[i]] = 1 }
   NF == 2 { l[$1] = $2; if ($1 in held) next; if (!($1 in g)) print "guide\t" $1 "\t-\t" $2; else if (g[$1] != $2) print "guide\t" $1 "\t" g[$1] "\t" $2 }
   END { for (i = 1; i <= k; i++) if (!(order[i] in l)) print "guide\t" order[i] "\t" g[order[i]] "\t-" }'
-printf '%s' "$missing" | sed 's/^/no-template	/'
 grep -qs '"format": *"YYYY/MM/YYYY-MM-DD"' "$vault/.obsidian/daily-notes.json" ||
   { [ -f "$vault/.obsidian/daily-notes.json" ] && printf 'daily-format\t.obsidian/daily-notes.json\n'; }
 # --obsidian added nothing only when the vault had Obsidian's settings already.

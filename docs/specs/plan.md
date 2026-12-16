@@ -8,12 +8,12 @@ Code written before you agree on what to build gets rewritten, and the next chan
 
 ## What
 
-`plan` agrees the request with you, has `research` find what it needs, and writes a plan folder for `build`, in your vault or, without one, the repo's `.ai/` folder, shared by every worktree. A fresh spec checker reads the finished plan in place of your approval.
+`plan` agrees the request with you, has one `research` run find what it needs, and writes a plan folder for `build` in your vault, which every worktree shares. With no vault, it stops and points you to `/wbc:setup`. A fresh spec checker reads the finished plan in place of your approval.
 
 ## Behaviour
 
 - It agrees the request with you, one question at a time, and keeps it with the plan. A bug goes to `research` first, unless you bring its findings.
-- With a vault, it starts from the hubs and research the request touches, and links the plan to its feature, repos and research.
+- It starts from the hubs and research in your vault that the request touches, hands what they say to a single `research` run covering every topic, and links the plan to its feature, repos and research.
 - Each area the change touches, or whose spec it makes untrue, gets one spec: the file specifying that area today, started from the base's version. A new area's goes in the repo's spec folder, named like its specs.
 - A spec is a short white paper of what the area does, why and how it behaves, in plain words, under about 600 words.
 - Each MR gets a ticket (what, why, acceptance criteria) and tasks, one commit each, holding the how; each criterion sits under one task. Criteria come only from what the specs change.
@@ -22,7 +22,6 @@ Code written before you agree on what to build gets rewritten, and the next chan
 - An upgrade the change needs gets its own task first, or its own MR when it reaches untouched code.
 - Once specs, tickets and tasks are written, the checker reads them all once. `plan` fixes what it flags and settles what the request, research or code answers; only what none answers comes to you, one question at a time. You aren't walked through the specs.
 - Speccing an area as it is writes what it does now, without criteria.
-- Splitting a branch plans pieces that each ship alone, carrying its code, never touching the branch.
 - A revision restarts each spec it touches from the base's latest version, keeping the plan's changes, rewrites only uncommitted tasks, and is checked like a new plan.
 - An unfinished plan carries on where it stopped.
 - In a local-only repo, it works from the local default branch.
@@ -33,7 +32,8 @@ Code written before you agree on what to build gets rewritten, and the next chan
 - **Tickets between specs and tasks, everything in the plan folder until `build` commits the specs**: Why: each MR gets its own what, why and criteria, and a build in another worktree sees the plan folder, not your branch.
 - **The checker approves, not you, and checks once**: Why: you agree on the request up front, and a fresh first reader catches what a walk would; one run after everything is written costs half of checking specs and then tickets and tasks.
 - **The agreed request is kept, and a change to a ticket or spec goes back through `plan`**: Why: specs say what each area does, not what was asked, and tickets and specs are what you agreed and the checker read.
-- **Upgrades are tasks, never specs**: Why: a spec holds whatever versions you pick; a split's bump is redone, since lockfile changes rarely apply once the base moves.
+- **Upgrades are tasks, never specs**: Why: a spec holds whatever versions you pick.
+- **One `research` run per plan**: Why: each run reloads `research` and would look the vault up again after `plan` already has, and a plan's topics share most of what they read.
 - **Fixed criteria where no test can fail**: Why: `build` must know when no failing test is possible, and commits specs only with a task; several no-behaviour criteria in one MR each name what they cover.
 - **No epics**: Why: a plan per feature does the same with one less layer.
 
@@ -41,6 +41,7 @@ Code written before you agree on what to build gets rewritten, and the next chan
 
 - Investigating bugs, and an upgrade that fits one PR: `research` and `build` take them.
 - A walk through the specs, and a second checker run.
+- Splitting an existing branch into planned PRs, and plans from before tickets or a kept request.
 
 ## Questions
 

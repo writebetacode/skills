@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prints the absolute path of the main checkout for a folder (default: the current one), where skills keep .ai/.
+# Prints the absolute path of the main checkout for a folder (default: the current one), where its CLAUDE.local.md lives.
 # A folder under <checkout>/.claude/worktrees/<name>/ (Claude Code's worktrees), still there or removed, maps as the
 # same folder in <checkout> does (so a submodule maps to its own checkout), else as <checkout>. A bare repo has no main
 # checkout, so its worktrees map to their own top folder.

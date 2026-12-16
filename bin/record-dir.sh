@@ -1,10 +1,7 @@
 #!/bin/sh
-# Prints the folder a skill keeps its records of one area in: plan, research or reviews. With a knowledge vault set
-# (vault-root.sh): <vault>/plans, <vault>/research or <vault>/reviews/<repo-name.sh's name>, made on --write. With none:
-# ai-dir.sh's answer, the main checkout's .ai/<area>.
-# With a vault set, a repo whose main checkout's .ai/<area> still holds a file (dotfiles aside) exits 2 too, saying so:
-# a record written to the vault beside it would start a second copy, and /wbc:setup moves them in.
-# Exit 2: the vault is set but can't be reached, its .ai/<area> still holds files, or ai-dir.sh's 2.
+# Prints the folder in your knowledge vault (vault-root.sh) where a skill keeps its records of one area: <vault>/plans,
+# <vault>/research or <vault>/reviews/<repo-name.sh's name>, made on --write.
+# Exit 2: no vault is set (/wbc:setup makes one) or it can't be reached, said on stderr.
 # Usage: record-dir.sh [--write] <area> [path]
 write=
 [ "$1" = --write ] && write=1
@@ -14,14 +11,9 @@ case $area in plan | research | reviews) ;; *) echo "usage: record-dir.sh [--wri
 vault=$("$(dirname "$0")/vault-root.sh")
 case $? in
   0) ;;
-  1) exec "$(dirname "$0")/ai-dir.sh" "$@" ;;
+  1) echo "no knowledge vault set: /wbc:setup makes one" >&2; exit 2 ;;
   *) exit 2 ;;
 esac
-if root=$("$(dirname "$0")/main-checkout.sh" "${path:-.}" 2>/dev/null) &&
-  [ -n "$(find "$root/.ai/$area" -type f ! -name '.*' 2>/dev/null | head -n 1)" ]; then
-  echo "$root/.ai/$area still holds files: /wbc:setup moves them into the vault, naming any it can't move" >&2
-  exit 2
-fi
 case $area in
   plan) dir=$vault/plans ;;
   research) dir=$vault/research ;;

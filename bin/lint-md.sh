@@ -2,11 +2,11 @@
 # Fixes Markdown files in place with markdownlint-cli2, then prints what's left to fix by hand (<file>:<line> <rule>) and
 # exits 1. A file its repo can commit, in a repo with its own markdownlint setup (a config in the file's folder or one
 # above it up to the repo's top, or markdownlint in its package.json), follows that setup, as the repo's linter would.
-# Anything else (gitignored, like .ai/ and CLAUDE.local.md; outside a repo; no setup) follows this plugin's
+# Anything else (gitignored, like CLAUDE.local.md; outside a repo; no setup) follows this plugin's
 # .markdownlint-cli2.jsonc, read through stdin so no config near the file applies.
 # In your knowledge vault (vault-root.sh), a note, template or idea's doc is left as it is, since a fix would rewrite
 # lines you wrote. A folder record's working files (vault-files.sh says which) are the skills' formats, linted by this plugin's
-# rules as in .ai/.
+# rules.
 # Usage: lint-md.sh <file>...
 [ $# -gt 0 ] || { echo "usage: lint-md.sh <file>..." >&2; exit 1; }
 plugin=$(cd "$(dirname "$0")/.." && pwd -P)
