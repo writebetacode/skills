@@ -35,7 +35,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 1. `ticket` files or finds the ticket for the work.
 2. `research` finds out what you need to know first, or why something's broken.
 3. `plan` agrees on the request with you, writes specs a fresh checker confirms, then splits the work into tickets, one per pull request, and tasks, one per commit.
-4. `build` builds the tasks test-first into pull requests and gets them through CI and review.
+4. `build` builds the tasks test-first into pull requests, reviews each one once its last task is built, and gets them through CI and review.
 5. `review` reviews the pull requests other people write.
 6. `release` ships a version.
 
@@ -45,7 +45,7 @@ A small fix with nothing left to decide can go straight to `build`, and anything
 
 Nothing is committed, pushed, posted or merged until you say so:
 
-- `build` stops after each task for you to look it over, and commits only when you say go. It asks before opening pull requests, and pushes or posts replies only after another go. It never merges.
+- `build` stops after each task for you to look it over, and commits only when you say go. Each pull request gets one fresh review after its last task, and you see its fixes at that task's stop. It asks before opening pull requests, and pushes or posts replies only after another go. It never merges.
 - `build` starts on a plan only once its specs are approved: the spec checker has read them, and anything it raised that only you can answer is settled.
 - `review` walks you through each finding one at a time, with why it matters and the comment exactly as it would post, so you can keep, edit or withdraw it, and posts only when you say "post it". Then it also thanks the author on each of your threads they fixed, and resolves it. Once the PR merges or closes, it removes its worktrees and files the review away under merged or closed, never deleting it.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
@@ -134,7 +134,7 @@ Use it before anything bigger than a quick fix, so you and Claude agree on what 
 
 ### wbc:build
 
-Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of every commit. It builds one task at a time, tests first, has a fresh agent review each change and waits for your go before each commit or push, then gets the pull requests through CI and review, noting in your knowledge vault, if you have one, what shipped and in which pull request.
+Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of every commit. It builds one task at a time, tests first, has a fresh agent review each pull request once its last task is built, and waits for your go before each commit or push, then gets the pull requests through CI and review, noting in your knowledge vault, if you have one, what shipped and in which pull request.
 
 ### wbc:review
 
