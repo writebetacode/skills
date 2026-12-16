@@ -34,7 +34,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 
 1. `ticket` files or finds the ticket for the work.
 2. `research` finds out what you need to know first, or why something's broken.
-3. `plan` agrees on the request with you, writes specs a fresh checker confirms, then splits the work into tickets, one per pull request, and tasks, one per commit.
+3. `plan` agrees on the request with you, writes specs, then splits the work into tickets, one per pull request, and tasks, one per commit, and has a fresh checker read it all once.
 4. `build` builds the tasks test-first into pull requests, reviews each one once its last task is built, and gets them through CI and review.
 5. `review` reviews the pull requests other people write.
 6. `release` ships a version.
@@ -46,7 +46,7 @@ A small fix with nothing left to decide can go straight to `build`, and anything
 Nothing is pushed, posted or merged until you say so:
 
 - `build` commits each task as soon as its tests pass, on the pull request's branch, and stops once per pull request, after its one fresh review, for you to look over the whole of it, review fixes included. It asks before opening pull requests, and pushes or posts replies only after another go. It never merges.
-- `build` starts on a plan only once its specs are approved: the spec checker has read them, and anything it raised that only you can answer is settled.
+- `build` starts on a plan only once its specs are approved: the spec checker has read the whole plan, and anything it raised that only you can answer is settled.
 - `review` walks you through each finding one at a time, with why it matters and the comment exactly as it would post, so you can keep, edit or withdraw it, and posts only when you say "post it", resolving each of your threads the code has since fixed. Once the PR merges or closes, it removes its worktrees and files the review away under merged or closed, never deleting it.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `setup` shows you every change first, and writes only once you confirm.
@@ -130,7 +130,7 @@ With a vault, `setup` gives each of these a note there saying how to reach it, a
 
 ### wbc:plan
 
-Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you and keeps it as agreed, starts from what your knowledge vault already knows, if you have one, writes a short spec for each area it touches, has a fresh agent check them in place of your approval, bringing you only what that check can't settle, then splits the work into tickets (one per pull request) and tasks (one per commit), linking the plan in the vault to its feature, its repos and the research it rests on.
+Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you and keeps it as agreed, starts from what your knowledge vault already knows, if you have one, writes a short spec for each area it touches, splits the work into tickets (one per pull request) and tasks (one per commit), and has a fresh agent check the whole plan once in place of your approval, bringing you only what that check can't settle, linking the plan in the vault to its feature, its repos and the research it rests on.
 
 ### wbc:build
 
