@@ -11,8 +11,6 @@ Called by `plan` or `prompt-writer`: the request is agreed, so no `same-page`; r
 
 Something broken to track down (bug, error, failing test, incident, alert), or a failing CI test `build` hands over → read [investigate.md](investigate.md). Its folder: `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh --write research>/<name>/` (exits 2 → stop), `<name>` 2–4 kebab-case words, not already there; asked to carry one on → its folder, as it stands.
 
-Edit/Write refused on a main-checkout `.ai/` file (worktree session) → Bash, each a plain command: `mkdir -p <folder>`, then the whole file via `cat > <file> <<'<TAG>'`, `<TAG>` in no line of it. Refused too, or `ai-dir.sh` fails again → say you can't reach the main checkout; stop. Never the worktree's copy.
-
 After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 
 Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, before reading code or calling tools; `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it again.

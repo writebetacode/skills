@@ -50,12 +50,12 @@ Nothing is pushed, posted or merged until you say so:
 - `review` walks you through each finding one at a time, with why it matters and the comment exactly as it would post, so you can keep, edit or withdraw it, and posts only when you say "post it", resolving each of your threads the code has since fixed. Once the PR merges or closes, it removes its worktrees and files the review away under merged or closed, never deleting it.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `setup` shows you every change first, and writes only once you confirm.
-- `daily` only reads, apart from two things: the day's note in your vault (filing day notes into year and month folders as it goes) or your notes file, and the review files whose PRs merged or closed, which it files away with their worktrees (with a vault, adding the line a merge puts on the feature's note). It never runs a review, posts, merges or moves a ticket.
+- `daily` only reads, apart from two things: the day's note in your vault (filing day notes into year and month folders as it goes), and the review files whose PRs merged or closed, which it files away with their worktrees, adding the line a merge puts on the feature's note. It never runs a review, posts, merges or moves a ticket.
 - `vault` saves to your knowledge vault without asking, whichever skill hands it something to keep, since it never deletes a note or changes your words. `/wbc:vault tidy` runs only when you ask, and asks before it changes a note you wrote or makes a hub for a link that leads nowhere, which a deleted idea may have left.
 
 `ticket`, `commit`, `pr` and `release` act as soon as you ask them to, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
 
-Plans, findings and review files live in your knowledge vault if you have one. Without one, they stay on your machine in `.ai/` in the repo's main folder, ignored by git and shared by every worktree, and from a worktree session Claude writes them with shell commands, which may ask for your permission. Once you have a vault, a repo whose `.ai/` still holds some stops the skills that need them, and they point you to `/wbc:setup` to move them in.
+Plans, findings, review files and day notes live in your knowledge vault, outside every repo, so every worktree and session sees them. The skills that keep them need one: without it they stop and point you to `/wbc:setup`, which builds it. A research question or a local review writes nothing, so it runs either way.
 
 ---
 
@@ -63,23 +63,22 @@ Plans, findings and review files live in your knowledge vault if you have one. W
 
 ### wbc:setup
 
-Run it when you install the plugin, and again when you start on another repo. It checks the CLIs and logins the skills need, works out which of your repos depend on each other, suggests debug tools for each and sets up `daily`'s sources, and if you want a knowledge vault, it builds one, moves each repo's plans, research and reviews into it from `.ai/` (and your open plans and active reviews back out if you turn it off), walks you through Obsidian's command-line tool, gives each tool you use a note on how agents reach it, and checks it all again on each rerun, adding any kind of note the plugin has gained since, writing nothing until you confirm.
+Run it when you install the plugin, and again when you start on another repo. It checks the CLIs and logins the skills need, works out which of your repos depend on each other, suggests debug tools for each and sets up `daily`'s sources, builds the knowledge vault the skills keep their records in, walks you through Obsidian's command-line tool, gives each tool you use a note on how agents reach it, and checks it all again on each rerun, adding any kind of note the plugin has gained since, writing nothing until you confirm.
 
 ### wbc:daily
 
 Use it to start your day knowing what's waiting on you, and to end it with a write-up you don't have to write. `/wbc:daily standup` gathers the reviews waiting on you, oldest first (requests, and PRs you reviewed that have new pushes, each with the `/wbc:review` line to start it in a session of its own), replies owed, failing CI, dependency update PRs and tickets into yesterday, today and blockers, and writes it straight away; ask for changes after. A reply owed ages out after 14 of your working days (days you ran a standup, else weekdays), and the first standup after that names it once. It also files away the review of each PR that merged or closed. `/wbc:daily eod` turns the day's records in your vault, sessions and commits into what's done, what's still to do and what's blocked.
 
-To choose your sources and notes file, run `/wbc:setup`, or add this to your global `~/.claude/CLAUDE.md` (`{date}` becomes the day, like `2026-10-13`):
+To choose your sources, run `/wbc:setup`, or add this to your global `~/.claude/CLAUDE.md`:
 
 ```md
 ## Daily
-- Notes: ~/notes/{date}.md, under `## Claude`
 - GitHub
 - Jira
 - Slack: Slack connector; DMs and mentions in #shop-dev
 ```
 
-With a knowledge vault, leave out the `Notes:` line: the standup and EOD go into that day's note in your vault, made from its daily template, which in Obsidian lists the day's records by itself. Day notes sit in `daily/<year>/<month>/`, and once a year is over its notes move to `daily/past-years/`, so the folder stays short.
+The standup and EOD go into that day's note in your vault, made from its daily template, which in Obsidian lists the day's records by itself. Day notes sit in `daily/<year>/<month>/`, and once a year is over its notes move to `daily/past-years/`, so the folder stays short.
 
 ### wbc:vault
 

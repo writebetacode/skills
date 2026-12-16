@@ -1,8 +1,8 @@
 The vault step (SKILL.md step 5). A knowledge vault is one folder of Markdown notes outside every repo, built for Obsidian, where the skills keep their records and look first.
 
-First `<this skill's base directory>/../../bin/vault-root.sh`: exit 0 (a vault is set) → Rerun below instead of the steps; exit 2 → say so, in its words, and skip this step; exit 1 → the steps. A vault set or made here → drop `## Daily`'s `Notes:` line, shown at SKILL.md step 8: `daily` writes into the vault's day notes.
+First `<this skill's base directory>/../../bin/vault-root.sh`: exit 0 (a vault is set) → Rerun below instead of the steps; exit 2 → say so, in its words, and skip this step; exit 1 → the steps. A vault set or made here → a `Notes:` line left in `## Daily` goes, shown at SKILL.md step 8: `daily` writes only into the vault's day notes, and would take the line for a tool.
 
-1. Whether they want one. No → skip this step: the skills keep their files in each repo's `.ai/`. Yes → where: a new or empty folder outside every repo (a folder of notes they already use isn't one: ask for another). Then whether they use Obsidian, and if so, whether the skills should use its command-line tool, which keeps links in step when a note moves.
+1. Where: a new or empty folder outside every repo (a folder of notes they already use isn't one: ask for another). Then whether they use Obsidian, and if so, whether the skills should use its command-line tool, which keeps links in step when a note moves.
 2. Obsidian → Obsidian below. Else say the lists in a day's note and each hub show only in Obsidian.
 3. Shown at SKILL.md step 8, written per [write.md](write.md):
    - `<this skill's base directory>/vault-layout.sh <vault>`, `--obsidian` for Obsidian: each `add` is a folder or preset file `--write` makes, never over a file that's there.

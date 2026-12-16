@@ -32,8 +32,7 @@
 # set, push, add and rename's link fixes hold a lock beside each note while they read and write it, so two calls at once
 # both land. A note keeps its mode, and a symlinked note is written where it points.
 # With a vault set, each note and folder given must be in it, and hold no ".." part, so a permission that lets the script
-# run unasked reaches no other file; with none set (a vault setup is still building, a review in a repo's .ai/), any is
-# taken.
+# run unasked reaches no other file; with none set (a vault setup is still building), any is taken.
 # Exit 2: the vault is needed (new with no folder, path, days, a note given by name, a note or folder given while it's
 # set but unreachable) and none is set or reachable.
 usage() { sed -n '/^#   /p' "$0" | sed 's/^# *//' >&2; exit 1; }

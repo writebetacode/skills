@@ -5,7 +5,7 @@ description: Save to your knowledge vault and look things up there: something wo
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-`${CLAUDE_PLUGIN_ROOT}/bin/vault-root.sh` prints the vault. Exit 1 → no vault: link nothing, since a skill's records stay where `record-dir.sh` put them; a plain "save this" → suggest `/wbc:setup`; a to-do or a tidy → say it needs a vault, suggesting `/wbc:setup`; stop. Exit 2 → say the vault can't be reached, in the script's words; stop, writing nowhere else: records split across two places get lost.
+`${CLAUDE_PLUGIN_ROOT}/bin/vault-root.sh` prints the vault. Exit 1 → no vault: say one is needed, suggesting `/wbc:setup`; stop. Exit 2 → say the vault can't be reached, in the script's words; stop, writing nowhere else: records split across two places get lost.
 
 Read `<vault>/Vault guide.md` first and follow it, since the user may have changed it: what each kind of note is for, its properties, names and links, style. Where each kind lives is the scripts': a guide that says otherwise moves nothing.
 

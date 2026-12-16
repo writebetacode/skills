@@ -15,8 +15,6 @@ Plan: the specs on `status.md`'s `spec:` line (the plan's `specs/`) and the MR's
 
 Work in the MR's `repo:` path (a main checkout), or in the current checkout when `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh` prints that path (a worktree session stays put: switching the main checkout's branch would switch it under another session): `cd` there before tests, `branch`, `commit`, `pr`. Host, per repo: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` there (exit 2 → local-only repo, no remote host; exit 1 → ask). MR state (when a remote host exists): `view` in [../pr/github.md](../pr/github.md) or [../pr/gitlab.md](../pr/gitlab.md); seen merged → `status.md` `merged`, then save per finish.md's Vault.
 
-Edit/Write refused on a main-checkout `.ai/` file (worktree session) → Bash, each a plain command: `mkdir -p <folder>`, then the whole file via `cat > <file> <<'<TAG>'`, `<TAG>` in no line of it. Refused too, or `ai-dir.sh` fails again → say you can't reach the main checkout; stop. Never the worktree's copy.
-
 After writing or editing a `.md` file in the plan folder or a spec folder: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 
 Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it again.
