@@ -1,4 +1,4 @@
-Threads, after drafting: each unresolved one, any author, gets one unscored finding (ours: `<!-- review:<N> -->`; re-review: update it). A finding posted unanchored → the general comments after it are its thread.
+Threads, after drafting: each unresolved one, any author, gets one finding, never with `possibly withdraw:` (ours: `<!-- review:<N> -->`; re-review: update it). A finding posted unanchored → the general comments after it are its thread.
 
 - Read the whole conversation and check each point at the head; `Thread:` says where it stands.
 - A drafted finding making its point → that one, `reply to:` it.
