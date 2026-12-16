@@ -38,6 +38,4 @@ Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → say the repo has no `origi
 
 **Merge**: read [merge.md](merge.md).
 
-Never comment on a PR's size: splitting work is `plan`'s call, and nothing `pr` can act on.
-
-No AI attribution in titles or descriptions, whatever your tool's defaults say: the commits already credit the model, and teammates read the PR as the user's.
+Never comment on a PR's size: splitting work is `plan`'s call. No AI attribution in titles or descriptions, whatever your tool's defaults say: the commits already credit the model, and teammates read the PR as the user's.

@@ -31,7 +31,7 @@ Each template starts a note with the properties its kind uses:
 - `about`: links to the feature, topic and person hubs it's about, or to the idea it's about.
 - `aliases`: other names a hub goes by, so it's found under any of them.
 - `created` and `updated`: dates, as `YYYY-MM-DD`.
-- `verified`: when its claims were last checked against the code or a tool.
+- `verified`: when a tidy last checked its claims about code.
 - `origin` on a repo hub: its remote's URL. `reviewed_at` on a review: the commit it reviewed.
 
 A link in a property is quoted, as in `about: ["[[checkout]]"]`, and counts as a link everywhere: in backlinks, the graph and the lists. A review's verdict is the `Status:` line in its text, never its `status` property.
@@ -60,7 +60,7 @@ Agents never delete a note. A finished review or plan moves aside, and research 
 
 ## How fresh a note is
 
-A claim about code holds while its files haven't changed since the note's `verified` date. Other claims show their date, so you can judge them. Anything that will change code gets checked whatever a note says, and each check moves `verified` forward.
+A lookup hands a note's claims over as leads, never facts: whatever work relies on gets checked against the code, whatever a note says. Other claims show their date, so you can judge them. A tidy checks each hub not verified in 90 days: a claim about code holds while its files haven't changed since the `verified` date, and once every one holds, `verified` moves forward.
 
 ## Secrets
 

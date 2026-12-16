@@ -5,7 +5,7 @@ description: Commit what's staged, or the session's own changes when nothing is,
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-Something staged → commit only that; add nothing to it. Nothing staged → stage the files this session changed, by path, never `-A` or `.`, and say which. Changes this session didn't make stay out, named, since they may not be meant for this commit; a file holding both goes in whole, named as carrying changes this session didn't make. This session changed nothing → say so and stop. Then write:
+Something staged → commit only that; add nothing to it. Nothing staged → stage the files this session changed, by path, never `-A` or `.`, and say which. Changes this session didn't make stay out, named, since they may not be meant for this commit; a file holding both goes in whole, named as carrying both. This session changed nothing → say so and stop. Then write:
 
 ```
 <type>(<ticket>): <summary>

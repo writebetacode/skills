@@ -4,54 +4,44 @@
 
 ## Why
 
-Code written before you agree on what to build gets rewritten. The next change needs each area's what and why in one place, readable in minutes. Once the request is agreed, walking you through every spec mostly asked you to approve what a careful check had already confirmed.
+Code written before you agree on what to build gets rewritten, and the next change needs each area's what and why in one place, readable in minutes.
 
 ## What
 
-`plan` talks a request through with you, has `research` find what it needs, and writes a plan folder for `build`, shared by every worktree, in your vault or, without one, the repo's `.ai/` folder. A separate spec checker confirms the specs, then the tickets and tasks, in place of your approval.
+`plan` agrees the request with you, has `research` find what it needs, and writes a plan folder for `build`, in your vault or, without one, the repo's `.ai/` folder, shared by every worktree. A fresh spec checker reads the finished plan in place of your approval.
 
 ## Behaviour
 
-- It agrees on the request with you, one question at a time. A bug goes to `research` first, unless you bring its findings.
-- It keeps the request as agreed with the plan, so the why survives.
-- With a vault, it starts from the hubs for the repos, features and topics the request touches, and from the plans and research already linked there.
-- With a vault, the plan is linked to its feature, its repos and the research it rests on.
-- Each area the change touches, or whose spec it makes untrue, gets one spec: the file specifying that area today, whatever its name.
-- A new area's spec goes in the folder with the most specs, named like them, else `docs/specs/`.
-- In a local-only repo with no `origin` remote, it starts each existing spec from the local default branch, treats an area in a repo with no commits yet as a new spec, and diffs a branch split against the local default branch.
-- A spec is a short white paper of what the area does, why, and how it behaves, in `voice`'s plain words. Older ones get rewritten that way when they next change.
-- The spec checker reads the specs once they're written. `plan` fixes what it flags and settles what the request, the research or the code answers. Only what none of those answers comes to you, one question at a time, and the specs are approved once nothing's left open. You aren't walked through them.
-- The checker reads the tickets and tasks once they're written too, confirming they match the specs, and `plan` settles its findings the same way.
-- Each MR gets a ticket (what, why, acceptance criteria) and tasks, one commit each, holding the how. Each criterion sits under one task.
-- Criteria come only from what the specs change (a removal only when Out of scope names it), never from rewording or slimming.
-- When several tasks in one MR carry the fixed criterion `suite passes (no behaviour change: no new test)`, each gets its own, starting with what it covers. One alone keeps it plain.
-- Tickets follow `ticket`'s templates, or your tracker's recent ones, in `voice`'s words too, filed only when you ask.
-- An upgrade the change needs gets its own task first, or its own MR if its breaking changes reach untouched code.
-- Speccing an area as it is writes what it does now and why, without criteria.
-- Splitting a branch plans pieces that each ship alone, carrying its code. The branch is never touched.
-- A revision restarts each spec it touches from the base's latest version, keeping the plan's changes, and rewrites only uncommitted tasks. The checker reads what it changed, as with a new plan.
-- A plan with tasks but no tickets gets tickets on revision.
-- A plan left unfinished, or one `build` hands back as unapproved, carries on where it stopped.
+- It agrees the request with you, one question at a time, and keeps it with the plan. A bug goes to `research` first, unless you bring its findings.
+- With a vault, it starts from the hubs and research the request touches, and links the plan to its feature, repos and research.
+- Each area the change touches, or whose spec it makes untrue, gets one spec: the file specifying that area today, started from the base's version. A new area's goes in the repo's spec folder, named like its specs.
+- A spec is a short white paper of what the area does, why and how it behaves, in plain words, under about 600 words.
+- Each MR gets a ticket (what, why, acceptance criteria) and tasks, one commit each, holding the how; each criterion sits under one task. Criteria come only from what the specs change.
+- Where no test can fail first, a fixed criterion says so, like `specs ship (docs only: no new test)`.
+- Tickets follow `ticket`'s templates or your tracker's recent ones, filed only when you ask.
+- An upgrade the change needs gets its own task first, or its own MR when it reaches untouched code.
+- Once specs, tickets and tasks are written, the checker reads them all once. `plan` fixes what it flags and settles what the request, research or code answers; only what none answers comes to you, one question at a time. You aren't walked through the specs.
+- Speccing an area as it is writes what it does now, without criteria.
+- Splitting a branch plans pieces that each ship alone, carrying its code, never touching the branch.
+- A revision restarts each spec it touches from the base's latest version, keeping the plan's changes, rewrites only uncommitted tasks, and is checked like a new plan.
+- An unfinished plan carries on where it stopped.
+- In a local-only repo, it works from the local default branch.
 
 ## Decisions
 
-- **One living spec per area, in the repo's own spec folder**: Why: one place per area, kept true by every change. A second home beside the repo's own, like `docs/superpowers/specs/`, would split an area.
-- **White-paper specs**: Why: read in minutes, a spec stays the 10,000-foot view. Not scenarios: they made specs test lists.
-- **Tickets between specs and tasks**: Why: each MR gets its own what, why and criteria, which a reviewer follows commit by commit.
-- **Specs stay in the plan folder until `build` commits them**: Why: a build in another worktree sees the plan folder, not your branch.
-- **The checker approves the specs, not you**: Why: you agree on the request up front, and the checker reads the plan fresh, as its first reader, so a walk afterwards only asked you to approve what it had confirmed. What it raises that only you can answer still comes to you. Not a walk kept for big plans: the request is where your say belongs.
-- **A change to a ticket or spec goes back through `plan`**: Why: they're what you agreed on and the checker read.
-- **Upgrades are tasks, never specs**, even when the whole request is one. A split's bump is redone, not carried over. Why: a spec holds whatever versions you pick, and lockfile changes rarely apply once the base moves.
-- **Fixed criteria where no test can fail**, like `specs ship (docs only: no new test)`, so specs can ship alone. Why: `build` must know when no failing test is possible, and commits specs only with a task. Several tasks with the no-behaviour criterion in one MR each need their own, so each then names what it covers. Not on a lone one: tickets already written stay valid.
-- **The agreed request is kept with the plan**: Why: specs say what each area does and why, not what was asked, and a revision or a later session needs the request itself.
+- **One living white-paper spec per area, in the repo's own spec folder**: Why: one place per area, kept true by every change and read in minutes. Not a second home beside the repo's own, which would split an area; not scenarios, which made specs test lists.
+- **Tickets between specs and tasks, everything in the plan folder until `build` commits the specs**: Why: each MR gets its own what, why and criteria, and a build in another worktree sees the plan folder, not your branch.
+- **The checker approves, not you, and checks once**: Why: you agree on the request up front, and a fresh first reader catches what a walk would; one run after everything is written costs half of checking specs and then tickets and tasks.
+- **The agreed request is kept, and a change to a ticket or spec goes back through `plan`**: Why: specs say what each area does, not what was asked, and tickets and specs are what you agreed and the checker read.
+- **Upgrades are tasks, never specs**: Why: a spec holds whatever versions you pick; a split's bump is redone, since lockfile changes rarely apply once the base moves.
+- **Fixed criteria where no test can fail**: Why: `build` must know when no failing test is possible, and commits specs only with a task; several no-behaviour criteria in one MR each name what they cover.
 - **No epics**: Why: a plan per feature does the same with one less layer.
 
 ## Out of scope
 
-- Investigating bugs; how `build` commits specs and carries a split's code.
-- An upgrade that fits one PR: `build` takes it.
-- A walk through the specs for your approval.
+- Investigating bugs, and an upgrade that fits one PR: `research` and `build` take them.
+- A walk through the specs, and a second checker run.
 
 ## Questions
 
-- This spec runs over 600 words. Cut it? → No. Every line is a behaviour or a Decision made on purpose.
+- Over 600 words before. Cut it? → Cut, with related decisions grouped, but it still runs past 600: every decision that still holds stays, as agreed with the lean-skills request.
