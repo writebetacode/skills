@@ -27,7 +27,7 @@ Agreed <YYYY-MM-DD> through `same-page`.
 
 - Handed over agreed by a calling skill: the first line names who agreed it and which skill handed it over, and the fence holds the request as given.
 - A secret in it (a token, password or key): its name and where it's kept, never its value, since with a vault this file lands there.
-- `## Since` starts with the first change to the agreed request, from the spec walk or a revision; each later one goes at its end.
+- `## Since` starts with the first change to the agreed request, from a `same-page` round on the checker's findings or a revision; each later one goes at its end.
 - A plan from before `request.md` was kept has none: its first change starts one, under a line saying the request itself wasn't kept.
 
 ## status.md
