@@ -8,7 +8,7 @@ A rushed review misses breaks outside the diff; a bossy one wastes the author's 
 
 ## What
 
-GitHub and GitLab PRs at their head, or local changes, as `build` asks before a PR opens. Short rules say what a good review looks for and how comments read; the drafting agent decides how to apply them. Findings go in a review file, in your vault or the repo's `.ai/` folder, and post only when you say so.
+GitHub and GitLab PRs at their head, or local changes, as `build` asks before a PR opens. Short rules say what a good review looks for and how comments read; the drafting agent decides how to apply them. Findings go in a review file in your vault, and post only when you say so.
 
 ## Behaviour
 
@@ -23,13 +23,14 @@ GitHub and GitLab PRs at their head, or local changes, as `build` asks before a 
 - After a review you start, it walks you through each entry that would post, keep, edit or withdraw. A review another skill runs doesn't walk.
 - A re-review keeps a repeated finding's number and your wording; one the code fixed moves to Resolved.
 - "Post it" sends every entry you haven't withdrawn, re-reviewing first if the PR changed, and resolves your threads the code fixed. It approves or requests changes only when you say so.
-- A merged or closed PR's review file moves to merged or closed, and its worktrees go.
+- Related repos are read at their default branch from their own checkouts, or a shallow clone when there's none, with no worktree of their own.
+- A merged or closed PR's review file moves to merged or closed, and its worktree goes.
 - A local review writes no file and posts nothing.
 
 ## Decisions
 
 - **A fresh agent drafts every review, from rules rather than a checklist**: Why: your session keeps only the findings, a re-review can't be steered by old findings it never sees, and the rules say what must hold while the drafter chooses how. The feature's hub is read first, never the old findings.
-- **A second agent proves each finding, and the review fixes its own wording**: Why: a drafter reads evidence as fitting its own claims, each false positive costs you a walk step, and narrowing or rewording a finding is the review's job, never handed back to you. Overstated or bossy findings are narrowed or reworded, not dropped.
+- **A second agent proves each finding, and the drafter's wording stands**: Why: a drafter reads evidence as fitting its own claims, and each false positive costs you a walk step. The checker narrows what's overstated, never dropping it; a third pass in your session mostly reworded what the drafter wrote to the same rules, and loaded those rules into your session on every review.
 - **Both agents at medium effort on your session's model**: Why: the proof and your walk carry the depth; no model is named, since the skills run under several harnesses.
 - **What blocks**: an unmet criterion, or code no longer matching a spec, asking which should change, either fix clearing it. Why: a stale spec misleads the next plan, and the criteria are what the PR agreed to do. Specs from anywhere meet `plan`'s bar, non-blocking, found by area, not path.
 - **What counts**: agreement with a spec, ticket or test isn't proof; what a PR first exposes counts as new; every name is followed into related repos; unintended changes always count. Why: each can hide a real break, and a stray edit is only ever caught in review.
@@ -40,7 +41,8 @@ GitHub and GitLab PRs at their head, or local changes, as `build` asks before a 
 
 ## Out of scope
 
-- Your session drafting reviews, the 30-file split rule, per-finding summary notes, thank-you replies, and review files in an older format.
+- Worktrees for related repos.
+- Your session drafting reviews or going back over proven findings, the 30-file split rule, per-finding summary notes, thank-you replies, and review files in an older format.
 
 ## Questions
 

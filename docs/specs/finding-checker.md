@@ -18,7 +18,7 @@ Whoever drafted a finding already reads the code as proving it. You kept asking 
 - Each finding comes back proven (a run shows it), holding (traced but not run), narrowed to the part that holds, disproven, or unsure when it can't settle it, with its evidence.
 - It says whether leaving each finding as is would break anything, and for one that breaks nothing, gives a sentence on why it might be withdrawn.
 - An unsure finding stays: the review keeps it.
-- It never rewrites a finding's wording: that's the review's job.
+- It never rewrites a finding's wording: the drafter's stands, and the checker only narrows or disproves.
 
 ## Sketch
 
@@ -39,5 +39,5 @@ Whoever drafted a finding already reads the code as proving it. You kept asking 
 
 ## Out of scope
 
-- Wording, labels and examples: `review` fixes those.
+- Wording, labels and examples: the drafter's, and no one goes back over them.
 - Findings a review drafted earlier and hasn't changed: they were proved when they were new.

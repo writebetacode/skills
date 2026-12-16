@@ -29,4 +29,4 @@ It works on GitHub and GitLab, saying "pull request" or "merge request" to match
 
 ## Out of scope
 
-- Splitting a branch into several PRs: that's `plan`.
+- Splitting a branch into several PRs.

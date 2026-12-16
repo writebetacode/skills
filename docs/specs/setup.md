@@ -1,6 +1,6 @@
 # Setup
 
-`setup` records what the other skills need from your machine: your CLIs, which repos depend on each other, where their logs and errors are, `daily`'s sources and, if you want one, your knowledge vault. Rerun it to add repos, heal stale ones or check the vault.
+`setup` records what the other skills need from your machine: your CLIs, which repos depend on each other, where their logs and errors are, `daily`'s sources and your knowledge vault, where the skills keep their records. Rerun it to add repos, heal stale ones or check the vault.
 
 ## Why
 
@@ -18,9 +18,9 @@ It writes related repos and debug tools into each repo's `CLAUDE.local.md`, and 
 - A repo with no debug tools gets proposed lines to confirm, secrets by name only.
 - A rerun keeps existing lines and never lists a repo twice. A new `CLAUDE.local.md` beside only `AGENTS.md` imports it first.
 - An existing `## Daily` only gains missing sources.
-- Asked for a vault, it builds one where you choose, with the plugin's folders, guide, templates and a hub per repo, sets Obsidian's command-line tool up if you use it, writes a short `## Vault` section, and gives Claude Code access to the folder.
-- With a vault, `daily`'s `Notes:` line goes, and each repo's `.ai/` plans, research and reviews move in, empty `.ai/` folders removed. Turning it off moves open plans and active reviews back.
-- With a vault, each tool you use (logs, databases, chat, trackers) gets a hub saying how agents reach it, log in, query it and check it read-only, with a line in `CLAUDE.md` pointing there.
+- With no vault set, it builds one where you choose, a new or empty folder, with the plugin's folders, guide, templates and a hub per repo, sets Obsidian's command-line tool up if you use it, writes a short `## Vault` section, and gives Claude Code access to the folder.
+- A leftover `Notes:` line goes from `daily`'s sources.
+- Each tool you use (logs, databases, chat, trackers) gets a hub saying how agents reach it, log in, query it and check it read-only, with a line in `CLAUDE.md` pointing there.
 - A rerun checks the vault's layout, adds hubs for new repos and templates for kinds that have none, never overwriting one, and says where the guide differs from the layout.
 
 ## Sketch
@@ -39,8 +39,7 @@ It writes related repos and debug tools into each repo's `CLAUDE.local.md`, and 
 - **Heal, never remove**: Why: a stale path misleads `plan`, `research` and `review`, and the sections may hold lines you wrote.
 - **Links only from code evidence, secrets only by name**: Why: a wrong link sends `review` and `plan` into repos that don't matter, and these files load as plain text in every session.
 - **Only you start it, and it has one job**: Why: it writes into many repos, your git config and your vault; learning rules or migrating notes were second jobs, and a separate skill would add a description to every session. Everything about your machine is learned here, never built into a skill.
-- **The vault is opt-in, its place and rules in your global `CLAUDE.md`, its access through Claude Code's settings, shown first**: Why: without one every skill keeps its files in `.ai/`, a plain session must know the vault is there, and the settings are yours.
-- **Empty `.ai/` shells go once their records move**: Why: they only litter the repo; turning the vault off recreates what's needed.
+- **The vault is required, its place and rules in your global `CLAUDE.md`, its access through Claude Code's settings, shown first**: Why: plans, research, reviews and day notes live only there, a plain session must know the vault is there, and the settings are yours.
 - **A rerun adds a kind the plugin gained and leaves one you took out**: Why: an older vault would never get it otherwise, and the template you kept tells your choice from something new.
 - **A tool's rules stay in `CLAUDE.md`, its facts move to a hub**: Why: rules must hold whether or not a session looks anything up.
 
@@ -48,6 +47,8 @@ It writes related repos and debug tools into each repo's `CLAUDE.local.md`, and 
 
 - Editing a repo's committed `CLAUDE.md`, `AGENTS.md` or `.gitignore`.
 - Porting a vault you already use into the plugin's layout.
+- Moving records between a repo's `.ai/` and the vault, and turning the vault off.
+- Moving a whole tool section out of `CLAUDE.md` into a hub, and naming a folder of yours where a new kind of note would go, or a kind with no template.
 
 ## Questions
 

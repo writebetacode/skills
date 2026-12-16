@@ -8,7 +8,7 @@ Testing first, honest self-review, true docs and walking a PR through CI and com
 
 ## What
 
-It builds from `plan`'s folder (checked specs, a ticket per PR, tasks), `research`'s findings or your request, a task at a time, each task its own commit.
+It builds from `plan`'s folder in your vault (checked specs, a ticket per PR, tasks), `research`'s findings or your request, a task at a time, each task its own commit.
 
 ## Behaviour
 
@@ -21,10 +21,10 @@ It builds from `plan`'s folder (checked specs, a ticket per PR, tasks), `researc
 - Work left uncommitted when a session ended is picked up, never built again.
 - It commits the plan's specs with the first task, each at its path in the repo, never tickets or tasks.
 - It lists the PRs in merge order and asks before opening them.
-- Landing, it rebases, fixes CI and answers threads, then waits for your go to push and post, never merging. A CI test that passes locally goes to `research` first; a PR someone else wrote goes to `review`.
+- Landing, it rebases, fixes CI and answers threads, then waits for your go to push and post, never merging. A CI test that fails there but passes locally is reported with the job's log and left for you; a PR someone else wrote goes to `review`.
 - A PR in another repo is landed in that repo's checkout.
 - Once every PR merges, it prunes their branches and offers to archive the plan.
-- With a vault, each PR opened or merged goes on the feature's hub, or the repo's, a merge updating its `opened` line in place; the archived plan links each spec's copy in the repo.
+- Each PR opened or merged goes on the feature's hub in your vault, or the repo's, a merge updating its `opened` line in place; an archived plan's note is marked completed.
 - In a local-only repo, it works against the local default branch without asking for a host.
 
 ## Decisions
@@ -36,12 +36,12 @@ It builds from `plan`'s folder (checked specs, a ticket per PR, tasks), `researc
 - **Specs ship in the first commit, in each repo, and the vault keeps what was planned**: Why: it's the first change relying on them, teammates, CI and `review` read the repo's copy, and the plan's copy records what was agreed. One changed on the base goes back to `plan`, since overwriting it would undo someone's change; telling this plan's own merged changes apart isn't worth it.
 - **A merged PR updates its `opened` hub line in place**: Why: hubs say what's true now.
 - **Stays in your worktree**: Why: switching the main checkout would change another session's branch.
-- **A split carries the branch's code and never touches the branch**: Why: the work is done and tested, and the branch is the only full copy until every piece merges; carried code that fails alone goes back to `plan`.
-- **CI findings serve only their own PR**: Why: a test can fail later for a new reason, and fixing an older flaky one mid-landing mixes unrelated work in.
+- **A CI test that passes locally is reported, never chased**: Why: proving a flake took dozens of runs, and fixing one mid-landing mixes unrelated work into the PR.
 
 ## Out of scope
 
 - A stop after each task, a review after each task, and a review of landing fixes.
+- Carrying code over from a split branch, investigating a flaky CI test, and linking the repo's specs from an archived plan's note.
 
 ## Questions
 

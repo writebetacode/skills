@@ -1,6 +1,6 @@
 # The knowledge vault
 
-The knowledge vault is one folder of Markdown notes, built for Obsidian, where the skills keep what they learn and look first: plans, research, reviews, to-dos and ideas for every repo, and a short hub for each repo, feature, topic and person. It's opt-in: `setup` builds it, and without one the skills keep their files in each repo's `.ai/` folder.
+The knowledge vault is one folder of Markdown notes, built for Obsidian, where the skills keep what they learn and look first: plans, research, reviews, to-dos and ideas for every repo, and a short hub for each repo, feature, topic and person. The skills that keep records need it: `setup` builds it, and without one they stop and point you to `/wbc:setup`.
 
 ## Why
 
@@ -28,7 +28,8 @@ One vault per machine, outside every repo, so notes link across repos and any se
 - No secrets go in.
 - Every kind starts from a template in the vault, copied from the plugin's presets once, then yours.
 - Moves go through Obsidian's command-line tool when it's on, else plain files; folder notes and day notes always move as plain files.
-- Folders you add are left alone.
+- Folders you add are left alone, unless one sits where a kind the plugin gained later keeps its notes: a `setup` rerun then adds that kind, and its notes go in beside yours.
+- Skills that keep records or notes (`plan`, `build` of a plan, `research`'s bug folders, `review`'s PR files, `daily`, `vault`) stop without a vault; one that writes nothing, like a research question or a local review, runs as before.
 
 ## Sketch
 
@@ -53,12 +54,16 @@ One vault per machine, outside every repo, so notes link across repos and any se
 - **Agents move or mark, never delete; ideas sit in folders no hub links to**: Why: a vault usually has no git, so Obsidian's recovery is the only undo, and a dropped idea can go whole without breaking a hub.
 - **Lookups don't check freshness; tidy does**: Why: callers check what they rely on, and a per-lookup check cost tokens on every run.
 - **Rules stay in `CLAUDE.md`, knowledge in the vault**: Why: a rule must hold whether or not a session looks anything up.
+- **The vault is required, with no `.ai/` fallback**: Why: every skill carried a second place to write and its worktree workaround, for a mode you no longer use; one place means records are never split.
 - **Obsidian's command-line tool first, plain files as the fallback**: Why: it keeps Obsidian's view of links in step, and the vault still works without the app.
 
 ## Out of scope
 
 - A code index, release notes, and more than one knowledge vault per machine.
+- Keeping records in a repo's `.ai/` folder, and moving them between there and the vault.
 
 ## Questions
+
+- A rerun used to hold a new kind back when a folder of yours sat where it goes. Keep that? → No, with the request to trim rarely used `setup` steps: the clash needs a new kind and a same-named folder of yours, and your files stay where they are.
 
 - Over 600 words before. Cut it? → Cut, with related decisions grouped, but it still runs past 600: every decision that still holds stays, as agreed with the lean-skills request.
