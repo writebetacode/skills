@@ -9,7 +9,7 @@ Change nothing; write only a broken thing's folder below, a kept answer's note i
 
 Called by `plan` or `prompt-writer`: the request is agreed, so no `same-page`; reply to the caller. `plan` keeps the report with the plan, so its answer gets no note, and has already looked the vault up: its brief carries what the notes say, so no lookup of your own; reply one report per topic it names, each headed `# <topic>`. Else, before any lookup: one reading ("What Next.js version are we on?") → go; several ("look into auth": provider? bug? audit?) → `same-page`, then research the agreed request.
 
-Something broken to track down (bug, error, failing test, incident, alert), or a failing CI test `build` hands over → read [investigate.md](investigate.md). Its folder: `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh --write research>/<name>/` (exits 2 → stop), `<name>` 2–4 kebab-case words, not already there; asked to carry one on → its folder, as it stands.
+Something broken to track down (bug, error, failing test, incident, alert) → read [investigate.md](investigate.md). Its folder: `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh --write research>/<name>/` (exits 2 → stop), `<name>` 2–4 kebab-case words, not already there; asked to carry one on → its folder, as it stands.
 
 After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 
