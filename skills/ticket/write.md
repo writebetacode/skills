@@ -11,6 +11,6 @@ Links (parent, blocks, blocked by, related): native where the tracker file has a
 - After a write, show its key or number and URL.
 - No AI attribution: teammates read the ticket as the user's, and the commits already credit the model.
 
-Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says.
+Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it again.
 
 After a create or a link: save the ticket's full link and title onto its feature's hub (its parent's; none → its own, made if missing), the link in its `tickets` too. If a ticket gets a new parent and already has its own hub → mark that old hub `status: replaced` with a line linking to the parent's hub. Other writes and reads (list, search, view) save nothing: only filing and linking change which tickets make up a feature.

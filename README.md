@@ -157,7 +157,7 @@ Use it when text is for people, so it reads like a warm teammate wrote it rather
 
 ### wbc:prompt-writer
 
-Use it to write or tighten a skill, agent, prompt or subagent brief so every line earns its place. It cuts what doesn't change what the agent does but keeps the reasons and context the agent needs, never drops one of your rules when tightening, and suggests a skill instead of a new agent unless the job needs a fresh context of its own.
+Use it to write or tighten a skill, agent, prompt or subagent brief so every line earns its place. It says what must hold and why, leaving the how to the model unless it would get it wrong, and cuts what doesn't change what the agent does, but keeps the reasons and context the agent needs and never drops one of your rules when tightening. It suggests a skill instead of a new agent unless the job needs a fresh context of its own, and has each skill size the helper agents it starts by the job, without naming a model, so a quick lookup doesn't run on your top model at its highest effort.
 
 ### wbc:same-page
 

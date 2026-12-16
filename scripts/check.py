@@ -16,13 +16,16 @@ errors = []
 DESC_MAX, DESCS_MAX, BODY_LINES = 55, 520, 500
 VOICE_LINE = ("Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its "
               "rules are already in context. Never for text only an agent reads.")
-# The vault line: VAULT_SAVE_LINE for a skill that keeps records, VAULT_LINE for one that looks things up as well.
+# The vault line: VAULT_SAVE_LINE for a skill that keeps records, VAULT_LINE for one that looks things up as well. Like
+# VOICE_LINE, each follows a vault skill already loaded instead of loading it again.
 VAULT_OPENER = "Vault (a `## Vault` section"
 VAULT_SAVE_LINE = ("Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, "
-                   "for each record written, moved or finished and each fact that changes what a hub says.")
+                   "for each record written, moved or finished and each fact that changes what a hub says. Its rules "
+                   "already in context → follow them; don't invoke it again.")
 VAULT_LINE = ("Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, "
               "before reading code or calling tools; `vault` skill, save, for each record written, moved or finished "
-              "and each fact that changes what a hub says.")
+              "and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke "
+              "it again.")
 
 
 def check_cli_flags():

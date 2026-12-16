@@ -11,9 +11,9 @@ After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <fi
 
 Several readings → `same-page`. Missing conventions → `research` skill; use its report, don't relay it.
 
-Readers are LLMs. Write only what produces the behavior; short is the result, never the goal:
+Readers are LLMs that work out the how themselves. State what must hold and why; spell out how only where the reader would get it wrong, since steps cost tokens on every run and narrow what it tries. Short is the result, never the goal:
 
-- Every line, rationale included, must change behavior vs the model's default.
+- Every line, a reason included, must change behavior vs the model's default.
 - Specify only what was asked or what the reader would get wrong:
   - ✗ `Find unused exports in lib/. Check named and default exports. Ignore tests and re-exports. Sort by file.`
   - ✓ `List exports in lib/ that nothing imports. Read only. One line each: path:line: name.`
@@ -28,6 +28,8 @@ Readers are LLMs. Write only what produces the behavior; short is the result, ne
 - Include context the reader lacks and can't look up; subagents never see the caller's conversation. Files → paths it reads itself, not pasted contents.
 - Output another agent parses → fixed template.
 - Draft, then cut what changes nothing. Never cut a reason or context to save words; stop where a shorter line could be misread.
+
+No skill or agent names a model: they run under several harnesses, each mapping plain words to its own models. A skill starting a subagent sizes it by the job in those words, since a lookup on the session's top model at its highest effort wastes credits: a lookup → "the smallest model available, at low effort"; drafting or checking → no model named, so it runs on the session's, "at medium effort". A harness that can't set them runs the subagent like the session.
 
 Tightening: keep every original behavior; check each.
 

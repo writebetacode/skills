@@ -4,6 +4,6 @@ Agent = one `<name>.md`: YAML frontmatter (camelCase) + body.
 - Location: match existing agent files; none → ask via `same-page`.
 - Required: `name` (no `:`), `description` (when to delegate; "use proactively" invites auto-delegation).
 - Body = its whole system prompt (no Claude Code prompt): state role, scope, exact return format.
-- `tools`: only what the job needs (omitted = all). `model`: `haiku`/`sonnet`/`opus`/`fable`/`inherit`. `skills`: preloads full content; not `disable-model-invocation: true` skills.
-- `effort`: unset → the session's level, often `xhigh`. Extra depth there pays off only where measured, so a check of a bounded set of files gets `high`.
+- `tools`: only what the job needs (omitted = all). `skills`: preloads full content; not `disable-model-invocation: true` skills.
+- No `model` or `effort`: the skill starting it sizes it by the job, per SKILL.md.
 - Optional, only if needed: `disallowedTools`, `permissionMode`, `maxTurns`, `memory`, `isolation: worktree`, `background`, `omitClaudeMd`, `mcpServers`, `hooks`. A plugin's agents ignore `permissionMode`, `mcpServers` and `hooks`.
