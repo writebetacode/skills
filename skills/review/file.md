@@ -23,6 +23,7 @@ Status: <approve | comment only | request changes>
 
 ## 1. <issue|question> (blocking|non-blocking): <file>:<line>
 
+proof: <the checker's verdict>: <its evidence, one line>
 reply to: <thread url>
 linked: <thread url>
 posted: <YYYY-MM-DD> <url>
@@ -76,6 +77,7 @@ Not worth posting: <why, ≤15 words>
   - ✓ ``The ask: `retryAfter` now comes back in seconds, and [web's backoff](<permalink>) still reads it as milliseconds. Should the client change in this PR?``, then ``After a 429 with `retryAfter: 30`, web retries after 30 ms, not 30 s, so a rate-limited user stays blocked. [The API spec](<permalink>) still says milliseconds.``
 - Reply draft: the thread's next message, in plain sentences, adding only context it lacks; with `reply to:`, in place of The ask, context and Example. ✗ `issue (blocking): Does this still race?` ✓ `Still seeing this at abc123: two saves landing together both write.`
 - Goal, Fit, Status: rewritten on every write, Fit and Status from the file's open findings as written: none under `## Resolved` or `## Withdrawn` counts. Status: `request changes` while a blocking finding is unfixed, posted or not; `comment only` when only non-blocking findings or open threads needing a reply remain; else `approve` (a thank-you never changes it). Goal, Fit and Status never post, and Status never approves or requests changes.
+- `proof:`: on each finding step 6 proved, kept through re-reviews until a new proof replaces it; never posts.
 - Example: whenever code makes the claim harder to misread. `reply to:`, `linked:`, `posted:`, `resolve:`, `Thread:`, Reply draft, Nothing to add, empty sections: only when they apply.
 - Links, below the heading, only to what the author would open: each a `permalink` from the host's table, at the head sha (a related repo's: its `origin/<default>` sha, under `origin`'s web URL), on the words that name it, never an added citation: ✗ `the spec (:248, :254-:258)` ✓ `the spec's [1-hour session rule](<permalink>)`, `[requireUser()](<permalink>)`. Code only the base has: plain `file:line`.
 - The user withdraws by moving a finding under `## Withdrawn`, or by `withdraw <N>`. Under Resolved only a thank-you's Reply draft posts; nothing under Withdrawn does.
