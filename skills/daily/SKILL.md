@@ -18,7 +18,7 @@ No section → GitHub and Jira if their login check in sources.md passes, and ea
 
 With a vault: a `## Vault` section in the loaded `~/.claude/CLAUDE.md`.
 
-Read only: change nothing but the day's note, where day notes sit, and review files whose PR merged or closed, filed away; never review, post, reply, merge or move a ticket: acting is for the skill each Today item names, each review in a session of its own. A source you can't reach → `Not checked: <source>: <why>` in the reply; carry on.
+Read only: change nothing but the day's note, where day notes sit, and review files whose PR merged or closed, filed away (with a vault, saved through `vault`); never review, post, reply, merge or move a ticket: acting is for the skill each Today item names, each review in a session of its own. A source you can't reach → `Not checked: <source>: <why>` in the reply; carry on.
 
 ## Notes
 
