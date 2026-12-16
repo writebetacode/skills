@@ -1,6 +1,6 @@
 # Same page
 
-`same-page` makes sure you and Claude agree on what a request means before any work starts. It plays the request back and asks one question at a time, and the skills that settle things with you, like `plan`, `setup` and `daily`, ask through it.
+`same-page` makes sure you and Claude agree on what a request means before any work starts. It plays the request back and asks one question at a time, and the skills that settle things with you, like `plan` and `setup`, ask through it.
 
 ## Why
 
@@ -39,4 +39,4 @@ Clarified: <scope, constraints, exclusions, or "None">
 
 ## Questions
 
-- `branch`, `release`, `build`, `review`, `pr` and `ticket` each ask a single plain question on their own, like what to do about a taken branch name. Should those go through it too? → Open: they stay as they are.
+- `branch`, `release`, `build`, `review`, `pr` and `ticket` each ask a single plain question on their own, like what to do about a taken branch name. Should those go through it too? → No: each asks one plain question on its own, which already meets the one-question rule, and going through `same-page` would load another skill for nothing. Settled from the skills' text in the lean-skills plan.
