@@ -39,7 +39,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 5. `review` reviews the pull requests other people write.
 6. `release` ships a version.
 
-A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning its standup lists what's waiting on you, with the skill that starts each item, and at the end of the day its EOD says what got done and what's left. `vault` keeps what any session works out in your knowledge vault, if you have one (`setup` builds it), and `research`, `plan` and `review` look there before they read code, so later work starts from what earlier work found. `branch`, `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills like `plan` and `setup` settle things with you, one question at a time, and `voice` is how every skill sounds: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
+A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning its standup lists what's waiting on you, with the skill that starts each item, and at the end of the day its EOD says what got done and what's left. `vault` keeps what any session works out in your knowledge vault (`setup` builds it), and `research`, `plan` and `review` look there before they read code, so later work starts from what earlier work found. `branch`, `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills like `plan` and `setup` settle things with you, one question at a time, and `voice` is how every skill sounds: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
 
 ## What waits for you
 
@@ -125,11 +125,11 @@ To tell it which logs, error trackers and databases it can read when it's chasin
 - Database: read-only replica via `psql $REPLICA_URL`
 ```
 
-With a vault, `setup` gives each of these a note there saying how to reach it, and the line points to that note; a tool several repos share gets its line in your global `~/.claude/CLAUDE.md` instead. `research` reads that note before it uses the tool.
+`setup` gives each of these a note in your vault saying how to reach it, and the line points to that note; a tool several repos share gets its line in your global `~/.claude/CLAUDE.md` instead. `research` reads that note before it uses the tool.
 
 ### wbc:plan
 
-Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you and keeps it as agreed, starts from what your knowledge vault already knows, if you have one, writes a short spec for each area it touches, splits the work into tickets (one per pull request) and tasks (one per commit), and has a fresh agent check the whole plan once in place of your approval, bringing you only what that check can't settle, linking the plan in the vault to its feature, its repos and the research it rests on.
+Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you and keeps it as agreed, starts from what your knowledge vault already knows, writes a short spec for each area it touches, splits the work into tickets (one per pull request) and tasks (one per commit), and has a fresh agent check the whole plan once in place of your approval, bringing you only what that check can't settle, linking the plan in the vault to its feature, its repos and the research it rests on.
 
 ### wbc:build
 

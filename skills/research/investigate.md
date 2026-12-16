@@ -51,7 +51,7 @@ Find why it's broken; never fix it. Outside the repo (services, databases, ticke
    - <what>: <why>
    ```
 
-   With a vault, save the folder first: its note `<name>.md` gives the problem and likely cause in two sentences and links `findings.md`, and the hubs it's about gain the cause with its confidence.
+   Save the folder first: its note `<name>.md` gives the problem and likely cause in two sentences and links `findings.md`, and the hubs it's about gain the cause with its confidence.
 8. Reply: the findings path; the likely cause and confidence in 1–2 sentences. Called by `plan` → that's all; by `build` → only the path, and it carries on landing. Else: the fix fits one PR with no open design choices → suggest `/wbc:build <findings path>`; else `/wbc:plan <findings path>`.
 
 ## A failing CI test from build
