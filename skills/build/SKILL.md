@@ -7,7 +7,7 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 Input, first match:
 
-- PR/MR number or URL, or the current branch's when asked to get it green or through review → read [land.md](land.md), which takes threads, comments and replies from review's [../review/github.md](../review/github.md) or [../review/gitlab.md](../review/gitlab.md), as finish.md's Vault takes permalinks.
+- PR/MR number or URL, or the current branch's when asked to get it green or through review → read [land.md](land.md), which takes threads, comments and replies from review's [../review/github.md](../review/github.md) or [../review/gitlab.md](../review/gitlab.md).
 - A plan: `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh plan>/<name>/` as named (exits 2 → stop); nothing given → the only one outside `completed/`; several → ask. `spec:` neither `approved` nor `none` (only upgrades) → `plan`; stop.
 - A request, or findings (a `findings.md` path: its recommended fix): fits one PR and nothing about it is in doubt (what changes, where, what done looks like) → one task, no folder; else → `plan` skill; stop. Never `same-page` a request (a doubt means it needs `plan`): write its ACs from it as asked. Findings → its repro is the first AC.
 
