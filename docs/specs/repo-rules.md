@@ -1,35 +1,37 @@
 # This repo's rules
 
-Agents working in this repo follow a few rules of its own, on top of what the shipped skills do. They let an agreed request run through to its merge without a go at each step, keep every spec true as the skills change, test a skill change against its eval cases, and keep your installed plugin current after a release. They're for whoever maintains this repo, and change nothing for people who install the plugin.
+This repo holds a few rules of its own, on top of what the shipped skills do, and they live in its `AGENTS.md`, which every session here reads. They're for whoever maintains the repo, which in practice means agents working with you, and change nothing for people who install the plugin. Where one of them and a skill's own wait differ, the repo's rule wins here.
 
-## Why
+They cover four things: how an agreed request runs to its merge, how specs stay true, how a change to a skill is proven by the evals, and what happens after a release.
 
-This repo is built by agents end to end, and every go the skills waited for got the same answer. Specs drifted from the skills they describe when changes skipped them. A cut to a skill could drop something it was doing with nothing to show it. After each release, the installed plugin also stayed a version behind until it was updated by hand.
+## An agreed request runs through
 
-## What
+Once you and the agent agree a request through `same-page`, it runs to its merge with no further go. `build` commits each task, opens the PR, has `pr` merge it, prunes the branches and archives the plan. The agent comes back to you only for what puts the two of you off the same page: a question only you can answer, work drifting from what was agreed, or a checker's or reviewer's finding it disagrees with. A step that fails, or a conflict it can't settle, still stops where its skill says. Findings the end review marks as possibly worth withdrawing stay unfixed and are named in the last reply, without stopping.
 
-The rules live in the repo's `AGENTS.md`, which every session here reads. Where one of them and a skill's own wait differ, the repo's rule wins here.
+This exists because every go the skills waited for in this repo got the same answer. The shipped skills still wait for everyone else, whose repos have their own reviewers and CI, so the rule lives here and not in them.
 
-## Decisions
+Follow-up work asked for in the same session stays on that session's branch, since you want a session's work in one PR. Releasing never happens through this: `/wbc:release` reaches everyone who installed the plugin, so it's yours alone. After a release here, the agent updates your installed plugin (and re-imports it into `agy` if that's installed) and tells you a restart loads it, because the skills you run are the installed copy, not this checkout.
 
-- **No go between agreeing and merging, in this repo only**: Why: every go was answered the same way. The shipped skills still wait for everyone else, whose repos have reviewers and CI.
-- **Specs change in the same commit as what they describe**: Why: a spec updated later often isn't, and `review` and `plan` hold work to specs that had drifted.
-- **A skill change runs that skill's eval cases first, on the cheapest model, under a cost cap**: Why: a cut stays only if what the skill is for still happens, and a run that cost dollars and hours drove you off evals before. Opus runs only when deciding a cut needs it.
-- **Follow-ups stay on the session's branch**: Why: you wanted a session's work in one PR.
-- **Releasing stays yours**: Why: a release reaches everyone who installed the plugin.
-- **A release here ends with the plugin update**: Why: the skills you run are the installed copy.
+## Specs stay true
 
-## Acceptance criteria
+Each area has one spec in `docs/specs/`, written to `plan`'s spec rules: the intent behind the area, so someone new to it months from now can pick it up. That means what it is, why it exists, the choices behind it and why, and the promises it keeps. A spec holds no acceptance criteria, since those belong to tickets and change as the code does, and it stays a 10-minute read at most. `scripts/check.py` checks both here.
 
-- Once a request is agreed through `same-page`, `build` commits each task, opens the PR, merges it, then prunes the branches and archives the plan, coming back only for a question only you can answer, drift from what was agreed, or a finding the agent disagrees with.
-- A failing step still stops where its skill says.
-- A change to what a skill, agent, script or repo rule does updates its spec in the same commit.
-- A change to a skill with eval cases runs `claude plugin eval --tag <skill>` on Haiku with `--max-cost-usd` before its commit.
-- A cut to a skill stays only if its eval cases pass at least as often as before it.
-- New work starts on its own branch, cut with `bin/new-branch.sh`.
-- Nothing starts a release but you; after one, the installed plugin is updated, re-imported into `agy` if it's there, and you're told a restart loads it.
+A change to what a skill, agent, script or repo rule does updates its spec in the same commit. A spec left for later usually isn't updated, and `review` and `plan` hold new work to specs, so a drifted one misleads them.
 
-## Out of scope
+## Changes are proven by the evals
 
-- The shipped skills' own waits, which stay as they are.
-- The repo's rules on how skills are written and checked, which `scripts/check.py` and `prompt-writer` carry.
+The eval cases in `evals/` test intent: each guards one job or promise of the skill it's tagged with, the way you'd notice it if it broke, and never the skill's wording. Every shipped skill has at least one, the bigger skills a few, and `scripts/check.py` fails a skill with none. Each case builds its own throwaway repo with made-up names, and stand-ins for `gh`, `glab`, `acli`, the git host and the vault, so nothing reaches the network or your own settings.
+
+Adding, cutting or changing what a skill says runs its cases on the old text and the new, before the commit. A line goes only if its cases still pass without it, and comes back if one fails without it. A cut or new behavior no case covers gets its case first; one no local case can show goes to you. A case written only to try one line, an edge case rather than intent, leaves the suite once that line is decided, so the suite stays about what you expect and stays cheap.
+
+This exists because cuts that read fine kept dropping things the skills did, and nothing showed it until they misfired in your work. An earlier suite only checked that a skill ran, which couldn't prove a cut safe.
+
+Runs use Haiku first, and Opus only for a case Haiku can't show, since Haiku costs a small fraction as much. Every run has a cost cap, and the full suite stays well under a dollar, because an earlier checker cost over $30 a run and you stopped using it.
+
+## Writing here
+
+Text an agent reads follows `prompt-writer`; text people read follows `voice`. Each fact lives in one place, except a rule every skill needs, which is either one shared script they all run or an identical line in each skill that `scripts/check.py` checks word for word. Ideas for new skills or features go to `docs/proposed-improvements.md` with your verdict, and one you've rejected is never proposed again.
+
+## What it leaves out
+
+The shipped skills' own waits stay as they are for everyone else. How skills are written and checked in detail lives in `prompt-writer` and `scripts/check.py`, not here.

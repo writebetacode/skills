@@ -1,38 +1,70 @@
 # The knowledge vault
 
-The knowledge vault is one folder of Markdown notes, built for Obsidian, where the skills keep what they learn and look first: plans, research, reviews, to-dos and ideas for every repo, and a short hub for each repo, feature, topic and person. The skills that keep records need it: `setup` builds it, and without one they stop and point you to `/wbc:setup`.
+The knowledge vault is one folder of plain Markdown notes on your machine, outside every repo, where the skills keep what they learn and look first. It holds plans, research, reviews, to-dos, ideas and a note for each day, plus a short hub for each repo, feature, topic and person you work with. It's built for Obsidian, which draws its links and lists, and it still reads fine in any editor. A guide at its root says how it works, for you and for every agent.
 
-## Why
+The plugin ships the vault's starting kit: that guide, a template for each kind of note, and the two lists a day's note and a hub show. `setup` copies the kit into a new vault, and on a rerun adds any kind of note the plugin has gained since. After that, the guide and templates in your vault are yours.
 
-Most of what a session learns ends with it, and facts pasted into `CLAUDE.md` load into every session whether they matter there or not.
+## Who keeps what there
 
-## What
+`vault` is how skills and plain sessions save and look things up, and it keeps the hubs, to-dos and ideas. `plan` writes its plan folders there, and `build` works from them and moves a finished one aside. `research` keeps a bug's folder there, and an answer worth keeping as a research note. `review` keeps one file per pull request there, filed by repo, and moves it aside once the PR merges or closes, as `daily` also does when it finds one done. `daily` writes the standup and EOD into the day's note. `setup` builds the vault and writes a hub for each repo and each tool you use. The shared scripts do the file work for all of them, and you read and write in it too.
 
-One vault per machine, outside every repo, so notes link across repos and any session can write to it. The `vault` skill is the only way in, and a guide at its root says how it works: hubs say what's true now, records say what happened, to-dos and ideas sit apart, and a day's note lists its records by itself.
+## Why it exists
 
-## Decisions
+Most of what a session learns ends with it. Before the vault, plans, findings and reviews sat in a hidden folder inside each repo, where nothing linked a plan to the research it rested on or a review to the feature it was for, and a plan that spanned two repos had no single home. Notes kept by hand drifted. The facts agents needed most ended up pasted into `CLAUDE.md`, which loads into every session whether they matter there or not.
 
-- **One vault outside every repo, its layout the plugin's and its templates yours**: Why: work spans repos, a worktree session can write there directly, and skills never guess where things live.
-- **Hubs and records, with properties rather than hidden comments**: Why: what's true now stays short and traces back to how we know it, and lists like open reviews or stale hubs build themselves.
-- **Hubs carry what's true now, not a log**: Why: a line per PR opened or merged repeated what your host already shows and grew every hub without saying anything new.
-- **Unique names, links by name, and one note named for each folder record**: Why: links survive moves, and a plan's status file repeats in every plan, so it can't be what hubs link to.
-- **To-dos as notes, day notes that fill themselves in, filed by year and month**: Why: you and an agent never write the same file at once, and one folder would grow by hundreds a year.
-- **Agents move or mark, never delete; ideas sit in folders no hub links to**: Why: a vault usually has no git, so Obsidian's recovery is the only undo, and a dropped idea can go whole.
-- **Lookups don't check freshness; tidy does**: Why: callers check what they rely on, and a per-lookup check cost tokens on every run.
-- **Rules stay in `CLAUDE.md`, knowledge in the vault**: Why: a rule must hold whether or not a session looks anything up.
-- **The vault is required, with no `.ai/` fallback**: Why: one place means records are never split.
+The vault holds knowledge, never rules. A rule has to hold whether or not a session looks anything up, so rules stay in `CLAUDE.md`. A tool's hub, for one, says how to reach the tool, while the rules for using it stay where every session loads them.
 
-## Acceptance criteria
+## Hubs and records
 
-- Every note an agent writes ends with `## My notes`, which agents never touch.
-- A person's hub holds only work facts drawn from records, never opinions, performance or anything personal; no secrets go in anywhere.
-- Each hub claim links the record it came from, with its date; claims about code name repo, files and names, never lines.
-- Done reviews and finished plans move aside, and no agent deletes a note.
-- Every kind starts from a template in the vault, copied from the plugin's presets once, then yours.
-- A skill that keeps records stops without a vault, pointing to `/wbc:setup`; one that writes nothing runs as before.
+The vault keeps two kinds of note apart. A hub says what's true now about one repo, feature, topic or person. A record says what happened (a plan, a research run, a review, a day) and stops changing once its work is done. An idea, a third kind, says what might be.
 
-## Out of scope
+A hub stays short: each claim is one line that links the record it came from, with its date, so what's true now traces back to how we know it, and the history stays in the records. Hubs don't log events. A line for each PR opened or merged repeated what your host already shows, and grew every hub without saying anything new. A claim about code names its repo, files and names, never line numbers, which drift as the code changes.
 
-- A code index, release notes, and more than one knowledge vault per machine.
-- Keeping records in a repo's `.ai/` folder.
-- A hub line for each PR opened or merged.
+A feature is one piece of work tracked by a ticket: that ticket's parent when it has one, else the ticket itself, and its hub is named for the ticket's key and title. Work with no ticket has no feature hub, and hangs on its repos' hubs instead. A topic is a part of the system, a service, an environment or a tool. A person's hub holds only work facts drawn from records: never an opinion, anything about performance, or anything personal. Dropping person hubs was considered, since one of the maintainer's vaults held none, and turned down: they're used at work.
+
+What a note is, where it stands and what it's about live in its properties, never in hidden comments, so lists like open reviews, a day's records or everything about a hub build themselves without anyone keeping them.
+
+## Names and links
+
+No two notes share a name, whatever the case, and notes link by name, never by path. A link keeps working after its note moves, whether Obsidian moved it or a plain file move did. Characters a link can't hold become spaces in a note's name. Links to PRs, tickets and threads are always full links, never a bare number.
+
+A record that's a folder, like a plan, a bug's research or an idea, has one note named for it, and that note is what gets linked. A plan's status file repeats in every plan, so it can't be what hubs link to, and the skills read their own files in the folder by name wherever it lives, so those keep their names and formats and aren't held to the rules for notes. An idea's other files are your docs about it, which no skill reformats.
+
+## Days, to-dos and ideas
+
+A day's note lists the records that link to it by itself, so no agent has to write in a note while you might be typing in it; agents write only the standup and EOD there. Day notes are filed by year and month, and a year's notes move aside once it's over, since one folder with a note per day grows by hundreds a year. Each keeps its full date as its name, so names stay unique and links still find a day by name.
+
+To-dos are notes, never one list: one file is one you and an agent could both write at the same moment, and a to-do as a note sits in the graph beside what it's about. They're longer-term things and stay off the day's note and the standup, where they crowded out the day's work.
+
+Ideas sit in folders of their own that no hub links to, so a dropped idea can go whole without leaving a hub with a broken link. A topic hub per idea was turned down: it would be left behind, empty, when its idea went. Ideas are on in a vault that has the idea template, which a new vault gets and a `setup` rerun adds. Until then, a folder of yours that happens to be called ideas is just yours.
+
+## How fresh a note is
+
+A lookup hands a note's claims over as leads, never facts: whatever work relies on gets checked against the code, whatever a note says. Other claims show their date, so you can judge them. Hubs get checked only by a tidy you ask for, where a claim about code holds while its files haven't changed since the hub was last checked. The `vault` spec says why lookups don't check.
+
+## One vault, and it's required
+
+There's one vault per machine, outside every repo. Work often spans repos, and a folder outside every repo is one a worktree session can write to directly. A vault per repo was turned down for both reasons.
+
+The vault is required. The skills used to fall back to a folder inside each repo when no vault was set, and every skill carried a second place to write and a workaround for worktrees, for a mode the maintainer no longer used. One place means records are never split. A skill that keeps records stops without a vault and points you to `/wbc:setup`. One that writes nothing, like a question for `research` or a review of local changes, runs as before.
+
+## What's yours and what's the plugin's
+
+The plugin owns the layout, meaning where each kind of note lives, so skills never guess where something is and every machine starts the same way. Changing a folder in the guide moves nothing. Everything else in the guide and the templates is yours to change, and agents follow your version. Folders you add yourself are left alone.
+
+The starting kit uses only made-up, generic names, since the plugin is for anyone. It lints clean as written: notes are never linted once made, so a fix can't rewrite lines you wrote, and a note has to start out clean.
+
+## Obsidian, but not only Obsidian
+
+The vault is plain Markdown, so any editor works; Obsidian adds the graph, the backlinks and the lists that build themselves. With Obsidian's command-line tool on, new notes, moves and renames go through Obsidian where it can do them cleanly, so its own view of links stays in step. Without it, the same work happens with plain files, and links still hold because they go by name. Dropping the command-line tool was considered after its freezes took two fixes, and turned down: it hasn't been a problem since.
+
+## What it always keeps to
+
+- Every note an agent writes ends with a My notes section that's yours: agents never write there.
+- In a note you wrote, agents add a link or a line and never delete or reword yours.
+- Agents never delete a note. A finished review or plan moves aside, and research that newer research replaces says so and links to it. A vault usually has no git, so Obsidian's file recovery is the only undo. An idea is the one note you might delete yourself, once you've dropped it.
+- No secrets go in, ever: a token, password or key is named, with where it's kept, never its value.
+
+## What it isn't
+
+It isn't a code index. One that finds every caller of a name across repos is on hold, and may end up a separate tool. It doesn't hold release notes, and there's only one knowledge vault per machine.

@@ -63,7 +63,7 @@ row_of() {
 
 # Puts the line $1 right after the last row of the vault guide's table of kinds; exit 1 when it has no such table.
 add_row() {
-  tmp=$(mktemp) || return 1
+  tmp=$(mktemp "${TMPDIR:-/tmp}/wbc.XXXXXX") || return 1
   ROW=$1 awk -F '|' '
     { line[NR] = $0 }
     /^\|/ { k = $2; gsub(/`/, "", k); gsub(/^ +| +$/, "", k); if (k == "Kind" && !done) t = 1; if (t) last = NR; next }

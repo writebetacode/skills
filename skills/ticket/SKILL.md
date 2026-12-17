@@ -7,15 +7,6 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-Tracker, first match:
+Tracker, first match: a Jira key (`ABC-123`), URL or named tracker; a ticket opening the branch name or after its type (`feat/abc-123-x` → Jira; `feat/123-x`, like a bare `#123` → origin's host, per `${CLAUDE_PLUGIN_ROOT}/bin/host.sh`; exit 2, no origin → Jira if named, else ask); else ask once, offering origin's host.
 
-1. Jira key (`ABC-123`) → Jira. GitHub/GitLab URL or a named tracker → that one.
-2. Ticket at the branch start or right after its type: `feat/abc-123-x` → Jira, `feat/123-x` → origin's host.
-3. Bare `#123` → origin's host.
-4. Else ask once, offering origin's host: "GitHub (acme/shop)?". Never pick it silently.
-
-Origin's host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2, no `origin` remote → no origin host to infer or offer: use Jira if named or ask which tracker; exit 1 → ask). Read [github.md](github.md), [gitlab.md](gitlab.md) or [jira.md](jira.md); run remote commands only from its table.
-
-List or search (`list`; Jira: `search`): any query, read-only, ≤20 results: key, title, status, assignee, URL.
-
-Any write (create, edit, comment, assign, link, close, reopen) → read [write.md](write.md) first, and the [templates.md](templates.md) it writes by; a create → [match.md](match.md) too.
+Read [github.md](github.md), [gitlab.md](gitlab.md) or [jira.md](jira.md). List or search: ≤20 results: key, title, status, assignee, URL. Any write → [write.md](write.md) and [templates.md](templates.md) first.

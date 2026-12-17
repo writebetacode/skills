@@ -39,7 +39,7 @@ cutoff=$(date -v-90d +%Y-%m-%d 2>/dev/null || date -d '90 days ago' +%Y-%m-%d)
 out=
 ob() {
   out=
-  tmp=$(mktemp) || return 1
+  tmp=$(mktemp "${TMPDIR:-/tmp}/wbc.XXXXXX") || return 1
   (cd "$vault" && exec obsidian "$@") </dev/null >"$tmp" 2>&1 &
   pid=$! n=0
   while kill -0 "$pid" 2>/dev/null; do
@@ -71,7 +71,7 @@ if "$(dirname "$0")/vault-root.sh" --cli; then
   fi
 fi
 
-files=$(mktemp) || exit 1
+files=$(mktemp "${TMPDIR:-/tmp}/wbc.XXXXXX") || exit 1
 trap 'rm -f "$files"' EXIT
 "$(dirname "$0")/vault-files.sh" > "$files" || exit 2
 NOTE=$note VAULT=$vault IDEAS=$([ -f "$vault/templates/idea.md" ] && echo 1) CUTOFF=$cutoff CLI_UNRESOLVED=$cli_unresolved CLI_ORPHANS=$cli_orphans CLI_DEADENDS=$cli_deadends awk '

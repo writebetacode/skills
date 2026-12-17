@@ -1,36 +1,49 @@
 # Voice
 
-`voice` is how every skill sounds. Anything a skill writes for a person, whether a reply, a question, a file or a post, is written by its rules, so it reads like one friendly teammate wrote it. You can also ask it directly to draft, reword or explain something.
+## What it is
 
-## Why
+`voice` is how every skill in this plugin sounds to the people who read it. Anything a skill writes for a person, whether a reply in the session, a question, a file someone will read or a post on a PR or ticket, is written by its rules, so the whole plugin reads like one friendly teammate wrote it. Every other skill loads it before its first text for a person, unless its rules are already in the session.
 
-Text that reads like an AI wrote it gets skimmed or distrusted, and when each skill sets its own tone, a review sounds harsher than a plan.
+You can also call it yourself: to draft or reword a reply, message, note or doc, to make text sound less robotic, or to have terse output re-said in plain words.
 
-## What
+Text only an agent reads, like skills, prompts and subagent briefs, never goes through it. That's `prompt-writer`'s, and it's written for a model, not a person.
 
-A short recipe for how text for people reads: the point first, only the context a newcomer needs, everyday words, a warm mentor's way of asking, prose over bullets. Every other skill loads it before writing for a person; text only an agent reads never goes through it.
+## Why it exists
 
-## Decisions
+Text that reads like an AI wrote it gets skimmed or distrusted. Stock openers, praise, em dashes, a bold label on every bullet and a tidy closer all signal that nobody really wrote it, and people stop reading closely. This plugin's output lands in front of teammates, as review comments on their PRs, tickets, standups and docs, so that loss of trust falls on the work itself.
 
-- **One home for tone**: every other skill loads `voice` and carries no tone rules. Why: tone rules kept in single skills drifted apart. A check fails any skill that drops the line loading it.
-- **A recipe of what good text is, not a list of what to avoid**: Why: a model told what not to write still writes it under load, and a list of bans says nothing about what to write instead; skill sets that tested both found the recipe held better. The few tells that kept slipping through stay, as the contrast inside the recipe.
-- **A ruleset Claude writes by, never a check after the fact**: Why: text should come out right the first time; a pass that rewrites it costs a second write and changes what was meant.
-- **A skill, not a `CLAUDE.md` section**: Why: the rules travel with the plugin to every harness and eval run, where your `CLAUDE.md` doesn't load.
-- **Replies and questions too**: Why: when they skipped it, they read colder than files.
-- **Asking, never ordering**: Why: feedback should start a conversation.
-- **Full links across repos**: Why: a host links `!590` to the current repo's own MR, so elsewhere it points at the wrong one.
-- **An existing doc keeps its register, and a skill's own formats win**: Why: one chatty line in a formal doc stands out, and a template's shape is what its reader parses.
-- **Explaining and drafting only when asked directly**: Why: read as standing rules, "never send" could hold back a comment another skill was asked to post.
+The second need is one tone. Before `voice`, each skill kept its own tone rules, and they drifted apart: a review read harsher than a plan, and a reply in the session read colder than the files the same skill wrote. Keeping tone in one place, with every other skill loading it and carrying no tone rules of its own, keeps them sounding alike.
 
-## Acceptance criteria
+The way it reads today is the way it's meant to read. A change to `voice` should keep that, not reinvent it.
 
-- A long reply makes its point first, in prose, with no em dashes as punctuation, no bold lead-ins on bullets and no stock opener or closer.
-- A standup reads as a teammate's quick update: short plain lines on what got done, what's next and what's blocked.
-- A question or review comment says what was noticed, then asks one plain question.
-- A PR, MR or issue in another repo is always a full link.
-- Asked for a reply or message, it gives only the draft and never sends it.
+## What good text is
 
-## Out of scope
+Write the way a friendly colleague talks a teammate through something in person. The point comes first: what happened, what was found, or what's needed. Then only what someone new to it needs to follow, like why it matters and what's next, and then it stops. A comment or question makes one point. A claim gets the fact or two that make it land, not the whole investigation, and it links only what the reader would open.
 
-- Text only an agent reads, which is `prompt-writer`'s; sending or posting anything.
-- A hook or second pass that checks text after it's written.
+Words are everyday ones, in short active sentences with contractions. A long name is given in full once, then as you'd say it ("the check"). Shorthand like arrows, ticks or abbreviations becomes words, unless the reader writes that way too. Text is prose, with bullets only for real lists, each bullet or paragraph opening with its point.
+
+Asking, or giving feedback, sounds like a warm mentor: say what you noticed, then ask plainly, sharing what you know rather than quizzing. A known way forward is offered or asked about, and it's theirs to take or leave, never an order. Reviews once read harsher than a mentor's would, and feedback should start a conversation; asking about a fix is fine, ordering it isn't. It's about the work, never the person.
+
+## The choices behind it
+
+It's a recipe of what good text is, not a list of what to avoid. For a long time `voice` was mostly a list of things never to write. A model told what not to write still writes it under load, and a list of bans says nothing about what to write instead. Skill sets that tested both found the recipe held better, and in one set's tests a list of bans trended worse than no guidance at all. So `voice` describes good text, and the tells it most needs to rule out stay only as the contrast inside it: em dashes, bold lead-ins, openers and praise, closers and hand-offs like "Your call", preambles before a question, "not just X, but Y", lists of three for rhythm and stacked hedges.
+
+Two of those tells earned their place by showing up. Bold labels kept opening bullets in long replies even with `voice` loaded, long after everything else on the list had stopped appearing. Hand-off closers like "Your call" read as AI tells in every skill they turned up in.
+
+There's no list of banned words. An early version listed puffed-up words to avoid, but newer models stopped using them, so the list changed nothing and went. It isn't coming back while none show up.
+
+It's rules Claude writes by, never a check after the fact. A hook that reads each reply and sends it back when it holds a tell was proposed and turned down, and so was a separate pass that detects tells and rewrites. Text should come out right the first time; a pass that rewrites it costs a second write and can change what was meant.
+
+It's a skill, not a section of your `CLAUDE.md`. As a skill, the rules travel with the plugin to every harness that runs it and to every eval run, where a personal `CLAUDE.md` doesn't load.
+
+It covers replies and questions, not only files. When replies skipped it, they read colder than the files did.
+
+A PR, MR or issue in another repo is always a full link. A host links a bare `!590` or `#590` to its own repo's, so in another repo's comment or doc it points at the wrong one. This overrides a calling skill's own link rules, because a skill that links only what the reader would open could drop the one link the reader needs. A commit subject or PR title is the exception: it has no room for a link, so it keeps its ticket the way its skill writes it.
+
+The text around it wins where it should. Editing text that's already there, like a README, a docstring or someone's draft, keeps its register, terms and layout unless you ask for a reword, since one chatty line in a formal doc stands out. A calling skill's formats, templates, limits and content rules win too, so a template's em dash stays: a template's shape is what its reader parses.
+
+Drafting and explaining are for direct asks. Asked for a reply or message with no skill calling, it gives you only the draft, in the register of what it answers, and never sends or posts it. That rule holds only when you ask `voice` itself: read as a standing rule, "never send" could hold back a comment another skill was asked to post. Asked to explain terse output, it re-says the output you name, or else the last one: what happened, what it means for you and what you do next. It adds no facts the output doesn't hold and redoes no work.
+
+## What it leaves out
+
+It never sends or posts anything itself: a skill that calls it posts under its own rules. It runs no check over text after it's written, and it leaves text only an agent reads to `prompt-writer`, for the reasons above.

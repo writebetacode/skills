@@ -1,5 +1,5 @@
 ---
-description: Commits in the user's conventions, with no email on the model's trailer.
+description: Commits in the user's conventions, with no email on the model's trailer, and pushes nothing.
 tags: [commit]
 model: haiku
 runs: 1

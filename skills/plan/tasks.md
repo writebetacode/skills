@@ -1,4 +1,4 @@
-`tasks/NN-<mr>.md`, beside its ticket: terse; the how. MR = one branch that works and ships alone. One repo per MR; spanning repos → one MR per repo, each naming the others in `with:`. How: `research/`, `findings.md`, the code, the user's choices; reuse what the repo has, the way it does things now.
+`tasks/NN-<mr>.md`: the how, terse, reusing what the repo has, the way it does things now. An MR: one branch in one repo that works and ships alone; spanning repos, specs included → one each, naming the others in `with:`.
 
 ```
 # <NN>: <ticket title>
@@ -6,19 +6,17 @@
 repo: <name> <local path>
 branch: <type>/<ticket>-<short-name>
 base: <branch>
-after: <NN | none>
 with: <NN, … | none>
 
 ## 1. <task: one commit>
 
-<how: components and where, interfaces, data, errors, tests; why behind non-obvious choices>
+<how; why, where not obvious>
 
 - [ ] <one of its ticket's ACs, verbatim>
 ```
 
-- Each of the ticket's ACs under exactly one task; every task has one. Never a tests-only or code-only task: `build` writes each AC's failing test, then its code, in one commit.
-- `base:` an earlier MR's branch only when this MR needs its code (stacked); else that repo's default branch name, from `<this skill's base directory>/../../bin/default-branch.sh <repo path>`: ✓ `base: trunk`, never `origin/trunk`.
-- `repo:` path: `<this skill's base directory>/../../bin/main-checkout.sh <path>`.
-- `branch:` ticket: the MR's on `status.md`, else its `ticket:`: ✓ `feat/abc-77-login-lockout`; none → `<type>/<short-name>`.
-- Each dependency research shows the change needs newer (an API, a bug it'd hit, a security fix, a deprecated version; never unrelated): its own task, first in the MR needing it, with [tickets.md](tickets.md)'s bump ACs; breaking changes reaching untouched code → its own MR and ticket first. Body: package, both versions, why, each breaking change with `path:line`.
-- Another repo's path: Related repos; else ask.
+- Each ticket AC under exactly one task, each task with one; never a tests-only or code-only task: `build` tests and codes each AC in one commit.
+- `repo:` path: `<this skill's base directory>/../../bin/main-checkout.sh <path>`; another repo's: related repos, else ask.
+- `base:` an earlier MR's branch only when this MR needs its code, else the name `<this skill's base directory>/../../bin/default-branch.sh <repo path>` prints.
+- `branch:` ticket: the MR's, else the plan's; none → `<type>/<short-name>`.
+- A dependency the change needs newer (never an unrelated bump): its own task, first in its MR, with the bump ACs; one whose breaking changes reach untouched code → its own MR first.

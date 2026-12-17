@@ -1,5 +1,3 @@
-EOD, always in this format: every section, in this order, an empty one holding `- None`.
-
 ```
 ### Done
 
@@ -14,14 +12,8 @@ EOD, always in this format: every section, in this order, an empty one holding `
 - <what's stuck, and who or what it waits on>
 ```
 
-1. First `<this skill's base directory>/../../bin/vault-find.sh --day <YYYY-MM-DD>`: the records it lists (not to-dos) were that day's work. Then `<this skill's base directory>/sessions.sh <YYYY-MM-DD>`: each Claude Code and Antigravity CLI session that day, by start time (folder, branch or model, title, PRs, skills run, the user's prompts, last reply), then the user's commits that day across session repos, active repos and the current checkout even on days with no sessions. Plus each source's activity that day. Leave out daily's own runs.
-2. Done:
-   - One bullet per thing done or decided, not per session, prompt or source; merge what several say about the same thing. Commits say what shipped; prompts only what was asked.
-   - The repo when there's more than one; PR and ticket numbers when known.
-   - Dead ends and chit-chat → left out. No secrets, paths or code, in any section.
-   - ✗ `- Ran the build skill on plans/empty-cart-total; the review found 0 issues`
-   - ✓ `- Fixed the empty-cart total in shop ([PR #142](https://github.com/acme/shop/pull/142))`
-3. Still to do: each Today item of that day's standup (its note's `Standup` section) no Done bullet covers; then work started and not finished, saying what's left.
-4. Blockers: what the day's work now waits on someone or something else for (a PR opened and waiting on review, a question asked and unanswered), and the standup's Blockers nothing cleared.
-5. Where: as asked; else the day's note, per SKILL.md's Notes, as `EOD`.
-6. Reply: the EOD; written to a file → its path too.
+1. The day's work: records `<this skill's base directory>/../../bin/vault-find.sh --day <YYYY-MM-DD>` lists (not to-dos), `<this skill's base directory>/sessions.sh <YYYY-MM-DD>`, each source's activity; never daily's own runs.
+2. Done: a bullet per thing done or decided, merging what sessions, prompts and sources say of it: what changed, not which skill ran. Commits say what shipped, prompts only what was asked. The repo when there's more than one; PRs and tickets linked. No dead ends or chit-chat; no secrets, paths or code in any section.
+3. Still to do: each Today item of that day's `Standup` no Done bullet covers, then work started and unfinished, saying what's left.
+4. Blockers: what the day's work now waits on (a PR on review, a question unanswered), and the standup's Blockers nothing cleared.
+5. Write it per SKILL.md's Notes as `EOD`, unless asked elsewhere. Reply: it, and the file's path if written.

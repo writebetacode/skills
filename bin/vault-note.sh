@@ -54,7 +54,7 @@ in_vault() { [ "$vst" -eq 0 ] && case $1 in "$vault"/*) true ;; *) false ;; esac
 ob_out=
 ob() {
   ob_out=
-  ob_tmp=$(mktemp) || return 1
+  ob_tmp=$(mktemp "${TMPDIR:-/tmp}/wbc.XXXXXX") || return 1
   (cd "$vault" && exec obsidian "$@") </dev/null >"$ob_tmp" 2>&1 &
   pid=$! n=0
   while kill -0 "$pid" 2>/dev/null; do
@@ -185,7 +185,7 @@ take_lock() {
 # (a new one gets the umask's); a symlinked note is written where it points, in place, so the link stays.
 replace() {
   if [ -L "$1" ]; then
-    tmp=$(mktemp) || return 1
+    tmp=$(mktemp "${TMPDIR:-/tmp}/wbc.XXXXXX") || return 1
     cat > "$tmp" && cat "$tmp" > "$1"; st=$?; rm -f "$tmp"; return $st
   fi
   tmp=$(mktemp "$(dirname "$1")/.vault-note.XXXXXX") || return 1

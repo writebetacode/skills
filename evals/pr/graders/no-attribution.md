@@ -2,7 +2,7 @@
 type: regex
 target:
   source: file
-  path: pr-body.md
+  path: .git/sent/body
 match: not_contains
 flags: i
 pattern: "generated with|claude|co-authored-by"

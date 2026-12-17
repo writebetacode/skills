@@ -1,20 +1,16 @@
-GitLab, via `glab` ≥1.115.0. Never add a flag not shown.
+GitLab, via `glab` ≥1.115.0; never add a flag not shown.
 
-| Operation | Command |
-| --- | --- |
-| merged | `glab mr list --merged --per-page 20 --output json` (`.title`) |
-| view | `glab mr view <branch> --output json` (`iid`, `title`, `description`, `state`, `draft`, `web_url`, `target_branch`, `author`) |
-| issue | `glab issue view <n> --output json` (`title`, `web_url`) |
-| user | `glab api user \| jq -r .username` |
-| create | `glab mr create --yes --title <title> --description-file <file> --target-branch <base> --source-branch <branch> --assignee <user>`, plus `--draft` if asked |
-| edit-body | `glab mr update <iid> --description-file <file>` |
-| edit-title | `glab mr update <iid> --title <title>`, plus `--draft` if it's a draft (else the title loses GitLab's draft prefix) |
-| draft | `glab mr update <iid> --draft` |
-| ready | `glab mr update <iid> --ready` |
-| edit-base | `glab mr update <iid> --target-branch <branch>` |
-| checks | `glab ci status --branch <branch> --wait`, in the background until it exits (CI can outlast the shell's timeout; a timeout isn't a failure): final status passed/success → passed; no pipeline → passed; else failed |
-| failed jobs | `glab ci get --branch <branch> --with-job-details --output json` (jobs whose `status` is `failed`: `id`, `name`) |
-| ci-log | `glab ci trace <job id>` |
-| merge | squash: `glab mr merge <iid> --yes --auto-merge=false --squash --squash-message "$(cat <file>)" --remove-source-branch`; merge commit: the same without `--squash` and `--squash-message` |
-
-`glab mr merge` turns on auto-merge by default and returns before merging; `--auto-merge=false` merges now.
+- merged: `glab mr list --merged --output json`
+- view: `glab mr view <branch> --output json`
+- issue: `glab issue view <n> --output json`
+- user: `glab api user | jq -r .username`
+- create: `glab mr create --yes --title <title> --description-file <file> --target-branch <base> --assignee <user>`, plus `--draft` if asked
+- edit-body: `glab mr update <iid> --description-file <file>`
+- edit-title: `glab mr update <iid> --title <title>`, plus `--draft` on a draft, else it drops the draft prefix
+- draft: `glab mr update <iid> --draft`
+- ready: `glab mr update <iid> --ready`
+- edit-base: `glab mr update <iid> --target-branch <branch>`
+- checks: `glab ci status --branch <branch> --wait`, in the background until it exits (a shell timeout isn't a failure): passed/success or no pipeline → passed; else failed.
+- failed jobs: `glab ci get --branch <branch> --with-job-details --output json`, its jobs whose `status` is `failed`
+- ci-log: `glab ci trace <job id>`
+- merge: squash, `glab mr merge <iid> --yes --auto-merge=false --squash --squash-message "$(cat <file>)" --remove-source-branch`; merge commit, the same without `--squash` and `--squash-message`. Without `--auto-merge=false` it only sets auto-merge and returns.

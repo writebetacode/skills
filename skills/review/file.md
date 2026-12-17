@@ -1,25 +1,13 @@
-The review file:
+The review file, below its frontmatter:
 
 ````
----
-type: review
-status: active
-repos: []
-tickets: []
-about: []
-day: []
-reviewed_at: <head sha>
-created: <YYYY-MM-DD>
-updated: <YYYY-MM-DD>
----
-
 # [<PR|MR> <#|!><number>](<url>): <title>
 
-Goal: <what the PR is trying to solve, from its ticket and description; 1–2 sentences>
+Goal: <what it solves, per its ticket and description; 1–2 sentences>
 
 Fit: <whether it solves that well, in the repo's own style; 1–2 sentences>
 
-Status: <approve | comment only | request changes>
+Status: <request changes while a blocking finding is unfixed, posted or not; comment only while only non-blocking findings or threads needing a reply remain; else approve>
 
 ## 1. <issue|question> (blocking|non-blocking): <file>:<line>
 
@@ -30,7 +18,7 @@ reply to: <thread url>
 linked: <thread url>
 posted: <YYYY-MM-DD> <url>
 
-Thread: <where it stands: who raised what, the latest word, what the head changed; ≤3 sentences>
+Thread: <where it stands, ≤3 sentences>
 
 The ask: <…>
 
@@ -44,7 +32,7 @@ Example:
 
 Reply draft: <the thread's next message, ≤4 sentences>
 
-Nothing to add: <why, ≤15 words; in place of what would post next>
+Nothing to add: <why, ≤15 words>
 
 ## Not checked
 
@@ -64,11 +52,8 @@ resolve: <thread url>
 ## My notes
 ````
 
-- Frontmatter and `## My notes` come from the template `vault-note.sh new` used, the vault's or the preset, so they may differ from these. `status` is where the file sits, never the verdict. A write fills only what's between them: properties change only through `vault-note.sh set` (`reviewed_at`: the head sha, every write); `## My notes` and all below it stay byte for byte, being the user's.
-- The ask, context and Example: as the drafter wrote them. Reply draft: the thread's next message, plain sentences adding only what it lacks, with `reply to:` in place of the ask, context and Example: ✗ `issue (blocking): Does this still race?` ✓ `Still seeing this at abc123: two saves landing together both write.`
-- Goal, Fit, Status: rewritten every write, Fit and Status from the open findings as written (none under `## Resolved` or `## Withdrawn`). Status: `request changes` while a blocking finding is unfixed, posted or not; `comment only` while only non-blocking findings or threads needing a reply remain; else `approve`. None of the three posts, and Status never approves or requests changes.
-- `proof:` and `possibly withdraw:` are notes for the walk; nothing posts them. `proof:` stays through re-reviews until a new proof replaces it.
-- `walked:`: the day the user went through the entry; whatever changes what it would post drops it, so it comes up again.
-- `resolve:`: our posted finding the code fixed, whose thread is still open; posting resolves it and drops the line.
+- Write only between the frontmatter and `## My notes`, both as `vault-note.sh new` made them; properties only through `vault-note.sh set` (`reviewed_at`: the head sha, every write; `status`: where the file sits, never the verdict); `## My notes` and below stay byte for byte.
+- Reply draft, with `reply to:`, in place of the ask, context and Example: plain sentences adding only what the thread lacks: ✗ `issue (blocking): Does this still race?` ✓ `Still seeing this at abc123: two saves landing together both write.`
+- Goal, Fit and Status: rewritten every write from the open findings; none posts.
+- `proof:` stays until a new proof replaces it. A change to what an entry would post, not lines or sha alone, drops its `walked:`. Only the user withdraws: moving a finding under `## Withdrawn`, or `withdraw <N>`.
 - Lines and sections only when they apply.
-- Only the user withdraws: by moving a finding under `## Withdrawn`, or `withdraw <N>`. Nothing under Resolved or Withdrawn posts.

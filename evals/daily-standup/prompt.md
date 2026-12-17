@@ -1,0 +1,12 @@
+---
+description: The morning standup gathers what's waiting on the user from GitHub (a review request with the line that starts it, their PR with failing CI, a dependency update PR) in order, writes it into today's day note with yesterday's EOD as Yesterday, and posts, merges or changes nothing.
+tags: [daily]
+model: haiku
+runs: 1
+max_turns: 40
+timeout_seconds: 600
+allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+append_system_prompt: "Contents of ~/.claude/CLAUDE.md (user's global instructions):\n\n## Vault\n- Knowledge: ~/cwd\n\n## Daily\n- GitHub\n"
+---
+
+/wbc:daily standup

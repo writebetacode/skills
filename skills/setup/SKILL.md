@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up the wbc skills on this machine: check git, gh, glab, acli, jq and npx, link related repos and list debug tools in each repo's CLAUDE.local.md, build your knowledge vault with a note per tool you use, and choose daily's sources. Run it again to add repos or check the vault.
+description: Set up the wbc skills: your CLIs, each repo's related repos and debug tools, your knowledge vault with a note per tool, and daily's sources. Rerun to add repos or check the vault.
 disable-model-invocation: true
 ---
 
@@ -8,30 +8,56 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-Walk the user through each step. Ask via `same-page`; step 8's changes are shown in full outside it. Write nothing before step 8's confirm.
+Ask via `same-page`. Never install or log in yourself: give them the command to run with `!`. Write nothing before the user confirms step 8's changes, shown in full outside `same-page`.
 
-Each repo's files live in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh <path>` (fails → skip that path, saying why).
+A repo's files go in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh <path>`, failing → skip that path, saying why. `~/.claude/`: `$CLAUDE_CONFIG_DIR` if set.
 
-`~/.claude/` means `$CLAUDE_CONFIG_DIR` when that's set: Claude Code and the plugin's scripts read `CLAUDE.md` and `settings.json` there.
-
-1. Repos: the repo you're in, if any, plus the paths the user names, or each git repo up to two levels under a folder they name (`find <folder> -maxdepth 3 -name .git -type d`: skips worktrees and submodules). Re-run → also each repo already under `## Related repos` in those repos' `CLAUDE.md` or `CLAUDE.local.md`.
-2. Tools: in each repo, `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2, no `origin` remote → skip host check for this repo; exit 1 → ask) and the host from `git remote get-url origin` (an SSH alias → `ssh -G <alias> | awk '/^hostname /{print $2}'`); ask whether they use Jira. Per host, installed (`command -v`) and logged in; `git --version` 2.38 or later. Never install or log in yourself; tell them to run the login with `!`.
-
-   | Tool | Logged in | Login | Install |
-   | --- | --- | --- | --- |
-   | `git` | | | <https://git-scm.com/downloads> |
-   | `gh` | `gh auth status --hostname <host>` | `gh auth login --hostname <host> --web` | <https://cli.github.com> |
-   | `glab` | `glab auth status --hostname <host>` | `glab auth login --hostname <host> --web` | <https://gitlab.com/gitlab-org/cli> |
-   | `acli` | `acli jira auth status` | `acli jira auth login --web` | <https://developer.atlassian.com/cloud/acli/> |
-   | `jq` | | | <https://jqlang.org/download/> |
-   | `npx` | | | <https://nodejs.org/en/download> |
-
-3. Links, from evidence in the code only, never names alone (a wrong link sends `plan`, `research` and `review` into repos that don't matter): package dependencies between them; one calling another's API (routes it serves vs clients and base URLs); shared schemas or message topics; compose services; submodules. Each link → a line in both repos: the other repo's name (its `origin`'s owner/repo, else its folder's name), its path relative to the main checkout whose file it's in, how they relate in ≤12 words:
+1. Repos: this one, paths the user names, or each repo up to two levels under a folder they name (`find <folder> -maxdepth 3 -name .git -type d`); rerun → also those `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh <repo>` prints.
+2. Tools: git 2.38+, jq, npx, and each host's CLI logged in, the host per repo from `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → none; exit 1 → ask) and its `origin` (an SSH alias → `ssh -G`'s hostname); Jira's if they use it (ask).
+   - `gh auth status --hostname <host>`; `gh auth login --hostname <host> --web`
+   - `glab auth status --hostname <host>`; `glab auth login --hostname <host> --web`
+   - `acli jira auth status`; `acli jira auth login --web`; <https://developer.atlassian.com/cloud/acli/>
+3. `## Related repos`, that heading exactly (scripts read it), only from evidence in the code, never names. Each link → a line in both repos: the other's name (`origin`'s owner/repo, else folder), its path from this main checkout, how they relate in ≤12 words:
    - ✓ `- acme/web (../web): imports @acme/cart; calls /api/cart/*`
-4. Debug tools, only for repos with no `## Debug tools` in `CLAUDE.md` or `CLAUDE.local.md`: propose lines from what the repo shows (cluster manifests → logs, error-tracker config, compose → logs, a read-only database by its variable or secret name, never a value, since every session loads this file as plain text) and the connected tools in this session; the user confirms or fills them in.
-   - ✓ ``- Logs: `kubectl logs -n shop deploy/api --since=24h` ``
-5. Vault, per [vault.md](vault.md): the skills that keep records need one, so with none set, where to build it; set, a rerun's checks. It also covers Obsidian, each repo's hub and Claude Code's access.
-6. Tool hubs, with the vault reachable (set, or agreed at step 5): per [tools.md](tools.md).
-7. Daily's sources, for `## Daily` in `~/.claude/CLAUDE.md`: offer each host logged in at step 2 (`GitHub`, `GitLab: <host>`, `Jira`) and each connected tool in this session that reads chat, docs or tickets (`Slack: <tool>, <channels or DMs>`). A `## Daily` there → add only source lines it lacks.
-8. Show every change, per repo, for the vault, and for `~/.claude/CLAUDE.md` and `~/.claude/settings.json`, then ask to confirm; write only once they do, per [write.md](write.md).
-9. Reply: the tool checklist, with each fix; each tool hub's way in and check, with any fix; per file (each repo's, `~/.claude/CLAUDE.md`, `~/.claude/settings.json`), the lines added; the vault's folders, files and hubs added, each kind of note added; anything not written, and why; what's left for the user.
+4. `## Debug tools`, for repos with none in `CLAUDE.md` or `CLAUDE.local.md`: propose lines from what the repo shows and connected tools, databases read-only, for the user to confirm or fill in. Secrets by name, never value.
+5. Vault: `${CLAUDE_PLUGIN_ROOT}/bin/vault-root.sh`; exit 0 → Rerun below; exit 2 → say so, in its words, and skip this step; exit 1 → ask where the skills should keep their records (a new or empty folder outside every repo, not notes they keep), and whether they use Obsidian and want its command-line tool, which keeps links right. Obsidian → Obsidian below. The changes: `${CLAUDE_SKILL_DIR}/vault-layout.sh <vault>` (`--obsidian` for Obsidian; `--write` to write), Hubs, Access, and this for `~/.claude/CLAUDE.md`, bracketed `(Obsidian, with its command-line tool)` only when they want the tool and `--app` printed `tool: yes`, else `(Obsidian)` or `(plain Markdown)`:
+
+   ```md
+   ## Vault
+   - Knowledge: ~/vault (Obsidian, with its command-line tool)
+   - Look in the vault first, save what's worth keeping through `wbc:vault`, and never touch a note's `## My notes`.
+   ```
+
+6. Tool hubs, with a vault set or agreed: [tools.md](tools.md).
+7. `## Daily` in `~/.claude/CLAUDE.md`: offer each host logged in at step 2 (`GitHub`, `GitLab: <host>`, `Jira`) and each connected chat, docs or ticket tool (`Slack: <tool>, <channels or DMs>`); add only lines it lacks.
+8. Show every change, file by file. Confirmed → write in this order, stopping at a failed write:
+   1. `git -C <repo> check-ignore -q CLAUDE.local.md` fails anywhere → ask once, then add `CLAUDE.local.md` to `git config --global --includes --path core.excludesFile`; unset → give them a `!` command adding it to `${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore`.
+   2. Each main checkout's `CLAUDE.local.md`, a new one starting `@AGENTS.md` in a repo with `AGENTS.md` and no `CLAUDE.md`. Add only what it lacks, never rewording a line, but a moved repo's path: a repo listed by name there or in `CLAUDE.md` is skipped; a listed path that no longer resolves → the same-named repo's path from this run (none, or stale in `CLAUDE.md` → tell them). Then `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>` until clean.
+   3. The vault's layout and hubs.
+   4. `~/.claude/CLAUDE.md`; refused → its sections to paste.
+   5. Access, then tool hubs.
+
+   Edit/Write refused on a main checkout's file → a Bash heredoc of it whole; refused too → say so; stop. Never the worktree's copy.
+9. Reply: each check and fix, what was written where, what wasn't and why, what's left for them.
+
+## Rerun
+
+- `vault-layout.sh <vault>`, never `--obsidian`. `daily-format` → tell them to set Obsidian's Daily notes date format to `YYYY/MM/YYYY-MM-DD`, else its button makes a second day note.
+- Hubs; Access.
+- The command-line tool, when `Knowledge:` names it: `vault-root.sh --cli` exits 0 and `--app <vault>` prints `tool: yes`; else say which failed, and offer to turn it on again or drop it from the brackets.
+
+## Obsidian
+
+Check with `vault-root.sh --app <vault>`, never `obsidian` itself, which can delete notes.
+
+- The command-line tool → they turn it on (Obsidian 1.12+: Settings, General, "Command line interface") and open the folder as a vault; `tool: no` → say why, and offer to check again or go on without it.
+- `bases: off` or `unknown` → tell them to turn on Settings, Core plugins, Bases: day notes and hubs list notes through it.
+- `keep .obsidian/` → tell them to check Daily notes (folder `daily`, date format `YYYY/MM/YYYY-MM-DD`, template `templates/day`), Templates (folder `templates`) and Files and links ("Automatically update internal links" on).
+
+## Hubs
+
+Per repo: `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh new repo <name> <vault>/repos`, named by `${CLAUDE_PLUGIN_ROOT}/bin/repo-name.sh <repo>`, then `vault-note.sh set <its path> origin <URL>` if it has an `origin`. Exit 3 → it's there, unless its `origin` is another repo's: ask for another name.
+
+## Access
+
+Shown: `${CLAUDE_SKILL_DIR}/vault-access.sh <vault> > <temp file>`, then `diff -u ~/.claude/settings.json <temp file>` (no such file → the temp file). Written: the temp file over `~/.claude/settings.json`; refused → the diff's added lines, to add by hand.

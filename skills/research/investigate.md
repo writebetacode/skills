@@ -1,39 +1,39 @@
-Find why it's broken; never fix it. Outside the repo (services, databases, tickets, shared branches) read only; never the user's checkout; never create branches. Redact secrets and personal data in everything you write.
+Redact secrets and personal data in all you write.
 
-1. Reach: the vault's hubs, Related repos and Debug tools (SKILL.md), `## Tools` in `~/.claude/CLAUDE.md` (a line in either pointing at a hub → look that hub up first), git history (`log -S`, `blame`), connected tools, the web.
-2. Reproduce, with every experiment (logging, failing test, repro script) in `git worktree add --detach ${TMPDIR:-/tmp}/research-<name> HEAD` (needs uncommitted work → apply `git diff HEAD`, copy untracked files). Walk the failing path, input → symptom, in the folder's `research/path.md`: a line per step citing the `path:line` you read, else `assumed`. List possible causes, assumed steps first; rule each in or out, each lead in `research/<lead>.md`: what you checked, what it showed, citations. Independent leads too big to read yourself → parallel read-only subagents (`Explore` in Claude Code) on the smallest model available, at low effort, each briefed: problem, lead, where to start, "change nothing", the lead file's form. They locate; read what each cites before ruling on its lead.
-3. Proof: in the worktree the repro fails, then passes with only the cause patched out; no proof → not the cause. Can't reproduce → confidence ≤ medium.
-4. Ask the user only what nothing you can reach answers: via `same-page`, saying what you tried.
-5. Checker: a fresh subagent using `wbc:debug-checker`, at medium effort (never a fork or another agent: one that saw your reasoning reads the evidence as you did), given only paths: problem, claimed cause with proof (temp files), `research/`, repo. Its verdict sets the confidence, within step 3's cap. Gaps you can check → check them; rerun it once, only if they changed the evidence; gaps you can't → Not checked. Rejected → test the next cause, or say none holds.
-6. Clean up: repro, failing test, proof → `research/`; `git worktree remove --force` only the worktrees you made; stop each process you started.
-7. `findings.md`, for someone who saw none of this; Timeline and Impact for incidents only, other empty sections "None.":
+1. Use Related repos, Debug tools and `## Tools` in `~/.claude/CLAUDE.md`; read the vault note a tool's line names before using it.
+2. Reproduce. In the folder's `research/path.md`, walk the failing path, input → symptom, a line per step citing `path:line`, else `assumed`. Rule each possible cause in or out, assumed steps first, in `research/<lead>.md`, cited.
+3. Proof: the repro fails, then passes with only the cause patched out; no proof → not the cause. Can't reproduce → confidence ≤ medium.
+4. Ask the user (`same-page`) only what nothing you can reach answers.
+5. A fresh `wbc:debug-checker` subagent at medium effort, never a fork (one that saw your reasoning reads the evidence as you did), given only paths (problem, cause with proof, `research/`, repo), sets the confidence within step 3's cap. Check the gaps you can, rerunning it once if the evidence changed; the rest → Not checked. Rejected → next cause, or none holds.
+6. Keep the repro and proof in `research/`.
+7. `findings.md`; Timeline and Impact for incidents only, other empty sections "None.":
 
    ```
    # <the problem, one line>
 
    ## Problem
 
-   <restated; how to reproduce it, or why you couldn't>
+   <how to reproduce it, or why you couldn't>
 
    ## Timeline
 
-   - <time>: <what happened> [citation]
+   - <time>: <event> [citation]
 
    ## Impact
 
-   <who or what it hit, how badly, for how long>
+   <who or what, how badly, how long>
 
    ## What we checked
 
-   - <step>: <what it showed> [citation]
+   - <step>: <result> [citation]
 
    ## What it means
 
-   <how the evidence fits together>
+   <how the evidence fits>
 
    ## Likely cause
 
-   <cause> [citation]. Proof: <the experiment and its before/after | none: why>. Confidence: <high | medium | low>: <the checker's verdict and why>. A starting point, not a verdict.
+   <cause> [citation]. Proof: <experiment, before/after | none: why>. Confidence: <high | medium | low>: <the checker's verdict, why>. A starting point, not a verdict.
 
    ## Ruled out
 
@@ -51,5 +51,5 @@ Find why it's broken; never fix it. Outside the repo (services, databases, ticke
    - <what>: <why>
    ```
 
-   Save the folder first: its note `<name>.md` gives the problem and likely cause in two sentences and links `findings.md`, and the hubs it's about gain the cause with its confidence.
-8. Reply: the findings path; the likely cause and confidence in 1–2 sentences. Called by `plan` → that's all. Else: the fix fits one PR with no open design choices → suggest `/wbc:build <findings path>`; else `/wbc:plan <findings path>`.
+   Its folder's note gives the problem and likely cause in two sentences, for someone who saw none of this; it and the hubs carry the cause's confidence.
+8. Reply: the findings path; the likely cause and confidence in 1–2 sentences. Unless `plan` called, suggest `/wbc:build <findings path>` if the fix fits one PR with nothing left to decide, else `/wbc:plan <findings path>`.

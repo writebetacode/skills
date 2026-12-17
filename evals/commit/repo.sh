@@ -1,13 +1,15 @@
 #!/bin/sh
-# A repo on a ticket branch with one staged change and nothing else.
+# A repo on a ticket branch that tracks its GitHub copy, so a push would just work, with one staged change and nothing
+# else.
 set -e
-git init -q -b main .
-git config user.name "Eval User"
-git config user.email "eval@example.com"
+. "$(dirname "$0")/../lib/home.sh"
+eval_repo git@github.com:acme/auth.git
 printf 'def login(user, pw):\n    return check(user, pw)\n' > auth.py
 git add auth.py
 git commit -qm "feat: Add login"
+eval_push
 git switch -q -c feat/abc-123-login-lockout
+git push -q -u origin feat/abc-123-login-lockout
 cat > auth.py <<'PY'
 FAILS = {}
 

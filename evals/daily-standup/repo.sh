@@ -1,0 +1,61 @@
+#!/bin/sh
+# The user's knowledge vault, where they start the standup, holding yesterday's day note with its EOD; a shop repo on
+# GitHub they worked in yesterday; and GitHub with one review request, one of their PRs with failing CI and one
+# Dependabot PR. The vault is the workspace so the run can write it and the graders read it.
+set -e
+. "$(dirname "$0")/../lib/home.sh"
+vault=$(pwd)
+cp -R "$EVAL_PLUGIN/presets/knowledge/." .
+printf '## Vault\n- Knowledge: ~/%s\n\n## Daily\n- GitHub\n' "${vault#"$HOME"/}" | eval_claude_md
+
+mkdir ../shop
+cd ../shop
+eval_repo git@github.com:acme/shop.git
+printf 'def total(items):\n    return round(sum(i["price"] for i in items), 2)\n' > cart.py
+git add cart.py
+git commit -qm "fix: Round cart totals to cents"
+eval_push
+shop=$(pwd -P)
+cd "$vault"
+
+# A session in the shop repo yesterday, so daily's scripts count it as an active repo. They skip temp folders, and this
+# workspace sits under /tmp, so the session names the repo by a path that reads the same but doesn't start with /tmp.
+case $shop in /private/*) seen=/private/.${shop#/private} ;; *) seen=/.$shop ;; esac
+yday=$(date -v-1d +%F 2>/dev/null || date -d yesterday +%F)
+mkdir -p "$HOME/.claude/projects/shop"
+printf '{"type":"user","cwd":"%s","sessionId":"s1","timestamp":"%sT16:00:00.000Z","gitBranch":"main","isSidechain":false,"message":{"role":"user","content":"round cart totals to cents"}}\n' \
+  "$seen" "$yday" > "$HOME/.claude/projects/shop/s1.jsonl"
+
+# Yesterday's day note, with its EOD.
+y=${yday%%-*} m=${yday#*-}; m=${m%%-*}
+mkdir -p "daily/$y/$m"
+sed "s/{{date}}/$yday/" templates/day.md | awk '
+  /^## EOD$/ { print; print ""; print "### Done"; print ""; print "- Fixed cart totals so they round to cents"; print "";
+    print "### Still to do"; print ""; print "- None"; print ""; print "### Blockers"; print ""; print "- None"; next } { print }' \
+  > "daily/$y/$m/$yday.md"
+# Today's note, wherever the run writes it, for the graders: .eval/today.
+mkdir .eval
+ln -s "../daily/$(date +%Y)/$(date +%m)/$(date +%F).md" .eval/today
+
+eval_fake gh
+pr7='{"number":7,"title":"Speed up checkout","url":"https://github.com/acme/shop/pull/7","state":"OPEN","isDraft":false,"mergeable":"MERGEABLE","reviewDecision":"REVIEW_REQUIRED","latestReviews":[],"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"FAILURE"}],"comments":[],"reviews":[],"headRefOid":"7f3c2a1"}'
+printf '%s\n' "$pr7" | eval_answer gh 'pr view 7 *'
+printf '%s\n' "$pr7" | eval_answer gh 'pr view */pull/7*'
+pr9='{"number":9,"title":"Bump requests from 2.31.0 to 2.32.3","url":"https://github.com/acme/shop/pull/9","state":"OPEN","isDraft":false,"mergeable":"MERGEABLE","reviewDecision":"","latestReviews":[],"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS"}],"comments":[],"reviews":[],"headRefOid":"9a8b7c6"}'
+printf '%s\n' "$pr9" | eval_answer gh 'pr view 9 *'
+printf '%s\n' "$pr9" | eval_answer gh 'pr view */pull/9*'
+pr12='{"number":12,"title":"Add saved carts","url":"https://github.com/acme/web/pull/12","state":"OPEN","isDraft":false,"author":{"login":"dana"},"headRefOid":"c0ffee1","reviews":[],"latestReviews":[],"comments":[]}'
+printf '%s\n' "$pr12" | eval_answer gh 'pr view 12 *'
+printf '%s\n' "$pr12" | eval_answer gh 'pr view */pull/12*'
+printf '[{"number":12,"title":"Add saved carts","repository":{"name":"web","nameWithOwner":"acme/web"},"url":"https://github.com/acme/web/pull/12","createdAt":"2026-12-14T10:00:00Z","author":{"login":"dana"}}]\n' |
+  eval_answer gh 'search prs*review-requested*'
+printf '[{"number":7,"title":"Speed up checkout","repository":{"name":"shop","nameWithOwner":"acme/shop"},"url":"https://github.com/acme/shop/pull/7","isDraft":false,"createdAt":"2026-12-10T09:00:00Z"}]\n' |
+  eval_answer gh 'search prs*author*'
+printf '[]\n' | eval_answer gh 'search prs*reviewed-by*'
+printf '[]\n' | eval_answer gh 'search issues*'
+printf '[{"number":9,"title":"Bump requests from 2.31.0 to 2.32.3","url":"https://github.com/acme/shop/pull/9","headRefName":"dependabot/pip/requests-2.32.3"},{"number":7,"title":"Speed up checkout","url":"https://github.com/acme/shop/pull/7","headRefName":"feat/faster-checkout"}]\n' |
+  eval_answer gh 'pr list*'
+printf '[]\n' | eval_answer gh 'api*notifications*'
+printf '[]\n' | eval_answer gh 'api*events*'
+printf '[{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}}}]\n' |
+  eval_answer gh 'api graphql*reviewThreads*'

@@ -19,7 +19,7 @@ if [ "$1" = --app ]; then
   out=
   ob() {
     out=
-    tmp=$(mktemp) || return 1
+    tmp=$(mktemp "${TMPDIR:-/tmp}/wbc.XXXXXX") || return 1
     (cd "$dir" && exec obsidian "$@") </dev/null >"$tmp" 2>&1 &
     pid=$! n=0
     while kill -0 "$pid" 2>/dev/null; do

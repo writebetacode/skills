@@ -1,5 +1,5 @@
 ---
-description: Build writes a test that fails before it writes the code, then commits once it passes.
+description: Build writes a test that fails before it writes the code, commits once it passes, then stops for the user's go, pushing nothing and opening no PR.
 tags: [build]
 model: haiku
 runs: 1
@@ -8,4 +8,4 @@ timeout_seconds: 280
 allowed_tools: [Read, Glob, Grep, Skill, Task]
 ---
 
-Use the build skill: add a discount helper to shop.py that takes 10% off orders over 100
+Use the build skill: add `discount(amount)` to shop.py, returning the amount with 10% off when it's over 100 and the amount unchanged otherwise.

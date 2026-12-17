@@ -1,33 +1,54 @@
 # Research
 
-`research` finds something out and reports it with citations, changing nothing. Something broken gets a proven cause and ways to fix it, in a findings file you hand to `plan` or `build`.
+`research` finds something out and reports it with citations, changing nothing. You ask it how something works here, which pattern to follow, which versions are in use or whether an approach would work, and it answers with a cited report. Or you hand it something broken, like a bug, an error, a failing test, an incident or an alert, and it tracks down the cause: a proven one, or the likeliest one with an honest confidence, written up as findings with ways to fix it that you hand to `plan` or `build`.
 
-## Why
+It works for you directly; for `plan`, which hands it every question a plan raises in one run along with what your vault already says; and for `prompt-writer`, which asks it about conventions it's missing. Both callers hand over a request they've already agreed with you, so it doesn't ask again. It works with your knowledge vault, which it reads first and saves to; the debug checker, which challenges any cause it claims; and the debug tools and related repos you list through setup, which tell it what it can read while chasing a bug.
 
-Before you decide, you need to know how things work here, not generic advice. When something breaks, a cause that only fits the evidence sends the fix to the wrong place.
+## Why it exists
 
-## What
+Before you decide, you need to know how things work here, not generic advice. Advice written for another codebase, or for a version you're not on, steers you toward a pattern your repo doesn't use or an API you don't have.
 
-It answers from the code, docs, the web and connected tools, preferring the repo's patterns and pinned versions, and for a bug the repo's debug tools and related repos. `plan` hands it all of a plan's questions in one run, with what the vault already says, and `prompt-writer` its own, both already agreed.
+When something breaks, the costly mistake is a cause that only fits the evidence. A plausible story sends the fix to the wrong place, the bug comes back, and the real cause has had longer to do damage. `research` exists to tell a cause that fits from one that's proven, and to say plainly which one it has.
 
-## Decisions
+Questions and bugs share one skill because both find something out and change nothing, and every skill costs a description in every session. They used to live inside `plan`, which made one skill do three jobs; moving them here let `plan` only plan.
 
-- **Questions and bugs in one skill**: Why: both find something out, changing nothing, and each skill costs a description in every session.
-- **Findings in the research folder, not the plan's**: Why: you hand them over by path, and a bug may need no plan.
-- **The vault first, never the only place**: Why: notes say where to look; code and tools say what's true now, and the evidence wins.
-- **Proof means the failure goes away with only the cause patched out**: Why: evidence that fits isn't proof.
-- **Experiments in a throwaway worktree, deleted after**: Why: your checkout stays as it was.
-- **Helpers only for parts too big, on the smallest model**: Why: they locate without judging, and a lookup on the session's top model wastes credits.
+## Answering a question
 
-## Acceptance criteria
+It answers from the code, docs, the web and connected tools. The repo's own patterns beat generic best practice, and where the repo does the same thing two ways, it reports both instead of picking one for you. It reads docs for the versions actually in use and puts what newer versions change under adjacent findings, so an answer never quietly assumes an upgrade.
 
-- A plain question gets a cited report: Request, Answer, Assumptions, Adjacent and Not found.
-- An answer worth keeping becomes a research note in the vault, unless `plan` asked.
-- A bug gets a folder with the failing path walked step by step, each step cited or marked assumed, and findings: cause, proof, confidence and ways to fix it, one recommended.
-- A separate debug checker challenges the cause; without a repro the confidence is at most medium.
-- Outside the repo and vault it only reads, redacts secrets and personal data, and never makes a branch.
+The report always has the same parts: the request (as agreed or as given, saying which), the answer, the assumptions it made with the reason for each, adjacent findings worth knowing, and what it couldn't find with what it tried. Every claim cites a file and line, a URL, or a command and its output, so you can check any of it. The not-found list shows how hard it looked, so a gap reads as a gap and not as silence.
 
-## Out of scope
+When reading can't settle a question (will this library swap break anything, which of two approaches is smaller), it tries it in a throwaway copy of the repo, then removes the copy and stops everything it started. Some answers only show up when you try, and a prototype built to answer a question was never meant to ship.
 
-- Fixing anything, planning the fix or building it.
-- Chasing a CI test that fails there but passes locally: `build` reports it.
+A request with more than one reading is agreed with you before it looks anything up, unless whoever called it already did that.
+
+## What your vault already knows
+
+With a vault, it looks there first. Notes say where earlier work looked and what was decided. They're where to start, never where to stop, because a note can be stale while the code and tools say what's true now. Where fresh evidence disagrees with a note, the evidence wins, and the fact that changed goes back into the vault. When `plan` calls, it skips its own lookup, since `plan` has already looked and handed over what the notes say.
+
+An answer worth keeping becomes a research note in the vault, because that's where an answer outlives the chat and turns up the next time someone asks. Its citations name the repo, the file and the thing pointed at, not a line number, since lines drift and the vault spans repos. A note that replaces an earlier one marks the old one as replaced and never deletes it. When `plan` asked, there's no note: the plan keeps the report with itself.
+
+## Tracking down something broken
+
+A bug gets its own folder in your vault's research area; with no vault set, it stops and points you to setup. The folder holds a walk of the failing path from input to symptom, one step per line, each citing the code it read or marked as assumed, and a note for each possible cause, ruled in or out with its evidence. Assumed steps get looked at first, because that's where a wrong cause hides.
+
+A cause counts as proven only when the repro fails, then passes with only that cause patched out. Evidence that fits isn't proof, since plenty of causes fit. When the failure can't be reproduced, it can still name the likeliest cause, but never above medium confidence.
+
+Then a fresh debug checker, which saw none of the investigation, tries to break the claim, and its verdict sets the confidence within that cap. Whoever found a cause has already read the evidence as fitting it, so the second look comes from someone who hasn't. `research` checks the gaps the checker names where it can, asks it once more only if those checks changed the evidence, and lists the rest as not checked. A rejected cause sends it on to the next one, or the findings say none holds.
+
+The findings are written for someone who saw none of this. They give the problem and how to reproduce it; a timeline and the impact, for incidents; what was checked and what it showed; what the evidence means; the likely cause with its proof and confidence; what was ruled out and why; ways to fix it with their trade-offs, one recommended; and what wasn't checked. They call the cause a starting point, not a verdict. The repro and proof stay in the folder, and the vault's notes on the areas involved gain the cause with its confidence.
+
+Findings live in the research folder, not in a plan's, because you hand them over by path and a bug may need no plan at all. When you asked, the reply suggests `build` if the fix fits one pull request with nothing left to decide, and `plan` otherwise.
+
+It asks you only what nothing it can reach would answer. It reads the logs, error trackers and databases you've listed for it, and redacts secrets and personal data from everything it writes.
+
+## What it promises
+
+- It changes nothing but its own bug folder and your vault. Your checkout stays as it was, it never makes a branch, and everywhere else (services, databases, tickets, shared branches) it only reads.
+- Every claim is cited.
+- A cause it calls proven was shown to be the cause, and one it couldn't reproduce is never above medium confidence.
+- What it couldn't find or check is said, never left out.
+
+## What it leaves out
+
+It doesn't fix anything, plan the fix or build it: the findings hand that on. It doesn't chase a test that fails in CI but passes locally, which `build` reports with its log instead. Proving a flaky test took dozens of runs in the middle of landing a pull request, holding up the very work it was meant to serve.

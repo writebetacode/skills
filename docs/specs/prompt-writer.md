@@ -1,35 +1,49 @@
 # Prompt writer
 
-`prompt-writer` writes or tightens text an agent reads (a skill, an agent, a prompt, a subagent brief) so that every line changes what the agent does. It's for anyone writing such text, and it's the rule book this repo's own skills are written by.
+## What it is
 
-## Why
+`prompt-writer` writes or tightens text an agent reads: a skill, an agent, a prompt, or the brief a skill hands a subagent. It's for anyone writing such text, and it's also the rule book this repo's own skills and agents are written by, so a change to it changes how every later edit to the plugin reads.
 
-Padding in a prompt costs tokens on every call and buries the lines that matter. Step-by-step procedures, rule lists and examples narrow what newer models try, and rules that clash leave the model guessing which wins.
+It's the counterpart of `voice`. `voice` is for text people read, `prompt-writer` for text a model reads, and neither covers the other's. When a request has more than one reading, it settles it with `same-page` first. When it needs the conventions of the repo it's writing for, it has `research` find them, then uses the answer rather than relaying the report.
 
-## What
+## Why it exists
 
-It states what must hold and why, leaving the how to the reader unless the reader would get it wrong, and knows the shape of a skill, an agent and a brief. A request with several readings goes through `same-page` first; the repo's conventions come from `research`.
+Every word in a skill or agent is paid for on every call that loads it, and padding buries the lines that matter. The opposite failure costs as much: step-by-step procedures, long rule lists and piles of examples narrow what a current model tries, when it would often find a better way on its own. And rules that clash, inside the text or with the instructions it loads alongside, leave the model guessing which one wins. `prompt-writer` exists to write the text that changes what the agent does, and nothing else.
 
-## Decisions
+## How it writes
 
-- **Short is the result, never the goal**: a reason or context is never cut to save words. Why: knowing why, the model applies a rule to the cases it's for, and only those.
-- **Rules over procedures, and only what the model doesn't already know**: Why: a frontier model works out the how; spelling it out costs tokens on every run and narrows what it tries.
-- **Clashing rules are cut to one**: Why: a clash leaves the model guessing which wins.
-- **A skill before an agent**: Why: each handoff loses context and adds latency. An agent is only for a fresh look at another's work, parallel work or reading too big for the caller.
-- **Subagents sized by job, in plain words, never naming a model**: Why: a lookup on the session's top model wastes credits, and the skills run under several harnesses, each mapping "smallest model" to its own.
-- **A skill with sibling files says to read them again after a compaction**: Why: Claude Code brings back only the start of each skill's `SKILL.md` after compacting a long session, so a step's sibling file drops out unseen and the run carries on without its rules.
-- **An edit's reply says what changed**: Why: paths alone left you reading the diff to learn what a reword changed.
+The reader is a model that can work out the how on its own. So a prompt states what must hold and why, and spells out how only where the reader would otherwise get it wrong. Every line, a reason included, has to change what the model would do by default. A line that doesn't is cut.
 
-## Acceptance criteria
+Short is the result, never the goal. It used to aim for the leanest possible text, in clipped fragments and symbols, and moved away from that for two reasons. A rule whose purpose isn't obvious gets applied to the cases it's for, and only those, when the reader knows why, so a reason is never cut to save words. And a model's output drifts toward its prompt's style, so a prompt in clipped symbols gets clipped replies. It writes compact, plain sentences, using a symbol only where it can't be misread, and stops cutting where a shorter line could be misread.
 
-- Asked for a prompt, it replies with only the prompt; a changed file gets its path and each behaviour the change alters, or one line saying it changes none.
-- Tightening keeps every behaviour the original had.
-- A rule whose purpose isn't obvious keeps its reason.
-- A subagent's brief carries the context it can't look up, with files as paths; output another agent parses gets a fixed template.
-- An agent file names no model or effort.
-- A skill whose folder holds other files tells the model to read again, after a compaction, each one its current step names.
+One line of judgment beats a list of rules, and an example goes in only where a rule alone gets misread, since both narrow what the reader tries. "Match the surrounding code's comment density, naming and idiom" covers what three separate bans would, and the cases they'd miss.
 
-## Out of scope
+It says each thing once, unless a different reader needs it too. A subagent never sees the conversation that started it, so its brief carries the context it lacks and can't look up, with files given as paths it reads itself rather than pasted in. Output another agent parses gets a fixed template.
 
-- Text people read, which is `voice`'s.
-- Testing a prompt against real cases: the repo's eval suite does that.
+Rules that clash get cut to one, whether the clash is inside the text or with the `CLAUDE.md` or `AGENTS.md` it loads with. When it isn't clear which should win, it asks.
+
+Tightening keeps every behavior the original had, checked one by one. A tightening is meant to say the same thing in fewer words; one that quietly drops a behavior is a change nobody agreed to.
+
+## Skills, agents and subagents
+
+A skill comes before an agent. Each handoff to an agent loses context and adds latency, so it writes an agent only for a fresh look at another's work, parallel work where each part needs its own context, or reading too big for the caller's context. Asked for an agent anywhere else, it suggests a skill or a file the caller reads instead.
+
+No skill or agent names a model. The skills run under several harnesses, and each one maps plain words to its own models. A skill starting a subagent sizes it by the job in those words: a lookup asks for the smallest model available at low effort, since a lookup on the session's top model at its highest effort wastes credits, while drafting or checking runs on the session's model at medium effort. A harness that can't set either runs the subagent like the session. Agent files carry no model or effort at all, because the skill starting one knows the job and sizes it there.
+
+A skill's description is always in context and decides when the skill triggers, so it leads with the use case, names one trigger per distinct case, and holds all of the when-to-use; the body says only what to do once it has triggered. The body keeps what every path through the skill needs, and material only some paths need moves to sibling files it points to, saying when to read each, so a run loads only what it uses.
+
+A skill with sibling files tells the model to read again, after a compaction, each file its current step names. Claude Code brings back only the start of a skill's main file after compacting a long session, so a step's sibling file drops out unseen and the run carries on without its rules.
+
+Mechanical steps and hard preconditions, like lookups, parsing, or a check a later step relies on, go into a script beside the skill that says what to do when it fails, and the skill says only when to run it. Git and version logic written as prose was easy to get wrong; a tested script does it the same way every time.
+
+A skill that other skills call never sets its own effort: effort holds for the rest of the turn, the calling skill's included.
+
+## What it gives back
+
+Asked for a prompt, it replies with only the prompt. A new file gets just its path. A changed file, a full rewrite included, gets its path and then each behavior the change alters, a line each, or one line saying it changes none. There's no lead-in, summary, note or caveat. Paths alone used to leave you reading the diff to learn what a reword changed, so the reply names what now behaves differently, never a summary of the file.
+
+Markdown it writes or edits comes out lint clean.
+
+## What it leaves out
+
+It doesn't test a prompt against real cases. It writes by these rules; whether a prompt still does its job is for a run on real cases to show, and in this repo that's the eval suite's.
