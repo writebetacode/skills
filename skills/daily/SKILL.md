@@ -1,6 +1,6 @@
 ---
 name: daily
-description: Start your day with a standup (yesterday, today, blockers) built from what's waiting on you across GitHub, GitLab, Jira and connected tools like Slack, or end it with an EOD (done, still to do, blockers), in the terminal or your notes. `standup`, or `eod` with an optional day.
+description: Start your day with a standup (yesterday, today, blockers) built from what's waiting on you across GitHub, GitLab, Jira and connected tools like Slack, or end it with an EOD (done, still to do, blockers), in your vault's day note. `standup`, or `eod` with an optional day.
 disable-model-invocation: true
 ---
 
