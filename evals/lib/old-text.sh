@@ -6,7 +6,8 @@ old_text() {
   ot_base=$("$ot_repo/bin/default-branch.sh" "$ot_repo") || return 1
   git -C "$ot_repo" fetch -q origin "$ot_base" || return 1
   if [ -d "$ot_dir" ]; then
-    git -C "$ot_dir" checkout -q --detach "origin/$ot_base" || return 1
+    # Forced: its evals/ is this branch's copy, which the checkout would otherwise refuse to overwrite.
+    git -C "$ot_dir" checkout -q -f --detach "origin/$ot_base" || return 1
   else
     git -C "$ot_repo" worktree add -q --detach "$ot_dir" "origin/$ot_base" || return 1
   fi

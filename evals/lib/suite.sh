@@ -1,8 +1,8 @@
 #!/bin/sh
 # suite.sh [--old] [--tag <skill>]... [--case <case>]...: this repo's eval cases on the model each case names
 # (Haiku). No tag or case: the whole suite, one run each, 8 at a time, capped at $1. Else those cases, 3 runs each:
-# the tags' in one call, each case (a name or a glob) in its own, since the eval takes one --case a call, each call
-# capped at $0.50. --old: on the old text, a worktree of origin/<default> with this branch's evals/ copied in
+# each tag's in a call of its own, and each case's (a name or a glob, since the eval takes one --case a call), each
+# call capped at $0.50. --old: on the old text, a worktree of origin/<default> with this branch's evals/ copied in
 # (old-text.sh, as ramp.sh --old), to compare.
 # Prints `<case> <passed>/<runs> $<cost>` per case, under each case short of all its runs the runs that slipped
 # (trace kept, to find out why; a passing run's temp folder goes) and the checks they failed, then the total.
@@ -17,7 +17,7 @@ while [ $# -gt 0 ]; do
   case $1 in
     --old) old=1; shift ;;
     --tag | --case) [ -n "${2:-}" ] || { echo "$use" >&2; exit 3; }
-      if [ "$1" = --tag ]; then tags="$tags --tag $2"; else cases="$cases $2"; fi; shift 2 ;;
+      if [ "$1" = --tag ]; then tags="$tags $2"; else cases="$cases $2"; fi; shift 2 ;;
     *) echo "$use" >&2; exit 3 ;;
   esac
 done
@@ -37,7 +37,7 @@ if [ -z "$tags$cases" ]; then
   run all 1 1 8; calls=1
 else
   set -f  # a case's glob goes to the eval as it is
-  [ -z "$tags" ] || { run tags 3 0.50 6 $tags & calls=1; }
+  for t in $tags; do run "tag-$calls" 3 0.50 3 --tag "$t" & calls=$((calls + 1)); done
   for c in $cases; do run "case-$calls" 3 0.50 3 --case "$c" & calls=$((calls + 1)); done
   set +f
   wait
