@@ -8,7 +8,7 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 One run, start to published release, with no stop for a go: running it is the user's go. Stop only when a step fails; say why.
 
-Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → say a release needs an `origin` remote; stop; exit 1 → ask). Read [github.md](github.md) or [gitlab.md](gitlab.md).
+Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → say a release needs an `origin` remote; stop; exit 1 → ask). GitLab → say `release` works only on GitHub; stop. Read [github.md](github.md).
 
 Under way (a `chore/release-v*` branch or `origin/<default>`, its newest `CHANGELOG.md` version untagged on `origin`) → read [publish.md](publish.md), on that branch if there is one. None → read [prepare.md](prepare.md), then publish.md.
 
