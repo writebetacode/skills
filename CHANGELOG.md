@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.21.1 — 2026-12-17
+
+**Skill steps as scripts, replies in their threads**
+[v0.21.0...v0.21.1](https://github.com/writebetacode/skills/compare/v0.21.0...v0.21.1)
+
+### Features
+
+- feat: Mechanical skill steps run as scripts ([bbec142](https://github.com/writebetacode/skills/commit/bbec142616cb21c001fcb3d2c98b3cea13102a83))
+
+### Fixes
+
+- fix: Replies post in their threads, saved links stay, and skills read leaner ([3bf39c4](https://github.com/writebetacode/skills/commit/3bf39c4570f1c2ccda22ddc8a5c6668ee0e42583))
+
 ## 0.21.0 — 2026-12-17
 
 **Leaner skills, with evals ramped up the models**
