@@ -12,4 +12,4 @@ GitHub, via `gh`. Never add a flag not shown. `{owner}`/`{repo}` stay literal; g
 | approve | `"event": "APPROVE"` in `batch`; alone: `gh pr review <n> --approve` |
 | resolve | `gh api graphql -F id=<thread id> -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'` |
 
-`batch` JSON: the `batch.json` post.md's `to-post.sh` writes. A line the host still refuses fails the whole review → report it; stop; never resubmit without it.
+A line the host still refuses fails the whole review → report it; stop; never resubmit without it.
