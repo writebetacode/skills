@@ -8,6 +8,7 @@
 # Prints `<start commit> <patch path>`. Exit 1, saying why: no such base, or no merge-base with it. Exit 2: git failed.
 # Usage: diff.sh [<base>]
 base=${1:-}
+bin=$(cd "$(dirname "$0")/../../bin" && pwd -P)
 top=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "not in a git repo" >&2; exit 2; }
 cd "$top" || exit 2
 if [ -n "$base" ]; then
@@ -19,7 +20,7 @@ if [ -n "$base" ]; then
 elif [ -n "$(git status --porcelain --untracked-files=normal | head -n 1)" ]; then
   start=$(git rev-parse HEAD) || exit 2
 else
-  default=$("$(dirname "$0")/../../bin/default-branch.sh") || exit 2
+  default=$("$bin/default-branch.sh") || exit 2
   if git remote get-url origin >/dev/null 2>&1; then ref=origin/$default; else ref=$default; fi
   start=$(git merge-base HEAD "$ref") || { echo "HEAD and $ref share no history: no merge-base" >&2; exit 1; }
 fi

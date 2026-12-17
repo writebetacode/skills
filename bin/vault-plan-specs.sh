@@ -33,9 +33,9 @@ case $verb in
       case $real/ in "$vault"/*) ;; *) echo "$plan isn't in the knowledge vault at $vault" >&2; exit 1 ;; esac
     fi
     git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || { echo "$repo isn't a git repo" >&2; exit 2; }
-    main=$(cd "$repo" && "$(dirname "$0")/main-checkout.sh") || exit 2
+    main=$("$(dirname "$0")/main-checkout.sh" "$repo") || exit 2
     name=$(basename "$main")
-    default=$(cd "$repo" && "$(dirname "$0")/default-branch.sh") || exit 2
+    default=$("$(dirname "$0")/default-branch.sh" "$repo") || exit 2
     if git -C "$repo" remote get-url origin >/dev/null 2>&1; then ref=origin/$default; else ref=$default; fi
     commit=$(git -C "$repo" rev-parse -q --verify "$ref^{commit}") || commit=none
     entry="$area $name@$commit $path"
