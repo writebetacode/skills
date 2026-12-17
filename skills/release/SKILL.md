@@ -10,9 +10,9 @@ One run, start to published release, with no stop for a go: running it is the us
 
 Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → say a release needs an `origin` remote; stop; exit 1 → ask). GitLab → say `release` works only on GitHub; stop. Read [github.md](github.md).
 
-Under way (a `chore/release-v*` branch or `origin/<default>`, its newest `CHANGELOG.md` version untagged on `origin`) → read [publish.md](publish.md), on that branch if there is one. None → read [prepare.md](prepare.md), then publish.md.
+Under way (a `chore/release-v*` branch, or `origin/<default>`'s newest `CHANGELOG.md` version untagged on `origin`) → say what's under way and stop: finishing a stopped release is the user's. None → read [prepare.md](prepare.md), then [publish.md](publish.md).
 
-Version: the one the commits call for, unless the user names a version or a bump (`patch`, `minor`, `major`), in the arguments or their words: pass it to `next-version.sh`; never choose one yourself. Any other word (e.g. a leftover `go`) changes nothing. Under way, and the requested version differs from the newest changelog heading (a bump: the version `next-version.sh <bump>` prints) → stop, saying which is under way: shipping either would be a guess.
+Version: the one the commits call for, unless the user names a version or a bump (`patch`, `minor`, `major`), in the arguments or their words: pass it to `next-version.sh`; never choose one yourself. Any other word (e.g. a leftover `go`) changes nothing.
 
 After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 

@@ -35,3 +35,4 @@ Each idea has one status:
 | Drop GitLab and Jira | Rejected | Cutting the GitLab tables from `pr`, `review`, `build` and `daily`, and Jira from `ticket` and `daily`, since this machine's sessions never used them. The maintainer uses both at work. |
 | Drop PR reviews | Rejected | `review` keeping only local reviews, with no walk, posting, threads or filing away, since this machine's sessions never reviewed a PR. The maintainer reviews PRs at work. |
 | GitLab releases | Skipped for now | `release` tagging and publishing on GitLab as it does on GitHub. Dropped because nothing the maintainer releases lives on GitLab; add it back if that changes. |
+| Resume a stopped release | Skipped for now | `release` picking up a stopped release at its first step not done, adding commits landed since. No release has stopped partway, so a stopped one is finished by hand; add it back if they start to. |
