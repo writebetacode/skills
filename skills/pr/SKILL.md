@@ -7,7 +7,7 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → say the repo has no `origin` remote; stop; exit 1 → ask). Read [github.md](github.md) or [gitlab.md](gitlab.md) and run remote commands only from its table. Say "pull request" or "merge request" to match. Base: the caller's (stacking), else an existing PR's own (`view`), else `${CLAUDE_PLUGIN_ROOT}/bin/default-branch.sh`; never assume `main`.
 
-**Open** (the branch has an open one → update it; merged or closed ones don't count). On the base branch → say it needs its own branch (`branch` skill); stop.
+**Open** (the branch has an open one → update it; merged or closed ones don't count). On the base branch → say it needs its own branch; stop.
 
 1. Push: `git push -u origin <branch>` unless the remote has the same SHA. Never force; rejected → report; stop. Uncommitted changes → say they aren't in it.
 2. Title: the caller's, if given; else match the style of the last 20 merged titles (`merged`): ticket or not and where, casing, prefix. No clear style → commit-subject form: most significant type among the branch's commits, ticket from the branch, `!` if any commit has one: ✓ `fix(#142): Stop double-charging empty carts`.
