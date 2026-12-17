@@ -16,7 +16,8 @@
 # unanchored, even one in a removed range: a finding cites the head's lines, so there it'd be an unrelated old line.
 # --json <APPROVE | REQUEST_CHANGES | COMMENT> also writes batch.json beside the bodies, GitHub's review JSON for the
 # comments (replies and unanchored ones go one by one), and prints its path last.
-# Exit 1, naming it: a finding whose heading or place it can't read. Exit 2: anything else.
+# Exit 1, naming it: a finding whose heading or place it can't read, or a Reply draft with neither `reply to:` nor
+# `posted:`, which would otherwise go out as a new comment. Exit 2: anything else.
 # Usage: to-post.sh <review file> <base commit> <head commit> [--json <event>]
 use="usage: to-post.sh <review file> <base commit> <head commit> [--json <APPROVE | REQUEST_CHANGES | COMMENT>]"
 file=${1:?$use} base=${2:?$use} head=${3:?$use} event=
@@ -79,6 +80,7 @@ awk -v out="$out" -v diff="$diff" -v url="$url" -v head="$head" '
       reset(); return
     }
     if (posted != "") { reset(); return }
+    if (draft != "") { bad = bad "  " num ": its Reply draft needs `reply to: <thread url>`\n"; reset(); return }
     if (label == "" || place == "") { bad = bad "  " num ": its heading needs <issue|question> (<blocking|non-blocking>): <file>:<line>\n"; reset(); return }
     if (ask == "") { bad = bad "  " num ": no `The ask:` line\n"; reset(); return }
     p = place; ln = p; sub(/:[^:]*$/, "", p); sub(/^.*:/, "", ln)

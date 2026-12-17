@@ -35,8 +35,9 @@
 #   touch <note>                 What every save does: today's day note made when missing (new day), [[<today>]] on
 #                                the note's day list unless there, its updated set to today. Prints the day note's path.
 #   files <note>                 A folder record's own note: its "## Files" rewritten to list each file in its folder
-#                                (hidden ones aside) as a relative Markdown link, spaces and brackets escaped; lines
-#                                there that aren't links stay above them. A missing heading is added as add adds one.
+#                                (hidden ones aside) as a relative Markdown link, spaces and brackets escaped; every
+#                                other line there stays above them, a link elsewhere included (a URL, an absolute or
+#                                ../ path, an anchor). A missing heading is added as add adds one.
 #   path <name>                  The note with that name. Exit 1: none.
 #   days                         Files each day note in daily/ whose name starts with a date (YYYY-MM-DD) in
 #                                daily/<YYYY>/<MM>/, or daily/past-years/<YYYY>/<MM>/ once that year is over, so no
@@ -53,7 +54,7 @@ die() { echo "$*" >&2; exit 1; }
 vault=$("$(dirname "$0")/vault-root.sh" 2>/dev/null); vst=$?
 need_vault() {
   [ "$vst" -eq 0 ] && return 0
-  [ "$vst" -eq 1 ] && echo "no knowledge vault set: '## Vault' in your global CLAUDE.md names none" >&2
+  [ "$vst" -eq 1 ] && echo "no knowledge vault set: /wbc:setup makes one" >&2
   [ "$vst" -eq 1 ] || "$(dirname "$0")/vault-root.sh" >/dev/null
   exit 2
 }
@@ -532,6 +533,13 @@ case $1 in
              print "- [" s "](" t ")" }')
     take_lock "$note"
     LIST=$list awk '
+      # A link the list makes: a relative one into the folder. A URL, an absolute or ../ path or an anchor was put
+      # there by hand, and stays.
+      function own(l,   t) {
+        if (l !~ /^- \[([^]\\]|\\.)*\]\([^)]*\)[ \t]*$/) return 0
+        t = l; sub(/^- \[([^]\\]|\\.)*\]\(/, "", t); sub(/\)[ \t]*$/, "", t)
+        return t !~ /^[A-Za-z][A-Za-z0-9+.-]*:/ && t !~ /^[\/#]/ && t !~ /^\.\.\//
+      }
       { line[NR] = $0 }
       END {
         n = split(ENVIRON["LIST"], l, "\n"); mine = NR + 1
@@ -547,7 +555,7 @@ case $1 in
         }
         for (e = s + 1; e < mine; e++) if (line[e] ~ /^##? /) break
         m = 0
-        for (i = s + 1; i < e; i++) if (line[i] !~ /^- \[([^]\\]|\\.)*\]\([^)]*\)[ \t]*$/) keep[++m] = line[i]
+        for (i = s + 1; i < e; i++) if (!own(line[i])) keep[++m] = line[i]
         for (a = 1; a <= m && keep[a] ~ /^[ \t]*$/; a++) ;
         for (b = m; b >= a && keep[b] ~ /^[ \t]*$/; b--) ;
         for (k = 1; k <= s; k++) print line[k]

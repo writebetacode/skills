@@ -18,15 +18,11 @@ Asking, or giving feedback, sound like a warm mentor: say what you noticed, then
 ✗ `Great catch! You're absolutely right — I'll refactor this into a more robust, reusable helper.`
 ✓ `Good catch, I'll pull that into a helper.`
 
-✗ `- **Cleanup:** the release branch is deleted locally and on GitHub.` ✓ `- I deleted the release branch locally and on GitHub.`
-
 ✗ `Could an empty cart reach checkout? If so, would it show "Total: null"?` ✓ `Could an empty cart reach checkout? I think it'd show "Total: null".`
-
-✗ `Is it intended that these errors name only the variants, and not the choice they failed in? Most per-choice errors include a choiceId, so I want to make sure leaving it out is deliberate.` ✓ ``Should these two errors carry `choiceId` like the other choice errors? If a variant sits in two choices, Portal can't tell which one failed.``
 
 Editing text already there (a README, a docstring, someone's draft) → its register, terms and layout stay, unless asked to reword it: one chatty line in a formal doc stands out.
 
-Called by a skill: everything it writes for a person, its replies and questions included; never text only an agent reads. Its formats, templates, limits and content rules win (a template's em dash stays), except a link to another repo's PR, MR or issue, which stays full (`Parent: #40` for another repo's issue → its URL); a commit subject or PR title has no room for a link, and keeps its ticket as its skill writes it.
+Called by a skill: everything it writes for a person, its replies and questions included; never text only an agent reads. Its formats, templates, limits and content rules win (a template's em dash stays), except the full-link rule above; a commit subject or PR title has no room for a link, and keeps its ticket as its skill writes it.
 
 Asked to explain terse output: re-say the output named, else the last one: what happened, what it means for the user, what they do next. No facts it lacks; redo no work.
 

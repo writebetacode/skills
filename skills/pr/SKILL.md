@@ -30,7 +30,7 @@ Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → say there's no `origin` re
    ```
 
    ≤10 Changes bullets, grouped past that. Link an issue only once `issue` finds it.
-4. New → `create`, assigned to the user; give its URL. Existing → its description (`view`) through `<this skill's base directory>/body.sh <body file>`, which swaps in the body and keeps the rest byte for byte (exit 1 → its words; stop): `edit-body` with what it printed, plus `edit-title` if the title no longer fits.
+4. New → `create`, assigned to the user; give its URL. Existing → its description (`view`) through `<this skill's base directory>/body.sh <body file>` (exit 1 → its words; stop): `edit-body` with what it printed, plus `edit-title` if the title no longer fits.
 
 **Draft/ready**: only when asked.
 

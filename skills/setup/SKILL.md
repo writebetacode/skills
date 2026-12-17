@@ -32,12 +32,12 @@ A repo's files go in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout
 7. `## Daily` in `~/.claude/CLAUDE.md`: offer each host logged in at step 2 (`GitHub`, `GitLab: <host>`, `Jira`) and each connected chat, docs or ticket tool (`Slack: <tool>, <channels or DMs>`); add only lines it lacks.
 8. Show every change, file by file. Confirmed → write in this order, stopping at a failed write:
    1. `git -C <repo> check-ignore -q CLAUDE.local.md` fails anywhere → ask once, then add `CLAUDE.local.md` to `git config --global --includes --path core.excludesFile`; unset → give them a `!` command adding it to `${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore`.
-   2. Each main checkout's `CLAUDE.local.md`, a section at a time: `${CLAUDE_SKILL_DIR}/add-lines.sh <file> '<heading>'`, its lines in a quoted heredoc; it adds only those the section lacks, word for word, making the file if it's missing. A repo listed by name there or in `CLAUDE.md` gets no line; a listed path that no longer resolves → the same-named repo's path from this run, by Edit (none, or stale in `CLAUDE.md` → tell them). Then `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>` until clean.
+   2. Each main checkout's `CLAUDE.local.md`, a section at a time: `${CLAUDE_SKILL_DIR}/add-lines.sh <file> '<heading>'`, its lines in a quoted heredoc. A repo listed by name there or in `CLAUDE.md` gets no line; a listed path that no longer resolves → the same-named repo's path from this run, by Edit (none, or stale in `CLAUDE.md` → tell them). Then `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>` until clean.
    3. The vault's layout and hubs.
    4. `~/.claude/CLAUDE.md`; refused → its sections to paste.
    5. Access, then tool hubs.
 
-   A main checkout's file, never the worktree's copy. A write refused → say so, and for a refused Edit the line to fix; stop.
+   A write refused → say so, and for a refused Edit the line to fix; stop.
 9. Reply: each check and fix, what was written where, what wasn't and why, what's left for them.
 
 ## Rerun

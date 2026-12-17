@@ -8,7 +8,7 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-`standup` or no argument → read [standup.md](standup.md) (this skill's files are in `${CLAUDE_SKILL_DIR}`); `eod [day]` (default today; days in local time) → [eod.md](eod.md); else name the two commands; stop. Format exactly as the file shows, an empty section `- None`. `${CLAUDE_PLUGIN_ROOT}/bin/vault-root.sh` exit 1 → say `daily` needs a vault, suggesting `/wbc:setup`; stop.
+`standup` or no argument → read [standup.md](standup.md); `eod [day]` (default today; days in local time) → [eod.md](eod.md); else name the two commands; stop. Format exactly as the file shows, an empty section `- None`. `${CLAUDE_PLUGIN_ROOT}/bin/vault-root.sh` exit 1 → say `daily` needs a vault, suggesting `/wbc:setup`; stop.
 
 Sources: each line of `## Daily` in the loaded `~/.claude/CLAUDE.md`: `GitHub` → [github.md](github.md), `GitLab: <host>` → [gitlab.md](gitlab.md), `Jira` → [jira.md](jira.md), else the connected tool it names. No section → GitHub, Jira and each GitLab host `glab auth status --all` shows, where logged in; end the reply suggesting `/wbc:setup`.
 

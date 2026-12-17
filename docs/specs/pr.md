@@ -18,7 +18,7 @@ What `pr` writes in a description sits between two hidden markers. An update rep
 
 Draft and ready change only when you ask.
 
-Updating a PR's description changes only what's between its markers, and a script does the splice, so text a teammate or bot added around them stays exactly as it was. Markers that are broken stop the update rather than guess.
+Updating a PR's description changes only what's between its markers, and a script does the splice, so text a teammate or bot added around them stays exactly as it was. The markers are found whatever line endings the description was saved with, since a description can come back with Windows ones, depending on where it was last edited, and a missed marker would stack a second copy of the section on every update. Markers that are broken stop the update rather than guess.
 
 ## Merging
 
