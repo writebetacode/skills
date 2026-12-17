@@ -1,4 +1,4 @@
-A URL in another repo → work in its checkout, each command starting `cd <it> &&`: the `<this skill's base directory>/../../bin/related-repos.sh` path whose `origin` is it (none → ask its path).
+A URL in another repo → work in its checkout, each command starting `cd <it> &&`: the path `<this skill's base directory>/../../bin/related-repos.sh --origin <url>` prints (exit 1 → ask its path).
 
 - Host: `<this skill's base directory>/../../bin/host.sh` (exit 2 → say the repo has no `origin` remote; stop; exit 1 → ask) → [github.md](github.md) or [gitlab.md](gitlab.md); remote commands only from its table.
 - File: `<<this skill's base directory>/../../bin/record-dir.sh --write reviews>/active/<repo>-<number>.md` (exits 2 → stop), `<repo>` from `<this skill's base directory>/../../bin/repo-name.sh`, made by `<this skill's base directory>/../../bin/vault-note.sh new review <repo>-<number> <that active/ folder's full path>`, per [file.md](file.md).

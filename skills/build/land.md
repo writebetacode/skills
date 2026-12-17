@@ -1,4 +1,4 @@
-Make each open PR/MR mergeable; never merge. Plan → its `open` MRs in NN order; else the one given (another repo's: its path from `<this skill's base directory>/../../bin/related-repos.sh`; none → ask).
+Make each open PR/MR mergeable; never merge. Plan → its `open` MRs in NN order; else the one given (another repo's: its path from `<this skill's base directory>/../../bin/related-repos.sh --origin <its url>`; exit 1 → ask).
 
 1. `view`: merged → next; not yours (`user`) → `review` skill on it; stop.
 2. Its branch, fetched, rebased onto `origin/<branch>`; base per SKILL.md step 1 (plan) or the PR's, `edit-base` if the host's differs; `<this skill's base directory>/rebase-if-needed.sh <base>`; exit 1 → resolve where both sides' intent is clear, else `git rebase --abort`, report; stop. Anything changed → the full suite, formatter and linter, per SKILL.md step 2.
