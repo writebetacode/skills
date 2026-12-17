@@ -20,7 +20,7 @@ A PR review first reads the change's feature note in your vault and the research
 
 ## A fresh agent drafts every review
 
-Every review, first or re-review, PR or local, is drafted by a fresh agent given the change, what it's held to, the rules for a good review and the notes the lookup read, never an earlier review file or your conversation. A re-review that starts from its old findings tends to see only what it saw before, and fresh passes kept finding what earlier ones missed. Your session also keeps only the findings, not the code read to reach them. If no fresh agent can start, your session drafts from the same rules before reading any earlier findings, and says so.
+Every review, first or re-review, PR or local, a one-line change included, is drafted by a fresh agent given the change, what it's held to, the rules for a good review and the notes the lookup read, never an earlier review file or your conversation. A re-review that starts from its old findings tends to see only what it saw before, and fresh passes kept finding what earlier ones missed. Your session also keeps only the findings, not the code read to reach them. If no fresh agent can start, your session drafts from the same rules before reading any earlier findings, and says so.
 
 The rules say what a good review looks for and how a comment reads, not a checklist of steps; the drafter decides how to apply them, including whether to split a change too big for one context by area among fresh agents. That replaced a step-by-step checklist and a fixed size for splitting. Splitting earned its place: on a 59-file PR, a pass split by area found seven findings a single pass missed.
 

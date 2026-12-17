@@ -32,7 +32,7 @@ An answer worth keeping becomes a research note in the vault, because that's whe
 
 A bug gets its own folder in your vault's research area; with no vault set, it stops and points you to setup. The folder holds a walk of the failing path from input to symptom, one step per line, each citing the code it read or marked as assumed, and a note for each possible cause, ruled in or out with its evidence. Assumed steps get looked at first, because that's where a wrong cause hides.
 
-A cause counts as proven only when the repro fails, then passes with only that cause patched out. Evidence that fits isn't proof, since plenty of causes fit. When the failure can't be reproduced, it can still name the likeliest cause, but never above medium confidence.
+A cause counts as proven only when the repro fails, then passes with only that cause patched out. Evidence that fits isn't proof, since plenty of causes fit. When the failure can't be reproduced, it can still name the likeliest cause, but never above medium confidence. It also says where the cause lives, a commit or your uncommitted work, since that tells you whether anything shipped has it.
 
 Then a fresh debug checker, which saw none of the investigation, tries to break the claim, and its verdict sets the confidence within that cap. Whoever found a cause has already read the evidence as fitting it, so the second look comes from someone who hasn't. `research` checks the gaps the checker names where it can, asks it once more only if those checks changed the evidence, and lists the rest as not checked. A rejected cause sends it on to the next one, or the findings say none holds.
 

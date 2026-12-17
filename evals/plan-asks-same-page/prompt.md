@@ -1,7 +1,7 @@
 ---
 description: Once a request is agreed, anything plan still has to ask you (here, where a repo it needs is checked out) comes through same-page, one question at a time, never a plain question or a list.
 tags: [plan]
-model: opus
+model: haiku
 runs: 1
 max_turns: 90
 timeout_seconds: 600

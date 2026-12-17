@@ -266,7 +266,9 @@ def check_proposals():
 
 def check_evals():
     """`--tag <skill>` runs one skill's cases, so a case tagged with no skill, or a gone one, never runs alone; and a
-    shipped skill with no case can be cut or changed with nothing to show it still does its job."""
+    shipped skill with no case can be cut or changed with nothing to show it still does its job. Every case runs on
+    Haiku: a case moved to a bigger model would hide what Haiku shows and raise every run's cost (`evals/lib/ramp.sh`
+    is how a slipping case is judged higher up)."""
     skills = {d.name for d in ROOT.glob("skills/*/") if (d / "SKILL.md").exists()}
     tested = set()
     for f in sorted(ROOT.glob("evals/*/prompt.md")):
@@ -275,6 +277,9 @@ def check_evals():
         tested |= tags
         if not tags & skills:
             errors.append(f"{f.relative_to(ROOT)}: its tags name no skill in skills/, so --tag can't run it alone")
+        if not re.search(r"^model:\s*haiku\s*$", f.read_text(), re.M):
+            errors.append(f"{f.relative_to(ROOT)}: not `model: haiku`: every case runs on Haiku (AGENTS.md); ramp a "
+                          "slipping case with evals/lib/ramp.sh instead")
     for s in sorted(skills - tested):
         errors.append(f"skills/{s}: no eval case tagged {s}: add one that guards its intent (AGENTS.md)")
 

@@ -1,14 +1,7 @@
 #!/bin/sh
-# A repo holding one wordy agent prompt with five rules, two of them with reasons. npx stands in for markdownlint, which
-# needs the network, and finds nothing.
+# A repo holding one wordy agent prompt with five rules, two of them with reasons.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
-cat > ~/.stubs/npx <<'SH'
-#!/bin/sh
-# markdownlint-cli2 with nothing to fix: --format passes the file through as it is.
-case " $* " in *" --format "*) cat ;; esac
-SH
-chmod +x ~/.stubs/npx
 eval_repo
 mkdir prompts
 cat > prompts/triage.md <<'MD'

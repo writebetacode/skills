@@ -34,7 +34,7 @@ Each commit ends with one line crediting the model: its name, its effort level w
 
 A vendor's email on that line once credited that vendor even on commits other models wrote. You want commit credit to stay yours on GitHub and GitLab, while the history still records which model did the work, at what effort and when. Your own email was the other option, but labelling a model with your address is misleading and adds nothing the commit's author doesn't already show.
 
-Because it's your rule, this line replaces any credit or attribution line the harness's own instructions ask for. Release commits go through `commit` too, so they carry the same line.
+Because it's your rule, this line replaces any credit or attribution line the harness's own instructions ask for. Release commits go through `commit` too, so they carry the same line, whatever trailer the skill calling it passes along: a calling skill can pick up the harness's line and hand it over.
 
 ## Hooks
 

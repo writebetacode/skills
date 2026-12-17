@@ -162,20 +162,20 @@ Use it so you and Claude agree on what you mean before work starts. It plays you
 
 ## Evals
 
-`evals/` holds cases that test what each skill is for, run as real requests with `claude plugin eval`. Each guards one promise you'd notice if it broke: a review posts nothing until you say so, setup writes nothing until you confirm, a standup lists the review waiting on you. Change what a skill says, run its cases a few times on the old text and the new, and a cut that lost something shows up as a case that passes less often, before it ships. On Haiku a few cases pass only most of the time, so compare pass rates rather than one run.
+`evals/` holds cases that test what each skill is for, run as real requests with `claude plugin eval`. Each guards one promise you'd notice if it broke: a review posts nothing until you say so, setup writes nothing until you confirm, a standup lists the review waiting on you. Change what a skill says, run its cases on the old text and the new, and a cut that lost something shows up before it ships.
 
-One skill's cases, on Haiku:
+Every case runs on Haiku, the cheapest model, so the suite stays fast and a skill that passes there runs anywhere. One skill's cases, three runs each:
 
 ```sh
 claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 3 --ablation none --tag review --max-cost-usd 0.5
 ```
 
-The whole suite takes about 6 minutes and well under a dollar, all on Haiku but the one case only Opus can show:
+The whole suite, about 5 minutes and well under a dollar:
 
 ```sh
-claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 1 --ablation none -j 8 --max-cost-usd 2
+claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 1 --ablation none -j 8 --max-cost-usd 1
 ```
 
-Every case on Opus would cost $7 or more, so on Opus run one skill's cases at a time: add `--model opus` to the first command.
+A case that slips on Haiku now and then gets ramped: `evals/lib/ramp.sh <case>` reruns it on Sonnet, then Opus, and says the smallest model it passes every time on. Holding higher up means the skill works on those models; slipping on Opus too means the skill or the case needs work. To check a change, ramp the case on the old text too: pass a worktree of the default branch, with your branch's `evals/` copied in, as a second argument.
 
-Each case builds its own throwaway repo, with stand-ins for `gh`, `glab`, `acli`, the git host and the vault, so it needs no network, vault or settings of yours. Results go to `evals/results/`, which git ignores.
+Each case builds its own throwaway repo, with stand-ins for `gh`, `glab`, `acli`, `npx`, the git host and the vault, so it needs no network, vault or settings of yours. Results go to `evals/results/`, which git ignores.
