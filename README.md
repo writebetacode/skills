@@ -161,3 +161,21 @@ Use it to write or tighten a skill, agent, prompt or subagent brief so every lin
 ### wbc:same-page
 
 Use it so you and Claude agree on what you mean before work starts. It plays your request back with examples that would catch a misreading and asks one question at a time until you confirm; skills that settle things with you, like `plan` and `setup`, ask through it.
+
+---
+
+## Evals
+
+`evals/` holds a few cases that run real requests against the skills with `claude plugin eval`, with and without the plugin, so a change to a skill shows whether what it's for still happens. The whole suite runs on Haiku in a few minutes for under 10 cents:
+
+```sh
+claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 1 -j 8 --max-cost-usd 0.25
+```
+
+To check one skill on Opus, the model you'd run it on, tag it:
+
+```sh
+claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 1 --tag commit --model opus --ablation none --max-cost-usd 0.5
+```
+
+Each case builds its own throwaway repo, so it needs no network, vault or settings of yours. Results go to `evals/results/`, which git ignores.

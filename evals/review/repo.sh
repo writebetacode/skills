@@ -1,0 +1,75 @@
+#!/bin/sh
+# A branch with one real bug (page 1 skips the first page of results) among clean, ordinary changes.
+set -e
+git init -q -b main .
+git config user.name "Eval User"
+git config user.email "eval@example.com"
+cat > pages.py <<'PY'
+def page(items, number, size=10):
+    """Return page `number` (1-based) of items."""
+    start = (number - 1) * size
+    return items[start:start + size]
+PY
+cat > test_pages.py <<'PY'
+import unittest
+
+from pages import page
+
+
+class PageTest(unittest.TestCase):
+    def test_second_page(self):
+        self.assertEqual(page(list(range(25)), 2), list(range(10, 20)))
+
+
+if __name__ == "__main__":
+    unittest.main()
+PY
+git add pages.py test_pages.py
+git commit -qm "feat: Page through results"
+git switch -q -c feat/search-results
+cat > pages.py <<'PY'
+import math
+
+
+def page(items, number, size=10):
+    """Return page `number` (1-based) of items."""
+    start = number * size
+    return items[start:start + size]
+
+
+def page_count(total, size=10):
+    """How many pages `total` items fill."""
+    return math.ceil(total / size)
+PY
+cat > search.py <<'PY'
+from pages import page
+
+
+def search(products, query, number=1):
+    """Products whose name holds `query`, case aside, one page at a time."""
+    query = query.lower()
+    found = [p for p in products if query in p["name"].lower()]
+    return page(found, number)
+PY
+cat > test_search.py <<'PY'
+import unittest
+
+from pages import page_count
+from search import search
+
+PRODUCTS = [{"name": "Desk lamp"}, {"name": "Lamp shade"}, {"name": "Chair"}]
+
+
+class SearchTest(unittest.TestCase):
+    def test_matches_names_case_aside(self):
+        self.assertEqual(search(PRODUCTS, "LAMP"), PRODUCTS[:2])
+
+    def test_page_count(self):
+        self.assertEqual(page_count(21), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
+PY
+git add pages.py search.py test_search.py
+git commit -qm "feat: Search products by name"

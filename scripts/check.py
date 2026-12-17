@@ -4,7 +4,8 @@ orphan files, agents and bin/ scripts, executable scripts run only from bin/ or 
 SKILL.md length and files read only through a sibling (both only warn), pointers to another skill's rules, no
 hardcoded spec folder, Markdown templates and the vault presets vs markdownlint (no npx: skipped), a template for
 each kind the presets' guide names, skills writing records (record-dir.sh --write) running lint-md.sh,
-every skill opening with the voice line, each vault line word for word, and proposed-improvement statuses."""
+every skill opening with the voice line, each vault line word for word, proposed-improvement statuses, and each
+eval case tagged with a skill."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -248,6 +249,16 @@ def check_proposals():
                 errors.append(f"docs/proposed-improvements.md: {idea} is {status}, but {m[0]} exists: delete its row")
 
 
+def check_evals():
+    """`--tag <skill>` runs one skill's cases, so a case tagged with no skill, or a gone one, never runs alone."""
+    skills = {d.name for d in ROOT.glob("skills/*/") if (d / "SKILL.md").exists()}
+    for f in sorted(ROOT.glob("evals/*/prompt.md")):
+        m = re.search(r"^tags:\s*\[([^\]]*)\]", f.read_text(), re.M)
+        tags = {t.strip() for t in m[1].split(",")} if m else set()
+        if not tags & skills:
+            errors.append(f"{f.relative_to(ROOT)}: its tags name no skill in skills/, so --tag can't run it alone")
+
+
 check_cli_flags()
 check_skills()
 check_voice()
@@ -255,6 +266,7 @@ check_vault_line()
 check_markdown()
 check_presets()
 check_proposals()
+check_evals()
 for e in errors:
     print(f"✗ {e}", flush=True)
 print(f"{len(errors)} problem(s)" if errors else "✓ all skill checks pass")
