@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20.0 — 2026-12-16
+
+**Skills proven by evals, then made leaner**
+[v0.19.0...v0.20.0](https://github.com/writebetacode/skills/compare/v0.19.0...v0.20.0)
+
+### Breaking
+
+- feat!: Skills proven by evals, with a voice recipe and specs people read ([206ad6f](https://github.com/writebetacode/skills/commit/206ad6f15164502d0b2ac896dabaad4c9036dff6))
+
 ## 0.19.0 — 2026-12-16
 
 **Leaner skills: same work, far fewer words**
