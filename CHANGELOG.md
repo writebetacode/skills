@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.19.0 — 2026-12-16
+
+**Leaner skills: same work, far fewer words**
+[v0.18.0...v0.19.0](https://github.com/writebetacode/skills/compare/v0.18.0...v0.19.0)
+
+### Breaking
+
+- feat!: Lean skills that do the same work in far fewer words ([2c18354](https://github.com/writebetacode/skills/commit/2c18354f40099deabbf5a50710b32be05fbdf38e))
+- feat!: Cut the paths nobody takes from the skills ([dcf3d3b](https://github.com/writebetacode/skills/commit/dcf3d3b4a738f58d0e49b9eb0317a95c1d9a8d1f))
+- feat!: Cut more paths the skills rarely take ([755dab0](https://github.com/writebetacode/skills/commit/755dab01329cb194b64783a6a59fa2f42bc92d82))
+
 ## 0.18.0 — 2026-12-16
 
 **One review per change, every finding checked**
