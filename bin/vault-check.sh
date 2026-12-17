@@ -19,7 +19,7 @@
 # Exit 2: no vault set, or it can't be reached.
 # Usage: vault-check.sh [note]
 vault=$("$(dirname "$0")/vault-root.sh")
-case $? in 0) ;; 1) echo "no knowledge vault set: '## Vault' in your global CLAUDE.md names none" >&2; exit 2 ;; *) exit 2 ;; esac
+case $? in 0) ;; 1) echo "no knowledge vault set: /wbc:setup makes one" >&2; exit 2 ;; *) exit 2 ;; esac
 note=
 if [ -n "$1" ]; then
   # A path holds a / or ends in .md; anything else is a name, never a file where the session runs.

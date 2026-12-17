@@ -54,7 +54,7 @@ die() { echo "$*" >&2; exit 1; }
 vault=$("$(dirname "$0")/vault-root.sh" 2>/dev/null); vst=$?
 need_vault() {
   [ "$vst" -eq 0 ] && return 0
-  [ "$vst" -eq 1 ] && echo "no knowledge vault set: '## Vault' in your global CLAUDE.md names none" >&2
+  [ "$vst" -eq 1 ] && echo "no knowledge vault set: /wbc:setup makes one" >&2
   [ "$vst" -eq 1 ] || "$(dirname "$0")/vault-root.sh" >/dev/null
   exit 2
 }

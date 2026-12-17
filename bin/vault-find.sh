@@ -23,7 +23,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 vault=$("$(dirname "$0")/vault-root.sh")
-case $? in 0) ;; 1) echo "no knowledge vault set: '## Vault' in your global CLAUDE.md names none" >&2; exit 2 ;; *) exit 2 ;; esac
+case $? in 0) ;; 1) echo "no knowledge vault set: /wbc:setup makes one" >&2; exit 2 ;; *) exit 2 ;; esac
 names=$(for n in "$@"; do printf '%s\n' "$n"; done)
 tab=$(printf '\t')
 "$(dirname "$0")/vault-files.sh" |
