@@ -10,6 +10,10 @@
 # that part (no tag: 0.0.0), and a version (1.4.0 or v1.4.0) is used as given. When the commits called for another
 # version, stderr also says `commits call for <that | no release>; using <version>`. Commits that call for no release
 # then release anyway; no commits at all still exits 3.
+# Exit 4, saying what it found, before anything is made: a release under way (a chore/release-v* branch here or on
+# origin, or origin's default branch with a CHANGELOG.md version that origin has no tag for), so a stopped release is
+# never released over; or the version already tagged, here or on origin. The one release branch it lets by is this
+# run's own: chore/release-v<the version>, checked out, as when changelog.sh runs it.
 # Usage: next-version.sh [<version> | major | minor | patch]
 want=${1:-}
 case $want in
@@ -25,6 +29,16 @@ esac
 default=$("$(dirname "$0")/../../bin/default-branch.sh") || exit 2
 git fetch --quiet --tags origin "$default" || { echo "couldn't fetch $default from origin" >&2; exit 2; }
 head=origin/$default
+
+# A release under way is the user's to finish; starting another on top could repeat its changelog.
+remote=$(git ls-remote --heads origin 'chore/release-v*') || { echo "couldn't list origin's branches" >&2; exit 2; }
+[ -z "$remote" ] || { echo "a release is under way: branch ${remote##*refs/heads/} is still on origin" >&2; exit 4; }
+newest=$(git show "$head:CHANGELOG.md" 2>/dev/null | awk '/^## [0-9]/ { print $2; exit }')
+if [ -n "$newest" ]; then
+  git ls-remote --exit-code --tags origin "refs/tags/v$newest" >/dev/null; s=$?
+  [ "$s" -ne 2 ] || { echo "a release is under way: $default's CHANGELOG.md has $newest, which origin has no tag for" >&2; exit 4; }
+  [ "$s" -eq 0 ] || { echo "couldn't list origin's tags" >&2; exit 2; }
+fi
 if tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' --exclude '*[-+]*' "$head" 2>/dev/null); then range=$tag..$head; else tag=none range=$head; fi
 
 bump=0 commits= tab=$(printf '\t')
@@ -65,6 +79,16 @@ case $want in
   patch) version=$major.$minor.$((patch + 1)) ;;
   *) version=$want ;;
 esac
+# A release branch here, but this run's own: checked out and named for this version (changelog.sh runs this on it).
+current=$(git branch --show-current)
+for branch in $(git for-each-ref --format='%(refname:short)' 'refs/heads/chore/release-v*'); do
+  [ "$branch" = "$current" ] && [ "$branch" = "chore/release-v$version" ] && continue
+  echo "a release is under way: branch $branch is still here" >&2; exit 4
+done
+if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then echo "v$version is already tagged here" >&2; exit 4; fi
+git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; s=$?
+[ "$s" -ne 0 ] || { echo "v$version is already tagged on origin" >&2; exit 4; }
+[ "$s" -eq 2 ] || { echo "couldn't list origin's tags" >&2; exit 2; }
 [ "$version" = "$calls" ] || echo "commits call for ${calls:-no release}; using $version" >&2
 printf '%s %s\n' "$tag" "$version"
 printf '%s' "$commits"
