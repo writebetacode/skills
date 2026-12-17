@@ -26,7 +26,7 @@ After writing or editing a `.md` file: `bin/lint-md.sh <file>…`; fix what it p
 
 1. Audit, changing no tracked file. Read every file whole, yourself.
 
-   Sessions: 14 days, or since the last tune if longer (newest `*-tune-*` folder in `<bin/record-dir.sh plan>/completed/`; exits 2 → stop). Read those tunes' `research/` first: what one settled stays settled. Then `${CLAUDE_SKILL_DIR}/transcripts.sh <days>` into a scratch file: read every `USER:` line, then the replies where the user corrected a skill, asked twice, or a rule didn't hold (`voice`'s tells count): each a lead and a case worth adding, unless since fixed. Say how far back sessions go.
+   Sessions: past tunes' `research/` first (`*-tune-*` folders in `<bin/record-dir.sh plan>/completed/`; exits 2 → stop): what one settled stays settled. Then `${CLAUDE_SKILL_DIR}/transcripts.sh` into a scratch file, which goes back 14 days, or to the last tune if that's longer: read every `USER:` line, then the replies where the user corrected a skill, asked twice, or a rule didn't hold (`voice`'s tells count): each a lead and a case worth adding, unless since fixed. Say how far back sessions go.
 
    Baseline: the full suite on the default branch, so a later failure is known to be new.
 

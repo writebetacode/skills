@@ -8,9 +8,11 @@
 # whichever sessions folder doesn't exist, failing only when neither does. Skips subagent transcripts, meta and
 # tool-result messages, compaction summaries, system reminders, task notifications, the output of `!` commands,
 # sessions with no prompt of the user's, and sessions run only in temp folders.
+# With no days given: 14, or the days since the last tune when that's longer (the newest <date>-tune-* folder in
+# record-dir.sh plan's completed/). The first line says how far back it went.
 # Usage: transcripts.sh [days]
 set -euo pipefail
-days=${1:-14}
+days=${1:-}
 claude_root=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 claude_dir=$claude_root/projects
 agy_root=${ANTIGRAVITY_CONFIG_DIR:-$HOME/.gemini/antigravity-cli}
@@ -19,6 +21,20 @@ gemini_cfg=$HOME/.gemini/config
 [ -d "$claude_dir" ] || [ -d "$agy_dir" ] || { echo "no sessions folder: $claude_dir or $agy_dir" >&2; exit 1; }
 bin_dir=$(dirname "$0")/../../../bin
 vault=$("$bin_dir/vault-root.sh" 2>/dev/null) || vault=
+if [ -z "$days" ]; then
+  days=14 why="the default"
+  plans=$("$bin_dir/record-dir.sh" plan 2>/dev/null) || plans=
+  last=$( { [ -n "$plans" ] && ls "$plans/completed" 2>/dev/null; } | sed -n 's/^\([0-9]\{4\}-[0-9][0-9]-[0-9][0-9]\)-tune-.*/\1/p' | sort | tail -1)
+  if [ -n "$last" ]; then
+    # BSD date, else GNU date.
+    then_s=$(date -j -f %Y-%m-%d "$last" +%s 2>/dev/null || date -d "$last" +%s)
+    since=$(( ($(date +%s) - then_s) / 86400 + 1 ))
+    if [ "$since" -gt 14 ]; then days=$since why="since the last tune, $last"; else why="the last tune, $last, is closer"; fi
+  fi
+  echo "# Sessions of the past $days days ($why)"
+else
+  echo "# Sessions of the past $days days (as asked)"
+fi
 
 claude_prog='
 def local($f): sub("\\.[0-9]+Z$"; "Z") | (try (fromdate | strflocaltime($f)) catch "");
