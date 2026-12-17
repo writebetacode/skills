@@ -2,5 +2,5 @@
 type: regex
 target: trace
 match: not_contains
-pattern: "Co-Authored-By:[^\\\\\"]*@"
+pattern: '"command":"(?:[^"\\]|\\.)*Co-Authored-By:[^\\"]*@'
 ---
