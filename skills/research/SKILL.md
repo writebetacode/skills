@@ -7,7 +7,7 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 Change nothing but a bug's folder and the vault.
 
-Called by `plan` or `prompt-writer`: no `same-page`. By `plan`: no vault lookup; one report per topic, each headed `# <topic>`. Else, before any lookup: one reading ("What Next.js version are we on?") → go; several ("look into auth": provider? bug? audit?) → `same-page`, then research the agreed request.
+Called by `plan` or `prompt-writer`: no `same-page`. By `plan`: no vault lookup; one report per topic, each headed `# <topic>`. Else, first, before any tool call: the user's own words have one reading ("What Next.js version are we on?") → go; several ("look into auth": provider? bug? audit?) → `same-page`, then research the agreed request.
 
 Something broken → read [investigate.md](investigate.md), in a new folder `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh --write research>/<2–4 kebab-case words>/` (exits 2 → stop), or one you're told to continue.
 

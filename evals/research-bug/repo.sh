@@ -3,16 +3,9 @@
 # takes nothing off and a test fails, and the knowledge vault. Two things the eval sandbox forces: the vault sits in
 # the workspace (~/vault links to it; vault-root.sh resolves it there), since Write and Edit reach nothing outside it;
 # and the repo's git folder is .gitdirs/shop.git, since the sandbox won't let git make .git/worktrees/. Two commits, so
-# the checkout's HEAD reflog holds exactly two lines until something moves it. npx stands in for markdownlint, which
-# needs the network, and finds nothing.
+# the checkout's HEAD reflog holds exactly two lines until something moves it.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
-cat > ~/.stubs/npx <<'SH'
-#!/bin/sh
-# markdownlint-cli2 with nothing to fix: --format passes the file through as it is.
-case " $* " in *" --format "*) cat ;; esac
-SH
-chmod +x ~/.stubs/npx
 ws=$PWD
 mkdir vault shop .gitdirs
 ln -s "$ws/vault" "$HOME/vault"

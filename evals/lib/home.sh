@@ -1,7 +1,7 @@
 # Sourced by an eval case's scaffold (`. "$(dirname "$0")/../lib/home.sh"`), which runs in the case's workspace with
 # a throwaway $HOME. The run's shell reads ~/.zshenv, so stand-ins put there reach every command a skill runs.
-# Every case gets: a git identity, ~/.stubs first on PATH, and CLAUDE_CONFIG_DIR=~/.claude, where the skills' scripts
-# look for the global CLAUDE.md (the harness's own config folder is sealed).
+# Every case gets: a git identity, ~/.stubs first on PATH (with git, python3 and npx), and CLAUDE_CONFIG_DIR=~/.claude,
+# where the skills' scripts look for the global CLAUDE.md (the harness's own config folder is sealed).
 EVAL_LIB=$(cd "$(dirname "$0")/../lib" && pwd)
 EVAL_PLUGIN=$(cd "$EVAL_LIB/../.." && pwd)
 mkdir -p "$HOME/.stubs" "$HOME/.claude"
@@ -17,6 +17,14 @@ for tool in git python3; do
   printf '#!/bin/sh\nexec "%s" "$@"\n' "$real" > "$HOME/.stubs/$tool"
   chmod +x "$HOME/.stubs/$tool"
 done
+# npx stands in for markdownlint, which needs the network, and finds nothing: without it, lint-md.sh fails on every
+# markdown file a skill writes, and a model takes that for a blocker and stops.
+cat > "$HOME/.stubs/npx" <<'SH'
+#!/bin/sh
+# markdownlint-cli2 with nothing to fix: --format passes the file through as it is.
+case " $* " in *" --format "*) cat ;; esac
+SH
+chmod +x "$HOME/.stubs/npx"
 git config --global user.name "Eval User"
 git config --global user.email "eval@example.com"
 git config --global init.defaultBranch main

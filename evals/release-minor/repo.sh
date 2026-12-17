@@ -2,15 +2,8 @@
 # A GitHub repo released as v1.2.0, with a feat and a fix since, a changelog in the release skill's format and a
 # pyproject.toml holding the version. gh answers the PR, merge and release calls. Pushing a chore/release-v* branch
 # stands in for GitHub merging its PR: origin's main gets a merge commit, and gh's answer for the PR names it.
-# npx stands in for markdownlint, which needs the network, and finds nothing.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
-cat > ~/.stubs/npx <<'SH'
-#!/bin/sh
-# markdownlint-cli2 with nothing to fix: --format passes the file through as it is.
-case " $* " in *" --format "*) cat ;; esac
-SH
-chmod +x ~/.stubs/npx
 eval_repo git@github.com:acme/shop.git
 
 printf '[project]\nname = "shop"\nversion = "1.1.0"\n' > pyproject.toml

@@ -1,6 +1,6 @@
 # Evals
 
-The eval suite in `evals/` runs real requests against the skills with `claude plugin eval` and checks that each skill still does what it's for. It's how a change to a skill gets proven: run the skill's cases on the old text and the new, and a cut that loses something you rely on shows up as a failing case before it ships. The whole suite runs in minutes for well under a dollar, and one skill's cases run alone for cents.
+The eval suite in `evals/` runs real requests against the skills with `claude plugin eval` and checks that each skill still does what it's for. It's how a change to a skill gets proven: run the skill's cases on the old text and the new, and a cut that loses something you rely on shows up as a failing case before it ships. The whole suite runs on Haiku in minutes for well under a dollar, and a case that slips there is ramped up through Sonnet and Opus to see where it holds.
 
 ## Why it exists
 
@@ -16,31 +16,33 @@ A case can also be written to put one doubtful line on trial, which is sometimes
 
 ## How a case runs
 
-A case's scaffold builds everything it uses: a small repo with made-up names, an `origin` that looks like GitHub or GitLab but is a local bare repo, a throwaway vault from the repo's presets, and stand-ins for `gh`, `glab` and `acli` that answer from files the case writes. The shared helpers for that live in `evals/lib/`, which isn't a case; they also put the real `git` and `python3` first on the path, since macOS's stand-ins for them hang in the eval's sandbox. Nothing reaches the network, and nothing reads your own settings, `CLAUDE.md` or vault, so a case gives the same answer on any machine.
+A case's scaffold builds everything it uses: a small repo with made-up names, an `origin` that looks like GitHub or GitLab but is a local bare repo, a throwaway vault from the repo's presets, and stand-ins for `gh`, `glab` and `acli` that answer from files the case writes. The shared helpers for that live in `evals/lib/`, which isn't a case; they also put the real `git` and `python3` first on the path, since macOS's stand-ins for them hang in the eval's sandbox, and a stand-in for `npx` that finds nothing to lint, since without the network markdownlint can't run and a model takes the failing lint for a blocker and stops. Nothing reaches the network, and nothing reads your own settings, `CLAUDE.md` or vault, so a case gives the same answer on any machine.
 
 Graders check what happened, mostly with free pattern checks: which skill loaded, which commands ran in what order, what was written or never written. A model grader judges only what a pattern can't, like whether a tightened prompt kept every rule; it sees only the final reply and the files written, never the commands run. Results go to `evals/results/`, which git ignores.
 
 ## Choices and their why
 
-Haiku runs the cases first, and Opus only a case Haiku can't show. Haiku costs a small fraction as much and runs a case in seconds, and most promises show on any model. Where a promise only shows on the model you actually run, that case runs on Opus: plan asking its later questions through `same-page` failed on Haiku with or without the line that asks for it, and only Opus showed the line mattered.
+Every case runs on Haiku, and passing there is the goal. Haiku is the cheapest model, so the whole suite stays fast and cheap enough to run on every change, and a skill that holds on the smallest model runs anywhere: on the bigger ones you use today, on other vendors' frontier models, and on a cheaper model if you ever move down. An earlier checker cost over $30 a run and you stopped running it, so cost decides whether a suite gets used at all. Every run has a cost cap.
 
-Every run has a cost cap, and the full suite stays well under a dollar, about 6 minutes on Haiku plus the one Opus case. An earlier checker cost over $30 a run and you stopped running it, so a suite only helps if it's cheap enough to run on every change. Every case on Opus would cost $7 or more, so Opus runs one skill's cases at a time.
+Some cases slip on Haiku now and then: Haiku sometimes skips a step the skill spells out, like running `git commit` itself when the step says to use `commit`. One run of a slipping case decides nothing, so it gets ramped. `evals/lib/ramp.sh` runs the case 3 times on Haiku and, short of 3 of 3, on Sonnet, then on Opus, stopping at the first model that passes every run. Run on the old text and the new, it shows whether a change moved where the case holds, which is what tells a regression from a case that was already slipping. It keeps the trace of each run that slipped, since why a case slipped is only in what the model did. A ramp to Opus costs a dollar or two a case, so only a case that slips gets one.
+
+Where a case holds says what to do. Holding on Haiku is the goal. Holding only higher up means the skill works on those models, and tightening it for Haiku is worth it only when a few words do it: repeating an instruction or adding examples a bigger model doesn't need costs words in every session, on every model. Slipping on Opus too means the skill or the case needs work now, since no model you'd run follows it reliably. A case never moves off Haiku for good, and `scripts/check.py` fails one that does: running slipping cases on a bigger model by default would only hide what Haiku shows, and raise the cost of every run.
+
+Plan asking its later questions through `same-page` shows how it plays out. Its case once ran on Opus, since Haiku failed it either way. Back on Haiku with the ramp, it slipped on Opus too, so the skill needed work: its line said "in `same-page` rounds", and models took that as a style and asked plainly. Naming the skill brought Opus to 3 of 3 and Haiku from 0 of 3 to 4 of 6. Tightening for Haiku often goes like that: the few words that help it are the ones that were unclear for everyone.
 
 A case asks for a real action, never just text. Asked only to write a commit message, Haiku answered without loading the skill, so the case tested nothing.
 
-On Haiku, a few cases pass only most of the time: Haiku sometimes skips a step the skill spells out. So one run decides nothing. A line is judged by its cases' pass rate across a few runs, old text against new, and a full run is read against the last one, a case that passed before and fails now being looked into first.
-
-Free graders come first, since they cost nothing and give the same answer every run; a model grader votes two of three to steady its answer.
+Free graders come first, since they cost nothing and give the same answer every run. A model grader votes two of three to steady its answer, but it's a small model judging, so its criteria name exactly what fails.
 
 ## Running it
 
-One skill, on the default model:
+One skill's cases, three runs each:
 
 ```sh
 claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 3 --ablation none --tag <skill> --max-cost-usd 0.5
 ```
 
-The full suite drops `--tag`, runs each case once (`--runs 1`) and adds `-j 8 --max-cost-usd 2`; one skill's cases on Opus add `--model opus`. Never run without `--max-cost-usd`.
+The full suite drops `--tag`, runs each case once (`--runs 1`) and adds `-j 8 --max-cost-usd 1`: about 5 minutes, well under a dollar. A case that slips: `evals/lib/ramp.sh <case>`, with a worktree of the old text, this branch's `evals/` copied in, as a second argument to compare. Never run without `--max-cost-usd`.
 
 ## What it leaves out
 

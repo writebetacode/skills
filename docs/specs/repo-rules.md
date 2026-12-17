@@ -26,7 +26,7 @@ Adding, cutting or changing what a skill says runs its cases on the old text and
 
 This exists because cuts that read fine kept dropping things the skills did, and nothing showed it until they misfired in your work. An earlier suite only checked that a skill ran, which couldn't prove a cut safe.
 
-Runs use Haiku first, and Opus only for a case Haiku can't show, since Haiku costs a small fraction as much. Every run has a cost cap, and the full suite stays well under a dollar, because an earlier checker cost over $30 a run and you stopped using it.
+Every case runs on Haiku, never moved off it: passing on the cheapest model is the goal, and it keeps the suite fast. A case that slips there is ramped through Sonnet and Opus to find the smallest model it holds on, on the old text and the new, so a change is judged where the case holds; slipping on Opus too means the skill or case needs work now. Every run has a cost cap, and the full suite stays well under a dollar, because an earlier checker cost over $30 a run and you stopped using it.
 
 ## Writing here
 
