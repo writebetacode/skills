@@ -36,15 +36,7 @@ Free graders come first, since they cost nothing and give the same answer every 
 
 ## Running it
 
-One skill's cases, three runs each:
-
-```sh
-claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 3 --ablation none --tag <skill> --max-cost-usd 0.5
-```
-
-The full suite drops `--tag`, runs each case once (`--runs 1`) and adds `-j 8 --max-cost-usd 1`: about 5 minutes, well under a dollar. A case that slips: `evals/lib/ramp.sh <case>`, with a worktree of the old text, this branch's `evals/` copied in, as a second argument to compare. Never run without `--max-cost-usd`.
-
-A script runs the suite the same way every time: the full suite, or one skill's or one case's cases three times each, on this branch or on the old text with this branch's cases copied in, always under a cost cap, and says which cases fell short so they can go straight to the ramp.
+A script runs the suite the same way every time, `evals/lib/suite.sh`: the full suite, each case once, about 5 minutes and well under a dollar; or one skill's or one case's cases three times each (`--tag <skill>`, `--case <case>`). With `--old` it runs on the old text, a worktree of the default branch with this branch's cases copied in, so both sides run the same cases. It's always under a cost cap, and it says which cases fell short and keeps their traces, so they can go straight to the ramp: `evals/lib/ramp.sh <case>`, and `--old` to compare. The eval command takes a dozen flags, and a run typed by hand could leave out one, the cost cap included; the scripts carry them.
 
 ## What it leaves out
 

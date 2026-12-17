@@ -13,7 +13,7 @@ User's notes: $ARGUMENTS. Each note on a behavior → a step 3 proposal, even wh
 Aim: each file at its leanest for the current model. A line earns its place only if the model does worse at the file's job without it. Tunes that kept every line they were unsure of barely moved, so doubt doesn't keep a line here; the evals (`evals/`, AGENTS.md's eval rule) decide:
 
 - Sure a line changes nothing → cut.
-- Unsure → cut it as a drop on trial; its skill's intent cases run on the old text and the new, on Haiku, each short of 3 of 3 there ramped (`evals/lib/ramp.sh`, AGENTS.md). They hold without it where they held with it → it stays cut. One holds only with it → it comes back.
+- Unsure → cut it as a drop on trial; its skill's intent cases run on the old text and the new, on Haiku, each short of 3 of 3 there ramped (`evals/lib/suite.sh`, `evals/lib/ramp.sh`, AGENTS.md). They hold without it where they held with it → it stays cut. One holds only with it → it comes back.
 - A case slipping on Haiku, before or after → tighten the skill only where a few words make it hold there; else note where it holds.
 - A drop no case covers → write its intent case first; one no local case can show → the user's call, with your recommendation.
 - Never cut what something else parses (formats, headings, names a skill or script reads: grep for readers first), a line `scripts/check.py` requires, or anything `docs/proposed-improvements.md` marks Rejected.
@@ -28,7 +28,7 @@ After writing or editing a `.md` file: `bin/lint-md.sh <file>…`; fix what it p
 
    Sessions: past tunes' `research/` first (`*-tune-*` folders in `<bin/record-dir.sh plan>/completed/`; exits 2 → stop): what one settled stays settled. Then `${CLAUDE_SKILL_DIR}/transcripts.sh` into a scratch file, which goes back 14 days, or to the last tune if that's longer: read every `USER:` line, then the replies where the user corrected a skill, asked twice, or a rule didn't hold (`voice`'s tells count): each a lead and a case worth adding, unless since fixed. Say how far back sessions go.
 
-   Baseline: the full suite on the default branch, so a later failure is known to be new.
+   Baseline: the full suite on the default branch (`evals/lib/suite.sh --old`), so a later failure is known to be new.
 
    Save the audit before any question: in `research/` in the folder holding the note `bin/vault-note.sh new plan tune-<2–3 kebab-case words>` prints (exit 3: taken → another name; 2 → stop).
 2. Cut and prove, on a branch from `bin/new-branch.sh`: each skill (all its files), agent, doc and script as above. Then fresh subagents, a few skills each, read old and new whole and list each behavior lost that isn't a drop you chose (cuts drop more than they mean to): each comes back or goes on trial. Then each skill's cases on old and new, each result in the audit.
