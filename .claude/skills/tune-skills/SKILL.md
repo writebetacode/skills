@@ -1,37 +1,35 @@
 ---
 name: tune-skills
-description: Tune everything in this repo for current frontier models (skills, agents, docs, scripts), from its files and recent sessions: rewriting what changes no behavior, proposing what would work better and leaving one true spec per area. Run when a newer model comes out.
+description: Re-tune this repo for a newer frontier model: every file at its leanest, each cut proven by the evals. Run when one comes out.
 disable-model-invocation: true
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-Every tracked file here was written with older models, this one included, and the user runs these skills on current frontier models in their daily work. None of it is settled: what a skill does, a spec decides or a repo rule requires is today's best attempt. Make each file the best it can be: a rewrite keeps every behavior; a behavior change is yours to propose wherever one would work better, and lands only once the user agrees. Leave only history (`CHANGELOG.md` records the past) and `LICENSE`.
+Scope: every tracked file but `CHANGELOG.md` and `LICENSE`, this one included. None is settled: what a skill does, a spec decides or a repo rule requires is today's best attempt.
 
-Specs end as exactly one per area (a skill, an agent, something several of them share), each true of what its area does. Where a spec and what's written differ, the user's work runs on what's written, so the spec changes, unless the spec's way would work better or the behavior looks unintended (step 1).
+User's notes: $ARGUMENTS. Each note on a behavior → a step 3 proposal, even where you'd change nothing.
 
-The user's notes for this run, if any: $ARGUMENTS
+Aim: each file at its leanest for the current model. A line earns its place only if the model does worse at the file's job without it. Tunes that kept every line they were unsure of barely moved, so doubt doesn't keep a line here; the evals (`evals/`, AGENTS.md's eval rule) decide:
 
-A note on how something behaves is a lead: look into it and bring a proposal in step 2, even where you'd have changed nothing.
+- Sure a line changes nothing → cut.
+- Unsure → cut it as a drop on trial; its skill's intent cases run on the old text and the new. They pass without it → it stays cut. One fails without it and passes with it → it comes back.
+- A drop no case covers → write its intent case first; one no local case can show → the user's call, with your recommendation.
+- Never cut what something else parses (formats, headings, names a skill or script reads: grep for readers first), a line `scripts/check.py` requires, or anything `docs/proposed-improvements.md` marks Rejected.
 
-What a rewrite goes by:
+No word target: the evals decide how far a file goes.
 
-- Text an agent reads (skills, agents, AGENTS.md, this file): `skills/prompt-writer/SKILL.md`'s rules, targeting frontier models generally rather than one vendor's quirks, while keeping Claude Code plugin paths and substitutions working. Unsure a model would do something without its line → keep the line: it costs a few words, and a lost behavior misfires in the user's work.
-- Text people read (README, docs, specs): `skills/voice/SKILL.md`'s rules, specs also `skills/plan/spec-file.md`'s, every fact kept. The reword is asked for, so existing text needn't keep its register or layout.
-- Code (scripts, checks, hooks): simpler and clearer, with the same output, exit code and effects for every input; run old and new on the same cases to show it.
+Writing: agent text by `skills/prompt-writer/SKILL.md`, for frontier models generally, Claude Code's paths and substitutions still working; docs by `skills/voice/SKILL.md`, specs also by `skills/plan/spec-file.md`; code simpler, with the same output, exit code and effects for every input (run old and new on the same inputs). Read these from this branch, not the installed plugin.
 
 After writing or editing a `.md` file: `bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 
-1. Audit, changing no tracked file. Read every file whole, yourself: a subagent's summary can't show which lines change nothing. A line whose purpose you can't see → `git log -S` it: the commit that added it says what went wrong without it, and its `Co-Authored-By` trailer names the model it went wrong for.
+1. Audit, changing no tracked file. Read every file whole, yourself.
 
-   Then check how the skills ran, since a file shows what a skill says and a session what it did. Window: 14 days, or back to the last tune if that's longer ago (the newest `*-tune-*` folder under `<bin/record-dir.sh plan>/completed/`, dated by its name; exits 2 → stop). Read the `research/` audits of the tunes in the window first: what one settled doesn't come back. Then run `${CLAUDE_SKILL_DIR}/transcripts.sh <days>` (Claude Code and Antigravity CLI sessions) into a scratch file: read every `USER:` line, then the replies around each place the user corrected a skill, asked twice for what a skill should have done, or a rule didn't hold in a reply (the tells `voice` bans count) → a lead for step 2, unless the session predates the fix for it. Say in the audit how far back the sessions go: Claude Code deletes transcripts after 30 days unless `cleanupPeriodDays` says otherwise. Record, per skill, agent and script, what it's for and what would do that job better, and for each you'd rewrite or change, every behavior it produces, which its rewrite is checked against. Then sort what you'd change in each file:
-   - Rewrite: every behavior and fact kept.
-   - Behavior: anything the user, a calling skill or an agent parsing its output would notice: a step, a stop or question, an output's shape or limits, what's written, run or posted. Also here, as the user's to settle: a behavior that looks unintended, a repo rule (AGENTS.md, `scripts/check.py`) that holds a skill back or could work better itself.
+   Sessions: 14 days, or since the last tune if longer (newest `*-tune-*` folder in `<bin/record-dir.sh plan>/completed/`; exits 2 → stop). Read those tunes' `research/` first: what one settled stays settled. Then `${CLAUDE_SKILL_DIR}/transcripts.sh <days>` into a scratch file: read every `USER:` line, then the replies where the user corrected a skill, asked twice, or a rule didn't hold (`voice`'s tells count): each a lead and a case worth adding, unless since fixed. Say how far back sessions go.
 
-   Then save the audit before asking anything, since step 2's replies can outlast your context: `<bin/record-dir.sh --write plan>/tune-<2–3 kebab-case words>/research/` (exits 2 → stop), the folder step 3's `plan` carries on in.
-2. Agree. Each behavior finding → the user: what it does today, what you'd change, what they'd see after, why. Bring every change that would work better for them; one that's only different isn't worth their decision. A spec's Decision was their best choice then: reopen it when you see a better one, saying what its Why misses or what has changed. Each change you propose is an idea under AGENTS.md's rule; one they decline gets its row as one of the plan's changes.
-3. Plan: `plan` skill on that folder, its request agreed in step 2 (the proposals and the user's verdicts): no `same-page` round on it. Request: rewrite each file as audited, make the agreed changes, and leave one true spec per area: write each one missing, correct each one stale, merge any two that share an area. Its `research/` is your audit: don't redo it. One MR, so one branch; one task per change, so one commit each, with every file the change touches or makes stale:
-   - First the specs alone, reworded ones too: `build` commits every spec with its first task.
-   - Each rewrite, changing no behavior: one skill (all its files), agent, doc or script per task. Its how: the behaviors it must keep, from step 1, for `build`'s reviewer to check the new text against; and to write by the rule files above as the branch has them, read directly, since the installed plugin still has the last release's. Tasks changing those rule files come first, so the rest follow the agreed rules.
-   - Each agreed change.
-4. Build: reply with the tasks, one line each, then `build` skill on the plan through its merge and cleanup, with no go: AGENTS.md's rule for an agreed request.
+   Baseline: the full suite on the default branch, so a later failure is known to be new.
+
+   Save the audit before any question: `<bin/record-dir.sh --write plan>/tune-<2–3 kebab-case words>/research/` (exits 2 → stop).
+2. Cut and prove, on a branch from `bin/new-branch.sh`: each skill (all its files), agent, doc and script as above. Then fresh subagents, a few skills each, read old and new whole and list each behavior lost that isn't a drop you chose (cuts drop more than they mean to): each comes back or goes on trial. Then each skill's cases on old and new, each result in the audit.
+3. Agree, one `same-page` round: each drop the evals let stand and each they brought back, with the case that decided it; each behavior change you'd make (what it does now, your change, what they'd see, why), an idea under AGENTS.md's rule, a declined one getting its row; where a cut stopped and what going further would drop.
+4. Land what's agreed: exactly one true spec per area; README, AGENTS.md, `scripts/check.py` and every doc naming what changed; the full suite on the branch. Then one PR through merge and cleanup with no further go, per AGENTS.md's agreed-request rule, and the tune's folder archived as `build` archives a plan: `mv` to `completed/<YYYY-MM-DD>-<name>/` beside it, then `vault` skill, save.

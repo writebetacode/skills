@@ -1,31 +1,42 @@
 # PR
 
-`pr` opens, updates, drafts, readies and merges the current branch's pull request, or GitLab merge request, so you never hand-write its title or description. It handles one PR per branch and never comments on its size, since splitting work is planning.
+`pr` looks after the current branch's pull request on GitHub, or its merge request on GitLab: it opens one, updates it, marks it draft or ready, and merges it. You can ask for it yourself, and other skills go through it: `build` opens its pull requests with it, and `release` opens and merges its release PR with it. It works on one PR per branch.
 
-## Why
+## Why it exists
 
-Writing a title in the repo's style and filling its template by hand is busywork, a squash merge drops co-authors unless the message carries them, and after one git won't delete the local branch with a plain `git branch -d`.
+A title in the repo's style and a filled-in template are busywork to write by hand, and easy to get slightly wrong. Merging has traps of its own. A squash message a tool writes replaces the credit lines the host would have added, so co-authors quietly lose credit unless the message carries them. Git won't delete a squash-merged branch with a plain delete, so cleaning up means checking each branch yourself. And the host's own clean-up after a merge can switch your branch, force-delete a local branch holding commits you never pushed, or remove the worktree that holds it.
 
-## What
+## Opening and updating
 
-It works on GitHub and GitLab, saying "pull request" or "merge request" to match, and squashes on merge unless asked for a merge commit. For stacked PRs, its caller gives the base. The model already knows `gh` well, so only `glab`, `acli` and the commands with a trap are written out.
+A branch that already has an open PR gets that PR updated, never a second one. On the base branch itself, it won't open one: the work needs its own branch. With no `origin` remote there's nowhere to open it, and it says so. It pushes the branch first, never forced, and stops, saying why, if the push is rejected: a rejected push means the remote has work it would throw away. Uncommitted changes are named as not in the PR, so you know what it doesn't hold.
 
-## Decisions
+The base is the one a caller gives, which is how `build` stacks PRs. Otherwise an existing PR keeps its own base, so updating a stacked PR doesn't widen it to cover the PRs below it. Otherwise it's the repo's default branch.
 
-- **Never sizes a PR**: Why: splitting is `plan`'s call, and `pr` can't act on it.
-- **Only the GitHub commands with a trap are written out**: Why: the model runs everyday `gh pr` commands correctly on its own, and listing them cost words on every run. Kept: waiting on checks (a timeout isn't a failure, and no checks means passed), merging with `--repo` (without it, `--delete-branch` switches and deletes local branches and worktrees), and the two whose command isn't the obvious one: drafting and finding a commit's failed jobs. `glab` stays written out in full, since models know it less well.
-- **The squash message carries every co-author itself**: Why: a message `pr` writes replaces the credit lines hosts would add, and model trailers carry no email, so they're kept per model name.
-- **No AI attribution in titles or descriptions**: Why: teammates read the PR as yours, and the commits already credit the model.
-- **The description sits between markers**: Why: an update replaces only its own part and keeps what others wrote byte for byte.
+The title is the caller's if it gives one, else it follows the style of the repo's recent merged titles, so the PR reads like the rest of the team's. When no style is clear, it's a conventional title with the ticket from the branch name, like `fix(#142): Stop double-charging empty carts`. The description fills in the repo's own template if it has one. Otherwise it's a short default: the tickets, a summary of what changed and why in two sentences at most, and a line for each changed file, grouped once there'd be more than ten. An issue is linked only once it's been found on the host, so the description never links a ticket that isn't there.
 
-## Acceptance criteria
+What `pr` writes in a description sits between two hidden markers. An update replaces only what's between them and keeps the rest byte for byte, since teammates and bots write in descriptions too. A PR that has no markers yet gets `pr`'s part added at the top. The title changes only when it no longer fits the work. A new PR is assigned to you.
 
-- On a feature branch, it opens one PR titled in the repo's style, with the repo's template or Tickets, Summary and Changes, wrapped in `<!-- pr-body:start -->` and `<!-- pr-body:end -->`, and no AI attribution.
-- With no `origin` remote, or on the default branch, it says so and stops.
-- It won't merge while checks fail or commits are unpushed.
-- A squash keeps GitHub's `(#123)` ending when the repo's history uses it, and every co-author.
-- After a merge, it deletes the local branch once fully merged and free, squash merges included, and names any branch it keeps, with why.
+Draft and ready change only when you ask.
 
-## Out of scope
+## Merging
 
-- Splitting a branch into several PRs, and a merge-order section in the description.
+It won't merge while checks fail, or while your local branch has commits the remote doesn't, since merging deletes the branch and those commits would go with it. Waiting for checks takes as long as CI takes: a wait that outlasts the shell isn't a failure, and a repo with no checks counts as passed. A merge happens there and then, or not at all; on GitLab it never just switches on auto-merge and walks away. A merge the host refuses stops it, with why.
+
+It squashes unless the caller asks for a merge commit, as `release` does. A squash's message is written, not left to the host. Its subject is the PR's title, with GitHub's `(#123)` ending when the base branch's history uses it, since people and tools find PRs by that number. Its body is up to five of the most important why-bullets from the PR's commits. Then come co-author lines for everyone else who should get credit: each co-author on its commits, and each other person who wrote one of them, like a reviewer whose suggestion was applied. You're never listed, since you're the author.
+
+After the merge it cleans up, and the host is kept off your local branches and worktrees so that only `pr`'s own clean-up touches them. In the main checkout, with nothing uncommitted and the default branch free, it switches to the default branch and pulls. In a worktree, or with uncommitted changes, it stays where it is and only fetches. Then it deletes the local branch only if it's fully merged, squash merges included, and checked out nowhere, and names any branch it kept, with why. `build` cleans up after a plan the same way, so the two can't drift apart.
+
+## What it spells out and what it trusts the model with
+
+On GitHub, the model already runs everyday commands correctly, so `pr` spells out only the ones with a trap: waiting on CI, merging without the host touching your local branches, and the two whose command isn't the obvious one, making a PR a draft, finding a commit's failed CI jobs and reading only their failed steps. Listing the rest cost words on every run. GitLab's tool is spelled out in full, since models know it less well, and GitLab stays because you use it at work.
+
+## Promises
+
+- It never comments on a PR's size or suggests splitting it. Splitting work is `plan`'s call, and `pr` can't act on it.
+- Titles and descriptions carry no AI attribution, whatever your tool's defaults say. The commits already credit the model, and teammates read the PR as yours.
+
+## What it leaves out
+
+- Splitting a branch into several PRs: that's planning.
+- A merge-order section in the description. `build` tells you the order.
+- Closing tickets on merge, like a "Closes #142" line. Tickets go through steps like QA or a release candidate before they're done, so a merge should never close one.

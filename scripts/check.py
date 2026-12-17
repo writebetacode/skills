@@ -5,7 +5,8 @@ SKILL.md length and files read only through a sibling (both only warn), pointers
 hardcoded spec folder, Markdown templates and the vault presets vs markdownlint (no npx: skipped), a template for
 each kind the presets' guide names, skills writing records (record-dir.sh --write) running lint-md.sh,
 every skill opening with the voice line, the compaction line in each skill with sibling files, each vault line word
-for word, proposed-improvement statuses, and each eval case tagged with a skill."""
+for word, proposed-improvement statuses, each eval case tagged with a skill and each skill with a case, and this repo's specs holding intent: no acceptance
+criteria, at most a 10-minute read."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -15,6 +16,7 @@ errors = []
 # Budgets: AGENTS.md says where each comes from. The descriptions total skips user-only skills'
 # (disable-model-invocation), since only theirs stay out of Claude's context.
 DESC_MAX, DESCS_MAX, BODY_LINES = 55, 520, 500
+SPEC_WORDS = 2500  # a 10-minute read: plan/spec-file.md's cap on a spec
 VOICE_LINE = ("Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its "
               "rules are already in context. Never for text only an agent reads.")
 # Claude Code brings back only the start of each invoked skill's SKILL.md after compacting a session, never its sibling
@@ -263,13 +265,29 @@ def check_proposals():
 
 
 def check_evals():
-    """`--tag <skill>` runs one skill's cases, so a case tagged with no skill, or a gone one, never runs alone."""
+    """`--tag <skill>` runs one skill's cases, so a case tagged with no skill, or a gone one, never runs alone; and a
+    shipped skill with no case can be cut or changed with nothing to show it still does its job."""
     skills = {d.name for d in ROOT.glob("skills/*/") if (d / "SKILL.md").exists()}
+    tested = set()
     for f in sorted(ROOT.glob("evals/*/prompt.md")):
         m = re.search(r"^tags:\s*\[([^\]]*)\]", f.read_text(), re.M)
         tags = {t.strip() for t in m[1].split(",")} if m else set()
+        tested |= tags
         if not tags & skills:
             errors.append(f"{f.relative_to(ROOT)}: its tags name no skill in skills/, so --tag can't run it alone")
+    for s in sorted(skills - tested):
+        errors.append(f"skills/{s}: no eval case tagged {s}: add one that guards its intent (AGENTS.md)")
+
+
+def check_specs():
+    """A spec holds its area's intent for whoever picks it up months later (plan/spec-file.md): tickets carry acceptance
+    criteria, and a spec past a 10-minute read stops being read."""
+    for f in sorted(ROOT.glob("docs/specs/*.md")):
+        t, rel = f.read_text(), f.relative_to(ROOT)
+        if re.search(r"^#+ *acceptance criteria", t, re.M | re.I):
+            errors.append(f"{rel}: has an acceptance criteria section: tickets carry those (skills/plan/spec-file.md)")
+        if (n := len(t.split())) > SPEC_WORDS:
+            errors.append(f"{rel}: {n} words, over a 10-minute read ({SPEC_WORDS})")
 
 
 check_cli_flags()
@@ -281,6 +299,7 @@ check_markdown()
 check_presets()
 check_proposals()
 check_evals()
+check_specs()
 for e in errors:
     print(f"✗ {e}", flush=True)
 print(f"{len(errors)} problem(s)" if errors else "✓ all skill checks pass")

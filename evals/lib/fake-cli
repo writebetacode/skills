@@ -1,0 +1,25 @@
+#!/bin/sh
+# Stands in for gh, glab or acli in an eval case, named by how it's called: logs each call to ~/calls.log, then prints
+# the first canned answer (home.sh's eval_answer) whose glob matches the arguments, through `jq -r` when they hold
+# --jq or -q. No answer → fails as a CLI with no network would, naming the call, so a case's trace shows what a
+# skill tried.
+me=$(basename "$0") dir=$(dirname "$0")
+printf '%s %s\n' "$me" "$*" >> "$HOME/calls.log"
+filter= prev=
+for a in "$@"; do
+  case $prev in --jq | -q) filter=$a ;; esac
+  prev=$a
+done
+for rule in "$dir/$me.answers"/*; do
+  [ -f "$rule" ] || continue
+  glob=$(head -n 1 "$rule")
+  # shellcheck disable=SC2254 # the glob is the point
+  case "$*" in
+    $glob)
+      code=$(sed -n 2p "$rule")
+      if [ -n "$filter" ]; then tail -n +3 "$rule" | jq -r "$filter"; else tail -n +3 "$rule"; fi
+      exit "${code:-0}" ;;
+  esac
+done
+echo "$me: can't reach the host (eval stand-in has no answer for: $me $*)" >&2
+exit 1

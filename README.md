@@ -23,7 +23,7 @@ Each skill calls the CLI for the host it's working with, so install only the one
 - [GitLab CLI](https://gitlab.com/gitlab-org/cli/-/blob/main/docs/installation_options.md) (`glab`) 1.115 or later for GitLab merge requests and issues. `review` needs 1.122 or later, and so do `build` and `daily` when they read review comments.
 - [Atlassian CLI](https://developer.atlassian.com/cloud/acli/guides/install-acli/) (`acli`) for Jira work items.
 - [jq](https://jqlang.org/download/), which `review` uses to build GitHub comments, `daily` uses to read your sessions, `setup` uses to let Claude into your knowledge vault, and the GitLab skills use to look up your username.
-- [Node.js](https://nodejs.org/en/download) (`npx`), which the skills use to run markdownlint on the Markdown files they write, like specs, changelogs, plans, findings and review files. A file your repo commits follows the repo's own markdownlint config if it has one.
+- [Node.js](https://nodejs.org/en/download) (`npx`), which the skills use to run markdownlint on the Markdown files they write, like specs, changelogs, plans and findings. A file your repo commits follows the repo's own markdownlint config if it has one.
 - [Obsidian](https://obsidian.md/download) 1.12 or later, only if you want the skills to use its command-line tool in your knowledge vault. The vault works as plain Markdown without it.
 
 `/wbc:setup` checks which of these you have, whether you're logged in, and whether your git is new enough.
@@ -39,7 +39,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 5. `review` reviews the pull requests other people write.
 6. `release` ships a version.
 
-A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning its standup lists what's waiting on you, with the skill that starts each item, and at the end of the day its EOD says what got done and what's left. `vault` keeps what any session works out in your knowledge vault (`setup` builds it), and `research`, `plan` and `review` look there before they read code, so later work starts from what earlier work found. `commit` and `pr` are the git steps the others use, and you can run them on their own too; new branches come from a shared script, always cut from the latest default branch. `same-page` is how skills like `plan` and `setup` settle things with you, one question at a time, and `voice` is how every skill sounds: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
+A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning its standup lists what's waiting on you, with the skill that starts each item, and at the end of the day its EOD says what got done and what's left. `vault` keeps what any session works out in your knowledge vault (`setup` builds it), and `research`, `plan` and `review` look there before they read code, so later work starts from what earlier work found. `commit` and `pr` are the git steps the others use, and you can run them on their own too; new branches come from a shared script, cut from the latest default branch, or from the earlier pull request's branch when one builds on another. `same-page` is how skills like `plan` and `setup` settle things with you, one question at a time, and `voice` is how every skill sounds: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
 
 ## What waits for you
 
@@ -50,7 +50,7 @@ Nothing is pushed, posted or merged until you say so:
 - `review` walks you through each finding one at a time, with why it matters and the comment exactly as it would post, so you can keep, edit or withdraw it, and posts only when you say "post it", resolving each of your threads the code has since fixed. Once the PR merges or closes, it removes its worktree and files the review away under merged or closed, never deleting it.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `setup` shows you every change first, and writes only once you confirm.
-- `daily` only reads, apart from two things: the day's note in your vault (filing day notes into year and month folders as it goes), and the review files whose PRs merged or closed, which it files away with their worktree, adding the line a merge puts on the feature's note. It never runs a review, posts, merges or moves a ticket.
+- `daily` only reads, apart from two things: the day's note in your vault (filing day notes into year and month folders as it goes), and the review files whose PRs merged or closed, which it files away with their worktree. It never runs a review, posts, merges or moves a ticket.
 - `vault` saves to your knowledge vault without asking, whichever skill hands it something to keep, since it never deletes a note or changes your words. `/wbc:vault tidy` runs only when you ask, and asks before it changes a note you wrote or makes a hub for a link that leads nowhere, which a deleted idea may have left.
 
 `ticket`, `commit`, `pr` and `release` act as soon as you ask them to, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
@@ -125,11 +125,11 @@ To tell it which logs, error trackers and databases it can read when it's chasin
 
 ### wbc:plan
 
-Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you and keeps it as agreed, starts from what your knowledge vault already knows, writes a short spec for each area it touches (why it exists, what it does, the main decisions behind it and what it must do), splits the work into tickets (one per pull request) and tasks (one per commit), and has a fresh agent check the whole plan once in place of your approval, bringing you only what that check can't settle, linking the plan in the vault to its feature, its repos and the research it rests on.
+Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you and keeps it as agreed, starts from what your knowledge vault already knows, writes a spec for each area it touches that keeps the intent behind it (what it is, why it exists, the choices behind it and the promises it keeps) so someone new to it months later can pick it up, splits the work into tickets (one per pull request, each with its acceptance criteria) and tasks (one per commit), and has a fresh agent check the whole plan once in place of your approval, bringing you only what that check can't settle, linking the plan in the vault to its feature, its repos and the research it rests on.
 
 ### wbc:build
 
-Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. It builds one task at a time, tests first, committing each as it passes, has `review` look over each pull request once its last task is built, then stops once for you to look the whole pull request over, waits for your go before it opens or pushes, then gets the pull requests through CI and review, noting in your knowledge vault, if you have one, what shipped and in which pull request.
+Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. It builds one task at a time, tests first, committing each as it passes, has `review` look over each pull request once its last task is built, then stops once for you to look the whole pull request over, waits for your go before it opens or pushes, then gets the pull requests through CI and review.
 
 ### wbc:review
 
@@ -162,16 +162,20 @@ Use it so you and Claude agree on what you mean before work starts. It plays you
 
 ## Evals
 
-`evals/` holds a few cases that run real requests against the skills with `claude plugin eval`, with and without the plugin, so a change to a skill shows whether what it's for still happens. The whole suite runs on Haiku in a few minutes for under 10 cents:
+`evals/` holds cases that test what each skill is for, run as real requests with `claude plugin eval`. Each guards one promise you'd notice if it broke: a review posts nothing until you say so, setup writes nothing until you confirm, a standup lists the review waiting on you. Change what a skill says, run its cases a few times on the old text and the new, and a cut that lost something shows up as a case that passes less often, before it ships. On Haiku a few cases pass only most of the time, so compare pass rates rather than one run.
+
+One skill's cases, on Haiku:
 
 ```sh
-claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 1 -j 8 --max-cost-usd 0.25
+claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 3 --ablation none --tag review --max-cost-usd 0.5
 ```
 
-To check one skill on Opus, the model you'd run it on, tag it:
+The whole suite takes about 6 minutes and well under a dollar, all on Haiku but the one case only Opus can show:
 
 ```sh
-claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 1 --tag commit --model opus --ablation none --max-cost-usd 0.5
+claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 1 --ablation none -j 8 --max-cost-usd 2
 ```
 
-Each case builds its own throwaway repo, so it needs no network, vault or settings of yours. Results go to `evals/results/`, which git ignores.
+Every case on Opus would cost $7 or more, so on Opus run one skill's cases at a time: add `--model opus` to the first command.
+
+Each case builds its own throwaway repo, with stand-ins for `gh`, `glab`, `acli`, the git host and the vault, so it needs no network, vault or settings of yours. Results go to `evals/results/`, which git ignores.

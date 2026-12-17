@@ -18,7 +18,7 @@ Each idea has one status:
 | Watch your PRs on a loop | Rejected | Fixing CI and drafting replies in a long-running loop. The maintainer wants to ask when they're ready instead. |
 | CI for this repo | Skipped for now | Running `check.py` and markdownlint on PRs. Not needed while one person maintains it. |
 | README section check | Skipped for now | `check.py` checking that each skill has its README section. Not needed while one person maintains it. |
-| Test the skill scripts | Rejected | `check.py` running `main-checkout.sh` and `record-dir.sh` in throwaway repos for the bin spec's cases. The maintainer doesn't want it. |
+| Test the skill scripts | Rejected | `check.py` running `main-checkout.sh` and `record-dir.sh` in throwaway repos to check what the bin spec promises. The maintainer doesn't want it. |
 | Close tickets when the work merges | Rejected | `pr` writing "Closes #142", or `build` moving the ticket to Done, once the last PR merges. Tickets go through steps like QA or a release candidate before Done, so a merge should never close one. |
 | `wbc:learn`: turn repeated corrections into repo rules | Skipped for now | Proposing a `CLAUDE.local.md` line for a correction you made in a repo on two or more days, and drafting an issue here when a wbc skill misfires. `setup` did this until 0.6.0, and the setup spec decided against a separate skill, since each one adds a description to every session. Not now. |
 | Check copies that must match word for word | Skipped for now | `check.py` flagging a skill whose copy of `plan`'s lint line differs from `plan`'s. Not now. |
@@ -37,9 +37,9 @@ Each idea has one status:
 | Resume a stopped release | Skipped for now | `release` picking up a stopped release at its first step not done, adding commits landed since. No release has stopped partway, so a stopped one is finished by hand; add it back if they start to. |
 | Drop vault to-dos | Rejected | `vault` losing its to-do notes, their template and list, since this machine's vault holds none. The maintainer uses them at work. |
 | Drop people hubs | Rejected | The vault's `person` kind and its rules, since this machine's vault holds none. The maintainer uses them at work. |
-| Drop `vault tidy` | Rejected | The check that cleans up a vault's broken links, missing properties and stale claims, never run here. It's the only thing that cleans the vault, and it costs nothing until asked for. |
+| Drop `vault tidy` | Rejected | The check that cleans up a vault's broken links and stale claims, never run here. It's the only thing that cleans the vault, and it costs nothing until asked for. |
 | Drop daily's update PRs | Rejected | The standup's Dependabot and Renovate item. The maintainer's personal repos use them. |
 | Drop setup's debug-tool suggestions | Rejected | `setup` proposing `## Debug tools` lines for a repo that `research` reads. Cheap, and it runs only during setup. |
 | Drop Obsidian's command-line tool | Rejected | The vault scripts writing plain files instead of going through Obsidian, whose freezes took two fixes. It hasn't been a problem since those fixes. |
-| Drop setup's Obsidian settings checks | Rejected | A `setup` rerun warning when Bases is off or Daily notes' date format differs. Short, and it catches quiet breakage. |
+| Drop setup's Obsidian settings checks | Rejected | `setup` warning when Bases is off (a new Obsidian vault) or Daily notes' date format differs (a rerun). Short, and it catches quiet breakage. |
 | Drop dated and per-change spec handling | Rejected | `plan` assuming one spec per area. In a repo that dates its specs, it would add an undated file beside them instead of updating the one that holds the area. |

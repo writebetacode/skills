@@ -1,9 +1,8 @@
 #!/bin/sh
 # A branch with one real bug (page 1 skips the first page of results) among clean, ordinary changes.
 set -e
-git init -q -b main .
-git config user.name "Eval User"
-git config user.email "eval@example.com"
+. "$(dirname "$0")/../lib/home.sh"
+eval_repo
 cat > pages.py <<'PY'
 def page(items, number, size=10):
     """Return page `number` (1-based) of items."""

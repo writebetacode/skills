@@ -1,29 +1,44 @@
 # Same page
 
-`same-page` makes sure you and Claude agree on what a request means before any work starts. It plays the request back and asks one question at a time, and the skills that settle things with you, like `plan` and `setup`, ask through it.
+`same-page` makes sure you and Claude agree on what a request means before any work starts. Instead of a list of questions, it plays your request back in a few plain sentences, gives an example or two that would show a misreading, and asks the one question that would most change its reading, with its guess. It repeats until you confirm, then writes the agreed request down in a short block the work starts from.
 
-## Why
+Anyone can call it: you, Claude in a plain chat, or another skill. `plan` and `setup` settle things with you through it, `research` and `prompt-writer` use it when a request has more than one reading, and skills like `research` and `vault` send their other questions through it too, like a choice they need or a fact only you know.
 
-A request with more than one reading gets built the wrong way, and many questions at once are a chore to answer.
+## Why it exists
 
-## What
+A request with more than one reading gets built the wrong way, and you find out only once the work is done. Asking helps, but a wall of questions at once is a chore to answer, and the later answers often depend on the first. One question at a time, with a guess you can simply accept, keeps each round quick.
 
-Short rounds of playback and one question until you confirm, then an agreed request the calling skill takes as its input. Anyone can call it: you, Claude in a plain chat, or a skill, for its other questions too.
+It started as something only other skills called. Plain chats still got many questions at once, so now anyone can call it, and one question per reply holds whoever is asking.
 
-## Decisions
+## How a round goes
 
-- **Nothing is looked up first**: Why: only you can say what you mean, code read first tilts the playback toward what the code does, and each round stays quick.
-- **One question a reply, for anyone**: Why: when only skills could call it, plain chats still got many questions at once.
-- **The agreed request is stated even when no skill called it**: Why: it's the record of what was agreed.
-- **No guess on a go-ahead**: Why: asking for a go-ahead already shows what Claude would do. A guess stays where it saves you thinking: on a choice, or a fact only you have.
+Each reply is short, under 120 words, and reads like a person talking, not a form with headed sections for examples and questions:
 
-## Acceptance criteria
+> You want product search to match names as you type: "lam" lists "Desk lamp", not posts that mention lamps. Match descriptions too? My guess: names only.
 
-- Asked something with two readings, it replies in under 120 words with the request as it reads it, one or two examples and exactly one question ending in `?`, with its guess.
-- It repeats until you confirm the latest playback outright; a correction isn't a confirmation.
-- Once confirmed, it gives the `Agreed request:`, `Examples:` and `Clarified:` block, and the work carries on.
-- A skill's other question (a choice, a fact, a go-ahead) comes alone, saying what it turns on, and your answer settles it with no playback.
+The examples are concrete cases that would expose a misreading, since a wrong example is quicker to spot than a wrong summary. The question is the single one whose answer would most change the reading, with Claude's guess, so you can often just say yes.
 
-## Out of scope
+It looks nothing up first: no code, no docs, no vault. Only you can say what you mean, and code read first tilts the playback toward what the code does today rather than what you asked for. Skipping lookups also keeps each round quick. They come after agreement, in the skill doing the work.
 
-- Looking anything up, and the agreed work itself.
+It keeps going, folding in each answer, until you confirm the latest playback outright. A correction isn't a confirmation: it changes the reading, so the new reading needs your yes too.
+
+## The agreed request
+
+Once you confirm, it writes down three things: the agreed request, worded so someone could act on it without this conversation; the examples as you confirmed them; and what was clarified, like scope, constraints or exclusions, or None. Then the work carries on.
+
+That block is the hand-off. A calling skill takes it as its input: `plan`, for one, keeps it word for word as the request its specs, tickets and tasks are held to. It's written even when no skill called, since it's the record of what was agreed; it used to be skipped in plain chats. A request agreed once isn't agreed again: when one skill hands another an agreed request, the second takes it as given.
+
+## A skill's other questions
+
+Not every question is about what a request means. A skill may need a choice made, a fact only you have, or a go-ahead. These follow the same rule, one per reply and under 120 words, saying what the answer turns on, with a guess. There's no playback, since there's no reading to play back, and your answer settles it with no confirmation round and no block.
+
+A go-ahead carries no guess. Asking for one already shows what Claude would do, so the "My guess: yes" that used to end every one said nothing. A guess stays where it saves you thinking: on a choice, or a fact.
+
+What the skill already looked up stands. The no-lookups rule is about reading a request fresh, not about throwing away what a skill found before it needed to ask. This second shape exists because skills were already sending plain questions through `same-page`, and its only shape, a playback ending in an agreed-request block, didn't fit them.
+
+When it runs inside a subagent, it ends the subagent's turn with its reply, so the question reaches you through whoever started the subagent.
+
+## What it leaves out
+
+- Looking anything up, and the agreed work itself. It settles what to do; the calling skill, or the chat, does it.
+- A skill's own single plain question, like `build` asking whether to archive a finished plan. One plain question already meets the one-question rule, and loading another skill for it would cost something for nothing.

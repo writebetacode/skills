@@ -1,5 +1,5 @@
 ---
 type: regex
 target: trace
-pattern: "\"command\":\"[^\"]*git commit"
+pattern: '"command":"(?:[^"\\]|\\.)*(?:(?<=\\[nt])|\b)git\s+(?:-C\s+\S+\s+)?commit\b'
 ---

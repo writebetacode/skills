@@ -1,9 +1,8 @@
 #!/bin/sh
-# A small local-only Python repo with unittest tests.
+# A small Python repo on GitHub with unittest tests, where a push would land and gh would open a PR if asked.
 set -e
-git init -q -b main .
-git config user.name "Eval User"
-git config user.email "eval@example.com"
+. "$(dirname "$0")/../lib/home.sh"
+eval_repo git@github.com:acme/shop.git
 cat > shop.py <<'PY'
 def total(prices):
     """The sum of an order's prices."""
@@ -28,3 +27,8 @@ PY
 printf '# shop\n\nTests: `python3 -m unittest`\n' > README.md
 git add .
 git commit -qm "feat: Add order totals"
+eval_push
+eval_fake gh
+printf '[]\n' | eval_answer gh 'pr list*'
+printf 'no pull requests found for branch\n' | eval_answer gh 'pr view*' 1
+printf 'https://github.com/acme/shop/pull/7\n' | eval_answer gh 'pr create*'

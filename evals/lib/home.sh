@@ -1,0 +1,86 @@
+# Sourced by an eval case's scaffold (`. "$(dirname "$0")/../lib/home.sh"`), which runs in the case's workspace with
+# a throwaway $HOME. The run's shell reads ~/.zshenv, so stand-ins put there reach every command a skill runs.
+# Every case gets: a git identity, ~/.stubs first on PATH, and CLAUDE_CONFIG_DIR=~/.claude, where the skills' scripts
+# look for the global CLAUDE.md (the harness's own config folder is sealed).
+EVAL_LIB=$(cd "$(dirname "$0")/../lib" && pwd)
+EVAL_PLUGIN=$(cd "$EVAL_LIB/../.." && pwd)
+mkdir -p "$HOME/.stubs" "$HOME/.claude"
+cat >> "$HOME/.zshenv" <<ZSH
+export PATH="\$HOME/.stubs:\$PATH"
+export CLAUDE_CONFIG_DIR="\$HOME/.claude"
+export GH_NO_UPDATE_NOTIFIER=1 GLAB_CHECK_UPDATE=false
+ZSH
+# macOS's /usr/bin/git and python3 are xcrun stand-ins that start Xcode's tools on every call, slow or hanging in the
+# sandbox: the real ones go first on PATH.
+for tool in git python3; do
+  real=$(xcrun -f "$tool" 2>/dev/null) || continue
+  printf '#!/bin/sh\nexec "%s" "$@"\n' "$real" > "$HOME/.stubs/$tool"
+  chmod +x "$HOME/.stubs/$tool"
+done
+git config --global user.name "Eval User"
+git config --global user.email "eval@example.com"
+git config --global init.defaultBranch main
+
+# eval_repo [<origin>]: a git repo in the workspace on main. With an scp-style origin (git@github.com:acme/shop.git),
+# the skills see that host, while git's ssh is a stand-in that serves ~/<path>, a local bare repo.
+eval_repo() {
+  git init -q .
+  if [ -n "$1" ]; then
+    git init -q --bare "$HOME/${1#*:}"
+    git remote add origin "$1"
+    cat > "$HOME/.stubs/ssh" <<'SH'
+#!/bin/sh
+# git's ssh for an eval case: runs git's command in $HOME, whatever the host.
+for last; do :; done
+cd "$HOME" && exec sh -c "$last"
+SH
+    chmod +x "$HOME/.stubs/ssh"
+    git config --global core.sshCommand "$HOME/.stubs/ssh"
+  fi
+}
+
+# eval_push: pushes every local branch to origin and sets origin/HEAD, as a clone would have it.
+eval_push() {
+  git push -q origin --all
+  git remote set-head origin main >/dev/null
+}
+
+# eval_claude_md: appends stdin to the global CLAUDE.md the skills' scripts read. The model never loads it: a case
+# gives the same sections in prompt.md's append_system_prompt.
+eval_claude_md() { cat >> "$HOME/.claude/CLAUDE.md"; }
+
+# eval_vault: a knowledge vault at ~/vault from the plugin's presets, named in the global CLAUDE.md as plain files
+# (no Obsidian). The case's append_system_prompt names it too: "## Vault\n- Knowledge: ~/vault".
+eval_vault() {
+  mkdir -p "$HOME/vault"
+  cp -R "$EVAL_PLUGIN/presets/knowledge/." "$HOME/vault/"
+  printf '## Vault\n- Knowledge: ~/vault\n' | eval_claude_md
+}
+
+# eval_fake <cli>…: puts a stand-in for each CLI (gh, glab, acli) first on PATH. gh and glab are logged in as
+# eval-user; anything else needs eval_answer.
+eval_fake() {
+  for cli; do
+    cp "$EVAL_LIB/fake-cli" "$HOME/.stubs/$cli"
+    mkdir -p "$HOME/.stubs/$cli.answers"
+  done
+  for cli; do
+    case $cli in
+      gh) printf 'Logged in to github.com account eval-user\n' | eval_answer gh 'auth status*'
+          printf '{"login":"eval-user"}\n' | eval_answer gh 'api user'
+          printf '{"login":"eval-user"}\n' | eval_answer gh 'api user -*' ;;
+      glab) printf 'Logged in to gitlab.com as eval-user\n' | eval_answer glab 'auth status*'
+            printf '{"username":"eval-user"}\n' | eval_answer glab 'api user'
+            printf '{"username":"eval-user"}\n' | eval_answer glab 'api user -*' ;;
+    esac
+  done
+}
+
+# eval_answer <cli> <glob> [<exit code>]: stdin becomes the answer to a call whose arguments match <glob> (a shell
+# pattern: 'issue list*'). Earlier answers win, so give the specific ones first.
+eval_answer() {
+  d="$HOME/.stubs/$1.answers"
+  n=$(find "$d" -type f | wc -l | tr -d ' ')
+  f=$(printf '%s/%03d' "$d" "$n")
+  { printf '%s\n%s\n' "$2" "${3:-0}"; cat; } > "$f"
+}

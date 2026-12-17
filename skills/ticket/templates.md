@@ -1,12 +1,8 @@
-Ticket titles and bodies, one template per kind; `plan`'s ticket files use them too.
+Titles, bodies, comments: what's seen or wanted and why users care, never how: no causes, code, files or fixes, even ones the request names.
 
-Content, in titles, bodies, edits and comments: what was seen or is wanted, and why it matters to users. Never how: no causes, code, files or fixes, even when the request names them. Whoever picks it up chooses the fix, and a named one ties them to a guess.
+Title: `<type>: <Summary>`; Jira: the summary, the type as `--type`. A plan's ticket file: `# <title>`, then the body.
 
-- ✗ `Add a null check in cartTotal()` ✓ `An empty cart's checkout shows 0.00`
-
-Title: GitHub/GitLab `<type>: <Summary>` (`fix`, `feat`, `chore`…); Jira: summary only, type as `--type` (a type the project defines). A plan's ticket file: `# <title>`, then the body.
-
-Team style: filing, or writing a plan's tickets when its `ticket:` names a tracker → read that project's 3 latest tickets of that kind (`ticket` skill: `list`, or Jira's `search`, then `view`). They share a shape (headings, sections, how ACs are written) → use theirs, keeping the same information as the templates below; else use the templates below. Jira: no checkboxes, since it shows `- [ ]` as literal brackets.
+Filing, or a plan's tickets for a tracker its `ticket:` names: a shape the project's 3 latest tickets of the kind share (`ticket` skill) wins, with the templates' information. Jira: no checkboxes.
 
 Feature (`feat`):
 
@@ -21,7 +17,7 @@ Feature (`feat`):
 
 ## Acceptance criteria
 
-- [ ] <observable outcome: it's done when…>
+- [ ] <observable outcome>
 ```
 
 Bug (`fix`):
@@ -45,7 +41,7 @@ Bug (`fix`):
 
 ## Acceptance criteria
 
-- [ ] <observable outcome: it's done when…>
+- [ ] <observable outcome>
 ```
 
-Task (`chore`, `refactor`, `docs`…): Feature's, its Description saying what changes.
+Task (`chore`, `refactor`, `docs`…): Feature's; Description: what changes.

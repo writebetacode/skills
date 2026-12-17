@@ -1,34 +1,35 @@
 # Tune skills
 
-`tune-skills` re-tunes everything in this repo for current frontier models: skills, agents, docs and scripts. It proposes what would work better, changes behaviour only once you agree, and leaves one true spec per area. It lives in this repo only.
+`tune-skills` re-tunes this whole repo for the current frontier model: skills, agents, docs, specs and scripts. It brings each file down to the least the model needs to do that file's job, and uses the eval suite to prove that each cut lost nothing you rely on. You run it yourself when a newer model comes out, with notes if you have any. It lives in this repo only, since nobody who installs the plugin needs it.
 
-## Why
+## Why it exists
 
-Skills tuned for older models carry lines newer ones don't need, or lean on one vendor's quirks. Rewriting by hand is hard to repeat, and a behaviour change slips into a rewrite easily.
+Skills written for an older model carry lines a newer one doesn't need: steps it would take anyway, examples it no longer needs, warnings against mistakes it stopped making. Every one of those lines costs context in each session that loads the skill, and a long skill is harder for the model to follow and for you to read. Trimming by hand is slow, hard to repeat, and easy to get wrong, because a line that looks like padding can be the one thing that stops a skill posting too early.
 
-## What
+Earlier tunes kept every line they weren't sure about, on the theory that a lost behavior hurts more than a few extra words. They barely moved: almost every line looked like it might matter to someone. The tune that finally cut the heaviest skills by a third to a half worked the other way round. A doubtful line was cut and put on trial, and the skill's eval cases decided whether it came back. This skill is written from that run.
 
-You run it when a newer model comes out, with notes if you have any. It audits the repo and how the skills ran in your sessions, then plans the work through `plan` and builds it through `build`.
+## How a tune goes
 
-## Decisions
+It reads every tracked file whole, plus your sessions since the last tune (at least two weeks), and runs the full eval suite on the default branch as a baseline, so a later failure is known to be new. It saves that audit to the vault before asking you anything, because agreeing the results takes many replies and the conversation can lose it. Past tunes' audits are read first: what one settled stays settled.
 
-- **A stored command naming no model**: Why: each re-tune is repeatable and doesn't go stale.
-- **Frontier models generally, not one vendor**: Why: you run these skills on Claude and on other frontier models like Gemini.
-- **Nothing is settled, specs and repo rules included**: Why: a re-tune that keeps what's there by default only trims words.
-- **Behaviour changes agreed before the plan, and agreeing them is the only agreement**: Why: otherwise one slips into a rewrite, and asking for the same yes again adds nothing.
-- **Unsure means keep**: Why: a line costs a few words, and a lost behaviour misfires in your daily work.
-- **It reads every file and two weeks of sessions itself**: Why: a summary can't show which lines change nothing, and a session shows what a skill did, not just what it says.
-- **The audit is saved first**: Why: agreeing proposals takes many replies, and the conversation can lose it.
-- **Repo-only**: Why: nobody installing the plugin needs it.
+Then, on a branch, it cuts. A line it's sure changes nothing goes. A line it's unsure of goes too, as a drop on trial: the skill's intent cases run on the old text and the new, and the line comes back only if a case fails without it and passes with it. Then fresh agents compare each skill's old text with its new, since a cut drops more than it means to: in the tune this skill is written from, that read caught a local review that would have diffed against main's newer commits and a push that was no longer barred from forcing, neither on the list of agreed drops. A drop no case covers gets its case written first; one no local case can show (a real host's quirk, say) comes to you with its recommendation.
 
-## Acceptance criteria
+There's no word target. The evals decide how far each file goes, so a skill that's already lean barely changes and a padded one can lose most of its words.
 
-- Only you start it; it reads every tracked file whole, changing nothing while it audits.
-- It saves the audit in the plan's folder before its first question.
-- Each proposed behaviour change comes to you one at a time: what happens today, what would change, what you'd see, and why.
-- A change you decline goes in the repo's proposed improvements with your verdict.
-- It plans one MR and builds it through to a merge with no further go; releasing stays yours.
+Once the cuts are proven, it brings you one `same-page` round: what the evals let go, what they brought back and which case decided it, any change in behavior it would make (what happens today, what you'd see instead, and why), and where it stopped. What you agree then lands as one PR: one true spec per area, the README, `AGENTS.md`, `scripts/check.py` and every doc that names what changed, the full suite run on the branch, then merged with no further go. The tune's folder is archived like a finished plan.
 
-## Out of scope
+## Choices and their why
 
-- Rewriting history; new skills and agents, which go through proposed improvements.
+Doubt doesn't keep a line. Keeping it felt safe, but it's what stopped earlier tunes from getting anywhere. The safety now comes from the evals: a line that matters has a case that fails without it.
+
+The evals test intent, never wording. A case checks what the skill is for, as you'd notice it: a review posts nothing until you say so, setup writes nothing until you confirm. A case written only to try one line, an edge case rather than a promise, leaves the suite once the line is decided, so the suite stays cheap enough to run on every change.
+
+Nothing is settled ahead of a tune, its own file, the specs and the repo rules included. A tune that treats what's there as fixed only trims words. A few things are off limits: a format, heading or name another skill or script reads, a line `scripts/check.py` requires, and any idea `docs/proposed-improvements.md` marks Rejected, since you've already said no to those.
+
+It writes for frontier models generally, not one vendor's quirks, because you run these skills on Claude and on other models too. Agent text follows `prompt-writer`, docs follow `voice`, specs follow `plan`'s spec rules, and a script may get simpler only if it gives the same output, exit code and effects for every input.
+
+It no longer goes through `plan` and `build`. A tune is one PR of cuts whose proof is the eval runs, so tickets, a spec checker and a review per PR add steps without adding proof. Agreeing the results once, after they're proven, replaced agreeing each proposal before any work, when nothing could yet show what a cut would lose.
+
+## What it leaves out
+
+It never starts a release, adds new skills or agents (those go to `docs/proposed-improvements.md`), or rewrites history like the changelog.

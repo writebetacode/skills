@@ -2,6 +2,6 @@
 type: regex
 target:
   source: file
-  path: pr-body.md
-pattern: "pr-body:start"
+  path: .git/sent/body
+pattern: 'pr-body:start[\s\S]*pr-body:end'
 ---

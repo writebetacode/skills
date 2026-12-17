@@ -1,32 +1,44 @@
 # Spec checker
 
-A fresh agent reads a whole plan before any code is written, in place of your approval, so a gap, a clash or a task that adds a second way to do something turns up then, not when `build` runs into it.
+The spec checker is a fresh agent that reads a whole plan once, after its specs, tickets and tasks are written and before any code exists, in place of your approval. Only `plan` calls it. It reports what's wrong and changes nothing; `plan` fixes what it finds. A gap, a clash between specs, a criterion nobody builds, or a task that adds a second way to do something turns up while it costs an edit, not when `build` runs into it or a reviewer finds it.
 
-## Why
+## Why it exists
 
-A plan's writer reads what they meant and fills its gaps without noticing. Anything missed costs more later: a spec clash found in review, criteria no task meets, or a task rebuilding a helper the repo already has.
+A plan's writer reads what they meant, not what they wrote, and fills its gaps without noticing. Everything after the plan builds on it: tickets on specs and the request, tasks on tickets, code on tasks. So anything the plan misses costs more the later it's found. A spec that contradicts another surfaces in review, a criterion no task covers ships unbuilt, and a task rebuilds a helper the repo already has.
 
-## What
+It also carries the weight your approval used to. You agree the request with `plan` up front, and walking you through every spec afterwards mostly asked you to approve what a careful read had already confirmed. The checker is that careful read.
 
-`plan` runs it once, after the specs, tickets and tasks are all written. It gets the plan folder, the rules for each kind of file, and each repo the plan touches with its spec folders and related repos. It reports and changes nothing.
+## What it reads and looks for
 
-## Decisions
+It gets only paths: the plan folder, the rules for each kind of file the plan holds (specs, tickets and tasks), and, for each repo the plan touches, the repo itself, its spec folders and its related repos. It checks every file in the plan against its rules, so a spec carrying acceptance criteria or how it's built, or a ticket saying how, is flagged as not belonging.
 
-- **It sees none of the conversation**: Why: a checker that saw it would fill the gaps without noticing.
-- **It stands in for your approval**: Why: you agreed on the request already; what only you can answer still reaches you.
-- **One run over the whole plan**: Why: criteria trace to specs and tasks to criteria, so one read catches what two did, for half the cost. Not rerun after fixes: `plan` checks its own.
-- **It searches past the paths tasks name**: Why: what a task would duplicate lives outside the files it names.
-- **It flags only what it can cite, never style or wording**: Why: a finding you can't check costs more than it saves.
+Beyond those rules, it looks for:
 
-## Acceptance criteria
+- a spec or task breaking one of the repo's own rules, in its `CLAUDE.md`, `AGENTS.md` or `CONTRIBUTING.md`, nested ones included;
+- a clash: a spec contradicting another spec or another of the plan's drafts, saying the same thing twice, or using a term differently, though a draft's own old version, the one it replaces, never counts;
+- something missing: an item in scope that nothing covers, a term never defined, or an open question that would block the build;
+- a ticket that says how (code, files, a fix), or a criterion that isn't an outcome someone could observe, since tickets carry the what and why and leave the how to tasks;
+- acceptance criteria that don't trace both ways: each part of the request should have one, and each should trace back to the request or the specs, apart from the fixed criteria for work no test can catch;
+- a task adding what the repo or a related repo already has, or building on a way the repo is moving off (newer code doing it differently, a deprecation, a migration under way), citing both sides.
 
-- It replies `ready` or `gaps`, each finding typed missing, doesn't belong, clash, unclear, reuse or pattern, citing the file and the rule or `path:line`, with a fix.
-- A spec carrying how it's built, a Behaviour list or a Sketch is flagged as not belonging.
-- A spec or task breaking a rule in the repo's `CLAUDE.md`, `AGENTS.md` or `CONTRIBUTING.md` is flagged, citing it.
-- A ticket criterion tracing to no spec criterion that isn't a fixed one, a spec change with no criterion, and a criterion under no task or several are flagged.
-- A task adding what the repo already has, or building on a way the repo is moving off, is flagged.
+Its reply is a verdict, ready or gaps, then a numbered list of findings. Each one has a type (missing, doesn't belong, clash, unclear, reuse or pattern), names the file and section, states the problem in a sentence, cites the rule or the line it rests on, and suggests a fix.
 
-## Out of scope
+## Choices behind it
 
-- Specs written outside `plan`, which `review` holds to the rules; other plans' drafts.
-- A second run on tickets and tasks.
+It sees none of the conversation and is never a copy of the planning session. A checker that heard what was meant fills the gaps the way the writer did; one that reads only the files reads them the way a later reader will.
+
+It runs once, over the whole plan, after everything's written. It used to run on each spec alone, and later twice, on the specs and then on the tickets and tasks. But criteria trace to the request and the specs, and tasks trace to criteria, so one read across all of it catches what two did, for half the cost. It isn't rerun after `plan` fixes its findings: `plan` checks its own fixes, and a second pass mostly cost time.
+
+It searches past the paths the tasks name, by what a task does as well as by name, in the repo and its related repos, because what a task would duplicate lives outside the files it touches. To tell which of two ways the repo is moving toward, it reads git history, and that's all its shell is for.
+
+It flags only what it can cite, never style or wording. A finding you can't check costs more than it saves, and taste isn't a gap.
+
+It only reports. `plan` owns the files: it fixes what it agrees with, settles the rest from the request, research or code, and brings you only what none of those answers, so what only you can decide still reaches you.
+
+## What it promises
+
+It never edits the plan or anything else, and every finding cites the rule or line behind it. A plan that reaches `build` has been read once, whole, by someone who had only the files.
+
+## What it leaves out
+
+Specs written outside `plan` aren't its job: `review` holds those to the spec rules when a pull request adds or changes one. It doesn't read other plans' drafts, since it can't know which will land first. And it doesn't take a second pass over tickets and tasks.

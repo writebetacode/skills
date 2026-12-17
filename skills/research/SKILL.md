@@ -5,11 +5,11 @@ description: Find something out, cited, changing nothing. Use when asked how som
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-Change nothing; write only a broken thing's folder below, a kept answer's note in the vault, and what `vault` saves; ask nothing beyond `same-page`.
+Change nothing but a bug's folder and the vault.
 
-Called by `plan` or `prompt-writer`: the request is agreed, so no `same-page`; reply to the caller. `plan` keeps the report with the plan, so its answer gets no note, and has already looked the vault up: its brief carries what the notes say, so no lookup of your own; reply one report per topic it names, each headed `# <topic>`. Else, before any lookup: one reading ("What Next.js version are we on?") → go; several ("look into auth": provider? bug? audit?) → `same-page`, then research the agreed request.
+Called by `plan` or `prompt-writer`: no `same-page`. By `plan`: no vault lookup; one report per topic, each headed `# <topic>`. Else, before any lookup: one reading ("What Next.js version are we on?") → go; several ("look into auth": provider? bug? audit?) → `same-page`, then research the agreed request.
 
-Something broken to track down (bug, error, failing test, incident, alert) → read [investigate.md](investigate.md). Its folder: `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh --write research>/<name>/` (exits 2 → stop), `<name>` 2–4 kebab-case words, not already there; asked to carry one on → its folder, as it stands.
+Something broken → read [investigate.md](investigate.md), in a new folder `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh --write research>/<2–4 kebab-case words>/` (exits 2 → stop), or one you're told to continue.
 
 After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 
@@ -17,24 +17,20 @@ Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip):
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-With a vault, unless `plan` called you, after any `same-page`, look up the question's names first. What comes back are leads: which files, tools and threads to start from and what was decided, never where to stop, since a note can be stale; answer from the code, docs, web and connected tools too. Evidence contradicting a note → answer from the evidence, and save the correction with its date.
+Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh`. Debug tools: `## Debug tools` in `CLAUDE.md` and `CLAUDE.local.md` of `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh`'s checkout.
 
-Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh` (name, path, how). Debug tools: that section of the `CLAUDE.md` and `CLAUDE.local.md` in `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh`'s checkout.
+Answer from the code, docs, web and connected tools. Only trying settles it → experiment, only in a detached worktree under `${TMPDIR:-/tmp}`; then remove it and stop each process you started.
 
 ## Questions
 
-Reply with only the report, once any vault save is done.
+Repo patterns beat generic best practice; conflicting → report both. Docs for the versions in use; newer → Adjacent.
 
-Dig where the answer lives: code, docs, web, connected tools. Existing patterns beat generic best practice; conflicting ones → report both. Versions in use (manifests, lockfiles) before external docs, then docs for those versions; newer → Adjacent. Independent lines too big to read yourself → parallel read-only subagents (`Explore` in Claude Code) on the smallest model available, at low effort, each briefed with the request, its line, where to start, "change nothing", and the template below. They locate; read what each cites before relying on it.
-
-Only trying answers it (will X work here, what breaks if Y, which of two approaches is smaller) → experiment in `git worktree add --detach ${TMPDIR:-/tmp}/research-<name> HEAD`: the least change that answers it; run what proves it (tests, build, a script), citing each command and its output. Then `git worktree remove --force` it and stop each process you started; keep nothing.
-
-Use exactly:
+Reply with only the report:
 
 ```
 ## Request
 
-<agreed via same-page, or as given; say which>
+<as agreed via same-page or as given; say which>
 
 ## Answer
 
@@ -53,9 +49,6 @@ Use exactly:
 - <what>. Tried: <what you checked>
 ```
 
-- Empty section: "None." Citations: `path:line`, URL, or command + output. Following an existing pattern is a finding, not an assumption.
-- Cut words, never context; each item stands alone:
-  - ✗ `Not found: refresh logic`
-  - ✓ `Not found: where expired session tokens refresh. Tried: grep "refresh" in src/auth, auth middleware, README.`
+Empty section: "None." Citations: `path:line`, URL, or command + output.
 
-With a vault, asked by anyone but `plan`, and the answer worth keeping → save before replying: `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh new research <name>`, `<name>` 2–4 words for the question (exit 3 → another name: an earlier note stays as it is); the report above `## My notes`, each `path:line` as its repo, file and the name it points at, since lines drift and the vault spans repos. Then `vault` skill, save, handed its path and the hubs it's about. An earlier research note it replaces (a hub links it for the same question) → handed over too: `status` `replaced`, and a line under its properties linking this one; never deleted.
+Not from `plan`, with a vault and worth keeping → first `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh new research <2–4 words>` (exit 3 → another name), the report above `## My notes`, `path:line` as repo, file and name (lines drift), then `vault` save it with any earlier note it replaces.

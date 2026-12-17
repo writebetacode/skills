@@ -1,34 +1,56 @@
 # Release
 
-`release` ships a version from your conventional commits without you putting the changelog together by hand. One run of `/wbc:release` works out the version, writes the changelog, and merges, tags and publishes the release.
+`release` ships a version of a project from its conventional commits, without you putting the changelog together by hand. One run of `/wbc:release` works out the next version, writes its changelog section, sets the version in the project's files, then opens, merges, tags and publishes the release on GitHub. It makes its release commit through `commit` and its PR through `pr`, and it reads the history `commit` writes: the commit types and breaking marks are what decide the version.
 
-## Why
+Releasing is your call, so only you start it. Claude never runs it on its own.
 
-Working out the next version, writing the changelog and tagging the right commit by hand is slow and easy to get wrong: a missed manifest, a tag on the wrong commit, a changelog that repeats the last release.
+## Why it exists
 
-## What
+Working out the next version, writing the changelog and tagging the right commit by hand is slow, and each step is easy to get wrong: a manifest missed, a tag on the wrong commit, a changelog that repeats the last release.
 
-It works on GitHub, from the commits on origin's default branch since the last version tag, cutting its branch with `new-branch.sh`, committing through `commit` and opening its PR through `pr`.
+## One run, on your say-so
 
-## Decisions
+Running the command is your go, so it runs from start to published release with no stop for edits, and stops only when a step fails, saying why. It used to stop after drafting the changelog so you could edit it, but that stop was only ever answered with a go. The changelog and the release notes can still be edited after it ships.
 
-- **One pass, with no stop for edits**: Why: running the command is your say-so, and the stop was only ever answered with a go.
-- **The version comes from the commits unless you name one**, worked out by a script: Why: the commits record what changed, and version logic written as prose was easy to get wrong.
-- **GitHub only, and a stopped release is yours to finish**: Why: you release only on GitHub, and no release has stopped partway. Both can come back if you need them.
-- **Commit subjects word for word**: Why: reworded lines lost their `feat!:` or `fix:` prefix.
-- **The release commit lands as `chore(release): v<version>`, through `commit`**: Why: the next release skips commits by that subject, and going through `commit` gives it the same co-author line as every other commit.
-- **The tag goes on the merged commit on origin's default branch, looked for on origin too**: Why: tagging a local-only commit once failed a release.
-- **Pre-release tags don't count as the last release**: Why: one made the next release skip a version.
+## The version
 
-## Acceptance criteria
+The version comes from the commits since the last release tag. A breaking change bumps the major version (the minor, while still below 1.0.0), a feature the minor, and a fix or performance change the patch. With no tag yet, it's 0.1.0. The commits record what changed, so the default needs no thought.
 
-- Only you start it; with no `origin`, or on GitLab, it says it can't release and stops.
-- A breaking change bumps the major (the minor below 1.0.0), a feature the minor, a fix the patch; no tag yet gives 0.1.0; a version or bump you name wins, and it says when the commits called for another.
-- One run leaves a merged release PR, a tag on the merged commit, and a published release whose notes are the new changelog section: version, date, a short theme, a compare link and each commit's subject, linked, under Breaking, Features, Fixes or Other.
-- The release commit holds only the changelog and version files, with the same co-author line `commit` writes.
-- A version already tagged, or a release still under way, stops a new run, which says so.
+Sometimes you know better, like a patch for a feature that only touches tooling. A version or a bump (`patch`, `minor` or `major`) you name wins, and it tells you when the commits called for something else. It never picks a version itself, and any other word you add, like a leftover `go`, changes nothing.
 
-## Out of scope
+The version is worked out mechanically, never by the model's judgment, since version logic written as prose was easy to get wrong. When no commit calls for a release and you named no version, it says so, with why, and stops. With no commits at all since the last release, it stops whatever you name.
 
-- Maintenance-branch releases, backports, hotfixes and deploys.
-- A stop for editing the changelog, resuming a stopped release, releases on GitLab, and other changelog shapes.
+Pre-release tags like `v1.3.0-rc.1` don't count as the last release: one made the next release skip 1.3.0.
+
+The commits come from the remote's default branch, fetched with its tags, not from your local copy, so the changelog lists the same commits the release ships.
+
+## The changelog
+
+Each release gets a section at the top of the changelog. It holds the version and date, a bold theme of at most eight words, a link comparing it with the last release (or to its commits, for a first release), and each commit's subject, linked to the commit, under Breaking, Features, Fixes or Other. Merges and earlier release commits are left out.
+
+Subjects go in word for word, because reworded lines lost their `feat!:` or `fix:` prefix. The changelog is linted once written, so a repo that lints its Markdown needs no fix-up after each release. Changelogs in other shapes, like Keep a Changelog with its Unreleased section, aren't supported, since nothing released this way used one.
+
+The version is set in every manifest that holds it, hidden folders included, and in the lockfile entries that mirror it. A plain listing once missed the plugin's hidden manifest, and that release kept the old version. A project with no version file gets only the changelog.
+
+## Committing, merging and tagging
+
+The release commit holds only the changelog and the version files, under the subject `chore(release): v<version>` with no bullets. It goes through `commit`, so it carries the same credit line as every other commit.
+
+Its PR is merged with a merge commit, or squashed where the repo allows only that. Either way the release commit lands under that subject, because the next release skips commits by it; under any other subject, the next changelog would list this release under Other.
+
+The tag, annotated, goes on the merged commit, and only once that commit is on the remote's default branch: tagging a commit that wasn't there locally once failed a release. The published release takes the new changelog section as its notes. The reply gives the release's link, the version and its theme.
+
+## What stops a run
+
+A version that's already tagged, here or on the remote, stops a new release as soon as the version is known, before anything is made. A taken tag used to fail the release only after the merge, and one pushed from another clone turned up only after the release PR had merged.
+
+A release still under way stops a new run too: a release branch still there, or a changelog version on the default branch with no tag yet. It says what's under way and leaves finishing it to you. Starting over on top of a stopped release could repeat its changelog. It used to pick a stopped release back up, but no release has ever stopped partway, and resuming took a path through every step. It can come back if releases start stopping.
+
+A repo with no `origin` remote can't be released, and neither can one on GitLab. Everything released this way lives on GitHub, and GitLab releases can come back if that changes.
+
+## What it leaves out
+
+- Releases from maintenance branches, backports and hotfixes. There's been no need yet.
+- Deploying, or watching a deploy and offering a rollback. You don't want it.
+- A stop to edit the changelog before it ships.
+- Resuming a stopped release, releasing on GitLab, and changelogs in other shapes.

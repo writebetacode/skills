@@ -38,7 +38,7 @@ for f in "$@"; do
     # ":" reads the path literally, not as a glob.
     out=$(cd "$top" && lint --fix ":$rel" 2>&1 >/dev/null) || { status=1; printf '%s\n' "$out" | report "$rel" "$file"; }
   else
-    tmp=$(mktemp) && (cd "$plugin" && lint --format) < "$file" > "$tmp" && cat "$tmp" > "$file"
+    tmp=$(mktemp "${TMPDIR:-/tmp}/wbc.XXXXXX") && (cd "$plugin" && lint --format) < "$file" > "$tmp" && cat "$tmp" > "$file"
     rm -f "$tmp"
     out=$(cd "$plugin" && lint - < "$file" 2>&1 >/dev/null) || { status=1; printf '%s\n' "$out" | report stdin "$file"; }
   fi

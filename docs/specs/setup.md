@@ -1,35 +1,76 @@
 # Setup
 
-`setup` records what the other skills need from your machine: your CLIs, which repos depend on each other, where their logs and errors are, `daily`'s sources and your knowledge vault, where the skills keep their records. Rerun it to add repos, heal stale ones or check the vault.
+`setup` is how the wbc skills learn about your machine. You run `/wbc:setup` when you install the plugin, and again when you start on another repo or want things checked. It works through, one question at a time: the command-line tools and logins the skills need, which of your repos depend on each other, where each repo's logs, errors and databases are, which sources `daily` reads each morning, and the knowledge vault where the skills keep their records, with a note for each tool you use on how agents reach it. It shows you every change, and writes nothing until you confirm.
 
-## Why
+It mostly serves the other skills. `plan`, `research` and `review` follow a change into the related repos it records, `research` reads its debug tools when chasing a bug, `daily` reads its sources, and every skill that keeps records writes into the vault it builds. It asks its questions through `same-page`, and saves tool notes through `vault`.
 
-None of it is in the code, and paths differ per machine. Without it, `plan`, `research` and `review` can't follow a change into the repos it touches, and a hand-built vault would differ on every machine.
+## Why it exists
 
-## What
+None of this is in the code, and most of it differs from one machine to the next: where repos sit on disk, which CLIs are logged in, what a repo's logs are called. Without it, `plan`, `research` and `review` can't see that a change to one repo breaks another, and each skill would have to guess, or ask, where things live. A vault built by hand would differ on every machine too, so no skill could count on its layout.
 
-It writes related repos and debug tools into each repo's `CLAUDE.local.md`, and `daily`'s sources and the vault's section into `~/.claude/CLAUDE.md`. It covers the repo you're in, paths you name, or every git repo two levels under a folder you name; a rerun adds those already linked. With no vault, it builds one where you choose.
+So everything about your machine is learned here, once, and never built into a skill. The plugin stays the same for everyone, and your tools, repos and vault stay yours.
 
-## Decisions
+## Repos and tools
 
-- **Links in each repo's `CLAUDE.local.md`, both ways, in the main checkout, out of git through your global excludes**: Why: paths differ per machine, each repo needs to know about the other, worktrees load the main checkout's copy, and one excludes change covers every repo without touching a committed file.
-- **Heal, never remove**: Why: a stale path misleads `plan`, `research` and `review`, and the sections may hold lines you wrote.
-- **Links only from code evidence, secrets only by name**: Why: a wrong link sends `review` and `plan` into repos that don't matter, and these files load as plain text in every session.
-- **Only you start it, and it has one job**: Why: it writes into many repos, your git config and your vault. Everything about your machine is learned here, never built into a skill.
-- **The vault is required, its place and rules in your global `CLAUDE.md`**: Why: plans, research, reviews and day notes live only there, and a plain session must know the vault is there.
-- **A rerun adds a kind the plugin gained and leaves one you took out**: Why: an older vault would never get it otherwise.
-- **A tool's rules stay in `CLAUDE.md`, its facts move to a hub**: Why: rules must hold whether or not a session looks anything up.
+It covers the repo you're in, paths you name, or every git repo up to two levels under a folder you name. A rerun also brings in every repo those are already linked to, so adding one repo keeps the rest current.
 
-## Acceptance criteria
+For tools, it checks git (2.38 or later, which the skills need to tell when a branch's work has merged, squash merges included), jq, npx, the CLI for each host your repos live on and that you're logged in to it, and Jira's CLI if you use Jira. A repo's host comes from its remote, with an SSH alias resolved to the real hostname; a repo with no remote has no host to check. It never installs anything or logs in for you. It tells you what's missing and gives you the command to run yourself with `!`.
 
-- It asks one thing at a time, shows every change, and writes only once you confirm; a refused write gets you the lines to paste.
-- It checks git, each host's CLI, Jira's if you use it, jq and npx, giving install links or login commands to run with `!`, never running them.
-- Related repos come only from evidence in both repos' code; moved repos get their new paths, and ones it can't find are reported.
-- A rerun keeps existing lines and never lists a repo twice; an existing `## Daily` only gains missing sources.
-- A new vault gets the plugin's folders, guide, templates and a hub per repo, a short `## Vault` section, and Claude Code access to its folder.
-- Each tool you use gets a hub saying how agents reach it and check it read-only.
+## Related repos
 
-## Out of scope
+Two repos are linked only on evidence in their code, like one importing the other's package or calling its API, never on names alone. A wrong link sends `review` and `plan` into repos that don't matter.
 
-- Editing a repo's committed `CLAUDE.md`, `AGENTS.md` or `.gitignore`.
-- Porting a vault you already use into the plugin's layout, and turning the vault off.
+A link goes in both repos, since each needs to know about the other: the other repo's name (its remote's owner and repo, else its folder), its path from this one, and how they relate in a few words, like `imports @acme/cart; calls /api/cart/*`.
+
+These lines go in each repo's `CLAUDE.local.md`, never its committed `CLAUDE.md`. The paths are yours, and in a committed file they'd land in every teammate's checkout. They go in the main checkout's copy, with paths relative to it, because that's the one place per repo: Claude Code's worktrees sit inside the main checkout and load its file, while a worktree's own copy would vanish with the worktree.
+
+To keep that file out of git in every repo, it asks once and adds it to your global git excludes, rather than to each repo's `.gitignore`, which you'd commit, or a repo's own exclude file inside `.git/`, which Claude Code protects. With no global excludes file set, it gives you the command to run, since git's default spot for one is protected too. A new `CLAUDE.local.md` in a repo that has only an `AGENTS.md` starts by importing it, since otherwise Claude Code stops reading `AGENTS.md`.
+
+Reruns heal and never remove. A linked repo that moved gets its new path, as long as it's among the repos in this run; one it can't find, or a stale path in a committed `CLAUDE.md`, is reported for you to fix. Other existing lines are never reworded or dropped, and a repo already listed isn't listed twice. A stale path misleads every skill that follows it, while the lines around it may be ones you wrote yourself.
+
+## Debug tools
+
+For a repo with no debug tools listed, it proposes lines from what the repo shows and the tools connected in your session, databases read-only, for you to confirm or fill in. `research` reads them when it chases a bug. Dropping these suggestions was proposed once and turned down: they're cheap, and run only during setup.
+
+Secrets go in by name, never by value: the variable or secret's name and where it's kept. These files are plain text every session loads, and the vault may sync to your other devices.
+
+## The knowledge vault
+
+The skills that keep records (plans, research, reviews, day notes) need a vault, so with none set, `setup` builds one where you choose: a new or empty folder outside every repo, never a folder of notes you already keep. Outside, because work spans repos and a worktree session can write there directly. It asks whether you use Obsidian, and if so whether the skills should use its command-line tool, which keeps links right when a note moves. Plain Markdown works too.
+
+A new vault gets the plugin's folders, guide, templates and bases, and a note for each repo in the run, carrying the repo's remote so two repos that share a name are told apart; on a clash it asks what to call the new one. For Obsidian, it walks you through turning on the command-line tool, and the Bases plugin that day notes and hubs use to list their notes. It sets Obsidian's own daily notes, templates and link settings to match the layout, so Obsidian's buttons put notes where the skills expect them, unless Obsidian's settings were there already, in which case it tells you which to check. It checks Obsidian through the plugin's own vault script, never by running Obsidian's command-line tool itself, which can delete notes.
+
+The vault's place, and one line of rules every session needs, go in a short Vault section of your global `~/.claude/CLAUDE.md`: look in the vault first, save through `wbc:vault`, and never touch a note's My notes. That's how a plain session, with no skill running, knows the vault is there. The guide's details load only when something is saved or looked up.
+
+It also gives Claude Code access to the vault folder and the plugin's vault scripts in your user settings, so a write there doesn't prompt every time. The rules match any version of the plugin, so an update doesn't bring the prompts back. The settings are yours: you see the change as a diff first, and if the write is refused, since Claude Code protects that file, you get the lines to add by hand.
+
+## Tool notes
+
+Each tool you use, like logs, traces, databases, chat or trackers, gets a note in the vault saying how agents reach it: how to log in and what to do when a login expires, which secrets it needs by name and where they're kept, what it holds and how to query it well, and a quick read-only check that it answers. It starts from the tools already named in your instructions, never asking about those again, then asks which others you use, finds the best way in from what's installed or connected, and runs the check. When the check fails, it says what failed and what would fix it.
+
+A note is read only when its tool is used, so it costs nothing in sessions that don't need it; a single line pointing to it is what loads. Where a line about the tool already exists, that line becomes the pointer: its facts move to the note, and any rule in it, such as what never to write, run or post, stays in the line word for word. Rules have to hold whether or not a session ever opens the note. A repo's committed `CLAUDE.md` is never edited: its facts are copied to the note, and the pointer goes in `CLAUDE.local.md`.
+
+## Daily's sources
+
+It offers each host you're logged into, and each connected chat, docs or ticket tool, as a source for `daily`, and adds only the lines your Daily section lacks.
+
+## Writing it all
+
+Every change is shown, file by file, and nothing is written until you confirm. Then it writes in an order that keeps each step safe: git's excludes before any `CLAUDE.local.md`; the vault's folders before your global instructions name it, since a section naming a missing folder would stop every skill that saves; and the vault access before the tool notes, so those writes don't prompt. A failed write stops it there, and a refused write to your global instructions gets you the sections to paste.
+
+When a worktree session can't edit the main checkout's file directly, it writes it with a shell command. If that's refused too, it stops and says so, and never falls back to the worktree's copy.
+
+Its reply covers each check and fix, what was written where, what wasn't and why, and what's left for you.
+
+## Reruns
+
+Besides repos and sources, a rerun checks the vault. A missing folder or preset is added, never over a file that's there. A kind of note the plugin has gained since the vault was built gets its template and a row in your guide, and nothing else in the guide changes; a kind you took out of your guide yourself, keeping its template, stays out. An older vault would never get a new kind otherwise, and the template you kept is how a rerun tells your choice from something new. A folder of yours the layout doesn't know is never named or touched.
+
+A rerun also warns when Obsidian's daily notes use a date format other than the vault's year and month folders, since its button would then make a second day note beside the one `daily` files. The setting is yours, so it tells you rather than changing it. Dropping these Obsidian checks was proposed once and turned down: they're short, and catch quiet breakage. It makes any missing repo note, checks the vault access still holds, and if your vault uses Obsidian's command-line tool, checks it still answers, offering to turn it on again or stop using it.
+
+## What it never does
+
+- Start on its own. It writes into many repos, your git config, your Claude Code settings and your vault, so only you start it.
+- Edit a repo's committed `CLAUDE.md`, `AGENTS.md` or `.gitignore`, or remove or reword a line you wrote.
+- Take on a second job. It used to learn repo rules from your corrections and draft issues about the plugin; those were second jobs, and a separate skill for them would add a description to every session, so they're shelved for now.
+- Port a vault you already use into the plugin's layout, or turn the vault off. Every skill that keeps records needs a vault, so records live in one place.

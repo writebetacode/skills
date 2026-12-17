@@ -1,34 +1,47 @@
 # Commit
 
-`commit` turns what you've staged, or what the session just changed when nothing is staged, into a conventional commit explaining why, tagged with the branch's ticket. You can run it yourself, and `build` and `release` commit through it.
+`commit` makes one commit from what you've staged, or, when nothing is staged, from what the session just changed. The message is a conventional commit tagged with the ticket from your branch name, its body says why, and it ends with a line crediting the model. You can run it yourself, and `build` and `release` commit through it, so every commit the skills make reads the same way.
 
-## Why
+## Why it exists
 
-A history that says what changed repeats the diff and tells the next reader nothing. The why is the part worth writing, and the part that gets skipped by hand. The model already stages and commits carefully on its own, so the skill holds only your conventions.
+A history that says what changed repeats the diff and tells the next reader nothing. The why is the part worth writing, and it's the part that gets skipped by hand.
 
-## What
+The conventions do more than look tidy. The type and the breaking mark are what `release` reads to work out the next version and sort the changelog, and the ticket ties each commit back to the work it was for.
 
-One commit, written your way: a ticket-scoped subject, why-only bullets and a model trailer that keeps commit credit yours.
+## Only your conventions
 
-## Decisions
+The skill holds only what's yours: the ticket in the subject, why-only bullets, when a change counts as breaking, and the model's credit line. The model and Claude Code's own git guidance already stage by path, never skip hooks and never amend, and spelling those out again cost words on every commit. A generic commit recipe was the other option, but it drops the ticket, the why and the credit line.
 
-- **Only your conventions**: Why: the model and Claude Code's own git guidance already stage by path, never skip hooks and never amend; repeating them cost words on every commit. Not a ten-line version like Anthropic's: it drops the ticket, the why and the trailer.
-- **With nothing staged, it stages the session's own changes**: Why: "commit this" right after edits means those edits. Untouched changes stay out; a mixed file goes in whole, named.
-- **Bullets say why, never what**: Why: the diff already shows what changed.
-- **Skill, agent and prompt changes are code**: Why: they change what an agent does, and a `docs` commit wouldn't call for a release.
-- **Breaking only against the last release**: Why: nobody relies yet on something no release has.
-- **No email on the model's co-author line**: Why: a vendor email credited the vendor even on commits other models wrote, and you want credit to stay yours while history still records the model, effort level and date. Release commits go through `commit` too, so they carry the same line.
-- **A failed hook never restages what you staged**: Why: restaging a partly staged file adds hunks nobody staged.
+## What goes in
 
-## Acceptance criteria
+What you staged is committed exactly as staged, with nothing added.
 
-- On `feat/abc-123-login-lockout`, "commit this" gives a subject like `feat(ABC-123): Lock out logins after five failed attempts`, at most 80 characters.
-- The body has at most five bullets, each saying why.
-- The commit ends with one `Co-Authored-By: <model> (<effort> effort, <date>)` line, with no email and no other trailer.
-- A change that removes or renames something the last release has gets `!` and a bullet saying what breaks.
-- What you staged is committed as staged; with nothing staged, only the session's own files go in, named.
+With nothing staged, it stages the files this session changed, by name, and tells you which, because "commit this" right after some edits means those edits. Changes the session didn't make stay out and are named, so you know they're still waiting. A file holding both goes in whole, named as carrying changes the session didn't make, so nothing you asked for is dropped. If the session changed nothing, it says so and stops. Stopping to ask you to stage was the other option, but that only sent you off to stage what you'd just asked it to commit, and agents staged it themselves before the skill loaded anyway.
 
-## Out of scope
+## The message
 
-- Choosing among changes the session didn't make, and pushing.
-- Vendor email addresses in model `Co-Authored-By` trailers.
+The subject reads `<type>(<ticket>): <Summary>`, 80 characters at most, with the summary starting on a capital. The ticket comes from the branch name, only from its start or right after its type: `feat/abc-123-login-lockout` gives `ABC-123`, `feat-123` gives `#123`, and `fix/login-142` gives none, so the ticket part is left out. A skill calling `commit` can hand over its own subject and bullets, which are used as given; `release` does this for its release commit.
+
+The body holds at most five short bullets, each saying why, never what, since the diff already shows what. Not "Add retry to fetchOrders", but "Survive the payment API's 502s mid-deploy".
+
+A change to a skill, agent or prompt counts as code, so it's a `feat` or `fix`, never `docs`. It changes what an agent does, and a `docs` commit wouldn't call for a release.
+
+A commit is marked breaking, with `!` and a bullet saying what breaks, only when it removes or renames something the last release has. Nobody relies yet on something no release has, and a breaking mark is what makes `release` bump the major version.
+
+## Credit
+
+Each commit ends with one line crediting the model: its name, its effort level when that's known, and the date, with no email address and nothing after it.
+
+A vendor's email on that line once credited that vendor even on commits other models wrote. You want commit credit to stay yours on GitHub and GitLab, while the history still records which model did the work, at what effort and when. Your own email was the other option, but labelling a model with your address is misleading and adds nothing the commit's author doesn't already show.
+
+Because it's your rule, this line replaces any credit or attribution line the harness's own instructions ask for. Release commits go through `commit` too, so they carry the same line.
+
+## Hooks
+
+When a hook fails a commit, `commit` shows the hook's output and each file the hook rewrote. What you staged yourself is never restaged: it stops there, since restaging a partly staged file would add hunks nobody staged.
+
+## What it leaves out
+
+- Choosing among changes the session didn't make.
+- Pushing.
+- An email address on the model's credit line.
