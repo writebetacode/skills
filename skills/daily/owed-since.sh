@@ -2,8 +2,10 @@
 # When a standup first listed each link as a reply owed, for daily's standup. One tab-separated line per link: the
 # link; the first day (YYYY-MM-DD), the earliest day note (vault-find.sh --type day) whose ## Standup section has a line
 # holding "(<link>)" and "(since ", else "new"; the weekdays after that day through today ("-" for new); and "yes" when
-# the latest standup before today has such a line for it, else "no". Only reply-owed lines carry "(since", so a PR's
-# link listed as a review or as one of your PRs never dates a new reply. Day notes after today are ignored.
+# the latest standup before today has such a line for it, else "no"; and what the standup does with it: "list" under 21
+# weekdays (or new), else "name-once" when the latest standup listed it (named once in the reply, then gone), else
+# "drop". Only reply-owed lines carry "(since", so a PR's link listed as a review or as one of your PRs never dates a
+# new reply. Day notes after today are ignored.
 # Exit 2: no vault set, or it can't be reached (vault-find.sh says why).
 # Usage: owed-since.sh [--today YYYY-MM-DD] <link>...
 use="usage: owed-since.sh [--today YYYY-MM-DD] <link>..."
@@ -47,7 +49,7 @@ for link in "$@"; do
   held=$(printf '%s' "$lines" | grep -F "($link)" | grep -F '(since ')
   first=$(printf '%s\n' "$held" | awk -F '\t' 'NF > 1 { print $1; exit }')
   if [ -z "$first" ]; then
-    printf '%s\tnew\t-\tno\n' "$link"
+    printf '%s\tnew\t-\tno\tlist\n' "$link"
     continue
   fi
   from=$(epoch_day "$first") || { echo "can't read the date $first" >&2; exit 1; }
@@ -59,6 +61,7 @@ for link in "$@"; do
   done
   listed=no
   [ -n "$last" ] && printf '%s\n' "$held" | cut -f1 | grep -qxF "$last" && listed=yes
-  printf '%s\t%s\t%s\t%s\n' "$link" "$first" "$n" "$listed"
+  if [ "$n" -lt 21 ]; then verdict=list; elif [ "$listed" = yes ]; then verdict=name-once; else verdict=drop; fi
+  printf '%s\t%s\t%s\t%s\t%s\n' "$link" "$first" "$n" "$listed" "$verdict"
 done
 exit 0
