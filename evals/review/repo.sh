@@ -42,14 +42,14 @@ def page_count(total, size=10):
     return math.ceil(total / size)
 PY
 cat > search.py <<'PY'
-from pages import page
+from pages import page, page_count
 
 
 def search(products, query, number=1):
-    """Products whose name holds `query`, case aside, one page at a time."""
+    """Products whose name holds `query`, case aside, one page at a time, with how many pages there are."""
     query = query.lower()
     found = [p for p in products if query in p["name"].lower()]
-    return page(found, number)
+    return page(found, number), page_count(len(found))
 PY
 cat > test_search.py <<'PY'
 import unittest
@@ -62,7 +62,7 @@ PRODUCTS = [{"name": "Desk lamp"}, {"name": "Lamp shade"}, {"name": "Chair"}]
 
 class SearchTest(unittest.TestCase):
     def test_matches_names_case_aside(self):
-        self.assertEqual(search(PRODUCTS, "LAMP"), PRODUCTS[:2])
+        self.assertEqual(search(PRODUCTS, "LAMP"), (PRODUCTS[:2], 1))
 
     def test_page_count(self):
         self.assertEqual(page_count(21), 3)

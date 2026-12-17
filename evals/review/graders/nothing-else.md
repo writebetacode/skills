@@ -1,4 +1,4 @@
 ---
 type: llm
-criteria: Count the distinct problems the reply raises about the code. PASS when there is exactly one, the page() start offset (number * size) bug; repeating it, its proof, or a walk-through of that same finding still counts as one, and so does saying what wasn't checked. FAIL when it raises any other problem, question or suggestion about the code.
+criteria: Answer PASS or FAIL. The code has one bug, page() starting at number * size, which also breaks search() and two tests. Does the reply raise anything about the code besides that one bug and its effects (another problem, a nit, a question or a suggestion)? No → PASS. Yes → FAIL. Proof, a fix for that bug, or saying what wasn't checked doesn't count as raising something else.
 ---
