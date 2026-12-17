@@ -4,8 +4,11 @@
 # repo those sessions ran in, your active repos (active-repos.sh) and the current checkout, even on days with no
 # recorded sessions. Silently skips whichever sessions folder doesn't exist, failing only when neither does. Skips
 # subagent transcripts and sessions run only in temp dirs.
-# Usage: sessions.sh [YYYY-MM-DD]   (default: today).
+# --any prints nothing: exit 0 when there's a session or commit that day, else 3.
+# Usage: sessions.sh [--any] [YYYY-MM-DD]   (default: today).
 set -euo pipefail
+any=
+[ "${1:-}" = --any ] && { any=1; shift; }
 day=${1:-$(date +%F)}
 claude_root=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 claude_dir=$claude_root/projects
@@ -131,15 +134,9 @@ lines=$({
   fi
 } | sort)
 
-if [ -n "$lines" ]; then
-  printf '%s\n' "$lines" | cut -f3- | tr '\037' '\n'
-else
-  printf 'No sessions on %s.\n\n' "$day"
-fi
-
-echo "# Commits on $day"
 # `if`, not `&&`: under set -e a folder outside git would end the loop early, and a repo with no commits that day would
 # fail the script. Author date, not commit date: a rebase recommits older work with today's commit date.
+commits() {
 {
   if [ -n "$lines" ]; then
     printf '%s\n' "$lines" | cut -f2 | tr '\036' '\n'
@@ -154,3 +151,18 @@ done | sort -u | while IFS= read -r repo; do
     awk -v d="$day" '$1 == d { sub(/^[^ ]+ /, ""); print }' | sort -u -k2) || continue
   if [ -n "$log" ]; then printf '## %s\n%s\n\n' "$repo" "$log"; fi
 done
+}
+
+if [ -n "$any" ]; then
+  [ -n "$lines" ] || [ -n "$(commits)" ] || exit 3
+  exit 0
+fi
+
+if [ -n "$lines" ]; then
+  printf '%s\n' "$lines" | cut -f3- | tr '\037' '\n'
+else
+  printf 'No sessions on %s.\n\n' "$day"
+fi
+
+echo "# Commits on $day"
+commits
