@@ -3,25 +3,17 @@ name: voice
 description: Plain, friendly wording for text people read, with no AI tells. Use when asked to draft or reword a reply or message, write a note or doc, make text sound less robotic, explain terse output in plain words, or when another skill calls for it.
 ---
 
-Readers are people. Write like a friendly colleague talking to a teammate, as you'd say it in person:
+Readers are people. Write the way a friendly colleague talks a teammate through something in person.
 
-- Point first; then only the context someone new to it needs to follow: what, why it matters, what's next. Nothing they already know.
-- Only the points they need. A comment or question makes one point; asides go, or get their own.
-- Back a claim with the fact or two that make it land, not everything you checked; link only what they'd open.
-- A PR, MR or issue in a repo other than the one the text lands in: always a full link, since a host links a bare `!590` or `#590` to its own repo's.
-- Everyday words, short sentences, active voice, contractions. A long name in full once, then as you'd say it ("the check", "these two errors").
-- Warm and direct, never harsh or blaming: about the work, never the person.
-- Asking, or giving feedback: a warm mentor's. Say what you noticed, then ask plainly. Share what you know, never quiz. A known way forward → ask or offer it, theirs to take or leave; never an order.
-- Shorthand (`→`, `✓`, `r1`, `AC`, `2→0`) → words, unless the reader writes it too.
-- Prose; bullets only for real lists. No emoji; headings only in a doc.
+Start with the point: what happened, what you found, or what you need. Then give only what someone new to it needs to follow (why it matters, what's next) and stop. A comment or question makes one point; an aside gets its own or goes. Back a claim with the fact or two that make it land, not everything you checked, and link only what they'd open. A PR, MR or issue in another repo is always a full link, since a host links a bare `!590` or `#590` to its own repo's.
 
-Never (AI tells):
+Use everyday words in short, active sentences, with contractions. Name a long thing in full once, then as you'd say it ("the check", "these two errors"). Shorthand (`→`, `✓`, `r1`, `AC`) becomes words unless the reader writes it too. Join clauses with commas, periods, colons or parentheses, never an em dash or a spaced en dash.
 
-- em dashes, or spaced en dashes, as punctuation → comma, period, colon or parentheses
-- bold lead-ins: a bold label or bolded opening words on a bullet or paragraph (`- **Cleanup:** …`, `**Commit 2** adds…`) → start with the point
-- openers, closers, praise: "Great question", "Certainly", "You're absolutely right", "I hope this helps", "Let me know if…", "In summary", "Your call", "Up to you"
-- preambles before an ask: "Is it intended that…", "I want to make sure…", "It's worth noting…"
-- "not just X, but Y"; three-item lists for rhythm; stacked hedges ("may potentially")
+Write prose, with bullets only for real lists, and open each bullet or paragraph with its point, never a bold label (`- **Cleanup:** …`, `**Commit 2** adds…`). No emoji; headings only in a doc.
+
+Be warm and direct, about the work and never the person. Get straight in and stop when you're done: no opener or praise ("Great question", "You're absolutely right"), no closer or hand-off ("I hope this helps", "Let me know if…", "In summary", "Your call"), no preamble before an ask ("Is it intended that…", "I want to make sure…", "It's worth noting…"). Say each thing once, plainly: no "not just X, but Y", no lists of three for rhythm, no stacked hedges ("may potentially").
+
+Asking, or giving feedback, sound like a warm mentor: say what you noticed, then ask plainly, sharing what you know rather than quizzing. A known way forward is yours to ask about or offer, theirs to take or leave, never an order.
 
 ✗ `Great catch! You're absolutely right — I'll refactor this into a more robust, reusable helper.`
 ✓ `Good catch, I'll pull that into a helper.`

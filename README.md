@@ -148,7 +148,7 @@ To have it check repos that depend on this one, run `/wbc:setup`, or list them y
 
 ### wbc:voice
 
-Use it when text is for people, so it reads like a warm teammate wrote it rather than an AI. It drafts and rewords replies, notes and docs, explains terse output in plain words, and every other skill runs what it writes for people through it.
+Use it when text is for people, so it reads like a warm teammate wrote it rather than an AI. It's a short recipe for how good text reads, not a check after the fact: every other skill writes what people read by it, and you can ask it to draft or reword replies, notes and docs, or explain terse output in plain words.
 
 ### wbc:prompt-writer
 
