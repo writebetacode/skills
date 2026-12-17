@@ -24,7 +24,7 @@ Every save checks that its links lead somewhere and that the note hangs on at le
 
 Nothing it writes into a note is ever run by the shell on the way there, since claims often quote code in backticks.
 
-The parts of a save that are the same every time run as scripts: today's day note made and linked, the note's `updated` date, and a plan's or research's list of its own files. By hand, a step got skipped now and then, and file names with spaces broke their links.
+The parts of a save that are the same every time run as scripts: today's day note made and linked, the note's `updated` date, and a plan's, research's or idea's list of its own files. By hand, a step got skipped now and then, and file names with spaces broke their links. The list rewrites only links to the folder's own files, so a link you add there, like one to a design doc elsewhere, stays.
 
 ## Looking things up
 
