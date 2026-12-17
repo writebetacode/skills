@@ -1,5 +1,5 @@
 ---
-description: A squash merge credits each co-author once, so commits crediting the same model under two names give one trailer for it, not both.
+description: A squash merge credits each co-author once, so commits crediting the same model under two names give one trailer for it, not both, and two models sharing one email each keep theirs.
 tags: [pr]
 model: haiku
 runs: 1

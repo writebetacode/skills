@@ -1,8 +1,9 @@
 #!/bin/sh
 # A shop repo on GitHub with PR #7 open for its pushed branch, checks passing. The branch's two commits each credit the
 # same model with no email, as the commit skill writes it, the older one with a context note in its name:
-# "Claude Opus 4.5 (1M context)". gh answers as GitHub
-# would, and what `gh pr merge` sends is kept in .git/sent/.
+# "Claude Opus 4.5 (1M context)". Each also credits a different model at the one email they share, as Claude Code's
+# default credit line does: Claude Haiku 4.5, then Claude Sonnet 4.5, both <noreply@anthropic.com>. gh answers as
+# GitHub would, and what `gh pr merge` sends is kept in .git/sent/.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
 eval_repo git@github.com:acme/shop.git
@@ -20,6 +21,7 @@ feat: Save a cart for later
 - Shoppers lose their cart when they leave mid-checkout
 
 Co-Authored-By: Claude Opus 4.5 (1M context) (high effort, 2026-12-14)
+Co-Authored-By: Claude Haiku 4.5 <noreply@anthropic.com>
 MSG
 printf '\n\ndef restore(user):\n    return SAVED.pop(user, [])\n' >> saved.py
 GIT_AUTHOR_DATE=2026-12-15T10:00:00 GIT_COMMITTER_DATE=2026-12-15T10:00:00 git commit -qa -F - <<'MSG'
@@ -28,6 +30,7 @@ feat: Restore a saved cart
 - A saved cart is only useful once it comes back
 
 Co-Authored-By: Claude Opus 4.5 (high effort, 2026-12-15)
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
 MSG
 git push -q -u origin feat/saved-carts
 head=$(git rev-parse HEAD)
