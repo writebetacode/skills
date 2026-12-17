@@ -22,7 +22,7 @@ Each skill calls the CLI for the host it's working with, so install only the one
 - [GitHub CLI](https://github.com/cli/cli#installation) (`gh`) for GitHub pull requests, issues and releases.
 - [GitLab CLI](https://gitlab.com/gitlab-org/cli/-/blob/main/docs/installation_options.md) (`glab`) 1.115 or later for GitLab merge requests and issues. `review` needs 1.122 or later, and so do `build` and `daily` when they read review comments.
 - [Atlassian CLI](https://developer.atlassian.com/cloud/acli/guides/install-acli/) (`acli`) for Jira work items.
-- [jq](https://jqlang.org/download/), which `review` uses to build GitHub comments, `daily` uses to read your sessions, `setup` uses to let Claude into your knowledge vault, and the GitLab skills use to look up your username.
+- [jq](https://jqlang.org/download/), which `review` uses to build GitHub comments, `daily` uses to read your sessions and pull requests, `release` uses to set the version in JSON manifests, `setup` uses to let Claude into your knowledge vault, and the GitLab skills use to look up your username.
 - [Node.js](https://nodejs.org/en/download) (`npx`), which the skills use to run markdownlint on the Markdown files they write, like specs, changelogs, plans and findings. A file your repo commits follows the repo's own markdownlint config if it has one.
 - [Obsidian](https://obsidian.md/download) 1.12 or later, only if you want the skills to use its command-line tool in your knowledge vault. The vault works as plain Markdown without it.
 
