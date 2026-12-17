@@ -24,7 +24,7 @@ The file sits in `active/` while its PR is open, then in `merged/` or `closed/` 
 
 Head = `reviewed_at` → steps 3–6 only, for thread changes the file lacks; none → refresh Goal, Fit and Status per file.md and reply with them, saying it's current, then step 6 unless posting. Else every step, a small change too:
 
-1. Context: the lookup; the ticket the title, body or branch names (`ticket` skill); the description; general comments but ours.
+1. Context: the lookup; the ticket the title or body names, else `<this skill's base directory>/../../bin/branch-ticket.sh <branch>` (`ticket` skill); the description; general comments but ours.
 2. Draft, per SKILL.md's Draft: the worktree; the base `git merge-base <head sha> origin/<base branch>`, fetched; the ticket, description and those comments; the host's `permalink` form at the head sha (a related repo's: at its `origin/<default>` sha, under its `origin`'s web URL).
    Into an existing file: a draft making a finding's point is that finding, keeping its number, wording, note lines and `posted:`, updated only for what the head changed; one matching `## Withdrawn` → dropped. A finding no draft repeats, fixed at the head → `## Resolved`, with `resolve: <thread url>` while our thread on it is open and no later reply awaits an answer; else kept.
 3. Threads, per post.md.
