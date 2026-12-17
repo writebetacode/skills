@@ -56,7 +56,7 @@ Check with `vault-root.sh --app <vault>`, never `obsidian` itself, which can del
 
 ## Hubs
 
-Per repo: `${CLAUDE_PLUGIN_ROOT}/bin/vault-repo.sh <repo> <vault>/repos`, which finds or makes its hub, `origin` set. Exit 3 → a hub of that name is another repo's: ask for another name.
+Per repo: `${CLAUDE_PLUGIN_ROOT}/bin/vault-repo.sh <repo> <vault>/repos`, which finds or makes its hub, `origin` set. Exit 3 → its name is taken (another repo's hub, or the note it printed): ask for another, then rerun with `--name <it>` first.
 
 ## Access
 

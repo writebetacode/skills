@@ -24,7 +24,7 @@ vault=$("$bin_dir/vault-root.sh" 2>/dev/null) || vault=
 if [ -z "$days" ]; then
   days=14 why="the default"
   plans=$("$bin_dir/record-dir.sh" plan 2>/dev/null) || plans=
-  last=$( { [ -n "$plans" ] && ls "$plans/completed" 2>/dev/null; } | sed -n 's/^\([0-9]\{4\}-[0-9][0-9]-[0-9][0-9]\)-tune-.*/\1/p' | sort | tail -1)
+  last=$( { [ -n "$plans" ] && ls "$plans/completed" 2>/dev/null || true; } | sed -n 's/^\([0-9]\{4\}-[0-9][0-9]-[0-9][0-9]\)-tune-.*/\1/p' | sort | tail -1)
   if [ -n "$last" ]; then
     # BSD date, else GNU date.
     then_s=$(date -j -f %Y-%m-%d "$last" +%s 2>/dev/null || date -d "$last" +%s)

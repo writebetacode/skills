@@ -18,7 +18,8 @@
 #                                exists.
 #   archive <record folder>      The folder, its note inside, to completed/<today>-<its name>/ beside it, completed/
 #                                made when missing. Prints the new path. Exit 3: the target exists (never moved into
-#                                it); exit 1: the folder is in a completed/ already.
+#                                it); exit 1: the folder is in a completed/ already, or isn't a plan, research or idea
+#                                folder holding its own note.
 #   rename <note> <name>         The note under a new name, cleaned as new cleans it, each link to it fixed: through
 #                                Obsidian's move, else by rewriting [[old name]] links (case aside) in every note. A folder
 #                                record's own note renames its folder too, a date in front kept. Prints the new path.
@@ -363,6 +364,10 @@ case $1 in
     inside "$src/x"
     up=$(dirname "$src")
     [ "$(basename "$up")" = completed ] && die "$src is archived already"
+    # Only a record folder: a wrong path would otherwise move day notes, or the whole vault out of itself.
+    own=$src/$(basename "$src").md
+    [ -f "$own" ] && { [ "$vst" -eq 1 ] || [ "$(record_folder "$own")" = "$src" ]; } ||
+      die "$src isn't a plan, research or idea folder holding its own note"
     dest=$up/completed/$(date +%Y-%m-%d)-$(basename "$src")
     [ -e "$dest" ] && { echo "$dest"; exit 3; }
     mkdir -p "$up/completed" && mv "$src" "$dest" || die "can't move $src to $dest"
@@ -522,7 +527,9 @@ case $1 in
     folder=$(record_folder "$note")
     [ -n "$folder" ] || die "$note isn't a plan, research or idea folder's own note"
     list=$(cd "$folder" && find . -type f ! -path '*/.*' ! -path "./$(basename "$note")" | sed 's|^\./||' | LC_ALL=C sort |
-      awk '{ t = $0; gsub(/ /, "%20", t); gsub(/\(/, "%28", t); gsub(/\)/, "%29", t); print "- [" $0 "](" t ")" }')
+      awk '{ t = $0; gsub(/%/, "%25", t); gsub(/ /, "%20", t); gsub(/\(/, "%28", t); gsub(/\)/, "%29", t); gsub(/#/, "%23", t)
+             gsub(/\[/, "%5B", t); gsub(/\]/, "%5D", t); s = $0; gsub(/\[/, "\\[", s); gsub(/\]/, "\\]", s)
+             print "- [" s "](" t ")" }')
     take_lock "$note"
     LIST=$list awk '
       { line[NR] = $0 }
@@ -540,7 +547,7 @@ case $1 in
         }
         for (e = s + 1; e < mine; e++) if (line[e] ~ /^##? /) break
         m = 0
-        for (i = s + 1; i < e; i++) if (line[i] !~ /^- \[[^]]*\]\([^)]*\)[ \t]*$/) keep[++m] = line[i]
+        for (i = s + 1; i < e; i++) if (line[i] !~ /^- \[([^]\\]|\\.)*\]\([^)]*\)[ \t]*$/) keep[++m] = line[i]
         for (a = 1; a <= m && keep[a] ~ /^[ \t]*$/; a++) ;
         for (b = m; b >= a && keep[b] ~ /^[ \t]*$/; b--) ;
         for (k = 1; k <= s; k++) print line[k]

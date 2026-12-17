@@ -5,8 +5,9 @@
 # --bullets <base> <branch>
 #   Prints each distinct `- ` line from those commits' bodies, newest commit first, to pick up to 5 why-bullets from.
 #
-# <base> <branch> <title> <body file> [<pr number>]
-#   Reads the chosen bullets on stdin and writes the body to <body file>: the bullets, a blank line, then the credits.
+# [--whole] <base> <branch> <title> <body file> [<pr number>]
+#   Reads the chosen bullets on stdin and writes the body to <body file>: the bullets, a blank line, then the credits;
+#   with --whole, the subject and a blank line first, the whole message, for a host taking it as one (GitLab).
 #   Prints the subject: the title, plus ` (#<pr number>)` when at least half of origin/<base>'s last 20 first-parent
 #   subjects end in `(#<digits>)` (GitHub's habit).
 #   Credits, one `Co-Authored-By:` line per co-author, newest first: each commit's own Co-Authored-By values, copied
@@ -15,9 +16,11 @@
 #   `<name> <email>` for each other author of those commits not yet credited. Anyone with your `git config user.email`
 #   is left out: you're the PR's author.
 # Exit 1: no commits to squash. Exit 2: anything else (no such branch on origin).
-# Usage: squash-message.sh --bullets <base> <branch> | squash-message.sh <base> <branch> <title> <body file> [<pr number>]
-use="usage: squash-message.sh --bullets <base> <branch> | squash-message.sh <base> <branch> <title> <body file> [<pr number>]"
-mode=message
+# Usage: squash-message.sh --bullets <base> <branch> |
+#        squash-message.sh [--whole] <base> <branch> <title> <body file> [<pr number>]
+use="usage: squash-message.sh --bullets <base> <branch> | squash-message.sh [--whole] <base> <branch> <title> <body file> [<pr number>]"
+mode=message whole=
+[ "${1:-}" = --whole ] && { whole=1; shift; }
 [ "${1:-}" = --bullets ] && { mode=bullets; shift; }
 base=${1:?$use} branch=${2:?$use}
 for r in "$base" "$branch"; do
@@ -77,4 +80,5 @@ esac
 # No credits: drop the blank line left after the bullets.
 awk '{ l[NR] = $0 } END { last = NR; while (last > 0 && l[last] == "") last--; for (i = 1; i <= last; i++) print l[i] }' "$out" > "$out.tmp" &&
   mv "$out.tmp" "$out" || exit 2
+[ -z "$whole" ] || { { printf '%s\n\n' "$subject"; cat "$out"; } > "$out.tmp" && mv "$out.tmp" "$out"; } || exit 2
 printf '%s\n' "$subject"

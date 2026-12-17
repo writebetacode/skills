@@ -23,8 +23,8 @@ bin=$(dirname "$0")/../../bin
       *) echo "not-checked $f: no PR link on its title line"; continue ;;
     esac
     case $state in
-      MERGED | merged) "$bin/file-review.sh" "$f" merged ;;
-      CLOSED | closed | locked) "$bin/file-review.sh" "$f" closed ;;
+      MERGED | merged) "$bin/file-review.sh" "$f" merged "$checkout" ;;
+      CLOSED | closed | locked) "$bin/file-review.sh" "$f" closed "$checkout" ;;
       OPEN | opened) ;;
       *) echo "not-checked $f: the host didn't say whether $url is open" ;;
     esac

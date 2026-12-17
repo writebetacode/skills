@@ -12,7 +12,8 @@ if [ "$1" = --origin ]; then
   [ -n "$2" ] || { echo "usage: related-repos.sh [--origin <url>] [path]" >&2; exit 1; }
   # git@host:a/b.git, ssh://git@host:22/a/b, https://user@host/a/b.git → host/a/b, as repo-name.sh does
   norm() { printf '%s\n' "$1" | sed -E 's#^[a-z+]+://##; s#^[^@/]*@##; s#:[0-9]+/#/#; s#:#/#; s#\.git/?$##; s#/+$##' | tr 'A-Z' 'a-z'; }
-  want=$(norm "$2"); shift 2
+  # Its host as host.sh --name gives each checkout's, so an SSH alias in it matches too.
+  want=$(printf '%s' "$("$(dirname "$0")/host.sh" --name "$2")" | tr 'A-Z' 'a-z')/$(norm "$2" | cut -d/ -f2-); shift 2
 fi
 root=$("$(dirname "$0")/main-checkout.sh" "${1:-.}" 2>/dev/null)
 case $? in

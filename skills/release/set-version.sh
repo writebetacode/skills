@@ -3,6 +3,8 @@
 # the lockfile entries that mirror it, so no version file is missed or edited by hand:
 #   package.json        through `npm version <version> --no-git-tag-version`, which updates package-lock.json too
 #   plugin.json, composer.json, deno.json, jsr.json   their top-level "version"
+#   marketplace.json    the "version" of each plugin entry whose source is this repo ("./"), the file rewritten by jq
+#                       at its own indent; another plugin's entry is left as it is
 #   pyproject.toml      `version = "…"` under [project] or [tool.poetry]
 #   Cargo.toml          `version = "…"` under [package], and its own [[package]] entry in Cargo.lock beside it
 # Each manifest must hold the last release's version (no last tag: any version, a first release). Prints each file it
@@ -36,6 +38,8 @@ toml_set() {
   ' "$f" > "$f.set-version" && mv "$f.set-version" "$f"
 }
 
+# A marketplace's entries for this repo's own plugin, as a jq path.
+mine='.plugins[]? | select((.source == "./" or .source == ".") and (.version | type) == "string")'
 # First pass: every manifest and the version it holds; one off the last release's stops it all before any write.
 list=$(mktemp "${TMPDIR:-/tmp}/set-version.XXXXXX") || exit 2
 trap 'rm -f "$list"' EXIT
@@ -44,6 +48,8 @@ git ls-files -z | tr '\0' '\n' | while IFS= read -r f; do
     package.json | plugin.json | composer.json | deno.json | jsr.json)
       v=$(jq -r 'if (.version | type) == "string" then .version else empty end' "$f" 2>/dev/null) && [ -n "$v" ] &&
         printf '%s\t%s\n' "$f" "$v" ;;
+    marketplace.json)
+      v=$(jq -r "[$mine | .version] | first // empty" "$f" 2>/dev/null) && [ -n "$v" ] && printf '%s\t%s\n' "$f" "$v" ;;
     pyproject.toml) v=$(toml_version "$f" project tool.poetry) && [ -n "$v" ] && printf '%s\t%s\n' "$f" "$v" ;;
     Cargo.toml) v=$(toml_version "$f" package) && [ -n "$v" ] && printf '%s\t%s\n' "$f" "$v" ;;
   esac
@@ -64,6 +70,11 @@ while IFS="$(printf '\t')" read -r f v; do
       printf '%s\n' "$f"
       lock=$(dirname "$f")/package-lock.json
       [ -f "$lock" ] && printf '%s\n' "${lock#./}" ;;
+    marketplace.json)
+      ind=$(awk 'NR > 1 && /^ +[^ ]/ { match($0, /^ +/); print RLENGTH; exit }' "$f")
+      jq --indent "${ind:-2}" --arg n "$version" "($mine | .version) = \$n" "$f" > "$f.set-version" &&
+        mv "$f.set-version" "$f" || exit 2
+      printf '%s\n' "$f" ;;
     pyproject.toml) toml_set "$f" "$v" "$version" project tool.poetry || exit 2; printf '%s\n' "$f" ;;
     Cargo.toml)
       toml_set "$f" "$v" "$version" package || exit 2; printf '%s\n' "$f"

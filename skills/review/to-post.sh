@@ -12,7 +12,8 @@
 # comment's is `<!-- review:<N> -->`, `<issue|question> (<blocking|non-blocking>): <the ask>`, its context and its
 # example's code block; a reply's is the marker, then the Reply draft.
 # Prints one tab-separated line per entry: <N> <kind> <path> <line> <RIGHT | LEFT | -> <walked | -> <body file>
-# <thread URL | ->. A line in a hunk's new side is RIGHT; one only in a removed range, LEFT.
+# <thread URL | ->. A line in a hunk's new side is RIGHT; one in a file the change deletes, LEFT. Any other line goes
+# unanchored, even one in a removed range: a finding cites the head's lines, so there it'd be an unrelated old line.
 # --json <APPROVE | REQUEST_CHANGES | COMMENT> also writes batch.json beside the bodies, GitHub's review JSON for the
 # comments (replies and unanchored ones go one by one), and prints its path last.
 # Exit 1, naming it: a finding whose heading or place it can't read. Exit 2: anything else.
@@ -33,10 +34,16 @@ url=$(awk '/^# \[/ { if (match($0, /\]\([^)]*\)/)) { print substr($0, RSTART + 2
 
 awk -v out="$out" -v diff="$diff" -v url="$url" -v head="$head" '
   function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
-  # Hunk ranges per path, from the diff: new side (context and added lines) and old side (removed lines).
-  function load(   l, path, a, b, n, o, m) {
+  # Hunk ranges per path, from the diff: new side (context and added lines) and old side (removed lines). A deleted
+  # file (+++ /dev/null) goes by its old path.
+  function load(   l, path, old, a, b, n, o, m) {
     while ((getline l < diff) > 0) {
-      if (l ~ /^\+\+\+ /) { path = substr(l, 5); sub(/^b\//, "", path); sub(/\t.*$/, "", path); continue }
+      if (l ~ /^--- /) { old = substr(l, 5); sub(/^a\//, "", old); sub(/\t.*$/, "", old); continue }
+      if (l ~ /^\+\+\+ /) {
+        path = substr(l, 5); sub(/\t.*$/, "", path)
+        if (path == "/dev/null") { path = old; gone[path] = 1 } else sub(/^b\//, "", path)
+        continue
+      }
       if (l ~ /^@@ /) {
         split(l, a, " "); o = substr(a[2], 2); n = substr(a[3], 2)
         ostart = o; sub(/,.*/, "", ostart); ocount = (o ~ /,/) ? substr(o, index(o, ",") + 1) : 1
@@ -47,8 +54,12 @@ awk -v out="$out" -v diff="$diff" -v url="$url" -v head="$head" '
   }
   function side(path, line,   h, i, r) {
     split(hunks[path], h, " ")
-    for (i in h) { if (h[i] == "") continue; split(h[i], r, ":"); if (line + 0 >= r[1] + 0 && line + 0 <= r[2] + 0) return "RIGHT" }
-    for (i in h) { if (h[i] == "") continue; split(h[i], r, ":"); if (line + 0 >= r[3] + 0 && line + 0 <= r[4] + 0) return "LEFT" }
+    for (i in h) {
+      if (h[i] == "") continue
+      split(h[i], r, ":")
+      if (!(path in gone) && line + 0 >= r[1] + 0 && line + 0 <= r[2] + 0) return "RIGHT"
+      if ((path in gone) && line + 0 >= r[3] + 0 && line + 0 <= r[4] + 0) return "LEFT"
+    }
     return ""
   }
   function permalink(path, line,   base, l1, l2, frag) {
