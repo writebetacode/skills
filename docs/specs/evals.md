@@ -20,8 +20,8 @@ A handful of cases under `evals/`, one folder each, tagged by the skill it tests
 
 ## Acceptance criteria
 
-- `claude plugin eval . --model haiku --max-cost-usd 0.25 -j 8` runs every case, with and without the plugin, in under 5 minutes.
-- `claude plugin eval . --tag commit --model opus --max-cost-usd 0.5` runs only commit's case.
+- `claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 1 -j 8 --max-cost-usd 0.25` runs every case on Haiku, with and without the plugin, in under 5 minutes.
+- `claude plugin eval . --scaffold --allow-tools Bash Write Edit --tag commit --model opus --ablation none --max-cost-usd 0.5` runs only commit's case, on Opus.
 - Each case needs no network and no personal settings; its scaffold builds everything it uses.
 - Results stay out of git.
 

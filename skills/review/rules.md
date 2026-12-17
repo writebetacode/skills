@@ -17,7 +17,7 @@ Labels: `issue` or `question`, then `(blocking)` or `(non-blocking)`.
 
 - Blocking only for broken behaviour, security, breakage elsewhere, an unmet AC, or code no longer matching a spec's Decisions or Acceptance criteria the change didn't update (ask which should change, citing the spec's line).
 - Code contradicting its own name or its pattern's peers → usually `question (non-blocking)`; the spec shares the gap → ask about the spec.
-- Never praise, preferences, linter rules, code the change neither touches nor first exposes, a gap later work in your brief closes, a guess with nothing in the code that leads to it ("could this be null?" with no caller passing null), or a nit that breaks nothing, like where a test lives or another case a test could add.
+- Never praise, preferences, linter rules, code the change neither touches nor first exposes, a gap later work in your brief closes, a guess with nothing in the code that leads to it ("could this be null?" with no caller passing null), or a nit that breaks nothing, like where a test lives or another case a test could add; an unintended change is never a nit.
 - One worth raising that a busy author still might not want → `possibly withdraw: <why, one sentence>`, kept. Never on a blocking finding or an unintended change.
 
 How it reads: the author knows their change, not your trace.

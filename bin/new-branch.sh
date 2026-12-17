@@ -11,7 +11,7 @@ if git show-ref --verify --quiet "refs/heads/$name"; then
   echo "branch $name already exists here" >&2; exit 1
 fi
 if git remote get-url origin > /dev/null 2>&1; then
-  git ls-remote --exit-code --heads origin "$name" > /dev/null 2>&1
+  git ls-remote --exit-code origin "refs/heads/$name" > /dev/null 2>&1
   case $? in
     0) echo "branch $name already exists on origin" >&2; exit 1 ;;
     2) ;;
