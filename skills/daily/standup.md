@@ -17,7 +17,7 @@
 3. Today, numbered, in this order, each with its skill (`/wbc:review <url>`, `/wbc:build <url>`, `/wbc:plan ABC-123`):
    - Reviews, oldest PR first (`createdAt`, `created_at`): requested, or with pushes since their latest review, saying it needs another look.
    - Owed: mentions, threads, DMs and source to-dos awaiting them (never vault to-dos: longer-term), and each unresolved thread or general comment on their open PRs whose last word isn't theirs, with what it asks. A reply owed in a conversation ends its why with `(since <month> <day>)`: the day `<this skill's base directory>/owed-since.sh <link>…` prints (one call for all; `new` → today), which later standups read back. 21 weekdays or more → aged out: named once in the reply if it prints `yes`, else left out. An assignment, approval asked or source to-do never ages out.
-   - Update PRs (Dependabot, Renovate), per active repo: `cd <it> && <this skill's base directory>/../../bin/host.sh` (it reads only the folder it runs in; a worktree session's own repo: in the worktree, as Claude Code blocks its main checkout; exit 2 → skip silently; exit 1 → `Not checked`, never ask), then that host file's `update PRs` (GitLab: `update MRs`) row, whatever `## Daily` names.
+   - Update PRs (Dependabot, Renovate), whatever `## Daily` names: `<this skill's base directory>/update-prs.sh` prints one per line, `<checkout> <url> <title>`; `limit <checkout>` → `Not checked: <repo>: hit the list limit`; `not-checked <checkout>: <why>` → `Not checked: <repo>: <why>`, never asking.
    - Their open PRs closest to merging: failing CI, changes requested, conflicts, approved.
    - Tickets assigned and not done, with status, by priority.
 
