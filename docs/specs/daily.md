@@ -16,7 +16,7 @@ What needs you is spread across hosts, trackers, chat and this week's repos, and
 - A review file whose PR merged or closed is moved to merged or closed.
 - The last EOD's Still to do joins Today like anything else; work with no PR or ticket yet sits with your PRs, and an item whose PR or ticket is no longer open is left out.
 - Unanswered comments on your PRs join Today with what each asks, and each Dependabot or Renovate PR in your active repos gets an item.
-- A reply owed ages out after 14 of your working days: days with a standup, else weekdays. The first standup after that names it once, and it never shows again.
+- A reply owed shows the day it was first listed, the earliest standup that listed it, and ages out 21 weekdays after that day. The first standup after that names it once, and it never shows again.
 - Blockers are your PRs waiting on review and earlier blockers that still hold.
 - The standup is written straight away; you ask for changes after.
 - Done is a past-tense bullet of 15 words or fewer per thing done or decided; Still to do holds what the day didn't cover. No secrets, paths or code.
@@ -32,7 +32,7 @@ What needs you is spread across hosts, trackers, chat and this week's repos, and
 - **Unfinished work joins Today, work with no PR sits with your PRs, and vault to-dos stay out**: Why: it's all today's work, a separate list showed an open PR twice, and vault to-dos are longer-term items, not today's commitments.
 - **No reviews run, listed oldest first**: Why: each review is a big job that fills a session, so you start each in a fresh one, and you judge stacks yourself.
 - **Written without a round first**: Why: settling Today one question at a time cost a round trip every morning.
-- **A reply owed is named once, after 14 working days**: Why: if you haven't answered by then you weren't going to, weekends and days off shouldn't age it, and naming it once means nothing disappears unseen.
+- **A reply owed shows when it was first listed, and is named once after 21 weekdays**: Why: the date shows how long it has waited; if you haven't answered in about a month you weren't going to; plain weekdays are simpler to count than the days you ran a standup; and naming it once means nothing disappears unseen.
 - **Update PRs right after reviews and replies**: Why: most merge once CI passes, and one left with tickets slips.
 - **Each source's quirks handled at the source**: GitHub PR status is fetched per PR, since back-to-back searches tripped its rate limit; Jira's account ID is found first, since `updatedBy()` needs one and auth status prints only an email, with a `CHANGED BY` fallback; a local-only repo is skipped silently for update PRs, since it can't have any.
 - **Active repos and commits across both harnesses**: the past 7 days' sessions in Claude Code and Antigravity CLI, plus related repos, ignoring plugin and config folders when labeling a session, and your commits even on days with no sessions. Why: work runs in both, and commits from a terminal or IDE belong in the EOD too.
@@ -45,5 +45,7 @@ What needs you is spread across hosts, trackers, chat and this week's repos, and
 - A notes file outside a vault.
 
 ## Questions
+
+- Where does a reply's first-listed day come from? → The earliest day note whose standup lists its link on a reply-owed line, one marked with its "since" date: carried over from the last standup alone, an aged-out reply its source still returns would come back as new, and a PR's link also shows up as a review or one of your PRs, which would date a new reply by those.
 
 - Over 600 words before. Cut it? → Cut, with related decisions grouped, but it still runs past 600: every decision that still holds stays, as agreed with the lean-skills request.

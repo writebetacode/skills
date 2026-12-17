@@ -21,7 +21,7 @@ It writes related repos and debug tools into each repo's `CLAUDE.local.md`, and 
 - With no vault set, it builds one where you choose, a new or empty folder, with the plugin's folders, guide, templates and a hub per repo, sets Obsidian's command-line tool up if you use it, writes a short `## Vault` section, and gives Claude Code access to the folder.
 - A leftover `Notes:` line goes from `daily`'s sources.
 - Each tool you use (logs, databases, chat, trackers) gets a hub saying how agents reach it, log in, query it and check it read-only, with a line in `CLAUDE.md` pointing there.
-- A rerun checks the vault's layout, adds hubs for new repos and templates for kinds that have none, never overwriting one, and says where the guide differs from the layout.
+- A rerun checks the vault's layout, adds hubs for new repos and templates for kinds that have none, never overwriting one.
 
 ## Sketch
 
@@ -48,7 +48,7 @@ It writes related repos and debug tools into each repo's `CLAUDE.local.md`, and 
 - Editing a repo's committed `CLAUDE.md`, `AGENTS.md` or `.gitignore`.
 - Porting a vault you already use into the plugin's layout.
 - Moving records between a repo's `.ai/` and the vault, and turning the vault off.
-- Moving a whole tool section out of `CLAUDE.md` into a hub, and naming a folder of yours where a new kind of note would go, or a kind with no template.
+- Moving a whole tool section out of `CLAUDE.md` into a hub, and naming a folder of yours where a new kind of note would go, a kind with no template, or a kind your guide files somewhere other than the layout: the scripts keep the layout whatever the guide says.
 
 ## Questions
 
