@@ -31,6 +31,8 @@
 #   put <note> <heading> < blocks       Each "### <name>" block read from stdin replaces its namesake under "## <heading>",
 #                                       else goes at that section's end; a missing heading is added as add adds one.
 #                                       Every other line stays. Exit 1: stdin isn't only ### blocks.
+#   touch <note>                 What every save does: today's day note made when missing (new day), [[<today>]] on
+#                                the note's day list unless there, its updated set to today. Prints the day note's path.
 #   path <name>                  The note with that name. Exit 1: none.
 #   days                         Files each day note in daily/ whose name starts with a date (YYYY-MM-DD) in
 #                                daily/<YYYY>/<MM>/, or daily/past-years/<YYYY>/<MM>/ once that year is over, so no
@@ -500,6 +502,17 @@ case $1 in
         for (k = e; k <= NR; k++) print line[k]
       }' < "$note" | replace "$note" || { rm -f "$blocks"; die "can't write $note"; }
     rm -f "$blocks"; unlock; echo "$note" ;;
+  touch)
+    [ -n "$2" ] || usage
+    note=$(note_of "$2") || exit $?
+    today=$(date +%Y-%m-%d)
+    dayn=$("$0" new day "$today"); st=$?
+    [ "$st" -eq 0 ] || [ "$st" -eq 3 ] || exit "$st"
+    case $dayn in "$vault"/daily/*) ;; *) die "today's day note can't be made: $dayn has its name" ;; esac
+    if [ "$note" != "$dayn" ]; then
+      "$0" push "$note" day "[[$today]]" >/dev/null && "$0" set "$note" updated "$today" >/dev/null || exit $?
+    fi
+    echo "$dayn" ;;
   path)
     [ -n "$2" ] || usage
     need_vault
