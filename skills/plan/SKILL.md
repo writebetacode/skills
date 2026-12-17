@@ -13,7 +13,7 @@ Folder: `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh --write plan>/<name>/` (exits 
 request.md           the request as agreed (step 2)
 status.md            tickets, specs, progress
 research/<topic>.md  one report each (step 3)
-specs/<area>.md      a white paper per domain area the change touches (step 4); build commits them
+specs/<area>.md      a spec per domain area the change touches: why, what, decisions, criteria (step 4); build commits them
 tickets/NN-<mr>.md   one per MR, NN = merge order: what, why, ACs (step 5)
 tasks/NN-<mr>.md     that MR's tasks, one commit each: how (step 5)
 ```

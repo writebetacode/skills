@@ -4,7 +4,7 @@ Look at the diff and what it first exposes, even if an earlier change defined it
 
 - Trace every name the change adds, changes, renames or removes to its uses, here and in each related repo at its `origin/<default>` (its checkout fetched, then `git -C <it> grep <pattern> origin/<default>` and `git -C <it> show origin/<default>:<path>`, no worktree; no checkout → a shallow clone in a temp folder), and what no name leads to, like a removed guard, changed defaults or a bumped dependency's breaking changes. How deep and how far is your call; what you couldn't confirm → Not checked.
 - Each AC, and what the change says it does (description, names, messages, docs): read from the code, never the name.
-- A spec it adds or edits, wherever it sits, against the spec rules file: how it's built or ACs → non-blocking, since they belong in tasks or tickets; a sketched endpoint passes.
+- A spec it adds or edits, wherever it sits, against the spec rules file: how it's built, a Behaviour list or a Sketch → non-blocking, since that belongs in tickets, tasks and PRs.
 - Repo rules (`CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md` nearest each changed path), and specs in the spec folders sharing its area, found by key terms, not paths. Linter rules are CI's.
 - What it breaks, here or in related repos; security: injection, auth, secrets, untrusted input.
 - Conventions: a second way to do something → cite two existing sites; following a pattern → compare all its peers, since the one it copied can be the outlier.
@@ -15,7 +15,7 @@ Agreeing with the ticket, a spec, the code it copied or its own tests proves not
 
 Labels: `issue` or `question`, then `(blocking)` or `(non-blocking)`.
 
-- Blocking only for broken behaviour, security, breakage elsewhere, an unmet AC, or code no longer matching a spec's Behaviour or Decisions the change didn't update (ask which should change, citing the spec's line).
+- Blocking only for broken behaviour, security, breakage elsewhere, an unmet AC, or code no longer matching a spec's Decisions or Acceptance criteria the change didn't update (ask which should change, citing the spec's line).
 - Code contradicting its own name or its pattern's peers → usually `question (non-blocking)`; the spec shares the gap → ask about the spec.
 - Never praise, preferences, linter rules, code the change neither touches nor first exposes, a gap later work in your brief closes, a guess with nothing in the code that leads to it ("could this be null?" with no caller passing null), or a nit that breaks nothing, like where a test lives or another case a test could add.
 - One worth raising that a busy author still might not want → `possibly withdraw: <why, one sentence>`, kept. Never on a blocking finding or an unintended change.
