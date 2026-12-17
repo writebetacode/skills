@@ -22,13 +22,13 @@ A PR review first reads the change's feature note in your vault and the research
 
 Every review, first or re-review, PR or local, a one-line change included, is drafted by a fresh agent given the change, what it's held to, the rules for a good review and the notes the lookup read, never an earlier review file or your conversation. A re-review that starts from its old findings tends to see only what it saw before, and fresh passes kept finding what earlier ones missed. Your session also keeps only the findings, not the code read to reach them. If no fresh agent can start, your session drafts from the same rules before reading any earlier findings, and says so.
 
-The rules say what a good review looks for and how a comment reads, not a checklist of steps; the drafter decides how to apply them, including whether to split a change too big for one context by area among fresh agents. That replaced a step-by-step checklist and a fixed size for splitting. Splitting earned its place: on a 59-file PR, a pass split by area found seven findings a single pass missed.
+The rules say what a good review looks for and how a comment reads, not a checklist of steps; the drafter decides how to apply them, including whether to split a change too big for one context by area among fresh agents. Splitting earned its place: on a 59-file PR, a pass split by area found seven findings a single pass missed.
 
 The drafter and the checker run at medium effort, not the session's own: the proof and your walk carry the depth, and with two agents on every review, effort is where the cost goes.
 
 ## Only clearly real problems
 
-The drafter raises a finding only when it can lay out the path from the code to what goes wrong. It follows what the change touches to every use, here and in related repos, and what no name leads to, like a dependency's breaking changes. It reads each acceptance criterion, and what the change says it does, from the code rather than from names, and checks the repo's written rules, specs sharing its area, a second way of doing what the repo already does, a pattern followed unlike its peers, behaviour no test runs, and any change its purpose doesn't call for.
+The drafter raises a finding only when it can lay out the path from the code to what goes wrong. It follows what the change touches to every use, and what no name leads to, like a dependency's breaking changes. It reads each acceptance criterion, and what the change says it does, from the code rather than from names, and checks the repo's written rules, specs sharing its area, a second way of doing what the repo already does, a pattern followed unlike its peers, behaviour no test runs, and any change its purpose doesn't call for.
 
 Every name is followed into every related repo, since a break outside the diff is the easiest to miss, and guessing from a repo's description whether a change reaches it misses consumers. What a change first exposes counts as new, even when an earlier change defined it: callers first meet it in this PR.
 
@@ -66,7 +66,7 @@ A walk and a post read the review file through one script, so they agree on what
 
 ## Threads
 
-Every unresolved thread, anyone's, becomes an entry saying where it stands at the latest commit, and where a reply is due, one ready to post or a note that there's nothing to add, which never posts. You see where every conversation stands, a teammate's too, and a thread left out would leave you wondering whether it was read. A thread is already a conversation, so its entry never carries a note on why it might be withdrawn.
+Every unresolved thread, anyone's, becomes an entry holding the thread's link and saying where it stands at the latest commit, and where a reply is due, one ready to post in that thread, never as a new comment, or a note that there's nothing to add, which never posts. You see where every conversation stands, a teammate's too, and a thread left out would leave you wondering whether it was read. A thread is already a conversation, so its entry never carries a note on why it might be withdrawn.
 
 Replies are plain follow-ups adding only what the thread lacks, like "Still seeing this at abc123: two saves landing together both write." Everyone there knows the problem, so a labelled finding restating it reads like a form. The proof checks thread entries but never drops one: a disproven claim corrects where the thread stands, and a reply that doesn't hold up becomes nothing to add. A resolved thread whose problem is still in the code, not explained away, comes back as a new finding linking it.
 
