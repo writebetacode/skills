@@ -1,7 +1,7 @@
 A save, for a skill or a session:
 
 1. Today's day note: step 3's `touch` makes it. Text handed over gets no note, its facts going on hubs: then `<this skill's base directory>/../../bin/vault-note.sh new day <today>`.
-2. A record not yet a note → `vault-note.sh new <kind> <name>`; exit 3 → the note it printed if it's the same thing, else another name. A folder record (a plan, a bug's research): its note `<name>.md` inside, linking its files under `## Files` by relative Markdown links; name taken → `mv` the folder to a free one first.
+2. A record not yet a note → `vault-note.sh new <kind> <name>`; exit 3 → the note it printed if it's the same thing, else another name. A folder record (a plan, a bug's research): its note `<name>.md` inside, its `## Files` written by `vault-note.sh files <note>`; name taken → `mv` the folder to a free one first.
 3. Properties, through `set` and `push`: `repos`, `tickets`, `about`; moved or finished → `status`; replaced → also a line under them linking what replaced it. Then `vault-note.sh touch <note>`: today on `day`, `updated`.
 4. Hubs: each thing it's about → `<this skill's base directory>/../../bin/vault-find.sh <name>`; a `replaced` one → the hub its first line links; none → `vault-note.sh new <kind> <name>`, with an opening sentence, `repos` and `tickets`. Each fact that changes what a hub says → a `## Now` line, as SKILL.md shows (text: `- <claim>, [[<today>]]`); one it overturns → corrected in place.
    - A repo's hub: named by `<this skill's base directory>/../../bin/repo-name.sh`, with `origin` set. A feature's: looked up by key; its ticket's title or parent unknown → `ticket` skill, view.

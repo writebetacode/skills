@@ -33,12 +33,15 @@
 #                                       Every other line stays. Exit 1: stdin isn't only ### blocks.
 #   touch <note>                 What every save does: today's day note made when missing (new day), [[<today>]] on
 #                                the note's day list unless there, its updated set to today. Prints the day note's path.
+#   files <note>                 A folder record's own note: its "## Files" rewritten to list each file in its folder
+#                                (hidden ones aside) as a relative Markdown link, spaces and brackets escaped; lines
+#                                there that aren't links stay above them. A missing heading is added as add adds one.
 #   path <name>                  The note with that name. Exit 1: none.
 #   days                         Files each day note in daily/ whose name starts with a date (YYYY-MM-DD) in
 #                                daily/<YYYY>/<MM>/, or daily/past-years/<YYYY>/<MM>/ once that year is over, so no
 #                                folder holds a year's worth. Prints each new path. Plain moves, since links go by name.
 #                                One whose place holds a note already stays where it is, said on stderr.
-# set, push, add, put and rename's link fixes hold a lock beside each note while they read and write it, so two calls at once
+# set, push, add, put, files and rename's link fixes hold a lock beside each note while they read and write it, so two calls at once
 # both land. A note keeps its mode, and a symlinked note is written where it points.
 # With a vault set, each note and folder given must be in it, and hold no ".." part, so a permission that lets the script
 # run unasked reaches no other file; with none set (a vault setup is still building), any is taken.
@@ -513,6 +516,40 @@ case $1 in
       "$0" push "$note" day "[[$today]]" >/dev/null && "$0" set "$note" updated "$today" >/dev/null || exit $?
     fi
     echo "$dayn" ;;
+  files)
+    [ -n "$2" ] || usage
+    note=$(note_of "$2") || exit $?
+    folder=$(record_folder "$note")
+    [ -n "$folder" ] || die "$note isn't a plan, research or idea folder's own note"
+    list=$(cd "$folder" && find . -type f ! -path '*/.*' ! -path "./$(basename "$note")" | sed 's|^\./||' | LC_ALL=C sort |
+      awk '{ t = $0; gsub(/ /, "%20", t); gsub(/\(/, "%28", t); gsub(/\)/, "%29", t); print "- [" $0 "](" t ")" }')
+    take_lock "$note"
+    LIST=$list awk '
+      { line[NR] = $0 }
+      END {
+        n = split(ENVIRON["LIST"], l, "\n"); mine = NR + 1
+        for (i = 1; i <= NR; i++) if (line[i] == "## My notes") { mine = i; break }
+        for (s = 1; s < mine; s++) if (line[s] == "## Files") break
+        if (s == mine) {
+          for (k = 1; k < mine; k++) print line[k]
+          if (mine > 1 && line[mine - 1] !~ /^[ \t]*$/) print ""
+          print "## Files"; if (n) print ""; for (k = 1; k <= n; k++) print l[k]
+          if (mine <= NR) print ""
+          for (k = mine; k <= NR; k++) print line[k]
+          exit
+        }
+        for (e = s + 1; e < mine; e++) if (line[e] ~ /^##? /) break
+        m = 0
+        for (i = s + 1; i < e; i++) if (line[i] !~ /^- \[[^]]*\]\([^)]*\)[ \t]*$/) keep[++m] = line[i]
+        for (a = 1; a <= m && keep[a] ~ /^[ \t]*$/; a++) ;
+        for (b = m; b >= a && keep[b] ~ /^[ \t]*$/; b--) ;
+        for (k = 1; k <= s; k++) print line[k]
+        if (a <= b) { print ""; for (k = a; k <= b; k++) print keep[k] }
+        if (n) { print ""; for (k = 1; k <= n; k++) print l[k] }
+        if (e <= NR) print ""
+        for (k = e; k <= NR; k++) print line[k]
+      }' < "$note" | replace "$note" || die "can't write $note"
+    unlock; echo "$note" ;;
   path)
     [ -n "$2" ] || usage
     need_vault
