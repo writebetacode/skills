@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
+After a compaction, read again each file your current step names before going on: only this file comes back by itself.
+
 Walk the user through each step. Ask via `same-page`; step 8's changes are shown in full outside it. Write nothing before step 8's confirm.
 
 Each repo's files live in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh <path>` (fails → skip that path, saying why).

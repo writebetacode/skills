@@ -19,6 +19,8 @@ After writing or editing a `.md` file in the plan folder or a spec folder: `${CL
 
 Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it again.
 
+After a compaction, read again each file your current step names before going on: only this file comes back by itself.
+
 ## Task
 
 1. Branch: for a plan, switch to the MR's `branch:` if it exists; else resolve `base` from its `base:` (while that base is a merged MR's branch, walk to that MR's `base:`) and run `${CLAUDE_PLUGIN_ROOT}/bin/new-branch.sh <branch> <resolved base>`. Either way, set the MR in `status.md` to `building`. For a request or findings: `new-branch.sh <type>/<ticket>-<short-name>`, lowercase: the type from the request (`feat`, `fix`, `chore`…), the ticket only if it names one, 2–4 words (✓ `fix/142-null-cart-total`). Exit 1 → its words; stop.

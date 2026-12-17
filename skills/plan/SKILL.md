@@ -22,6 +22,8 @@ After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <fi
 
 Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, before reading code or calling tools; `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it again.
 
+After a compaction, read again each file your current step names before going on: only this file comes back by itself.
+
 Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh` (name, path, how).
 
 Ask the user things only in `same-page` rounds: the request, then each open choice the specs, tickets or tasks need that only they can answer. Never ask them to approve research, specs, tickets or tasks: they agreed the request up front, and the checker's fresh read stands in for their approval. Write only this folder, and the vault through `vault`; run no experiments yourself.

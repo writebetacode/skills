@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
+After a compaction, read again each file your current step names before going on: only this file comes back by itself.
+
 One run, start to published release, with no stop for a go: running it is the user's go. Stop only when a step fails; say why.
 
 Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → say a release needs an `origin` remote; stop; exit 1 → ask). GitLab → say `release` works only on GitHub; stop. Read [github.md](github.md).
