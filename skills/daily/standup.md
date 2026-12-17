@@ -14,7 +14,7 @@ Standup, always in this format: every section, in this order, an empty one holdi
 - <what's stuck, and who or what it waits on>
 ```
 
-1. Gather, per [sources.md](sources.md); active repos: `<this skill's base directory>/active-repos.sh`, one main checkout per line.
+1. Gather, per SKILL.md's Sources and the host files it names; active repos: `<this skill's base directory>/active-repos.sh`, one main checkout per line.
    - Waiting on the user: review requests, unanswered mentions, threads, DMs, source to-dos (never vault to-dos: longer-term, not today's).
    - PRs they reviewed with pushes since their latest review.
    - Their open PRs: failing CI, changes requested, approved, conflicts; none of those and not a draft → waiting on review. On each, every unresolved thread or general comment whose last word isn't theirs → a reply owed, with what it asks.
