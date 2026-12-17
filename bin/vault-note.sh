@@ -10,7 +10,8 @@
 #                                < > ?) becomes a space, so take the name from the path printed. Placed by its kind, or
 #                                in [folder]: a review's, or any folder when no vault is set. Prints the new path.
 #                                A day whose name starts with a date goes where days puts it, and days runs first.
-#                                Exit 3: a note already has that name (case aside, templates/ aside); its path printed.
+#                                Exit 3: a note already has that name (case aside, templates/ aside), or a plan,
+#                                research or idea folder of that name exists; its path printed.
 #                                An idea only in a vault with its own templates/idea.md, the sign setup turned ideas on
 #                                there: else exit 1, making nothing, since an ideas/ folder there may be the user's.
 #   move <note> <folder>         Prints the new path. A folder record, or its own note, moves whole. Exit 3: the target
@@ -315,6 +316,7 @@ case $1 in
     else hit=$(find "$dir" -maxdepth 1 -type f -name '*.md' | awk -v n="$name" '{ b = $0; sub(/.*\//, "", b); sub(/\.md$/, "", b); if (tolower(b) == tolower(n)) { print; exit } }')
     fi
     [ -n "$hit" ] && { echo "$hit"; exit 3; }
+    [ -z "$folder" ] && case $kind in plan | research | idea) [ -e "$dir" ] ;; *) false ;; esac && { echo "$dir"; exit 3; }
     tmpl=$(dirname "$0")/../presets/knowledge/templates/$kind.md
     own=
     [ "$vst" -eq 0 ] && [ -f "$vault/templates/$kind.md" ] && { tmpl=$vault/templates/$kind.md; own=1; }
