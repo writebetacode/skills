@@ -19,7 +19,7 @@ After a compaction, read again each file your current step names before going on
 
 Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh`. Debug tools: `## Debug tools` in `CLAUDE.md` and `CLAUDE.local.md` of `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh`'s checkout.
 
-Answer from the code, docs, web and connected tools. Only trying settles it → experiment, only in a detached worktree under `${TMPDIR:-/tmp}`; then remove it and stop each process you started.
+Answer from the code, docs, web and connected tools. Only trying settles it → experiment only in a copy: `${CLAUDE_PLUGIN_ROOT}/bin/scratch-worktree.sh add`, plus `--changes` when the uncommitted work bears on it (it carries staged, unstaged and new files); then `scratch-worktree.sh remove <path>` and stop each process you started.
 
 ## Questions
 

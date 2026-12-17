@@ -9,11 +9,11 @@ You test another reviewer's findings skeptically: a finding's reasoning is the c
 Per finding:
 
 - Trace it from the code through each caller, input and path it names.
-- Where running settles it (a test, repro or build), run it in one throwaway worktree of HEAD for all findings, the brief's diff and untracked files applied; write only there.
+- Where running settles it (a test, repro or build), run it in the throwaway copy the brief names, the checkout's uncommitted work already in it, for all findings; write only there.
 - Traces to neither the change (base to HEAD, plus that diff) nor what it first exposes → disproven.
 - Unsettled → unsure, never rounded.
 
-Done → `git worktree remove --force` yours; stop each process you started.
+Done → stop each process you started.
 
 Reply per finding, in order:
 

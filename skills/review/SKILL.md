@@ -21,11 +21,11 @@ A fresh plain subagent at medium effort, never a fork or this session: findings 
 
 ## Prove
 
-New or changed findings only go to a fresh `wbc:finding-checker` subagent at medium effort, never a fork, as paths: the findings (number, `path:line`, claim), the checkout, the base, a diff of uncommitted and untracked changes, and what the change was held to, threads included. None can start → do its job yourself, per `${CLAUDE_PLUGIN_ROOT}/agents/finding-checker.md`. Drop `disproven`, narrow `narrowed`, keep the rest with `proof:`, plus the checker's `possibly withdraw:` unless the finding is blocking, an unintended change or `unsure`. The wording stays the drafter's; no second pass.
+New or changed findings only go to a fresh `wbc:finding-checker` subagent at medium effort, never a fork, as paths: the findings (number, `path:line`, claim), the checkout, the base, a diff of uncommitted and untracked changes, a throwaway copy to run things in (`${CLAUDE_PLUGIN_ROOT}/bin/scratch-worktree.sh add --changes` in the checkout; `remove` it once the checker replies), and what the change was held to, threads included. None can start → do its job yourself, per `${CLAUDE_PLUGIN_ROOT}/agents/finding-checker.md`. Drop `disproven`, narrow `narrowed`, keep the rest with `proof:`, plus the checker's `possibly withdraw:` unless the finding is blocking, an unintended change or `unsure`. The wording stays the drafter's; no second pass.
 
 ## Local
 
-No file, host, worktree, threads, posting or vault save.
+No file, host, review worktree, threads, posting or vault save.
 
 - Diff: `${CLAUDE_SKILL_DIR}/diff.sh [<a base a skill names>]` prints its start and a patch file, untracked files included: from the merge-base with that base, else the uncommitted changes, else from the merge-base with the default branch. Exit 1 → say what it printed; stop.
 - The lookup only when the user asked.
