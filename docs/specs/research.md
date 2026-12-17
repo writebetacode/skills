@@ -42,6 +42,8 @@ Findings live in the research folder, not in a plan's, because you hand them ove
 
 It asks you only what nothing it can reach would answer. It reads the logs, error trackers and databases you've listed for it, and redacts secrets and personal data from everything it writes.
 
+The throwaway copy a proof runs in is made by a shared script, and when the bug lives in your uncommitted work, the copy carries that work, staged, unstaged and new files alike, without touching your checkout. Made by hand, copies missed staged changes or new files, and some ways of making one moved or committed your work.
+
 ## What it promises
 
 - It changes nothing but its own bug folder and your vault. Your checkout stays as it was, it never makes a branch, and everywhere else (services, databases, tickets, shared branches) it only reads.

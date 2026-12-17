@@ -36,6 +36,8 @@ Each spec starts from the version on the base branch, and the plan records which
 
 A question only you can answer sits at the end of the spec as an open line, with the assumption the plan is working from, until it's settled. Once it is, the answer moves into the text and the line goes.
 
+Where each spec started is recorded by a script, under the repo's own name, not the name of the worktree the plan was written in. `build` copies specs into the repo by that record, and a worktree's name once made it skip a spec without a word. A plan's folder is claimed with its note by the vault's script, which refuses a name another folder or note already holds.
+
 ## Tickets and tasks
 
 Each pull request gets one ticket and one tasks file, numbered in merge order. A pull request here is one branch in one repo that works and ships alone; a change that spans repos, specs included, gets one per repo, each naming the others it ships with. The ticket says what the pull request adds or fixes and why users care, never how, in the shape your tracker's recent tickets share or else the standard templates, so filing it needs no rewrite. Each pull request getting its own what, why and criteria means a reviewer can follow it commit by commit.

@@ -18,11 +18,13 @@ What `pr` writes in a description sits between two hidden markers. An update rep
 
 Draft and ready change only when you ask.
 
+Updating a PR's description changes only what's between its markers, and a script does the splice, so text a teammate or bot added around them stays exactly as it was. Markers that are broken stop the update rather than guess.
+
 ## Merging
 
 It won't merge while checks fail, or while your local branch has commits the remote doesn't, since merging deletes the branch and those commits would go with it. Waiting for checks takes as long as CI takes: a wait that outlasts the shell isn't a failure, and a repo with no checks counts as passed. A merge happens there and then, or not at all; on GitLab it never just switches on auto-merge and walks away. A merge the host refuses stops it, with why.
 
-It squashes unless the caller asks for a merge commit, as `release` does. A squash's message is written, not left to the host. Its subject is the PR's title, with GitHub's `(#123)` ending when the base branch's history uses it, since people and tools find PRs by that number. Its body is up to five of the most important why-bullets from the PR's commits. Then come co-author lines for everyone else who should get credit: each co-author on its commits, and each other person who wrote one of them, like a reviewer whose suggestion was applied. You're never listed, since you're the author.
+It squashes unless the caller asks for a merge commit, as `release` does. A squash's message is written, not left to the host. Its subject is the PR's title, with GitHub's `(#123)` ending when the base branch's history uses it, since people and tools find PRs by that number. Its body is up to five of the most important why-bullets from the PR's commits. Then come co-author lines for everyone else who should get credit: each co-author on its commits, and each other person who wrote one of them, like a reviewer whose suggestion was applied. Each gets one line: a person is known by their email, and a model by its name, since different models can share one email and each still earns its credit. You're never listed, since you're the author. A script writes the subject and the credit lines from the commits, so no co-author is dropped or doubled by hand; the model picks only the bullets.
 
 After the merge it cleans up, and the host is kept off your local branches and worktrees so that only `pr`'s own clean-up touches them. In the main checkout, with nothing uncommitted and the default branch free, it switches to the default branch and pulls. In a worktree, or with uncommitted changes, it stays where it is and only fetches. Then it deletes the local branch only if it's fully merged, squash merges included, and checked out nowhere, and names any branch it kept, with why. `build` cleans up after a plan the same way, so the two can't drift apart.
 

@@ -44,6 +44,8 @@ claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 3 --ablatio
 
 The full suite drops `--tag`, runs each case once (`--runs 1`) and adds `-j 8 --max-cost-usd 1`: about 5 minutes, well under a dollar. A case that slips: `evals/lib/ramp.sh <case>`, with a worktree of the old text, this branch's `evals/` copied in, as a second argument to compare. Never run without `--max-cost-usd`.
 
+A script runs the suite the same way every time: the full suite, or one skill's or one case's cases three times each, on this branch or on the old text with this branch's cases copied in, always under a cost cap, and says which cases fell short so they can go straight to the ramp.
+
 ## What it leaves out
 
 It doesn't run in CI, doesn't reach a real host, tracker or vault, and doesn't test `tune-skills`, which is driven by the suite rather than guarded by it.

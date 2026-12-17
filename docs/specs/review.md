@@ -62,6 +62,8 @@ After a PR review you start, `review` walks you through each comment that would 
 
 "Post it" is your go for everything you haven't withdrawn, walked or not. If the PR has new commits or threads since, it re-reviews first. When that changes what would post, you walk only the changed entries and it waits for a new "post it"; when it doesn't, it posts, since asking for the same go twice helps nobody.
 
+A walk and a post read the review file through one script, so they agree on what goes, and it checks each line against the diff first: GitHub refuses a whole review over one line outside it.
+
 ## Threads
 
 Every unresolved thread, anyone's, becomes an entry saying where it stands at the latest commit, and where a reply is due, one ready to post or a note that there's nothing to add, which never posts. You see where every conversation stands, a teammate's too, and a thread left out would leave you wondering whether it was read. A thread is already a conversation, so its entry never carries a note on why it might be withdrawn.
@@ -85,6 +87,8 @@ Once the PR merges or closes, the next run files the review under merged or clos
 ## Local reviews
 
 A local review is for changes with no PR: yours before you open one, or `build`'s branch. It reviews from where the branch left the base a skill names, and stops if that base can't be found rather than review the wrong diff; with none named, your uncommitted changes, else everything since the default branch. It's held to what the caller hands over, else your request. It writes no file, since one among the reviews would pass for a PR's, and it reads the vault only when you asked for it yourself: a skill running it hands over what to read, and a lookup could reach a PR's review file.
+
+A script works out that diff, new files included, staging untouched: hand-built diffs dropped uncommitted work or new files.
 
 ## Promises
 
