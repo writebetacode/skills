@@ -14,7 +14,7 @@ EOF
 )"
 ```
 
-No claim from its findings goes to a hub while the PR is open: the next review reads the hub. A merge hands the feature's hub one line: what merged, the PR's full link, the date (an `opened` line for that PR → updated in place).
+No claim from its findings goes to a hub while the PR is open: the next review reads the hub.
 
 ## Filing away
 
