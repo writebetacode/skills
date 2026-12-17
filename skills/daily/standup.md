@@ -12,7 +12,7 @@
 - <what's stuck, and who or what it waits on>
 ```
 
-1. File away done reviews: per active repo (`<this skill's base directory>/active-repos.sh` prints their main checkouts), each file in `<<this skill's base directory>/../../bin/record-dir.sh reviews <checkout>>/active/` whose title line's PR (read nothing else) merged or closed → `<this skill's base directory>/../../bin/vault-note.sh move` it to `merged/` or `closed/` beside `active/`; `git -C <it> worktree remove <it>` for `${TMPDIR:-/tmp}/review-<repo>-<number>`, never `--force` (one with changes stays, said); remove `${TMPDIR:-/tmp}/review-post-<repo>-<number>/`; the `vault` skill, save, on the moved file.
+1. File away done reviews: `<this skill's base directory>/done-reviews.sh` (exit 2 → `Not checked: reviews: <why>`); the `vault` skill, save, on each file it printed as `filed`; each `kept` or `not-checked` line, said in the reply.
 2. Yesterday: the Done of the last day worked, ≤7 days back: its EOD, else `<this skill's base directory>/sessions.sh <day>` for the last earlier day with sessions, read as [eod.md](eod.md) would, Still to do too.
 3. Today, numbered, in this order, each with its skill (`/wbc:review <url>`, `/wbc:build <url>`, `/wbc:plan ABC-123`):
    - Reviews, oldest PR first (`createdAt`, `created_at`): requested, or with pushes since their latest review, saying it needs another look.

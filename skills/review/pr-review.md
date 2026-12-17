@@ -18,7 +18,7 @@ No finding goes to a hub while the PR is open: the next review reads the hub.
 
 ## Filing away
 
-The file sits in `active/` while its PR is open, then in `merged/` or `closed/` beside it, never deleted; an open PR's file found there → moved back, `status` `active`. Merged or closed → file it away instead of reviewing (told "post it" → post.md's step 2 first): no file in `active/`, `merged/` or `closed/` → say so; stop; already filed → it stays. Else remove its worktree, never `--force`, and `${TMPDIR:-/tmp}/review-post-<repo>-<number>/`; `vault-note.sh move` the file to `merged/` or `closed/`, and `set` its `status` to match. Reply: what went, its new path, and the user's threads still unresolved.
+The file sits in `active/` while its PR is open, then in `merged/` or `closed/` beside it, never deleted; an open PR's file found there → moved back, `status` `active`. Merged or closed → file it away instead of reviewing (told "post it" → post.md's step 2 first): no file in `active/`, `merged/` or `closed/` → say so; stop; already filed → it stays. Else `<this skill's base directory>/../../bin/file-review.sh <file> merged|closed`: it removes the review's worktree (never by force: a `kept` line says why) and post folder, moves the file and sets its `status`. Reply: what went, its new path, and the user's threads still unresolved.
 
 ## Review
 
