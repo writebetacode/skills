@@ -27,7 +27,7 @@ New or changed findings only go to a fresh `wbc:finding-checker` subagent at med
 
 No file, host, worktree, threads, posting or vault save.
 
-- Diff, untracked files included: from the merge-base with a base a skill names (`origin/<base>`, else `<base>`; neither → say so; stop), else uncommitted changes, else from the merge-base with the default branch (`${CLAUDE_PLUGIN_ROOT}/bin/default-branch.sh`): `origin/<default>...HEAD`, no `origin` → `<default>...HEAD`. No merge-base → say so; stop.
+- Diff: `${CLAUDE_SKILL_DIR}/diff.sh [<a base a skill names>]` prints its start and a patch file, untracked files included: from the merge-base with that base, else the uncommitted changes, else from the merge-base with the default branch. Exit 1 → say what it printed; stop.
 - The lookup only when the user asked.
 - Draft and Prove on the current checkout from the diff's start, held to what the caller hands over, else the request.
 - Reply: only the findings as drafted, with `proof:`, blocking first, or `No findings.` Asked by the user → walk them, per post.md.
