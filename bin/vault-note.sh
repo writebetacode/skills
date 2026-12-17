@@ -27,12 +27,15 @@
 #   push <note> <property> <value>      Adds the value to a list unless it's there.
 #   add <note> <heading> <line>         The line at the end of that heading's section; a missing heading is added just
 #                                       above "## My notes". Never under "## My notes", which is the user's.
+#   put <note> <heading> < blocks       Each "### <name>" block read from stdin replaces its namesake under "## <heading>",
+#                                       else goes at that section's end; a missing heading is added as add adds one.
+#                                       Every other line stays. Exit 1: stdin isn't only ### blocks.
 #   path <name>                  The note with that name. Exit 1: none.
 #   days                         Files each day note in daily/ whose name starts with a date (YYYY-MM-DD) in
 #                                daily/<YYYY>/<MM>/, or daily/past-years/<YYYY>/<MM>/ once that year is over, so no
 #                                folder holds a year's worth. Prints each new path. Plain moves, since links go by name.
 #                                One whose place holds a note already stays where it is, said on stderr.
-# set, push, add and rename's link fixes hold a lock beside each note while they read and write it, so two calls at once
+# set, push, add, put and rename's link fixes hold a lock beside each note while they read and write it, so two calls at once
 # both land. A note keeps its mode, and a symlinked note is written where it points.
 # With a vault set, each note and folder given must be in it, and hold no ".." part, so a permission that lets the script
 # run unasked reaches no other file; with none set (a vault setup is still building), any is taken.
@@ -436,6 +439,65 @@ case $1 in
         }
       }' < "$note" | replace "$note" || die "can't write $note"
     unlock; echo "$note" ;;
+  put)
+    [ -n "$2" ] && [ -n "$3" ] || usage
+    note=$(note_of "$2") || exit $?
+    heading=$(printf '%s\n' "$3" | sed 's/^#* *//')
+    [ "$heading" = "My notes" ] && die "## My notes is the user's: agents never write there"
+    blocks=$(mktemp "${TMPDIR:-/tmp}/wbc.XXXXXX") || die "can't make a temp file"
+    cat > "$blocks"
+    first=$(awk 'NF { print; exit }' "$blocks")
+    case $first in "### "?*) ;; *) rm -f "$blocks"; die "put takes ### blocks on stdin, starting with one" ;; esac
+    grep -Eq '^##? ' "$blocks" && { rm -f "$blocks"; die "put takes ### blocks only: no # or ## heading"; }
+    take_lock "$note"
+    HEADING=$heading BLOCKS=$blocks awk '
+      BEGIN {
+        while ((getline l < ENVIRON["BLOCKS"]) > 0) {
+          if (l ~ /^### /) { nb++; name[nb] = substr(l, 5); body[nb] = l }
+          else if (nb) body[nb] = body[nb] "\n" l
+        }
+        for (b = 1; b <= nb; b++) sub(/(\n[ \t]*)+$/, "", body[b])
+      }
+      { line[NR] = $0 }
+      END {
+        h = ENVIRON["HEADING"]; mine = NR + 1
+        for (i = 1; i <= NR; i++) if (line[i] == "## My notes") { mine = i; break }
+        for (s = 1; s < mine; s++) if (line[s] == "## " h) break
+        if (s == mine) {
+          for (k = 1; k < mine; k++) print line[k]
+          if (mine > 1 && line[mine - 1] !~ /^[ \t]*$/) print ""
+          print "## " h
+          for (b = 1; b <= nb; b++) { print ""; print body[b] }
+          if (mine <= NR) print ""
+          for (k = mine; k <= NR; k++) print line[k]
+          exit
+        }
+        for (e = s + 1; e < mine; e++) if (line[e] ~ /^##? /) break
+        n = 0; k = s + 1
+        while (k < e) {
+          if (line[k] ~ /^### /) {
+            for (j = k + 1; j < e && line[j] !~ /^#(##?)? /; j++) ;
+            for (b = 1; b <= nb; b++) if (!used[b] && name[b] == substr(line[k], 5)) break
+            if (b <= nb) {
+              used[b] = 1; out[++n] = body[b]
+              for (last = j - 1; last > k && line[last] ~ /^[ \t]*$/; last--) ;
+              for (m = last + 1; m < j; m++) out[++n] = line[m]
+              k = j; continue
+            }
+          }
+          out[++n] = line[k++]
+        }
+        for (t = n; t > 0 && out[t] ~ /^[ \t]*$/; t--) ;
+        for (m = t + 1; m <= n; m++) tail[m - t] = out[m]
+        tn = n - t; n = t; added = 0
+        for (b = 1; b <= nb; b++) if (!used[b]) { out[++n] = ""; out[++n] = body[b]; added = 1 }
+        if (added && tn == 0 && e <= NR) tail[++tn] = ""
+        for (k = 1; k <= s; k++) print line[k]
+        for (m = 1; m <= n; m++) print out[m]
+        for (m = 1; m <= tn; m++) print tail[m]
+        for (k = e; k <= NR; k++) print line[k]
+      }' < "$note" | replace "$note" || { rm -f "$blocks"; die "can't write $note"; }
+    rm -f "$blocks"; unlock; echo "$note" ;;
   path)
     [ -n "$2" ] || usage
     need_vault
