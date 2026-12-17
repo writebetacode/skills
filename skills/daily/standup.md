@@ -18,7 +18,7 @@
    - Reviews, oldest PR first (`createdAt`, `created_at`): requested, or with pushes since their latest review, saying it needs another look.
    - Owed: mentions, threads, DMs and source to-dos awaiting them (never vault to-dos: longer-term), and each unresolved thread or general comment on their open PRs whose last word isn't theirs, with what it asks. A reply owed in a conversation ends its why with `(since <month> <day>)`: the day `<this skill's base directory>/owed-since.sh <link>…` prints (one call for all; `new` → today), which later standups read back. 21 weekdays or more → aged out: named once in the reply if it prints `yes`, else left out. An assignment, approval asked or source to-do never ages out.
    - Update PRs (Dependabot, Renovate), whatever `## Daily` names: `<this skill's base directory>/update-prs.sh` prints one per line, `<checkout> <url> <title>`; `limit <checkout>` → `Not checked: <repo>: hit the list limit`; `not-checked <checkout>: <why>` → `Not checked: <repo>: <why>`, never asking.
-   - Their open PRs closest to merging: failing CI, changes requested, conflicts, approved.
+   - Their open PRs closest to merging: failing CI, changes requested, conflicts, approved; on GitHub, each one's state from `<this skill's base directory>/pr-state.sh <url>…` (`not-checked` → `Not checked: <url>: <why>`).
    - Tickets assigned and not done, with status, by priority.
 
    The last day's Still to do joins these, never marked left over: already listed or aged out → skip; a PR or ticket no source lists → done or no longer theirs, so left out, unless that source hit its limit or wasn't reached; work with no PR or ticket → with their PRs, saying so.
