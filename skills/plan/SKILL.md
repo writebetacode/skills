@@ -44,7 +44,7 @@ Ask the user things only in `same-page` rounds: the request, then each open choi
    ````
 
    Handed over agreed by a calling skill → the first line names who agreed it and which skill handed it over, the fence the request as given. A secret in it (a token, password or key) → its name and where it's kept, never its value, since with a vault this file lands there. `## Since` starts with the first change to the agreed request (a `same-page` round on the checker's findings, or a revision), each later one at its end.
-   Something broken (bug, error, failing test, incident, alert) with no findings given → `research` skill on it first; then plan the findings' recommended fix. Only a dependency upgrade (from `build`, outgrowing one PR) → no spec (`spec: none`): steps 3, 5, 6 and 7. Speccing an area as it is today, changing nothing → each spec says what the code does now (why: from its history, else `Open:`); no AC from any.
+   Something broken (bug, error, failing test, incident, alert) with no findings given → `research` skill on it first; then plan the findings' recommended fix. Speccing an area as it is today, changing nothing → each spec says what the code does now (why: from its history, else `Open:`); no AC from any.
 3. Research: first `vault`'s lookup for the repos, features and topics the request touches, then the plans and research their hubs link that bear on it: where to start, not where to stop, so `research` still covers each thing they leave open or stale and each the tasks will change code on, briefed with what the notes say so it checks rather than redoes. Then the `research` skill once, handed every topic the specs or tasks need and what the notes say, each topic's report saved as `research/<topic>.md`, covering how it works here and the patterns to follow, versions in use and each upgrade needed with its breaking changes and where, the repos and domain areas touched with their specs (in the folders `${CLAUDE_PLUGIN_ROOT}/bin/specs-dir.sh <repo path>` prints), what tasks should reuse, and any choice only trying settles.
 4. Write `specs/<area>.md` for each area the request touches and each other area's spec it makes untrue, per [spec-file.md](spec-file.md), each started from:
    - Its path in the repo it ships in: the file specifying this area in a folder `specs-dir.sh <repo path>` prints, whatever its name (a dated or per-change spec counts; several → the newest, the others read as sources). None → the first folder printed, named as its specs are (`<area>.md` when named by area, or none yet).
@@ -53,7 +53,7 @@ Ask the user things only in `same-page` rounds: the request, then each open choi
 
    ```
    ticket: <key | URL | none>
-   spec: <none | draft | approved YYYY-MM-DD>[: <area> <repo>@<commit> <path>, …]
+   spec: <draft | approved YYYY-MM-DD>[: <area> <repo>@<commit> <path>, …]
 
    ## MRs
 
