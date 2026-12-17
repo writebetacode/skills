@@ -12,7 +12,7 @@ It builds from `plan`'s folder in your vault (checked specs, a ticket per PR, ta
 
 ## Behaviour
 
-- A request or findings that fit one PR, with nothing in doubt, are built without questions; anything else goes to `plan`.
+- A request or findings that fit one PR, with nothing in doubt, are built without questions; anything else goes to `plan`, except a dependency upgrade too big for one PR, which it stops on and leaves to you.
 - Each acceptance criterion gets a failing test, then the least code that passes. A bug's repro is the first test.
 - Docs a change makes untrue are fixed in its commit, never history or the plan's specs. The repo's formatter and linter run on what it changed.
 - Each task commits as soon as its tests pass; a commit hook's rewrites are staged and tried once more.
@@ -20,7 +20,7 @@ It builds from `plan`'s folder in your vault (checked specs, a ticket per PR, ta
 - Then it stops once for the PR: what each task did, each criterion's test, the review's fixes and what's left for you. Changes you ask for reshape only uncommitted tasks; one that changes a ticket or spec goes back to `plan`.
 - Work left uncommitted when a session ended is picked up, never built again.
 - It commits the plan's specs with the first task, each at its path in the repo, never tickets or tasks.
-- It lists the PRs in merge order and asks before opening them.
+- It lists the PRs in merge order and asks before opening them, then gives their links in that order; the PRs themselves don't list it.
 - Landing, it rebases, fixes CI and answers threads, then waits for your go to push and post, never merging. A CI test that fails there but passes locally is reported with the job's log and left for you; a PR someone else wrote goes to `review`.
 - A PR in another repo is landed in that repo's checkout.
 - Once every PR merges, it prunes their branches and offers to archive the plan.
@@ -42,6 +42,7 @@ It builds from `plan`'s folder in your vault (checked specs, a ticket per PR, ta
 
 - A stop after each task, a review after each task, and a review of landing fixes.
 - Carrying code over from a split branch, investigating a flaky CI test, and linking the repo's specs from an archived plan's note.
+- Planning a dependency upgrade too big for one PR, and editing earlier PRs to add the later ones' links.
 
 ## Questions
 

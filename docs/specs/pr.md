@@ -8,7 +8,7 @@ Writing a title in the repo's style and filling its template by hand is busywork
 
 ## What
 
-It works on GitHub and GitLab, saying "pull request" or "merge request" to match, and squashes on merge unless asked for a merge commit. For stacked PRs, its caller gives the base and the merge order.
+It works on GitHub and GitLab, saying "pull request" or "merge request" to match, and squashes on merge unless asked for a merge commit. For stacked PRs, its caller gives the base.
 
 ## Behaviour
 
@@ -30,3 +30,4 @@ It works on GitHub and GitLab, saying "pull request" or "merge request" to match
 ## Out of scope
 
 - Splitting a branch into several PRs.
+- A merge-order section in the description: `build` tells you the order.

@@ -34,5 +34,13 @@ Each idea has one status:
 | Catch voice's tells before a reply is shown | Proposed | A hook that reads each reply and sends it back when it holds one of `voice`'s tells, like a bold lead-in. Three tune runs in a row found bold lead-ins in long replies with `voice` loaded, so wording alone hasn't made the rule hold. It would run in every repo, but unlike a lint hook it would change no files. |
 | Drop GitLab and Jira | Rejected | Cutting the GitLab tables from `pr`, `review`, `build` and `daily`, and Jira from `ticket` and `daily`, since this machine's sessions never used them. The maintainer uses both at work. |
 | Drop PR reviews | Rejected | `review` keeping only local reviews, with no walk, posting, threads or filing away, since this machine's sessions never reviewed a PR. The maintainer reviews PRs at work. |
-| Drop the guide's folder report | Proposed | A `setup` rerun naming each kind the vault's guide puts in another folder than the layout. The scripts keep the layout whatever the guide says, so the report changes nothing. |
-| Read only the daily sources you use | Proposed | Splitting `daily/sources.md` per host, so a standup on GitHub alone skips the GitLab and Jira tables, about 2,400 characters a run. No behaviour change. |
+| GitLab releases | Skipped for now | `release` tagging and publishing on GitLab as it does on GitHub. Dropped because nothing the maintainer releases lives on GitLab; add it back if that changes. |
+| Resume a stopped release | Skipped for now | `release` picking up a stopped release at its first step not done, adding commits landed since. No release has stopped partway, so a stopped one is finished by hand; add it back if they start to. |
+| Drop vault to-dos | Rejected | `vault` losing its to-do notes, their template and list, since this machine's vault holds none. The maintainer uses them at work. |
+| Drop people hubs | Rejected | The vault's `person` kind and its rules, since this machine's vault holds none. The maintainer uses them at work. |
+| Drop `vault tidy` | Rejected | The check that cleans up a vault's broken links, missing properties and stale claims, never run here. It's the only thing that cleans the vault, and it costs nothing until asked for. |
+| Drop daily's update PRs | Rejected | The standup's Dependabot and Renovate item. The maintainer's personal repos use them. |
+| Drop setup's debug-tool suggestions | Rejected | `setup` proposing `## Debug tools` lines for a repo that `research` reads. Cheap, and it runs only during setup. |
+| Drop Obsidian's command-line tool | Rejected | The vault scripts writing plain files instead of going through Obsidian, whose freezes took two fixes. It hasn't been a problem since those fixes. |
+| Drop setup's Obsidian settings checks | Rejected | A `setup` rerun warning when Bases is off or Daily notes' date format differs. Short, and it catches quiet breakage. |
+| Drop dated and per-change spec handling | Rejected | `plan` assuming one spec per area. In a repo that dates its specs, it would add an undated file beside them instead of updating the one that holds the area. |

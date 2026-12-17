@@ -21,7 +21,6 @@ Code written before you agree on what to build gets rewritten, and the next chan
 - Tickets follow `ticket`'s templates or your tracker's recent ones, filed only when you ask.
 - An upgrade the change needs gets its own task first, or its own MR when it reaches untouched code.
 - Once specs, tickets and tasks are written, the checker reads them all once. `plan` fixes what it flags and settles what the request, research or code answers; only what none answers comes to you, one question at a time. You aren't walked through the specs.
-- Speccing an area as it is writes what it does now, without criteria.
 - A revision restarts each spec it touches from the base's latest version, keeping the plan's changes, rewrites only uncommitted tasks, and is checked like a new plan.
 - An unfinished plan carries on where it stopped.
 - In a local-only repo, it works from the local default branch.
@@ -35,11 +34,13 @@ Code written before you agree on what to build gets rewritten, and the next chan
 - **Upgrades are tasks, never specs**: Why: a spec holds whatever versions you pick.
 - **One `research` run per plan**: Why: each run reloads `research` and would look the vault up again after `plan` already has, and a plan's topics share most of what they read.
 - **Fixed criteria where no test can fail**: Why: `build` must know when no failing test is possible, and commits specs only with a task; several no-behaviour criteria in one MR each name what they cover.
+- **No plan for an upgrade on its own**: Why: it was a path of its own with no specs, none of your plans took it, and an upgrade too big for one PR is one you'd rather work out yourself.
 - **No epics**: Why: a plan per feature does the same with one less layer.
 
 ## Out of scope
 
-- Investigating bugs, and an upgrade that fits one PR: `research` and `build` take them.
+- Investigating bugs, and an upgrade on its own: `research` and `build` take one that fits a PR, and one too big for a PR is yours to work out.
+- Speccing an area as it is, with no change to it.
 - A walk through the specs, and a second checker run.
 - Splitting an existing branch into planned PRs, and plans from before tickets or a kept request.
 

@@ -14,7 +14,7 @@ Standup, always in this format: every section, in this order, an empty one holdi
 - <what's stuck, and who or what it waits on>
 ```
 
-1. Gather, per [sources.md](sources.md); active repos: `<this skill's base directory>/active-repos.sh`, one main checkout per line.
+1. Gather, per SKILL.md's Sources and the host files it names; active repos: `<this skill's base directory>/active-repos.sh`, one main checkout per line.
    - Waiting on the user: review requests, unanswered mentions, threads, DMs, source to-dos (never vault to-dos: longer-term, not today's).
    - PRs they reviewed with pushes since their latest review.
    - Their open PRs: failing CI, changes requested, approved, conflicts; none of those and not a draft → waiting on review. On each, every unresolved thread or general comment whose last word isn't theirs → a reply owed, with what it asks.
@@ -25,7 +25,7 @@ Standup, always in this format: every section, in this order, an empty one holdi
 3. Yesterday: that day's Done.
 4. Today, numbered, never checkboxes (the EOD, not ticks, records what got done): reviews and replies owed first, then update PRs, then their PRs closest to merging, then tickets by priority. Each item names the skill that starts it, a PR by its URL since this session may not be in its repo: `/wbc:review <url>`, `/wbc:build <url>`, `/wbc:plan ABC-123`.
    - Reviews: requests and PRs with new pushes since their review, oldest PR first (GitHub `createdAt`, GitLab `created_at`), each `/wbc:review <url>`, the latter saying it needs another look.
-   - A reply owed in a conversation (mention, thread, DM, comment) ages out on its 14th working day quiet, since by then the asker has moved on, and is left out. Working days: days whose note holds a standup (the vault's day notes), weekdays before the first such note or with none; today counts. That day falling after the last day worked and by today → named once, in the reply. Others (an assignment, an approval asked, a source to-do) never age out.
+   - A reply owed in a conversation (mention, thread, DM, comment): `<this skill's base directory>/owed-since.sh <link>…`, every one in one call (exit 2 → `Not checked: replies owed: <its words>`). Each is listed with `(since <month> <day>)` after its why, from the day the script prints (`new` → today): later standups read it back from that line. 21 weekdays or more → aged out, since by then the asker has moved on: named once, in the reply, when the script prints `yes` (the last standup still listed it), else left out. Others (an assignment, an approval asked, a source to-do) never age out.
    - The last day worked's Still to do joins as ordinary items, never marked as left over: already gathered, or a reply aged out → nothing added; naming a PR or ticket no source lists → left out, since it's merged, closed or no longer theirs (that source hit its limit or wasn't reached → kept); work with no PR or ticket yet → with their PRs, saying it has no PR.
 5. Blockers: their PRs waiting on review, and that day's Blockers still true.
 6. Write it per SKILL.md's Notes as `Standup`; the user asks for changes after. Reply: the standup, the note's path if written, each reply owed named as aged out, linked, and each review filed away, with their threads still unresolved on its PR.

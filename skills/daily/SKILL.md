@@ -1,6 +1,6 @@
 ---
 name: daily
-description: Start your day with a standup (yesterday, today, blockers) built from what's waiting on you across GitHub, GitLab, Jira and connected tools like Slack, or end it with an EOD (done, still to do, blockers), in the terminal or your notes. `standup`, or `eod` with an optional day.
+description: Start your day with a standup (yesterday, today, blockers) built from what's waiting on you across GitHub, GitLab, Jira and connected tools like Slack, or end it with an EOD (done, still to do, blockers), in your vault's day note. `standup`, or `eod` with an optional day.
 disable-model-invocation: true
 ---
 
@@ -10,10 +10,14 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 Sources: `## Daily` in the loaded `~/.claude/CLAUDE.md`, a line each:
 
-- `GitHub`, `GitLab: <host>`, `Jira` → [sources.md](sources.md).
+- `GitHub` → [github.md](github.md); `GitLab: <host>` → [gitlab.md](gitlab.md); `Jira` → [jira.md](jira.md). Read only the files these name, plus what Update PRs below needs.
 - Anything else (`Slack: <tool>, <channels>`) → the connected tool it names.
 
-No section → GitHub and Jira if their login check in sources.md passes, and each GitLab host `glab auth status --all` shows logged in; end the reply suggesting `/wbc:setup`.
+No section → GitHub and Jira if the `login` row in github.md or jira.md passes, and each GitLab host `glab auth status --all` shows logged in; end the reply suggesting `/wbc:setup`.
+
+Remote commands only from those files' tables and `threads` and `comments` in review's github.md or gitlab.md; never add a flag not shown. Each names its PR's repo: `{owner}`/`{repo}` filled in, `--repo` on `gh pr` and `glab mr` commands (GitHub: `<owner/name>`; GitLab: its `https://<host>/<path>` URL). `<day>`: YYYY-MM-DD, local time. A list as long as its limit may hold more: say so in the reply.
+
+Update PRs, per active repo: host from `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` there (a worktree session's own repo: from the worktree, since Claude Code blocks commands run in its main checkout; exit 2, no `origin` → skip silently; exit 1 → `Not checked: <repo>: <why>`, never ask); `<owner/name>` from its `origin`; its `update PRs` row from that host's file, read for this alone when `## Daily` doesn't name the host. One refused → `Not checked`.
 
 The vault: `${CLAUDE_PLUGIN_ROOT}/bin/vault-root.sh`; exit 1 → say `daily` needs one, suggesting `/wbc:setup`; stop.
 

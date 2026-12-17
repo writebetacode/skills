@@ -23,7 +23,6 @@ A vault is set, at the folder `vault-root.sh` printed. Ask nothing about where. 
 
 - `<this skill's base directory>/vault-layout.sh <vault>`, written with `--write` and never `--obsidian`, which would add Obsidian settings a rerun doesn't show:
   - `add`: a layout folder, or a preset where the guide, a base or a kind's template is missing. A file that's there is never overwritten, even when it differs from the preset.
-  - `guide <kind> <its folder> <the layout's>`: a place the guide's table of kinds and folders differs from the layout. Said, and nothing moves: the scripts keep the layout whatever the guide says.
   - `row <kind>`: a kind of note the plugin gained since the vault was built. Shown as its template and its row in the guide, both added with the rest; no other line of the guide changes. A folder of theirs already where it lives stays as it is, and its notes go in beside their files.
   - `daily-format`: tell them to set Obsidian's Settings, Daily notes, Date format to `YYYY/MM/YYYY-MM-DD`, or its button makes a second day note beside the one `daily` files in `daily/<YYYY>/<MM>/`.
   - A folder it doesn't name is theirs: never moved, changed or called a problem.
