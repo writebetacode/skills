@@ -32,7 +32,7 @@ Plan asking its later questions through `same-page` shows how it plays out. Its 
 
 A case asks for a real action, never just text. Asked only to write a commit message, Haiku answered without loading the skill, so the case tested nothing.
 
-Free graders come first, since they cost nothing and give the same answer every run. A model grader votes two of three to steady its answer, but it's a small model judging, so its criteria name exactly what fails.
+Free graders come first, since they cost nothing and give the same answer every run. A pattern checks what a step achieved, not one way of writing it: a proof in a copy counts however the copy was made or the test output trimmed. A check that wanted one command's exact text and the test runner's full summary once failed a sound proof on Opus, and the case looked broken on every model. A model grader votes two of three to steady its answer, but it's a small model judging, so its criteria name exactly what fails.
 
 ## Running it
 
