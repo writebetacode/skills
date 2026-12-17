@@ -12,10 +12,10 @@ bin=$(cd "$(dirname "$0")/../../bin" && pwd -P)
   url=$(git -C "$checkout" remote get-url origin)
   # git@host:a/b.git, ssh://git@host:22/a/b, https://user@host/a/b.git → host and a/b
   hp=$(printf '%s\n' "$url" | sed -E 's#^[a-z+]+://##; s#^[^@/]*@##; s#:[0-9]+/#/#; s#:#/#; s#\.git/?$##; s#/+$##')
-  name=${hp%%/*} path=${hp#*/}
+  name=$(cd "$checkout" && "$bin/host.sh" --name) path=${hp#*/}
   err=$(mktemp "${TMPDIR:-/tmp}/wbc.XXXXXX") || exit 1
   if [ "$host" = github ]; then
-    # GitHub Enterprise by its host; github.com, or an SSH alias with no dot in it, by owner/name alone.
+    # GitHub Enterprise by its host; github.com, or a name with no dot (an SSH alias ssh -G left as it was), by owner/name.
     case $name in github.com) ;; *.*) path=$name/$path ;; esac
     if list=$(gh pr list --repo "$path" --state open --limit 200 --json number,title,url,headRefName 2>"$err"); then
       printf '%s\n' "$list" | jq -r --arg c "$checkout" \
