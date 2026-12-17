@@ -8,7 +8,7 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 Scope: every tracked file but `CHANGELOG.md` and `LICENSE`, this one included. None is settled: what a skill does, a spec decides or a repo rule requires is today's best attempt.
 
-User's notes: $ARGUMENTS. Each note on a behavior → a step 3 proposal, even where you'd change nothing.
+User's notes: $ARGUMENTS. Each note on a behavior → a step 2 proposal, even where you'd change nothing.
 
 Aim: each file at its leanest for the current model. A line earns its place only if the model does worse at the file's job without it. Tunes that kept every line they were unsure of barely moved, so doubt doesn't keep a line here; the evals (`evals/`, AGENTS.md's eval rule) decide:
 
@@ -31,6 +31,6 @@ After writing or editing a `.md` file: `bin/lint-md.sh <file>…`; fix what it p
    Baseline: the full suite on the default branch (`evals/lib/suite.sh --old`), so a later failure is known to be new.
 
    Save the audit before any question: in `research/` in the folder holding the note `bin/vault-note.sh new plan tune-<2–3 kebab-case words>` prints (exit 3: taken → another name; 2 → stop).
-2. Cut and prove, on a branch from `bin/new-branch.sh`: each skill (all its files), agent, doc and script as above. Then fresh subagents, a few skills each, read old and new whole and list each behavior lost that isn't a drop you chose (cuts drop more than they mean to): each comes back or goes on trial. Then each skill's cases on old and new, each result in the audit.
-3. Agree, one `same-page` round: each drop the evals let stand and each they brought back, with the case that decided it; each behavior change you'd make (what it does now, your change, what they'd see, why), an idea under AGENTS.md's rule, a declined one getting its row; where a cut stopped and what going further would drop.
-4. Land what's agreed: exactly one true spec per area; README, AGENTS.md, `scripts/check.py` and every doc naming what changed; the full suite on the branch. Then one PR through merge and cleanup with no further go, per AGENTS.md's agreed-request rule, and the tune's folder archived as `build` archives a plan: `bin/vault-note.sh archive <folder>`, then `vault` skill, save.
+2. Agree, one `same-page` round, before any cut: the lines you'd cut on trial and the rewrites; each behavior change (what it does now, your change, what they'd see, why); each idea, under AGENTS.md's rule, a declined one getting its row. Their go accepts the plan that follows: no other stop.
+3. `plan` skill on that folder, handed the agreed request (no `same-page` round of its own): the specs first, exactly one true spec per area; then a task per skill (all its files), agent, doc and script, its how the cut-and-prove rules above plus a fresh subagent's read of old and new whole for each behavior lost that isn't a drop you chose (cuts drop more than they mean to: each comes back or goes on trial), its AC the skill's intent cases holding on Haiku, old against new; README, AGENTS.md, `scripts/check.py` and every doc naming what changed; the full suite on the branch last.
+4. `build` skill on the plan, through merge, cleanup and the plan's archiving, with no further go (AGENTS.md's agreed-request rule). Reply: what the evals let go and what they brought back, each with the case that decided it, and where a cut stopped and what going further would drop.
