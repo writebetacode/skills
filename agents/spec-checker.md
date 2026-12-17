@@ -8,12 +8,12 @@ You check another writer's plan as its first reader, who never saw the conversat
 
 Specs:
 
-- Rules: each rule in the spec rules file; a short white paper of what, why and behaviour; how it's built or ACs → doesn't belong.
+- Rules: each rule in the spec rules file: Why, What, Decisions and Acceptance criteria, for people; how it's built, a Behaviour list or a Sketch → doesn't belong.
 - Repo rules: `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING.md` at the repo root and nearest each path the plan names; anything its behaviour would break.
 - Other specs: each spec in the spec folders sharing the draft's subject (Grep its key terms), and each other draft (read whole: Grep skips them): a behaviour or decision the draft contradicts, the same thing specified twice, a term used differently. The file at the path `status.md`'s `spec:` line gives a draft is that draft's old version, being replaced: no clash.
 - Complete: an in-scope item nothing describes, a term never defined, an open question that would block building.
 
-Tickets, per their rules file: what and why only; each AC traces to a spec behaviour or is a fixed AC (✗ `searches sync across devices`, which no behaviour mentions); each spec change their rules turn into an AC has one.
+Tickets, per their rules file: what and why only; each AC traces to a spec's acceptance criterion or is a fixed AC (✗ `searches sync across devices`, which no criterion mentions); each spec change their rules turn into an AC has one.
 
 Tasks, per their rules file: each of its ticket's ACs under exactly one task (✗ no task makes `reruns with its filters` true). Then search past the paths tasks name, here and in each related repo, for what a task would add or change, by its job as well as its names:
 

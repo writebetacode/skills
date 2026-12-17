@@ -1,6 +1,6 @@
-`specs/<area>.md`: one per domain area (a skill, `payments`), named for it, never for a plan or change; every change to an area updates it. A white paper for people (the voice line applies), read in minutes without the conversation or research: what the area does as users and callers see it, why, and how it behaves. Never how it's built (components, code layout, interfaces, storage, tests, repos, upgrades: tasks) or ACs (tickets). ✗ `LockoutService in auth/ stores the lock time in Redis` ✓ `A locked-out user sees when they can try again`. No links or ticket keys; code only in Sketch. Omit empty sections.
+`specs/<area>.md`: one per domain area (a skill, `payments`), named for it, never for a plan or change; every change to an area updates it. For people (the voice line applies), read in minutes without the conversation or research: why the area exists, what it does, the main decisions behind it, and what it must do. Tickets, tasks and PRs carry the rest. Never how it's built (components, code layout, interfaces, storage, tests, repos, upgrades: tasks). ✗ `LockoutService in auth/ stores the lock time in Redis` ✓ `A locked-out user sees when they can try again`. No links or ticket keys. Omit empty sections.
 
-- Area with a spec: its base version, rewritten as today's truth to these rules (other sections, scenarios, ACs: fold their what and why into the sections below; drop the rest); each overturned Decision → the new one and why. New area: only what this change defines.
+- Area with a spec: its base version, rewritten as today's truth to these rules (other sections, like Behaviour, Sketch or scenarios: fold their why into Why or a Decision and what must hold into Acceptance criteria; drop the rest); each overturned Decision → the new one and why. New area: only what this change defines.
 
 ````
 # <Area>
@@ -15,17 +15,13 @@
 
 <The feature set; the areas and people it works with.>
 
-## Behaviour
-
-- <one thing a user or caller sees>
-
-## Sketch
-
-<Only if it helps picture it: an endpoint, type, payload or command, a few lines; never a full API.>
-
 ## Decisions
 
 - **<Topic>**: <decision>. Why: <reason>. Not <alternative>: <why>.
+
+## Acceptance criteria
+
+- <what the area must do, as someone using or calling it would check it>
 
 ## Out of scope
 
@@ -37,5 +33,5 @@
 ````
 
 - Under ~600 words.
-- Behaviour: one line per thing a user or caller would notice, never per edge case or test; one a test pins → out unless arbitrary.
-- Decisions: only arbitrary ones and ones a later change could undo without knowing why. A bug's proven cause → the why of the Decision it shapes.
+- Decisions: the main ones, arbitrary or a later change could undo without knowing why. A bug's proven cause → the why of the Decision it shapes.
+- Acceptance criteria: a handful, each observable, at the level a person would check the area by, never per edge case or test; they outlive the tickets that built it.

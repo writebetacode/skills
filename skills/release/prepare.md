@@ -1,7 +1,7 @@
 Draft the release; publish.md commits and ships it:
 
 1. `<this skill's base directory>/next-version.sh`, plus the version or bump the user named, if any: it fetches, then prints the last tag (or `none`) and the next version, then each commit to release, oldest first, with its changelog group. A `commits call for …` line on stderr → pass it on in the reply. On exit 3: reply `Nothing to release since <last tag>` with the reason it printed and stop.
-2. `branch` skill: `chore/release-v<version>`.
+2. `<this skill's base directory>/../../bin/new-branch.sh chore/release-v<version>`.
 3. Prepend to `CHANGELOG.md` (new file: under `# Changelog`), empty groups omitted:
 
    ```

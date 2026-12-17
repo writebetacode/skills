@@ -5,6 +5,8 @@ description: Write or tighten text an agent reads: skills, agents, prompts, suba
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
+After a compaction, read again each file your current step names before going on: only this file comes back by itself.
+
 Reply with only the prompt. A new file → only its path. A file changed, a rewrite included → its path, then each behavior the change alters, a line each (none → one line saying so). No lead-in, other summary, notes or caveats.
 
 After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.

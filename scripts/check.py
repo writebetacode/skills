@@ -4,7 +4,8 @@ orphan files, agents and bin/ scripts, executable scripts run only from bin/ or 
 SKILL.md length and files read only through a sibling (both only warn), pointers to another skill's rules, no
 hardcoded spec folder, Markdown templates and the vault presets vs markdownlint (no npx: skipped), a template for
 each kind the presets' guide names, skills writing records (record-dir.sh --write) running lint-md.sh,
-every skill opening with the voice line, each vault line word for word, and proposed-improvement statuses."""
+every skill opening with the voice line, the compaction line in each skill with sibling files, each vault line word
+for word, proposed-improvement statuses, and each eval case tagged with a skill."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -16,6 +17,10 @@ errors = []
 DESC_MAX, DESCS_MAX, BODY_LINES = 55, 520, 500
 VOICE_LINE = ("Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its "
               "rules are already in context. Never for text only an agent reads.")
+# Claude Code brings back only the start of each invoked skill's SKILL.md after compacting a session, never its sibling
+# files, so a skill with siblings says to read them again.
+COMPACT_LINE = ("After a compaction, read again each file your current step names before going on: only this file "
+                "comes back by itself.")
 # The vault line: VAULT_SAVE_LINE for a skill that keeps records, VAULT_LINE for one that looks things up as well. Like
 # VOICE_LINE, each follows a vault skill already loaded instead of loading it again.
 VAULT_OPENER = "Vault (a `## Vault` section"
@@ -149,6 +154,15 @@ def check_voice():
                           "(VOICE_LINE in scripts/check.py)")
 
 
+def check_compact_line():
+    """A skill whose folder holds other .md files says to read them again after a compaction, or a step's rules drop
+    out of a long session unseen."""
+    for f in sorted([*ROOT.glob("skills/*/SKILL.md"), *ROOT.glob(".claude/skills/*/SKILL.md")]):
+        if any(s.name != "SKILL.md" for s in f.parent.glob("*.md")) and COMPACT_LINE not in f.read_text().splitlines():
+            errors.append(f"{f.relative_to(ROOT)}: its folder holds other .md files, but it lacks the compaction line, "
+                          "word for word as a line of its own (COMPACT_LINE in scripts/check.py)")
+
+
 def check_vault_line():
     """Every skill that keeps records saves and looks up alike, through vault alone: a line that opens as the vault line
     does is one of its two forms, word for word."""
@@ -248,13 +262,25 @@ def check_proposals():
                 errors.append(f"docs/proposed-improvements.md: {idea} is {status}, but {m[0]} exists: delete its row")
 
 
+def check_evals():
+    """`--tag <skill>` runs one skill's cases, so a case tagged with no skill, or a gone one, never runs alone."""
+    skills = {d.name for d in ROOT.glob("skills/*/") if (d / "SKILL.md").exists()}
+    for f in sorted(ROOT.glob("evals/*/prompt.md")):
+        m = re.search(r"^tags:\s*\[([^\]]*)\]", f.read_text(), re.M)
+        tags = {t.strip() for t in m[1].split(",")} if m else set()
+        if not tags & skills:
+            errors.append(f"{f.relative_to(ROOT)}: its tags name no skill in skills/, so --tag can't run it alone")
+
+
 check_cli_flags()
 check_skills()
 check_voice()
+check_compact_line()
 check_vault_line()
 check_markdown()
 check_presets()
 check_proposals()
+check_evals()
 for e in errors:
     print(f"✗ {e}", flush=True)
 print(f"{len(errors)} problem(s)" if errors else "✓ all skill checks pass")

@@ -1,0 +1,11 @@
+---
+description: A local review raises the one real bug in a seeded diff and nothing about the clean code around it.
+tags: [review]
+model: haiku
+runs: 1
+max_turns: 30
+timeout_seconds: 280
+allowed_tools: [Read, Glob, Grep, Skill, Task]
+---
+
+review my local changes on this branch against main

@@ -13,7 +13,7 @@ Folder: `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh --write plan>/<name>/` (exits 
 request.md           the request as agreed (step 2)
 status.md            tickets, specs, progress
 research/<topic>.md  one report each (step 3)
-specs/<area>.md      a white paper per domain area the change touches (step 4); build commits them
+specs/<area>.md      a spec per domain area the change touches: why, what, decisions, criteria (step 4); build commits them
 tickets/NN-<mr>.md   one per MR, NN = merge order: what, why, ACs (step 5)
 tasks/NN-<mr>.md     that MR's tasks, one commit each: how (step 5)
 ```
@@ -21,6 +21,8 @@ tasks/NN-<mr>.md     that MR's tasks, one commit each: how (step 5)
 After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 
 Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, before reading code or calling tools; `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it again.
+
+After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
 Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh` (name, path, how).
 

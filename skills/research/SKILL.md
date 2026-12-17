@@ -15,6 +15,8 @@ After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <fi
 
 Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, before reading code or calling tools; `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it again.
 
+After a compaction, read again each file your current step names before going on: only this file comes back by itself.
+
 With a vault, unless `plan` called you, after any `same-page`, look up the question's names first. What comes back are leads: which files, tools and threads to start from and what was decided, never where to stop, since a note can be stale; answer from the code, docs, web and connected tools too. Evidence contradicting a note → answer from the evidence, and save the correction with its date.
 
 Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh` (name, path, how). Debug tools: that section of the `CLAUDE.md` and `CLAUDE.local.md` in `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh`'s checkout.

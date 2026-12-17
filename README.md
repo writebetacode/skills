@@ -39,7 +39,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 5. `review` reviews the pull requests other people write.
 6. `release` ships a version.
 
-A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning its standup lists what's waiting on you, with the skill that starts each item, and at the end of the day its EOD says what got done and what's left. `vault` keeps what any session works out in your knowledge vault (`setup` builds it), and `research`, `plan` and `review` look there before they read code, so later work starts from what earlier work found. `branch`, `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills like `plan` and `setup` settle things with you, one question at a time, and `voice` is how every skill sounds: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
+A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`. `daily` wraps around the rest: in the morning its standup lists what's waiting on you, with the skill that starts each item, and at the end of the day its EOD says what got done and what's left. `vault` keeps what any session works out in your knowledge vault (`setup` builds it), and `research`, `plan` and `review` look there before they read code, so later work starts from what earlier work found. `commit` and `pr` are the git steps the others use, and you can run them on their own too; new branches come from a shared script, always cut from the latest default branch. `same-page` is how skills like `plan` and `setup` settle things with you, one question at a time, and `voice` is how every skill sounds: everything they say to you or write for people goes through it, so it reads like one warm teammate wrote it.
 
 ## What waits for you
 
@@ -88,10 +88,6 @@ Use it to keep what a session works out, so the next one starts from it instead 
 
 ## Git skills
 
-### wbc:branch
-
-Use it to start new work from the latest default branch, with a name your team can read at a glance, like `feat/abc-123-login-lockout`. It can stack on another branch instead, and it never stashes or throws away your changes.
-
 ### wbc:commit
 
 Use it so your history explains why things changed, without you writing the message. It commits what you've staged, or what the session just changed when nothing is staged, as a conventional commit tagged with the ticket from your branch name.
@@ -129,7 +125,7 @@ To tell it which logs, error trackers and databases it can read when it's chasin
 
 ### wbc:plan
 
-Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you and keeps it as agreed, starts from what your knowledge vault already knows, writes a short spec for each area it touches, splits the work into tickets (one per pull request) and tasks (one per commit), and has a fresh agent check the whole plan once in place of your approval, bringing you only what that check can't settle, linking the plan in the vault to its feature, its repos and the research it rests on.
+Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you and keeps it as agreed, starts from what your knowledge vault already knows, writes a short spec for each area it touches (why it exists, what it does, the main decisions behind it and what it must do), splits the work into tickets (one per pull request) and tasks (one per commit), and has a fresh agent check the whole plan once in place of your approval, bringing you only what that check can't settle, linking the plan in the vault to its feature, its repos and the research it rests on.
 
 ### wbc:build
 
@@ -137,7 +133,7 @@ Use it to turn a plan, a bug's findings or a small change into tested, reviewed 
 
 ### wbc:review
 
-Use it to review a pull request or merge request, then go through its findings one at a time before anything posts, opening with what the change is for, how well it fits your repo and whether to approve, or to review your own local changes. A fresh agent drafts every review, re-reviews included, from a short set of rules and never sees earlier findings, so your session keeps only the findings and old ones can't steer a new look. It reads the feature's note and its research in your knowledge vault first, if you have one, follows every name the change touches into this repo and your related ones, and holds the change to its ticket, your specs, its own names and the patterns it follows, deciding for itself how deep to go and whether to split a large change. A second fresh agent proves every finding before it's kept, running it in a throwaway worktree where that settles it, and every finding it can't disprove stays (with a sentence on why when one might not be worth raising, so the call to withdraw stays yours). It flags changes nobody asked for, like a reformatted doc, files the review away once the PR merges or closes, and in your vault links each review to its feature, plan and research, adding a line to the feature's note when the PR merges.
+Use it to review a pull request or merge request, then go through its findings one at a time before anything posts, opening with what the change is for, how well it fits your repo and whether to approve, or to review your own local changes. A fresh agent drafts every review, re-reviews included, from a short set of rules and never sees earlier findings, so your session keeps only the findings and old ones can't steer a new look. It reads the feature's note and its research in your knowledge vault first, if you have one, follows every name the change touches into this repo and your related ones, and holds the change to its ticket, your specs, its own names and the patterns it follows, deciding for itself how deep to go and whether to split a large change. It raises only problems it can trace to what goes wrong, never a nit or a guess. A second fresh agent proves every finding before it's kept, running it in a throwaway worktree where that settles it, and every finding it can't disprove stays (with a sentence on why when one might not be worth raising, so the call to withdraw stays yours). It flags changes nobody asked for, like a reformatted doc, files the review away once the PR merges or closes, and in your vault links each review to its feature, plan and research.
 
 To have it check repos that depend on this one, run `/wbc:setup`, or list them yourself in the repo's `CLAUDE.md` or `CLAUDE.local.md` (`plan` and `research` read the same list):
 
@@ -152,7 +148,7 @@ To have it check repos that depend on this one, run `/wbc:setup`, or list them y
 
 ### wbc:voice
 
-Use it when text is for people, so it reads like a warm teammate wrote it rather than an AI. It drafts and rewords replies, notes and docs, explains terse output in plain words, and every other skill runs what it writes for people through it.
+Use it when text is for people, so it reads like a warm teammate wrote it rather than an AI. It's a short recipe for how good text reads, not a check after the fact: every other skill writes what people read by it, and you can ask it to draft or reword replies, notes and docs, or explain terse output in plain words.
 
 ### wbc:prompt-writer
 
@@ -161,3 +157,21 @@ Use it to write or tighten a skill, agent, prompt or subagent brief so every lin
 ### wbc:same-page
 
 Use it so you and Claude agree on what you mean before work starts. It plays your request back with examples that would catch a misreading and asks one question at a time until you confirm; skills that settle things with you, like `plan` and `setup`, ask through it.
+
+---
+
+## Evals
+
+`evals/` holds a few cases that run real requests against the skills with `claude plugin eval`, with and without the plugin, so a change to a skill shows whether what it's for still happens. The whole suite runs on Haiku in a few minutes for under 10 cents:
+
+```sh
+claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 1 -j 8 --max-cost-usd 0.25
+```
+
+To check one skill on Opus, the model you'd run it on, tag it:
+
+```sh
+claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 1 --tag commit --model opus --ablation none --max-cost-usd 0.5
+```
+
+Each case builds its own throwaway repo, so it needs no network, vault or settings of yours. Results go to `evals/results/`, which git ignores.

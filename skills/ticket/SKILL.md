@@ -5,6 +5,8 @@ description: GitHub or GitLab issues and Jira work items. Use when asked to file
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
+After a compaction, read again each file your current step names before going on: only this file comes back by itself.
+
 Tracker, first match:
 
 1. Jira key (`ABC-123`) → Jira. GitHub/GitLab URL or a named tracker → that one.
