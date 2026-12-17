@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.21.0 — 2026-12-17
+
+**Leaner skills, with evals ramped up the models**
+[v0.20.0...v0.21.0](https://github.com/writebetacode/skills/compare/v0.20.0...v0.21.0)
+
+### Breaking
+
+- feat!: Leaner skills, each cut proven by intent evals ([e8405bb](https://github.com/writebetacode/skills/commit/e8405bbb0a46f53e936fd6eb906e2fcebc320f00))
+
+### Features
+
+- feat: Ramp slipping evals up the models, every case on Haiku ([aa15109](https://github.com/writebetacode/skills/commit/aa15109c66b3fc8f470e50c30d68ad3fc3b6cfb5))
+
 ## 0.20.0 — 2026-12-16
 
 **Skills proven by evals, then made leaner**
