@@ -15,6 +15,9 @@
 #                                there: else exit 1, making nothing, since an ideas/ folder there may be the user's.
 #   move <note> <folder>         Prints the new path. A folder record, or its own note, moves whole. Exit 3: the target
 #                                exists.
+#   archive <record folder>      The folder, its note inside, to completed/<today>-<its name>/ beside it, completed/
+#                                made when missing. Prints the new path. Exit 3: the target exists (never moved into
+#                                it); exit 1: the folder is in a completed/ already.
 #   rename <note> <name>         The note under a new name, cleaned as new cleans it, each link to it fixed: through
 #                                Obsidian's move, else by rewriting [[old name]] links (case aside) in every note. A folder
 #                                record's own note renames its folder too, a date in front kept. Prints the new path.
@@ -341,6 +344,18 @@ case $1 in
       ob move path="${src#"$vault"/}" to="${dest#"$vault"/}"
     fi
     [ -e "$dest" ] || mv "$src" "$dest" || die "can't move $src to $to"
+    echo "$dest" ;;
+  archive)
+    [ -n "$2" ] || usage
+    no_dots "$2"
+    [ -d "$2" ] || die "no folder $2"
+    src=$(cd "$2" && pwd -P)
+    inside "$src/x"
+    up=$(dirname "$src")
+    [ "$(basename "$up")" = completed ] && die "$src is archived already"
+    dest=$up/completed/$(date +%Y-%m-%d)-$(basename "$src")
+    [ -e "$dest" ] && { echo "$dest"; exit 3; }
+    mkdir -p "$up/completed" && mv "$src" "$dest" || die "can't move $src to $dest"
     echo "$dest" ;;
   rename)
     [ -n "$2" ] && [ -n "$3" ] || usage
