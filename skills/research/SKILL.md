@@ -9,7 +9,7 @@ Change nothing but a bug's folder and the vault.
 
 Called by `plan` or `prompt-writer`: no `same-page`. By `plan`: no vault lookup; one report per topic, each headed `# <topic>`. Else, first, before any tool call: the user's own words have one reading ("What Next.js version are we on?") → go; several ("look into auth": provider? bug? audit?) → `same-page`, then research the agreed request.
 
-Something broken → read [investigate.md](investigate.md), in a new folder `<${CLAUDE_PLUGIN_ROOT}/bin/record-dir.sh --write research>/<2–4 kebab-case words>/` (exits 2 → stop), or one you're told to continue.
+Something broken → read [investigate.md](investigate.md), in a new folder, or one you're told to continue.
 
 After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 
@@ -19,7 +19,7 @@ After a compaction, read again each file your current step names before going on
 
 Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh`. Debug tools: `## Debug tools` in `CLAUDE.md` and `CLAUDE.local.md` of `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh`'s checkout.
 
-Answer from the code, docs, web and connected tools. Only trying settles it → experiment, only in a detached worktree under `${TMPDIR:-/tmp}`; then remove it and stop each process you started.
+Answer from the code, docs, web and connected tools. Only trying settles it → experiment only in a copy: `${CLAUDE_PLUGIN_ROOT}/bin/scratch-worktree.sh add`, plus `--changes` when the uncommitted work bears on it (it carries staged, unstaged and new files); then `scratch-worktree.sh remove <path>` and stop each process you started.
 
 ## Questions
 

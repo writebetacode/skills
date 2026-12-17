@@ -44,6 +44,8 @@ A plan's specs go into each repo with its first commit, at their path there; its
 
 Before copying, `build` checks whether anyone changed one of those specs on the default branch since the plan copied it. If so, it writes nothing and hands the plan back to `plan`, since overwriting the spec would undo someone else's change. It doesn't try to tell this plan's own merged PRs apart from another person's edit: that's rare, and costs one revision. Once the repo's copy is in place, the plan's copy is made to match it, so the record of what was planned is what shipped.
 
+It reads which specs to copy from the same script `plan` records them with, so the two can't read that record differently.
+
 ## Branches, stacks and worktrees
 
 Each PR gets its own branch. One that doesn't stack is cut from the latest default branch on the remote, never a local copy that may be stale. When a plan's PRs stack, each branch is cut from the PR below it, or from that PR's own base once it has merged. A plan can span several repos, and each PR is built in its own repo. In a worktree session, `build` stays in that checkout: switching the main checkout's branch would switch it under another session.
@@ -65,6 +67,8 @@ It never resolves a thread, even a bot's. The person who opened it, or you, deci
 ## Closing a plan
 
 Once every PR has merged, `build` deletes their local branches where that's safe and offers to archive the plan. On your yes, it moves the plan in with the completed ones, dated, and marks its note completed.
+
+Archiving moves the folder through the vault's own script, which refuses a target that's already there rather than nesting one folder inside another the way a plain move does.
 
 ## The vault
 

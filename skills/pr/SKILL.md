@@ -12,7 +12,7 @@ Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → say there's no `origin` re
 **Open** (the branch has an open one → update it). On the base branch → say it needs its own branch; stop.
 
 1. Push, never forced; rejected → say why; stop. Uncommitted changes → say they aren't in it.
-2. Title: the caller's, else the style of recent merged titles (`merged`); none clear → conventional, ticket from the branch: ✓ `fix(#142): Stop double-charging empty carts`.
+2. Title: the caller's, else the style of recent merged titles (`merged`); none clear → conventional, ticket from `${CLAUDE_PLUGIN_ROOT}/bin/branch-ticket.sh`: ✓ `fix(#142): Stop double-charging empty carts`.
 3. Body, wrapped in `<!-- pr-body:start -->` and `<!-- pr-body:end -->`, in a temp file outside the repo: the repo's PR/MR template filled in, else:
 
    ```
@@ -30,7 +30,7 @@ Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → say there's no `origin` re
    ```
 
    ≤10 Changes bullets, grouped past that. Link an issue only once `issue` finds it.
-4. New → `create`, assigned to the user; give its URL. Existing → replace only what's between the markers (none → insert at the top): `edit-body`, plus `edit-title` if the title no longer fits.
+4. New → `create`, assigned to the user; give its URL. Existing → its description (`view`) through `<this skill's base directory>/body.sh <body file>`, which swaps in the body and keeps the rest byte for byte (exit 1 → its words; stop): `edit-body` with what it printed, plus `edit-title` if the title no longer fits.
 
 **Draft/ready**: only when asked.
 

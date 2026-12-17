@@ -10,11 +10,16 @@
 #                                < > ?) becomes a space, so take the name from the path printed. Placed by its kind, or
 #                                in [folder]: a review's, or any folder when no vault is set. Prints the new path.
 #                                A day whose name starts with a date goes where days puts it, and days runs first.
-#                                Exit 3: a note already has that name (case aside, templates/ aside); its path printed.
+#                                Exit 3: a note already has that name (case aside, templates/ aside), or a plan,
+#                                research or idea folder of that name exists; its path printed.
 #                                An idea only in a vault with its own templates/idea.md, the sign setup turned ideas on
 #                                there: else exit 1, making nothing, since an ideas/ folder there may be the user's.
 #   move <note> <folder>         Prints the new path. A folder record, or its own note, moves whole. Exit 3: the target
 #                                exists.
+#   archive <record folder>      The folder, its note inside, to completed/<today>-<its name>/ beside it, completed/
+#                                made when missing. Prints the new path. Exit 3: the target exists (never moved into
+#                                it); exit 1: the folder is in a completed/ already, or isn't a plan, research or idea
+#                                folder holding its own note.
 #   rename <note> <name>         The note under a new name, cleaned as new cleans it, each link to it fixed: through
 #                                Obsidian's move, else by rewriting [[old name]] links (case aside) in every note. A folder
 #                                record's own note renames its folder too, a date in front kept. Prints the new path.
@@ -24,12 +29,20 @@
 #   push <note> <property> <value>      Adds the value to a list unless it's there.
 #   add <note> <heading> <line>         The line at the end of that heading's section; a missing heading is added just
 #                                       above "## My notes". Never under "## My notes", which is the user's.
+#   put <note> <heading> < blocks       Each "### <name>" block read from stdin replaces its namesake under "## <heading>",
+#                                       else goes at that section's end; a missing heading is added as add adds one.
+#                                       Every other line stays. Exit 1: stdin isn't only ### blocks.
+#   touch <note>                 What every save does: today's day note made when missing (new day), [[<today>]] on
+#                                the note's day list unless there, its updated set to today. Prints the day note's path.
+#   files <note>                 A folder record's own note: its "## Files" rewritten to list each file in its folder
+#                                (hidden ones aside) as a relative Markdown link, spaces and brackets escaped; lines
+#                                there that aren't links stay above them. A missing heading is added as add adds one.
 #   path <name>                  The note with that name. Exit 1: none.
 #   days                         Files each day note in daily/ whose name starts with a date (YYYY-MM-DD) in
 #                                daily/<YYYY>/<MM>/, or daily/past-years/<YYYY>/<MM>/ once that year is over, so no
 #                                folder holds a year's worth. Prints each new path. Plain moves, since links go by name.
 #                                One whose place holds a note already stays where it is, said on stderr.
-# set, push, add and rename's link fixes hold a lock beside each note while they read and write it, so two calls at once
+# set, push, add, put, files and rename's link fixes hold a lock beside each note while they read and write it, so two calls at once
 # both land. A note keeps its mode, and a symlinked note is written where it points.
 # With a vault set, each note and folder given must be in it, and hold no ".." part, so a permission that lets the script
 # run unasked reaches no other file; with none set (a vault setup is still building), any is taken.
@@ -309,6 +322,7 @@ case $1 in
     else hit=$(find "$dir" -maxdepth 1 -type f -name '*.md' | awk -v n="$name" '{ b = $0; sub(/.*\//, "", b); sub(/\.md$/, "", b); if (tolower(b) == tolower(n)) { print; exit } }')
     fi
     [ -n "$hit" ] && { echo "$hit"; exit 3; }
+    [ -z "$folder" ] && case $kind in plan | research | idea) [ -e "$dir" ] ;; *) false ;; esac && { echo "$dir"; exit 3; }
     tmpl=$(dirname "$0")/../presets/knowledge/templates/$kind.md
     own=
     [ "$vst" -eq 0 ] && [ -f "$vault/templates/$kind.md" ] && { tmpl=$vault/templates/$kind.md; own=1; }
@@ -341,6 +355,22 @@ case $1 in
       ob move path="${src#"$vault"/}" to="${dest#"$vault"/}"
     fi
     [ -e "$dest" ] || mv "$src" "$dest" || die "can't move $src to $to"
+    echo "$dest" ;;
+  archive)
+    [ -n "$2" ] || usage
+    no_dots "$2"
+    [ -d "$2" ] || die "no folder $2"
+    src=$(cd "$2" && pwd -P)
+    inside "$src/x"
+    up=$(dirname "$src")
+    [ "$(basename "$up")" = completed ] && die "$src is archived already"
+    # Only a record folder: a wrong path would otherwise move day notes, or the whole vault out of itself.
+    own=$src/$(basename "$src").md
+    [ -f "$own" ] && { [ "$vst" -eq 1 ] || [ "$(record_folder "$own")" = "$src" ]; } ||
+      die "$src isn't a plan, research or idea folder holding its own note"
+    dest=$up/completed/$(date +%Y-%m-%d)-$(basename "$src")
+    [ -e "$dest" ] && { echo "$dest"; exit 3; }
+    mkdir -p "$up/completed" && mv "$src" "$dest" || die "can't move $src to $dest"
     echo "$dest" ;;
   rename)
     [ -n "$2" ] && [ -n "$3" ] || usage
@@ -419,6 +449,112 @@ case $1 in
           if (mine <= NR) print ""
           for (k = mine; k <= NR; k++) print line[k]
         }
+      }' < "$note" | replace "$note" || die "can't write $note"
+    unlock; echo "$note" ;;
+  put)
+    [ -n "$2" ] && [ -n "$3" ] || usage
+    note=$(note_of "$2") || exit $?
+    heading=$(printf '%s\n' "$3" | sed 's/^#* *//')
+    [ "$heading" = "My notes" ] && die "## My notes is the user's: agents never write there"
+    blocks=$(mktemp "${TMPDIR:-/tmp}/wbc.XXXXXX") || die "can't make a temp file"
+    cat > "$blocks"
+    first=$(awk 'NF { print; exit }' "$blocks")
+    case $first in "### "?*) ;; *) rm -f "$blocks"; die "put takes ### blocks on stdin, starting with one" ;; esac
+    grep -Eq '^##? ' "$blocks" && { rm -f "$blocks"; die "put takes ### blocks only: no # or ## heading"; }
+    take_lock "$note"
+    HEADING=$heading BLOCKS=$blocks awk '
+      BEGIN {
+        while ((getline l < ENVIRON["BLOCKS"]) > 0) {
+          if (l ~ /^### /) { nb++; name[nb] = substr(l, 5); body[nb] = l }
+          else if (nb) body[nb] = body[nb] "\n" l
+        }
+        for (b = 1; b <= nb; b++) sub(/(\n[ \t]*)+$/, "", body[b])
+      }
+      { line[NR] = $0 }
+      END {
+        h = ENVIRON["HEADING"]; mine = NR + 1
+        for (i = 1; i <= NR; i++) if (line[i] == "## My notes") { mine = i; break }
+        for (s = 1; s < mine; s++) if (line[s] == "## " h) break
+        if (s == mine) {
+          for (k = 1; k < mine; k++) print line[k]
+          if (mine > 1 && line[mine - 1] !~ /^[ \t]*$/) print ""
+          print "## " h
+          for (b = 1; b <= nb; b++) { print ""; print body[b] }
+          if (mine <= NR) print ""
+          for (k = mine; k <= NR; k++) print line[k]
+          exit
+        }
+        for (e = s + 1; e < mine; e++) if (line[e] ~ /^##? /) break
+        n = 0; k = s + 1
+        while (k < e) {
+          if (line[k] ~ /^### /) {
+            for (j = k + 1; j < e && line[j] !~ /^#(##?)? /; j++) ;
+            for (b = 1; b <= nb; b++) if (!used[b] && name[b] == substr(line[k], 5)) break
+            if (b <= nb) {
+              used[b] = 1; out[++n] = body[b]
+              for (last = j - 1; last > k && line[last] ~ /^[ \t]*$/; last--) ;
+              for (m = last + 1; m < j; m++) out[++n] = line[m]
+              k = j; continue
+            }
+          }
+          out[++n] = line[k++]
+        }
+        for (t = n; t > 0 && out[t] ~ /^[ \t]*$/; t--) ;
+        for (m = t + 1; m <= n; m++) tail[m - t] = out[m]
+        tn = n - t; n = t; added = 0
+        for (b = 1; b <= nb; b++) if (!used[b]) { out[++n] = ""; out[++n] = body[b]; added = 1 }
+        if (added && tn == 0 && e <= NR) tail[++tn] = ""
+        for (k = 1; k <= s; k++) print line[k]
+        for (m = 1; m <= n; m++) print out[m]
+        for (m = 1; m <= tn; m++) print tail[m]
+        for (k = e; k <= NR; k++) print line[k]
+      }' < "$note" | replace "$note" || { rm -f "$blocks"; die "can't write $note"; }
+    rm -f "$blocks"; unlock; echo "$note" ;;
+  touch)
+    [ -n "$2" ] || usage
+    note=$(note_of "$2") || exit $?
+    today=$(date +%Y-%m-%d)
+    dayn=$("$0" new day "$today"); st=$?
+    [ "$st" -eq 0 ] || [ "$st" -eq 3 ] || exit "$st"
+    case $dayn in "$vault"/daily/*) ;; *) die "today's day note can't be made: $dayn has its name" ;; esac
+    if [ "$note" != "$dayn" ]; then
+      "$0" push "$note" day "[[$today]]" >/dev/null && "$0" set "$note" updated "$today" >/dev/null || exit $?
+    fi
+    echo "$dayn" ;;
+  files)
+    [ -n "$2" ] || usage
+    note=$(note_of "$2") || exit $?
+    folder=$(record_folder "$note")
+    [ -n "$folder" ] || die "$note isn't a plan, research or idea folder's own note"
+    list=$(cd "$folder" && find . -type f ! -path '*/.*' ! -path "./$(basename "$note")" | sed 's|^\./||' | LC_ALL=C sort |
+      awk '{ t = $0; gsub(/%/, "%25", t); gsub(/ /, "%20", t); gsub(/\(/, "%28", t); gsub(/\)/, "%29", t); gsub(/#/, "%23", t)
+             gsub(/\[/, "%5B", t); gsub(/\]/, "%5D", t); s = $0; gsub(/\[/, "\\[", s); gsub(/\]/, "\\]", s)
+             print "- [" s "](" t ")" }')
+    take_lock "$note"
+    LIST=$list awk '
+      { line[NR] = $0 }
+      END {
+        n = split(ENVIRON["LIST"], l, "\n"); mine = NR + 1
+        for (i = 1; i <= NR; i++) if (line[i] == "## My notes") { mine = i; break }
+        for (s = 1; s < mine; s++) if (line[s] == "## Files") break
+        if (s == mine) {
+          for (k = 1; k < mine; k++) print line[k]
+          if (mine > 1 && line[mine - 1] !~ /^[ \t]*$/) print ""
+          print "## Files"; if (n) print ""; for (k = 1; k <= n; k++) print l[k]
+          if (mine <= NR) print ""
+          for (k = mine; k <= NR; k++) print line[k]
+          exit
+        }
+        for (e = s + 1; e < mine; e++) if (line[e] ~ /^##? /) break
+        m = 0
+        for (i = s + 1; i < e; i++) if (line[i] !~ /^- \[([^]\\]|\\.)*\]\([^)]*\)[ \t]*$/) keep[++m] = line[i]
+        for (a = 1; a <= m && keep[a] ~ /^[ \t]*$/; a++) ;
+        for (b = m; b >= a && keep[b] ~ /^[ \t]*$/; b--) ;
+        for (k = 1; k <= s; k++) print line[k]
+        if (a <= b) { print ""; for (k = a; k <= b; k++) print keep[k] }
+        if (n) { print ""; for (k = 1; k <= n; k++) print l[k] }
+        if (e <= NR) print ""
+        for (k = e; k <= NR; k++) print line[k]
       }' < "$note" | replace "$note" || die "can't write $note"
     unlock; echo "$note" ;;
   path)

@@ -1,7 +1,7 @@
 Redact secrets and personal data in all you write.
 
 1. Use Related repos, Debug tools and `## Tools` in `~/.claude/CLAUDE.md`; read the vault note a tool's line names before using it.
-2. Reproduce. In the folder's `research/path.md`, walk the failing path, input → symptom, a line per step citing `path:line`, else `assumed`. Rule each possible cause in or out, assumed steps first, in `research/<lead>.md`, cited.
+2. Reproduce. A new folder: the one `<this skill's base directory>/../../bin/vault-note.sh new research <2–4 kebab-case words>` makes for its note (exit 3: taken → another name; 2 → stop). In its `research/path.md`, walk the failing path, input → symptom, a line per step citing `path:line`, else `assumed`. Rule each possible cause in or out, assumed steps first, in `research/<lead>.md`, cited.
 3. Proof: the repro fails, then passes with only the cause patched out; no proof → not the cause. Say where it lives: its commit, or uncommitted work. Can't reproduce → confidence ≤ medium.
 4. Ask the user (`same-page`) only what nothing you can reach answers.
 5. A fresh `wbc:debug-checker` subagent at medium effort, never a fork (one that saw your reasoning reads the evidence as you did), given only paths (problem, cause with proof, `research/`, repo), sets the confidence within step 3's cap. Check the gaps you can, rerunning it once if the evidence changed; the rest → Not checked. Rejected → next cause, or none holds.

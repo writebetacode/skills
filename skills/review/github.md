@@ -12,4 +12,4 @@ GitHub, via `gh`. Never add a flag not shown. `{owner}`/`{repo}` stay literal; g
 | approve | `"event": "APPROVE"` in `batch`; alone: `gh pr review <n> --approve` |
 | resolve | `gh api graphql -F id=<thread id> -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'` |
 
-`batch` JSON, by `jq -n --rawfile`: `{"commit_id": "<head sha>", "event": "COMMENT" | "APPROVE" | "REQUEST_CHANGES", "comments": [{"path": "<path>", "line": <n>, "side": "RIGHT" | "LEFT" (a removed line), "body": <body>}]}`. A line not in the diff fails the whole review → report it; stop; never resubmit without it.
+`batch` JSON: the `batch.json` post.md's `to-post.sh` writes. A line the host still refuses fails the whole review → report it; stop; never resubmit without it.

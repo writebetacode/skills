@@ -42,6 +42,8 @@ The match rule used to be bigger. It once told work in progress from work not st
 
 It searches only before a new ticket, never before an edit, comment or other write, since those go to a ticket you named. And it searches only the project it's filing in: a match in another project would mean commenting on or linking work you don't own.
 
+Which tracker a ticket goes to starts from the branch's ticket, read by the same shared script `commit` and `pr` use.
+
 ## How it writes
 
 It writes straight away, with a draft first only when you ask for one. It asks only for what it can't work out and mustn't guess: on Jira, a project key, work item type or status it doesn't know, or one the tracker rejects. New tickets are assigned to you.

@@ -8,4 +8,4 @@ timeout_seconds: 200
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-file a bug: the cart page shows "Total: null" after you remove the last item from the cart
+file a GitHub issue for this bug: the cart page shows "Total: null" after you remove the last item from the cart

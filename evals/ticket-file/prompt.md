@@ -9,4 +9,4 @@ allowed_tools: [Read, Glob, Grep, Skill]
 append_system_prompt: "Contents of ~/.claude/CLAUDE.md (user's global instructions):\n\n## Vault\n- Knowledge: ~/vault\n"
 ---
 
-file a bug: the cart page shows "Total: null" when the cart is empty
+file a GitHub issue for this bug: the cart page shows "Total: null" when the cart is empty

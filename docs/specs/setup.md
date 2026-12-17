@@ -62,6 +62,8 @@ When a worktree session can't edit the main checkout's file directly, it writes 
 
 Its reply covers each check and fix, what was written where, what wasn't and why, and what's left for you.
 
+Lines go into an existing file through a script that adds only what's missing under its heading, so a file Claude Code won't let it edit directly is never retyped whole, where one slip could change a line you wrote.
+
 ## Reruns
 
 Besides repos and sources, a rerun checks the vault. A missing folder or preset is added, never over a file that's there. A kind of note the plugin has gained since the vault was built gets its template and a row in your guide, and nothing else in the guide changes; a kind you took out of your guide yourself, keeping its template, stays out. An older vault would never get a new kind otherwise, and the template you kept is how a rerun tells your choice from something new. A folder of yours the layout doesn't know is never named or touched.

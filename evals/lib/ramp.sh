@@ -1,9 +1,9 @@
 #!/bin/sh
-# ramp.sh <case> [plugin dir]: how far up the models an eval case holds. The suite runs every case on Haiku, and
-# passing there is the goal; a case that slips there is run 3 times on Sonnet, then Opus, stopping at the first model
-# that passes all 3. Holding higher up says the skill works on the models above and tightening it for Haiku is a
-# choice; slipping on Opus too says the skill or the case needs work now. Run it on the old text (a worktree of the
-# default branch, as [plugin dir], with this branch's evals/ copied in so both run the same cases) and the new to
+# ramp.sh <case> [<plugin dir> | --old]: how far up the models an eval case holds. The suite runs every case on Haiku,
+# and passing there is the goal; a case that slips there is run 3 times on Sonnet, then Opus, stopping at the first
+# model that passes all 3. Holding higher up says the skill works on the models above and tightening it for Haiku is a
+# choice; slipping on Opus too says the skill or the case needs work now. Run it on the old text (--old: a worktree of
+# origin/<default> with this branch's evals/ copied in, from old-text.sh, so both run the same cases) and the new to
 # tell a regression from a case that was already slipping.
 # Prints a line per model (`haiku 2/3 $0.03`), each run that slipped under it with its trace (kept, to find out why)
 # and the checks it failed, then one of `holds on haiku`, `holds from sonnet up`, `holds on opus only` or
@@ -12,17 +12,19 @@
 # erred or hit its cost cap). Caps: $0.50 for Haiku's 3 runs, $2.50 for Sonnet's, $4 for Opus's; the bigger models run
 # one at a time, since a cap is checked only between runs.
 set -u
-case=${1:?usage: ramp.sh <case> [plugin dir]}
+case=${1:?usage: ramp.sh <case> [<plugin dir> | --old]}
 here=$(cd "$(dirname "$0")/../.." && pwd -P)
-dir=$(cd "${2:-$here}" 2>/dev/null && pwd -P) || { echo "no folder ${2:-}" >&2; exit 3; }
+. "$here/evals/lib/old-text.sh"
+if [ "${2:-}" = --old ]; then
+  dir=$(old_text "$here") || { echo "couldn't make the old text's worktree" >&2; exit 3; }
+else
+  dir=$(cd "${2:-$here}" 2>/dev/null && pwd -P) || { echo "no folder ${2:-}" >&2; exit 3; }
+fi
 [ -f "$dir/evals/$case/case.yaml" ] || { echo "no case $case in $dir/evals" >&2; exit 3; }
 command -v jq >/dev/null || { echo "ramp.sh needs jq" >&2; exit 3; }
 
 # A worktree of this repo (the old text, say) is this repo's own code, so it's trusted as this checkout is.
-common() { (cd "$1" && cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null && pwd -P); }
-trust=
-[ "$dir" != "$here" ] && [ -n "$(common "$here")" ] && [ "$(common "$dir")" = "$(common "$here")" ] &&
-  trust=--trust-plugin
+trust=$(trust_flag "$dir" "$here")
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/ramp.XXXXXX") || exit 3
 trap 'rm -r "$tmp"' EXIT

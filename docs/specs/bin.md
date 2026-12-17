@@ -12,6 +12,8 @@ Markdown was the plainest case. This repo lints its own Markdown on every edit, 
 
 A script only one skill runs stays with that skill; only what more than one skill needs is shared. No skill runs another skill's script, so no skill depends on another's files. The vault's starting kit sits outside every skill for the same reason: `setup` copies it into a new vault, and the vault scripts fall back to it.
 
+That now goes for every step that comes out the same every time, not only the ones several skills share: a skill's own mechanical step is a script in its folder, and a step that's partly judgment splits, the script doing the mechanical part and the model the rest.
+
 ## What every script keeps to
 
 - It runs on macOS and Linux alike, using only what both the BSD tools on a Mac and the GNU tools elsewhere support, since the skills run on both.
@@ -29,6 +31,8 @@ A repo with no remote yet, common for new local work, is told apart from a remot
 
 Spec folders are found from the Markdown the repo tracks, most specs first, wherever they sit. Repos keep specs in many places, the folder with the most specs is the one the team uses, and a folder git ignores is never the repo's. A repo's name in the vault comes from the hub whose remote matches it, so every checkout of one repo lands on the same hub whatever its folder is called.
 
+A branch's ticket is read by one rule all the skills share. A repo's host name resolves an SSH alias to the real host, and the related repo whose remote matches a URL is found the same way repo names are matched, so an SSH and an HTTPS address for one repo agree.
+
 ## Branches
 
 A new branch always starts from the remote's default branch, fetched first, even when the caller names the default, so new work never starts on a stale local copy, as tasks once did, starting out behind. A caller can stack it on another branch instead. Uncommitted changes come along, and ones that clash stay where they are, never stashed or thrown away. A name already taken, here or on the remote, stops it. The new branch doesn't track the branch it started from, so a plain push or pull never lands there by accident.
@@ -36,6 +40,8 @@ A new branch always starts from the remote's default branch, fetched first, even
 This used to be a skill. It became a script because there's no judgment in it, and the skill cost a description in every session and a step in every build.
 
 Cleaning up after a merge is shared too. It deletes a local branch only once its work is in the default branch, squash merges included, never one checked out in a worktree, and says why it kept each branch it kept. The `pr` spec says why it works that way.
+
+A throwaway copy of a checkout, for a proof or a test run, is made the same way by every skill that needs one: detached, under the temp folder, and carrying the checkout's uncommitted and new files when asked, without touching them. Only a copy it made can be removed through it. A finished PR review is filed the same way whichever skill files it: its copy of the code removed, never by force, and its file moved under merged or closed. That one touches a repo as well as the vault, so it sits outside the vault scripts and asks first, like the commands it replaced.
 
 ## The vault
 
@@ -50,6 +56,8 @@ With a vault set, these scripts change nothing outside it, even through a path t
 Obsidian's command-line tool is reached only through these scripts, which run only the few commands the vault needs. The tool can also delete notes and run code, so no skill calls it directly, and one permission covers the scripts. The tool can hang on a question it asks in its window, or ignore a plain request to stop, so each call gets ten seconds and is then stopped, by force if need be, and a call that fails or times out falls back to plain files. The tool reports success even when a command failed, so each call is judged by what it actually did.
 
 A note goes through Obsidian only into a folder Obsidian already knows, since a note put into a folder made a moment before went missing from Obsidian's view until it reloaded. A move goes through Obsidian only when Obsidian fixes links on its own, since otherwise it stops to ask. A whole folder record and day notes move as plain files: the tool moves one note at a time, and links go by name anyway.
+
+Records are made, finished and kept current the same way everywhere. A new plan, research or idea folder claims its name, with its note, only when it's free as a folder and as a note. A finished record moves to a dated folder beside it, never into one already there. A section like the standup replaces its own earlier copy in a note, every other line kept. A save links today's day note and dates the note, and a folder record lists its own files with links that survive spaces in their names. A repo's hub is found or made with its remote checked, so two repos never share one. A plan records where each spec started under the repo's own name, so `build` finds it from any worktree.
 
 ## Markdown linting
 

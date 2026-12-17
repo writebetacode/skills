@@ -34,6 +34,8 @@ Blockers are your other open PRs waiting on someone's review, drafts aside, and 
 
 The standup is written straight away, with no questions first. Settling Today one question at a time used to cost a round trip every morning; now you ask for changes after, if you want any.
 
+The standup and EOD go into the day's note through a script that replaces only their own sections, so a rerun updates them instead of adding a second copy, and every other line in the note stays as it was. Which day counts as the last one worked is worked out by a script too, a week back at most, across weekends, month ends and last year's notes.
+
 ## Replies you owe
 
 A reply you owe in a conversation shows when a standup first listed it, like "(since Dec 2)", so you can see how long someone has waited. The date comes from the earliest standup that listed it as a reply owed, not just yesterday's. Reading it that way matters twice: a reply that aged out but that its source still returns would otherwise come back as new, and a PR's link that also shows up as a review or as one of your PRs would otherwise start a reply's clock.
@@ -69,6 +71,8 @@ A few choices fit one source's quirks. GitHub PR status is fetched one PR at a t
 Each standup looks at the reviews still marked active in your active repos. One whose PR has merged or closed moves aside to merged or closed, its throwaway checkout and leftover posting files go, and `vault` records the move. It reads only which PR the review is for, leaving the findings to `review`. A checkout with uncommitted changes is never forced away: it stays, and the reply says so. The reply also names each review it filed that still has your threads unresolved on the PR, so a conversation you started isn't forgotten once its review is put away.
 
 This stayed in `daily` when it stopped running reviews, since filing needs no review, only whether the PR is still open. It adds no line about the merge to the feature's note in the vault: your host already keeps that history, and hubs that logged every PR grew without saying anything new.
+
+It files them with the same script `review` uses when a PR it reviewed has merged or closed, so a review file ends up in the same place, the same way, whichever skill got to it first.
 
 ## What it promises
 

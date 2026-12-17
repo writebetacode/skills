@@ -18,4 +18,4 @@ Change nothing but day notes and done reviews' filing; never review, post, reply
 
 ## Notes
 
-The day's note: the path `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh new day <YYYY-MM-DD>` prints (exit 3: it existed), passing on its stderr. Exit 2, or a path outside the vault's `daily/` (another note's) → say so; write no note. Under its `## Standup` or `## EOD` (missing → add it above `## My notes`, else at the end), each `###` section replaces its namesake, else is appended. Every other byte stays: the note is the user's.
+The day's note: the path `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh new day <YYYY-MM-DD>` prints (exit 3: it existed), passing on its stderr. Exit 2, or a path outside the vault's `daily/` (another note's) → say so; write no note. Then `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh put <that path> Standup|EOD`, its `###` sections in a quoted heredoc: each replaces its namesake there, the rest of the note, the user's, untouched.

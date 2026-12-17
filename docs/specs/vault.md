@@ -24,6 +24,8 @@ Every save checks that its links lead somewhere and that the note hangs on at le
 
 Nothing it writes into a note is ever run by the shell on the way there, since claims often quote code in backticks.
 
+The parts of a save that are the same every time run as scripts: today's day note made and linked, the note's `updated` date, and a plan's or research's list of its own files. By hand, a step got skipped now and then, and file names with spaces broke their links.
+
 ## Looking things up
 
 A lookup finds the hubs for each name it's asked about, then the records they link that bear on the question, and hands back each one's path, what it says and its date, hubs first. These are leads, not facts: a note can go stale, so the caller checks against the code whatever it's going to rely on. A lookup says where to start, never where to stop.

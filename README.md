@@ -22,7 +22,7 @@ Each skill calls the CLI for the host it's working with, so install only the one
 - [GitHub CLI](https://github.com/cli/cli#installation) (`gh`) for GitHub pull requests, issues and releases.
 - [GitLab CLI](https://gitlab.com/gitlab-org/cli/-/blob/main/docs/installation_options.md) (`glab`) 1.115 or later for GitLab merge requests and issues. `review` needs 1.122 or later, and so do `build` and `daily` when they read review comments.
 - [Atlassian CLI](https://developer.atlassian.com/cloud/acli/guides/install-acli/) (`acli`) for Jira work items.
-- [jq](https://jqlang.org/download/), which `review` uses to build GitHub comments, `daily` uses to read your sessions, `setup` uses to let Claude into your knowledge vault, and the GitLab skills use to look up your username.
+- [jq](https://jqlang.org/download/), which `review` uses to build GitHub comments, `daily` uses to read your sessions and pull requests, `release` uses to set the version in JSON manifests, `setup` uses to let Claude into your knowledge vault, and the GitLab skills use to look up your username.
 - [Node.js](https://nodejs.org/en/download) (`npx`), which the skills use to run markdownlint on the Markdown files they write, like specs, changelogs, plans and findings. A file your repo commits follows the repo's own markdownlint config if it has one.
 - [Obsidian](https://obsidian.md/download) 1.12 or later, only if you want the skills to use its command-line tool in your knowledge vault. The vault works as plain Markdown without it.
 
@@ -164,18 +164,15 @@ Use it so you and Claude agree on what you mean before work starts. It plays you
 
 `evals/` holds cases that test what each skill is for, run as real requests with `claude plugin eval`. Each guards one promise you'd notice if it broke: a review posts nothing until you say so, setup writes nothing until you confirm, a standup lists the review waiting on you. Change what a skill says, run its cases on the old text and the new, and a cut that lost something shows up before it ships.
 
-Every case runs on Haiku, the cheapest model, so the suite stays fast and a skill that passes there runs anywhere. One skill's cases, three runs each:
+Every case runs on Haiku, the cheapest model, so the suite stays fast and a skill that passes there runs anywhere. One skill's cases, three runs each, then the same on the default branch's text with your branch's cases:
 
 ```sh
-claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 3 --ablation none --tag review --max-cost-usd 0.5
+evals/lib/suite.sh --tag review
+evals/lib/suite.sh --tag review --old
 ```
 
-The whole suite, about 5 minutes and well under a dollar:
+The whole suite, about 5 minutes and well under a dollar: `evals/lib/suite.sh`. It prints each case's passes and cost, and the traces of the runs that slipped.
 
-```sh
-claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 1 --ablation none -j 8 --max-cost-usd 1
-```
-
-A case that slips on Haiku now and then gets ramped: `evals/lib/ramp.sh <case>` reruns it on Sonnet, then Opus, and says the smallest model it passes every time on. Holding higher up means the skill works on those models; slipping on Opus too means the skill or the case needs work. To check a change, ramp the case on the old text too: pass a worktree of the default branch, with your branch's `evals/` copied in, as a second argument.
+A case that slips on Haiku now and then gets ramped: `evals/lib/ramp.sh <case>` reruns it on Sonnet, then Opus, and says the smallest model it passes every time on. Holding higher up means the skill works on those models; slipping on Opus too means the skill or the case needs work. To check a change, ramp the case on the old text too: `evals/lib/ramp.sh <case> --old`.
 
 Each case builds its own throwaway repo, with stand-ins for `gh`, `glab`, `acli`, `npx`, the git host and the vault, so it needs no network, vault or settings of yours. Results go to `evals/results/`, which git ignores.

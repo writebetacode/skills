@@ -10,14 +10,8 @@ After a compaction, read again each file your current step names before going on
 
 One run, start to published release, with no stop for a go: running it is the user's go. Stop only when a step fails; say why.
 
-Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → say a release needs an `origin` remote; stop; exit 1 → ask). GitLab → say `release` works only on GitHub; stop. Read [github.md](github.md).
-
-Under way (a `chore/release-v*` branch, or `origin/<default>`'s newest `CHANGELOG.md` version untagged on `origin`) → say what's under way and stop: finishing a stopped release is the user's. None → read [prepare.md](prepare.md), then [publish.md](publish.md).
+Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → say a release needs an `origin` remote; stop; exit 1 → ask). GitLab → say `release` works only on GitHub; stop. Read [github.md](github.md), then [prepare.md](prepare.md) and [publish.md](publish.md).
 
 Version: the one the commits call for, unless the user names a version or a bump (`patch`, `minor`, `major`), in the arguments or their words: pass it to `next-version.sh`; never choose one yourself. Any other word (e.g. a leftover `go`) changes nothing.
 
 After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
-
-A new release, once its version is known, before anything else: tag `v<version>` exists locally or on `origin` (`git ls-remote --tags origin v<version>`) → say so; stop.
-
-Version files: each manifest, hidden folders included, holding the project's version (`package.json`, `pyproject.toml`, `Cargo.toml`, `.claude-plugin/plugin.json`…) and the lockfile entries mirroring it (`package-lock.json`, `Cargo.lock`). JS: `npm version <version> --no-git-tag-version`. None → changelog only.

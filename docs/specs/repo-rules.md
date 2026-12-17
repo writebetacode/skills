@@ -6,11 +6,13 @@ They cover four things: how an agreed request runs to its merge, how specs stay 
 
 ## An agreed request runs through
 
-Once you and the agent agree a request through `same-page`, it runs to its merge with no further go. `build` commits each task, opens the PR, has `pr` merge it, prunes the branches and archives the plan. The agent comes back to you only for what puts the two of you off the same page: a question only you can answer, work drifting from what was agreed, or a checker's or reviewer's finding it disagrees with. A step that fails, or a conflict it can't settle, still stops where its skill says. Findings the end review marks as possibly worth withdrawing stay unfixed and are named in the last reply, without stopping.
+Once you and the agent agree a request through `same-page`, it runs to its merge with no further go: `plan` turns it into specs, tickets and tasks a checker confirms, standing in for your approval, then `build` commits each task, opens the PR, has `pr` merge it, prunes the branches and archives the plan. The agent comes back to you only for what puts the two of you off the same page: a question only you can answer, work drifting from what was agreed, or a checker's or reviewer's finding it disagrees with. A step that fails, or a conflict it can't settle, still stops where its skill says. Findings the end review marks as possibly worth withdrawing stay unfixed and are named in the last reply, without stopping.
 
 This exists because every go the skills waited for in this repo got the same answer. The shipped skills still wait for everyone else, whose repos have their own reviewers and CI, so the rule lives here and not in them.
 
 Follow-up work asked for in the same session stays on that session's branch, since you want a session's work in one PR. Releasing never happens through this: `/wbc:release` reaches everyone who installed the plugin, so it's yours alone. After a release here, the agent updates your installed plugin (and re-imports it into `agy` if that's installed) and tells you a restart loads it, because the skills you run are the installed copy, not this checkout.
+
+Every agreed request goes through `plan` and then `build`, a tune of the skills included. Skipping the plan once skipped its research and its checker too, and you had to ask where it went.
 
 ## Specs stay true
 
@@ -31,6 +33,8 @@ Every case runs on Haiku, never moved off it: passing on the cheapest model is t
 ## Writing here
 
 Text an agent reads follows `prompt-writer`; text people read follows `voice`. Each fact lives in one place, except a rule every skill needs, which is either one shared script they all run or an identical line in each skill that `scripts/check.py` checks word for word. Ideas for new skills or features go to `docs/proposed-improvements.md` with your verdict, and one you've rejected is never proposed again.
+
+A step that comes out the same every time is a script the skill runs, never prose the model carries out; a step that's partly judgment splits, the script doing the rest. Prose steps came out a little differently each run and on each model, and the slips were silent: an empty release, a dropped co-author.
 
 ## What it leaves out
 

@@ -30,7 +30,7 @@ Each release gets a section at the top of the changelog. It holds the version an
 
 Subjects go in word for word, because reworded lines lost their `feat!:` or `fix:` prefix. The changelog is linted once written, so a repo that lints its Markdown needs no fix-up after each release. Changelogs in other shapes, like Keep a Changelog with its Unreleased section, aren't supported, since nothing released this way used one.
 
-The version is set in every manifest that holds it, hidden folders included, and in the lockfile entries that mirror it. A plain listing once missed the plugin's hidden manifest, and that release kept the old version. A project with no version file gets only the changelog.
+The version is set in every manifest that holds it, hidden folders included, and in the lockfile entries that mirror it. A plain listing once missed the plugin's hidden manifest, and that release kept the old version. A project with no version file gets only the changelog. A manifest holding a version other than the last release's stops the release before anything is written, since that version was set by hand or by another tool, and overwriting it would hide whichever was right.
 
 ## Committing, merging and tagging
 
@@ -38,7 +38,7 @@ The release commit holds only the changelog and the version files, under the sub
 
 Its PR is merged with a merge commit, or squashed where the repo allows only that. Either way the release commit lands under that subject, because the next release skips commits by it; under any other subject, the next changelog would list this release under Other.
 
-The tag, annotated, goes on the merged commit, and only once that commit is on the remote's default branch: tagging a commit that wasn't there locally once failed a release. The published release takes the new changelog section as its notes. The reply gives the release's link, the version and its theme.
+The tag, annotated, goes on the merged commit, and only once that commit is on the remote's default branch: tagging a commit that wasn't there locally once failed a release. The published release takes the new changelog section as its notes, and a section that's missing or empty stops it: pulling the notes out by hand once published a release with none, after a `sed` that macOS rejects left the file empty. The reply gives the release's link, the version and its theme.
 
 ## What stops a run
 
@@ -47,6 +47,8 @@ A version that's already tagged, here or on the remote, stops a new release as s
 A release still under way stops a new run too: a release branch still there, or a changelog version on the default branch with no tag yet. It says what's under way and leaves finishing it to you. Starting over on top of a stopped release could repeat its changelog. It used to pick a stopped release back up, but no release has ever stopped partway, and resuming took a path through every step. It can come back if releases start stopping.
 
 A repo with no `origin` remote can't be released, and neither can one on GitLab. Everything released this way lives on GitHub, and GitLab releases can come back if that changes.
+
+Every step of a release that comes out the same every time runs as a script: working out the version and whether a release is already under way or tagged, writing the changelog section, setting the version files, tagging, and pulling out the notes. The model writes only the theme. A step done by hand comes out a little differently on each run and each model, and the hand-built ones are where releases went wrong: a missed version file, a reworded subject, empty notes.
 
 ## What it leaves out
 

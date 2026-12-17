@@ -1,0 +1,21 @@
+# Sourced by suite.sh and ramp.sh. old_text <repo>: prints a worktree of <repo>'s origin/<default> (fetched), at
+# ${TMPDIR:-/tmp}/<repo folder>-old-text, made or moved there, with <repo>'s evals/ copied in so old and new text run
+# the same cases. trust_flag <dir> <repo>: prints --trust-plugin when <dir> is a worktree of <repo>, its own code.
+old_text() {
+  ot_repo=$1 ot_dir=${TMPDIR:-/tmp}/$(basename "$1")-old-text
+  ot_base=$("$ot_repo/bin/default-branch.sh" "$ot_repo") || return 1
+  git -C "$ot_repo" fetch -q origin "$ot_base" || return 1
+  if [ -d "$ot_dir" ]; then
+    # Forced: its evals/ is this branch's copy, which the checkout would otherwise refuse to overwrite.
+    git -C "$ot_dir" checkout -q -f --detach "origin/$ot_base" || return 1
+  else
+    git -C "$ot_repo" worktree add -q --detach "$ot_dir" "origin/$ot_base" || return 1
+  fi
+  # Results aside: gitignored, large, some of their folders sealed.
+  rm -r "$ot_dir/evals" && (cd "$ot_repo" && tar cf - --exclude evals/results evals) | (cd "$ot_dir" && tar xf -) || return 1
+  (cd "$ot_dir" && pwd -P)
+}
+ot_common() { (cd "$1" && cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null && pwd -P); }
+trust_flag() {
+  [ "$1" != "$2" ] && [ -n "$(ot_common "$2")" ] && [ "$(ot_common "$1")" = "$(ot_common "$2")" ] && echo --trust-plugin
+}

@@ -1,7 +1,7 @@
 #!/bin/sh
-# Copies a plan's specs into the repo you're in, each to its path. Its entries: the plan's status.md `spec:` line
-# (`<area> <repo>@<commit> <path>`, comma-separated; `<commit>` may be `none` for a repo planned before its first
-# commit) whose <repo> is this repo's main checkout folder name; the copy: the plan's specs/<area>.md. Before writing
+# Copies a plan's specs into the repo you're in, each to its path. Its entries: the plan's status.md `spec:` line, as
+# vault-plan-specs.sh lists it (`<commit>` may be `none` for a repo planned before its first commit), whose repo is
+# this repo's main checkout folder name; the copy: the plan's specs/<area>.md. Before writing
 # any, it fetches origin's default branch (or uses the local default branch when there is no origin remote) and checks
 # each copy that differs from the file at its path: when the default branch's version (or its absence) matches neither
 # the entry commit's nor the copy, someone else changed that spec since the plan copied it, so it writes nothing, names
@@ -18,8 +18,7 @@ top=$(git rev-parse --show-toplevel) || exit 2
 main=$("$(dirname "$0")/../../bin/main-checkout.sh") || exit 2
 name=$(basename "$main")
 # One line per entry for this repo: <area> <commit> <path>
-entries=$(sed -n 's/^spec: [^:]*: //p' "$plan/status.md" | tr ',' '\n' |
-  awk -v n="$name" 'NF == 3 { split($2, r, "@"); if (r[1] == n) print $1, r[2], $3 }')
+entries=$("$(dirname "$0")/../../bin/vault-plan-specs.sh" list "$plan" "$name" | awk '{ print $1, $3, $4 }') || exit 2
 
 if [ -n "$back" ]; then
   while read -r area commit path; do
