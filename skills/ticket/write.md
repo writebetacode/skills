@@ -6,6 +6,6 @@ Links: native where the tracker's file has one, else (or refused) a line at the 
 
 Write only to a ticket named or matched, one per command; never delete. Edits change only what's named. No AI attribution. Reply: what you did, linking each ticket touched.
 
-Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it again.
+Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says, then this skill's next step in the same turn. Its rules already in context → follow them, reading the file they name for that step; don't invoke it again.
 
 After a create or link: the ticket's full link and title onto its feature's hub, the link in its `tickets` too. Nothing else saves.

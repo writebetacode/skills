@@ -6,7 +6,7 @@ Anyone can call it: you, Claude in a plain chat, or another skill. `plan` and `s
 
 ## Why it exists
 
-A request with more than one reading gets built the wrong way, and you find out only once the work is done. Asking helps, but a wall of questions at once is a chore to answer, and the later answers often depend on the first. One question at a time, with a guess you can simply accept, keeps each round quick.
+A request with more than one reading gets built the wrong way, and you find out only once the work is done. Asking helps, but a wall of questions at once is a chore to answer, and the later answers often depend on the first. One question at a time, with a guess you can simply accept, keeps each round quick. The guess is a statement, never a second question: "Is that right, or is it not cloned?" after one turned every round back into two.
 
 It started as something only other skills called. Plain chats still got many questions at once, so now anyone can call it, and one question per reply holds whoever is asking.
 

@@ -173,6 +173,6 @@ evals/lib/suite.sh --tag review --old
 
 The whole suite, about 5 minutes and well under a dollar: `evals/lib/suite.sh`. It prints each case's passes and cost, and the traces of the runs that slipped.
 
-A case that slips on Haiku now and then gets ramped: `evals/lib/ramp.sh <case>` reruns it on Sonnet, then Opus, and says the smallest model it passes every time on. Holding higher up means the skill works on those models; slipping on Opus too means the skill or the case needs work. To check a change, ramp the case on the old text too: `evals/lib/ramp.sh <case> --old`.
+When a case slips on Haiku, read the trace of each run that slipped first: most slips come from the skill or the check, and they'd slip on any model. Only a trace showing the model misreading a clear instruction gets ramped: `evals/lib/ramp.sh <case>` reruns it on Sonnet (and on Opus with `--opus`, which costs a dollar or more a case) and says the smallest model it passes every time on. Holding higher up means the skill works on those models; slipping there too means the skill or the case needs work. To check a change, ramp the case on the old text too: `evals/lib/ramp.sh <case> --old`.
 
 Each case builds its own throwaway repo, with stand-ins for `gh`, `glab`, `acli`, `npx`, the git host and the vault, so it needs no network, vault or settings of yours. Results go to `evals/results/`, which git ignores.

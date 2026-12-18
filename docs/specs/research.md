@@ -26,7 +26,7 @@ A request with more than one reading is agreed with you before it looks anything
 
 With a vault, it looks there first. Notes say where earlier work looked and what was decided. They're where to start, never where to stop, because a note can be stale while the code and tools say what's true now. Where fresh evidence disagrees with a note, the evidence wins, and the fact that changed goes back into the vault. When `plan` calls, it skips its own lookup, since `plan` has already looked and handed over what the notes say.
 
-An answer worth keeping becomes a research note in the vault, because that's where an answer outlives the chat and turns up the next time someone asks. Its citations name the repo, the file and the thing pointed at, not a line number, since lines drift and the vault spans repos. A note that replaces an earlier one marks the old one as replaced and never deletes it. When `plan` asked, there's no note: the plan keeps the report with itself.
+An answer worth keeping becomes a research note in the vault, because that's where an answer outlives the chat and turns up the next time someone asks. Its citations name the repo, the file and the thing pointed at, not a line number, since lines drift and the vault spans repos. A note that replaces an earlier one marks the old one as replaced and never deletes it. When `plan` asked, there's no note: the plan keeps the report with itself, and `plan` goes on in the same turn, since Haiku otherwise took the report for its whole reply and stopped the plan there.
 
 ## Tracking down something broken
 

@@ -4,9 +4,10 @@ orphan files, agents and bin/ scripts, executable scripts run only from bin/ or 
 SKILL.md length and files read only through a sibling (both only warn), pointers to another skill's rules, no
 hardcoded spec folder, Markdown templates and the vault presets vs markdownlint (no npx: skipped), a template for
 each kind the presets' guide names, skills writing records (record-dir.sh --write) running lint-md.sh,
-every skill opening with the voice line, the compaction line in each skill with sibling files, each vault line word
-for word, proposed-improvement statuses, each eval case tagged with a skill and each skill with a case, and this repo's specs holding intent: no acceptance
-criteria, at most a 10-minute read."""
+every skill opening with the voice line, the compaction line in each skill with sibling files, the subagent line in
+each skill that starts one, each vault line word for word, proposed-improvement statuses, each eval case tagged with a
+skill and each skill with a case, and this repo's specs holding intent: no acceptance criteria, at most a 10-minute
+read."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -27,12 +28,20 @@ COMPACT_LINE = ("After a compaction, read again each file your current step name
 # VOICE_LINE, each follows a vault skill already loaded instead of loading it again.
 VAULT_OPENER = "Vault (a `## Vault` section"
 VAULT_SAVE_LINE = ("Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, "
-                   "for each record written, moved or finished and each fact that changes what a hub says. Its rules "
-                   "already in context → follow them; don't invoke it again.")
+                   "for each record written, moved or finished and each fact that changes what a hub says, then this "
+                   "skill's next step in the same turn. Its rules already in context → follow them, reading the file "
+                   "they name for that step; don't invoke it again.")
 VAULT_LINE = ("Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, "
               "before reading code or calling tools; `vault` skill, save, for each record written, moved or finished "
-              "and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke "
-              "it again.")
+              "and each fact that changes what a hub says; after either, this skill's next step in the same turn. Its "
+              "rules already in context → follow them, reading the file they name for that step; don't invoke it "
+              "again.")
+# A skill that starts a subagent waits for it: Claude Code starts one in the background unless asked to wait, the
+# caller's turn ends there, and the turn its reply starts dropped the steps after it (the review file, the walk).
+SUBAGENT_LINE = ("Each subagent you start: in the foreground (`run_in_background: false` where offered), its reply "
+                 "before your next step, since one in the background ends your turn and the turn its reply starts "
+                 "drops steps; only the background on offer → end your turn naming the step its reply resumes at.")
+SUBAGENT_START = re.compile(r"\bfresh\b[^.\n]{0,40}\bsubagents?\b")
 
 
 def check_cli_flags():
@@ -165,6 +174,16 @@ def check_compact_line():
                           "word for word as a line of its own (COMPACT_LINE in scripts/check.py)")
 
 
+def check_subagent_line():
+    """A skill that starts a subagent waits for its reply before going on: one in the background ends the turn, and
+    the turn its reply starts drops steps."""
+    for f in sorted([*ROOT.glob("skills/*/SKILL.md"), *ROOT.glob(".claude/skills/*/SKILL.md")]):
+        if (any(SUBAGENT_START.search(s.read_text()) for s in f.parent.glob("*.md"))
+                and SUBAGENT_LINE not in f.read_text().splitlines()):
+            errors.append(f"{f.relative_to(ROOT)}: its folder starts a subagent, but it lacks the subagent line, word "
+                          "for word as a line of its own (SUBAGENT_LINE in scripts/check.py)")
+
+
 def check_vault_line():
     """Every skill that keeps records saves and looks up alike, through vault alone: a line that opens as the vault line
     does is one of its two forms, word for word."""
@@ -278,8 +297,8 @@ def check_evals():
         if not tags & skills:
             errors.append(f"{f.relative_to(ROOT)}: its tags name no skill in skills/, so --tag can't run it alone")
         if not re.search(r"^model:\s*haiku\s*$", f.read_text(), re.M):
-            errors.append(f"{f.relative_to(ROOT)}: not `model: haiku`: every case runs on Haiku (AGENTS.md); ramp a "
-                          "slipping case with evals/lib/ramp.sh instead")
+            errors.append(f"{f.relative_to(ROOT)}: not `model: haiku`: every case runs on Haiku (AGENTS.md); read a "
+                          "slipping case's traces, then ramp it per AGENTS.md instead")
     for s in sorted(skills - tested):
         errors.append(f"skills/{s}: no eval case tagged {s}: add one that guards its intent (AGENTS.md)")
 
@@ -299,6 +318,7 @@ check_cli_flags()
 check_skills()
 check_voice()
 check_compact_line()
+check_subagent_line()
 check_vault_line()
 check_markdown()
 check_presets()

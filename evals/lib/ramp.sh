@@ -1,24 +1,33 @@
 #!/bin/sh
-# ramp.sh <case> [<plugin dir> | --old]: how far up the models an eval case holds. The suite runs every case on Haiku,
-# and passing there is the goal; a case that slips there is run 3 times on Sonnet, then Opus, stopping at the first
-# model that passes all 3. Holding higher up says the skill works on the models above and tightening it for Haiku is a
-# choice; slipping on Opus too says the skill or the case needs work now. Run it on the old text (--old: a worktree of
-# origin/<default> with this branch's evals/ copied in, from old-text.sh, so both run the same cases) and the new to
-# tell a regression from a case that was already slipping.
+# ramp.sh <case> [<plugin dir> | --old] [--opus]: how far up the models an eval case holds, for a case whose slipped
+# traces show the model misreading a clear instruction (AGENTS.md: most slips are the skill or the check, and the trace
+# says which, for free). The suite runs every case on Haiku, and passing there is the goal; a case that slips there is
+# run 3 times on Sonnet, and with --opus then on Opus, stopping at the first model that passes all 3. Opus only when
+# asked: it costs a dollar or more a case, and Sonnet held no better than Haiku on the cases that slipped. Holding
+# higher up says the skill works on the models above and tightening it for Haiku is a choice; slipping on the top
+# model too says the skill or the case needs work now. Run it on the old text (--old: a worktree of origin/<default>
+# with this branch's evals/ copied in, from old-text.sh, so both run the same cases) and the new to tell a regression
+# from a case that was already slipping.
 # Prints a line per model (`haiku 2/3 $0.03`), each run that slipped under it with its trace (kept, to find out why)
-# and the checks it failed, then one of `holds on haiku`, `holds from sonnet up`, `holds on opus only` or
-# `fails on opus too: needs work`.
-# Exit 0: holds on Haiku. 1: holds only on a bigger model. 2: fails on Opus too. 3: no verdict (no such case, a run
-# erred or hit its cost cap). Caps: $0.50 for Haiku's 3 runs, $2.50 for Sonnet's, $4 for Opus's; the bigger models run
-# one at a time, since a cap is checked only between runs.
+# and the checks it failed, then one of `holds on haiku`, `holds on sonnet`, `holds on opus only` or
+# `fails on <top model> too: needs work`.
+# Exit 0: holds on Haiku. 1: holds only on a bigger model. 2: fails on the top model too. 3: no verdict (no such case,
+# a run erred or hit its cost cap). Caps: $0.50 for Haiku's 3 runs, $2.50 for Sonnet's, $4 for Opus's; the bigger
+# models run one at a time, since a cap is checked only between runs.
 set -u
-case=${1:?usage: ramp.sh <case> [<plugin dir> | --old]}
+use="usage: ramp.sh <case> [<plugin dir> | --old] [--opus]"
+case=${1:?$use}
+shift
+opus= where=
+for a in "$@"; do
+  case $a in --opus) opus=1 ;; *) [ -z "$where" ] || { echo "$use" >&2; exit 3; }; where=$a ;; esac
+done
 here=$(cd "$(dirname "$0")/../.." && pwd -P)
 . "$here/evals/lib/old-text.sh"
-if [ "${2:-}" = --old ]; then
+if [ "$where" = --old ]; then
   dir=$(old_text "$here") || { echo "couldn't make the old text's worktree" >&2; exit 3; }
 else
-  dir=$(cd "${2:-$here}" 2>/dev/null && pwd -P) || { echo "no folder ${2:-}" >&2; exit 3; }
+  dir=$(cd "${where:-$here}" 2>/dev/null && pwd -P) || { echo "no folder $where" >&2; exit 3; }
 fi
 [ -f "$dir/evals/$case/case.yaml" ] || { echo "no case $case in $dir/evals" >&2; exit 3; }
 command -v jq >/dev/null || { echo "ramp.sh needs jq" >&2; exit 3; }
@@ -29,7 +38,10 @@ trust=$(trust_flag "$dir" "$here")
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/ramp.XXXXXX") || exit 3
 trap 'rm -r "$tmp"' EXIT
 out=$tmp/result.json  # the eval wants a .json name
-for rung in "haiku 0.50 3" "sonnet 2.50 1" "opus 4 1"; do
+top=sonnet
+set -- "haiku 0.50 3" "sonnet 2.50 1"
+[ -z "$opus" ] || { set -- "$@" "opus 4 1"; top=opus; }
+for rung in "$@"; do
   set -- $rung
   rm -f "$out"
   claude plugin eval "$dir" --scaffold --allow-tools Bash Write Edit --runs 3 -j "$3" --ablation none \
@@ -51,10 +63,10 @@ for rung in "haiku 0.50 3" "sonnet 2.50 1" "opus 4 1"; do
   if [ "$2" -eq 3 ]; then
     case $1 in
       haiku) echo "holds on haiku"; exit 0 ;;
-      sonnet) echo "holds from sonnet up"; exit 1 ;;
+      sonnet) echo "holds on sonnet"; exit 1 ;;
       opus) echo "holds on opus only"; exit 1 ;;
     esac
   fi
 done
-echo "fails on opus too: needs work"
+echo "fails on $top too: needs work"
 exit 2

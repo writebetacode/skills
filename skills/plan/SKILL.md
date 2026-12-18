@@ -11,11 +11,13 @@ Folder, made once the request is agreed: the one holding the note `${CLAUDE_PLUG
 
 After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 
-Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, before reading code or calling tools; `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it again.
+Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, before reading code or calling tools; `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says; after either, this skill's next step in the same turn. Its rules already in context → follow them, reading the file they name for that step; don't invoke it again.
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh`.
+Each subagent you start: in the foreground (`run_in_background: false` where offered), its reply before your next step, since one in the background ends your turn and the turn its reply starts drops steps; only the background on offer → end your turn naming the step its reply resumes at.
+
+Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh`. One the request needs that's neither the checkout you're in nor listed, or listed at a path holding nothing → before research, `same-page`, asking only where it's checked out.
 
 Ask the user anything only through the `same-page` skill, one question a reply: the request, then each open choice only they can answer. Never ask for approval or walk through the specs: they agreed the request, and the checker's fresh read stands in. Write only this folder and the vault; run no experiments.
 
@@ -34,7 +36,7 @@ Ask the user anything only through the `same-page` skill, one question a reply: 
    ```
 
 5. Per MR, its ticket, then its tasks: [tickets.md](tickets.md), [../ticket/templates.md](../ticket/templates.md), [tasks.md](tasks.md).
-6. Check once: a fresh subagent using `wbc:spec-checker` at medium effort, never a fork, given only paths: this folder, `${CLAUDE_SKILL_DIR}/spec-file.md`, `tickets.md` and `tasks.md`, and per repo touched its root, spec folders and related repos'. Fix the findings you agree with, in every file they reach; settle each other one and each `Open:` from the request, research or code, else through `same-page`, one question a reply, the blocker first. Then `spec: approved <date>`, entries kept.
-7. `vault` save of the folder and its note `<name>.md`, `## Branches` listing each MR's `branch:`. Reply: folder, spec paths, tickets in merge order (title, repo, branch, task count), next step `build`.
+6. Check once: a fresh subagent using `wbc:spec-checker` at medium effort, in the foreground, never a fork, given only paths: this folder, `${CLAUDE_SKILL_DIR}/spec-file.md`, `tickets.md` and `tasks.md`, and per repo touched its root, spec folders and related repos'. Fix the findings you agree with, in every file they reach; settle each other one and each `Open:` from the request, research or code, else through `same-page`, one question a reply, the blocker first. Then `spec: approved <date>`, entries kept.
+7. `vault` save of the folder and its note `<name>.md`, `## Branches` listing each MR's `branch:`, and under `## Files` `[[<their note>]]` for any findings it plans from. Reply: folder, spec paths, tickets in merge order (title, repo, branch, task count), next step `build`.
 
 Filing or linking tickets, only when asked: `ticket` skill, each file as written, under the plan's `ticket:`; each key → its MR's `status.md` line and unstarted tasks' `branch:`; then step 7's save.
