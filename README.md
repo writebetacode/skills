@@ -22,7 +22,7 @@ Each skill calls the CLI for the host it's working with, so install only the one
 - [GitHub CLI](https://github.com/cli/cli#installation) (`gh`) for GitHub pull requests, issues and releases.
 - [GitLab CLI](https://gitlab.com/gitlab-org/cli/-/blob/main/docs/installation_options.md) (`glab`) 1.115 or later for GitLab merge requests and issues. `review` needs 1.122 or later, and so do `build` and `daily` when they read review comments.
 - [Atlassian CLI](https://developer.atlassian.com/cloud/acli/guides/install-acli/) (`acli`) for Jira work items.
-- [jq](https://jqlang.org/download/), which `review` uses to build GitHub comments, `daily` uses to read your sessions and pull requests, `release` uses to set the version in JSON manifests, `setup` uses to let Claude into your knowledge vault, and the GitLab skills use to look up your username.
+- [jq](https://jqlang.org/download/), which `review` uses to build GitHub comments, `daily` uses to read your sessions and pull requests, `release` uses to set the version in JSON manifests, `setup` uses to let Claude into your knowledge vault and to change your Claude Code settings, and the GitLab skills use to look up your username.
 - [Node.js](https://nodejs.org/en/download) (`npx`), which the skills use to run markdownlint on the Markdown files they write, like specs, changelogs, plans and findings. A file your repo commits follows the repo's own markdownlint config if it has one.
 - [Obsidian](https://obsidian.md/download) 1.12 or later, only if you want the skills to use its command-line tool in your knowledge vault. The vault works as plain Markdown without it.
 
@@ -63,7 +63,7 @@ Plans, findings, review files and day notes live in your knowledge vault, outsid
 
 ### wbc:setup
 
-Run it when you install the plugin, and again when you start on another repo. It checks the CLIs and logins the skills need, works out which of your repos depend on each other, suggests debug tools for each and sets up `daily`'s sources, builds the knowledge vault the skills keep their records in, walks you through Obsidian's command-line tool, gives each tool you use a note on how agents reach it, and checks it all again on each rerun, adding any kind of note the plugin has gained since, writing nothing until you confirm.
+Run it when you install the plugin, and again when you start on another repo. It checks the CLIs and logins the skills need, works out which of your repos depend on each other, suggests debug tools for each and sets up `daily`'s sources, builds the knowledge vault the skills keep their records in, walks you through Obsidian's command-line tool, gives each tool you use a note on how agents reach it, turns off Claude Code's fork mode so skills wait for the helpers they start instead of dropping the steps after them, and checks it all again on each rerun, adding any kind of note the plugin has gained since, writing nothing until you confirm.
 
 ### wbc:daily
 

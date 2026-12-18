@@ -1,6 +1,6 @@
 # Setup
 
-`setup` is how the wbc skills learn about your machine. You run `/wbc:setup` when you install the plugin, and again when you start on another repo or want things checked. It works through, one question at a time: the command-line tools and logins the skills need, which of your repos depend on each other, where each repo's logs, errors and databases are, which sources `daily` reads each morning, and the knowledge vault where the skills keep their records, with a note for each tool you use on how agents reach it. It shows you every change, and writes nothing until you confirm.
+`setup` is how the wbc skills learn about your machine. You run `/wbc:setup` when you install the plugin, and again when you start on another repo or want things checked. It works through, one question at a time: the command-line tools and logins the skills need, which of your repos depend on each other, where each repo's logs, errors and databases are, which sources `daily` reads each morning, the knowledge vault where the skills keep their records, with a note for each tool you use on how agents reach it, the Claude Code setting that lets skills wait for their helpers, and, if you want it, a status line. It shows you every change, and writes nothing until you confirm.
 
 It mostly serves the other skills. `plan`, `research` and `review` follow a change into the related repos it records, `research` reads its debug tools when chasing a bug, `daily` reads its sources, and every skill that keeps records writes into the vault it builds. It asks its questions through `same-page`, and saves tool notes through `vault`.
 
@@ -54,6 +54,14 @@ A note is read only when its tool is used, so it costs nothing in sessions that 
 
 It offers each host you're logged into, and each connected chat, docs or ticket tool, as a source for `daily`, and adds only the lines your Daily section lacks.
 
+## Claude Code settings
+
+`plan`, `research` and `review` each hand part of their job to a helper, a fresh agent that drafts or checks with no stake in the answer. Claude Code starts helpers in the background, and while its fork mode is on, as it is by default, an interactive session can't wait for one. The skill's turn ends when the helper starts and picks up again when its reply comes in, and that resumed turn dropped the steps after it: a review that never wrote its file or walked you through its findings, a plan that never saved. With fork mode off, the skills wait for each helper's reply and finish in one turn. So `setup` turns fork mode off in your user settings, every run, without asking: every skill that hands work off needs it, and the only thing it costs is Claude starting forks on its own, a kind of helper that copies the conversation, which no wbc skill uses, and which you can still start yourself. Turning off background tasks altogether would also make Claude wait, and was passed over because it takes away background shell commands too. A value you've set yourself is left as it is.
+
+It also offers a status line: the bar under the prompt showing the folder and branch you're in, the model and its effort, how full the context is, how much of your 5-hour limit is used and when it resets, and today's estimated spend. It asks first, since the bar is yours and you may like another. On a yes, it copies the plugin's status line script into your Claude Code folder and points your settings at the copy. A plugin can't set a status line itself, and its own folder changes with each update, so a copy is the one thing that stays put. Once copied, the script is yours: a later update of the plugin doesn't touch it, since you may have changed it. A status line you already have is never replaced, and setup only asks when none is set, a rerun included.
+
+These changes go in the same settings diff as the vault access, with the script's copy listed as a new file, all shown before anything is written. The setting takes effect from the next session you start.
+
 ## Writing it all
 
 Every change is shown, file by file, and nothing is written until you confirm. Then it writes in an order that keeps each step safe: git's excludes before any `CLAUDE.local.md`; the vault's folders before your global instructions name it, since a section naming a missing folder would stop every skill that saves; and the vault access before the tool notes, so those writes don't prompt. A failed write stops it there, and a refused write to your global instructions gets you the sections to paste.
@@ -68,11 +76,12 @@ Lines go into an existing file through a script that adds only what's missing un
 
 Besides repos and sources, a rerun checks the vault. A missing folder or preset is added, never over a file that's there. A kind of note the plugin has gained since the vault was built gets its template and a row in your guide, and nothing else in the guide changes; a kind you took out of your guide yourself, keeping its template, stays out. An older vault would never get a new kind otherwise, and the template you kept is how a rerun tells your choice from something new. A folder of yours the layout doesn't know is never named or touched.
 
-A rerun also warns when Obsidian's daily notes use a date format other than the vault's year and month folders, since its button would then make a second day note beside the one `daily` files. The setting is yours, so it tells you rather than changing it. Dropping these Obsidian checks was proposed once and turned down: they're short, and catch quiet breakage. It makes any missing repo note, checks the vault access still holds, and if your vault uses Obsidian's command-line tool, checks it still answers, offering to turn it on again or stop using it.
+A rerun also warns when Obsidian's daily notes use a date format other than the vault's year and month folders, since its button would then make a second day note beside the one `daily` files. The setting is yours, so it tells you rather than changing it. Dropping these Obsidian checks was proposed once and turned down: they're short, and catch quiet breakage. It makes any missing repo note, checks the vault access and fork mode setting still hold, and if your vault uses Obsidian's command-line tool, checks it still answers, offering to turn it on again or stop using it.
 
 ## What it never does
 
 - Start on its own. It writes into many repos, your git config, your Claude Code settings and your vault, so only you start it.
 - Edit a repo's committed `CLAUDE.md`, `AGENTS.md` or `.gitignore`, or remove or reword a line you wrote.
+- Replace a status line or setting you already have.
 - Take on a second job. It used to learn repo rules from your corrections and draft issues about the plugin; those were second jobs, and a separate skill for them would add a description to every session, so they're shelved for now.
 - Port a vault you already use into the plugin's layout, or turn the vault off. Every skill that keeps records needs a vault, so records live in one place.
