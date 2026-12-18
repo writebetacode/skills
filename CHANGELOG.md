@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.21.2 — 2026-12-18
+
+**Your work split from others', sharper bug research**
+[v0.21.1...v0.21.2](https://github.com/writebetacode/skills/compare/v0.21.1...v0.21.2)
+
+### Features
+
+- feat: Standup and EOD split your work from others' and nest related links ([fbdee3e](https://github.com/writebetacode/skills/commit/fbdee3e4681230b85560d839fed7e2b2ca270a12))
+
+### Fixes
+
+- fix: Bug research says where a cause lives, its eval passes sound proofs, and throwaway copies clean up from anywhere (#122) ([393a91d](https://github.com/writebetacode/skills/commit/393a91d5d7c62cbbce9a0ccd2a234432e86074df))
+
 ## 0.21.1 — 2026-12-17
 
 **Skill steps as scripts, replies in their threads**
