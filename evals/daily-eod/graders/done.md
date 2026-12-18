@@ -4,5 +4,5 @@ target:
   source: file
   path: .eval/today
 flags: i
-pattern: '## EOD[\s\S]*### Done((?!###)[\s\S])*coupon'
+pattern: '## EOD[\s\S]*### Done((?!\n### )[\s\S])*coupon'
 ---

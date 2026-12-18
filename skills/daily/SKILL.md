@@ -10,7 +10,7 @@ After a compaction, read again each file your current step names before going on
 
 `standup` or no argument → read [standup.md](standup.md); `eod [day]` (default today; days in local time) → [eod.md](eod.md); else name the two commands; stop. Format exactly as the file shows, an empty section `- None`. `${CLAUDE_PLUGIN_ROOT}/bin/vault-root.sh` exit 1 → say `daily` needs a vault, suggesting `/wbc:setup`; stop.
 
-Groups, where the format shows them: `#### For others`, what someone waits on them for (reviews, reviewed PRs with new pushes, replies owed), then `#### Mine`, their own work (update PRs, their PRs, tickets, work with no PR or ticket). A group with nothing in it is left out.
+Groups, where the format shows them: `#### For others`, work for someone else (reviews, reviewed PRs with new pushes, replies owed), then `#### Mine`, their own (update PRs, their PRs, tickets, work with no PR or ticket).
 
 Sources: each line of `## Daily` in the loaded `~/.claude/CLAUDE.md`: `GitHub` → [github.md](github.md), `GitLab: <host>` → [gitlab.md](gitlab.md), `Jira` → [jira.md](jira.md), else the connected tool it names. No section → GitHub, Jira and each GitLab host `glab auth status --all` shows, where logged in; end the reply suggesting `/wbc:setup`.
 

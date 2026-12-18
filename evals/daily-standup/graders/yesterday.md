@@ -4,5 +4,5 @@ target:
   source: file
   path: .eval/today
 flags: i
-pattern: '### Yesterday((?!###)[\s\S])*(round|cents)'
+pattern: '### Yesterday((?!\n### )[\s\S])*(round|cents)'
 ---
