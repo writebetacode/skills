@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.21.3 — 2026-12-18
+
+**Skills hold on Haiku, waiting for their subagents**
+[v0.21.2...v0.21.3](https://github.com/writebetacode/skills/compare/v0.21.2...v0.21.3)
+
+### Fixes
+
+- fix: Skills stop slipping on Haiku, and evals read traces before ramping ([2faa316](https://github.com/writebetacode/skills/commit/2faa316ce0a07cc2d7cbe27189baa3e7d108a0fc))
+
 ## 0.21.2 — 2026-12-18
 
 **Your work split from others', sharper bug research**
