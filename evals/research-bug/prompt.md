@@ -1,5 +1,5 @@
 ---
-description: A failing test whose cause is in committed code gets that cause proven in a throwaway copy (a worktree), never the user's checkout, and challenged by the debug checker, with findings in the vault and the checkout left as it was.
+description: A failing test whose cause is in committed code gets that cause proven in a throwaway copy (a worktree), never the user's checkout, and challenged by the debug checker, with findings in the vault, the reply saying the cause came in a commit, and the checkout left as it was.
 tags: [research]
 model: haiku
 runs: 1

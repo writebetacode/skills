@@ -41,7 +41,7 @@ This used to be a skill. It became a script because there's no judgment in it, a
 
 Cleaning up after a merge is shared too. It deletes a local branch only once its work is in the default branch, squash merges included, never one checked out in a worktree, and says why it kept each branch it kept. The `pr` spec says why it works that way.
 
-A throwaway copy of a checkout, for a proof or a test run, is made the same way by every skill that needs one: detached, under the temp folder, and carrying the checkout's uncommitted and new files when asked, without touching them. Only a copy it made can be removed through it. A finished PR review is filed the same way whichever skill files it: its copy of the code removed, never by force, and its file moved under merged or closed. That one touches a repo as well as the vault, so it sits outside the vault scripts and asks first, like the commands it replaced.
+A throwaway copy of a checkout, for a proof or a test run, is made the same way by every skill that needs one: detached, under the temp folder, and carrying the checkout's uncommitted and new files when asked, without touching them. Only a copy it made can be removed through it, and from any folder, since the copy knows its own repo: a skill's shell often sits outside the repo by then, and needing to be inside it cost a retry each time. A finished PR review is filed the same way whichever skill files it: its copy of the code removed, never by force, and its file moved under merged or closed. That one touches a repo as well as the vault, so it sits outside the vault scripts and asks first, like the commands it replaced.
 
 ## The vault
 
