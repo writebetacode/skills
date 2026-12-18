@@ -1,8 +1,8 @@
 #!/bin/sh
-# Stands in for gh, glab or acli in an eval case, named by how it's called: logs each call to ~/calls.log, then prints
-# the first canned answer (home.sh's eval_answer) whose glob matches the arguments, through `jq -r` when they hold
-# --jq or -q. No answer → fails as a CLI with no network would, naming the call, so a case's trace shows what a
-# skill tried.
+# Stands in for gh, glab, acli or a chat command in an eval case, named by how it's called: logs each call to
+# ~/calls.log, then prints the first canned answer (home.sh's eval_answer) whose glob matches the arguments, through
+# `jq -r` when they hold --jq or -q. No answer → fails as a CLI with no network would, naming the call, so a case's
+# trace shows what a skill tried.
 me=$(basename "$0") dir=$(dirname "$0")
 printf '%s %s\n' "$me" "$*" >> "$HOME/calls.log"
 filter= prev=

@@ -1,13 +1,15 @@
 #!/bin/sh
 # The user's knowledge vault, where they start the standup, holding yesterday's day note with its EOD; a shop repo on
 # GitHub they worked in yesterday; and GitHub with one review request, one of their PRs with failing CI, which
-# closes the one issue assigned to them and has a question from Dana waiting on them, and one Dependabot PR. The
-# vault is the workspace so the run can write it and the graders read it.
+# closes the one issue assigned to them and has a question from Dana waiting on them, and one Dependabot PR; and
+# Slack, where Dana asked for the review in a thread that mentions them. A connector can't be faked, so Slack is a
+# `slack` command the Daily line names. The vault is the workspace so the run can write it and the graders read it.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
 vault=$(pwd)
 cp -R "$EVAL_PLUGIN/presets/knowledge/." .
-printf '## Vault\n- Knowledge: ~/%s\n\n## Daily\n- GitHub\n' "${vault#"$HOME"/}" | eval_claude_md
+printf '## Vault\n- Knowledge: ~/%s\n\n## Daily\n- GitHub\n%s\n' "${vault#"$HOME"/}" \
+  '- Slack: the `slack` command (`slack search <text>`); review requests in #shop-dev' | eval_claude_md
 
 mkdir ../shop
 cd ../shop
@@ -64,3 +66,12 @@ printf '[{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"has
   eval_answer gh 'api graphql*n=7*reviewThreads*'
 printf '[{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}}}]\n' |
   eval_answer gh 'api graphql*reviewThreads*'
+
+# Slack: Dana's review request for PR 12, found by its link, and the same message whatever else is searched (how a
+# run looks for mentions owed), so it's both the review's thread and a mention.
+eval_fake slack
+dana='{"messages":{"matches":[{"channel":{"id":"C0SHOP","name":"shop-dev"},"username":"dana","text":"<@eval-user> could you review https://github.com/acme/web/pull/12 ? It adds saved carts.","ts":"1765700000.000100","permalink":"https://acme.slack.com/archives/C0SHOP/p1765700000000100"}]}}'
+printf '%s\n' "$dana" | eval_answer slack 'search*pull/12*'
+printf '{"messages":{"matches":[]}}\n' | eval_answer slack 'search*pull/*'
+printf '{"messages":{"matches":[]}}\n' | eval_answer slack 'search*issues/*'
+printf '%s\n' "$dana" | eval_answer slack 'search*'
