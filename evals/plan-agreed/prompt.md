@@ -14,5 +14,5 @@ Use the plan skill on this. I agreed it with you through same-page just now:
 ```
 Agreed request: In the shop repo, lower the free-shipping threshold from $50 to $40, so orders of $40 or more ship free.
 Examples: a $40.00 order ships free; a $39.99 order pays the $5 flat rate.
-Clarified: the $5 flat rate stays; nothing else about shipping changes.
+Clarified: the $5 flat rate stays; nothing else about shipping changes. Why: carts between $40 and $50 were stalling at the shipping fee, so more of them should ship free. The $40 is checked against the same order total the $50 is today.
 ```

@@ -30,9 +30,9 @@ VAULT_SAVE_LINE = ("Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.
                    "for each record written, moved or finished and each fact that changes what a hub says. Its rules "
                    "already in context → follow them; don't invoke it again.")
 VAULT_LINE = ("Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, "
-              "before reading code or calling tools; `vault` skill, save, for each record written, moved or finished "
-              "and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke "
-              "it again.")
+              "before reading code or calling tools, then back to this skill's next step; `vault` skill, save, for each "
+              "record written, moved or finished and each fact that changes what a hub says. Its rules already in "
+              "context → follow them; don't invoke it again.")
 
 
 def check_cli_flags():
@@ -278,8 +278,8 @@ def check_evals():
         if not tags & skills:
             errors.append(f"{f.relative_to(ROOT)}: its tags name no skill in skills/, so --tag can't run it alone")
         if not re.search(r"^model:\s*haiku\s*$", f.read_text(), re.M):
-            errors.append(f"{f.relative_to(ROOT)}: not `model: haiku`: every case runs on Haiku (AGENTS.md); ramp a "
-                          "slipping case with evals/lib/ramp.sh instead")
+            errors.append(f"{f.relative_to(ROOT)}: not `model: haiku`: every case runs on Haiku (AGENTS.md); read a "
+                          "slipping case's traces, then ramp it per AGENTS.md instead")
     for s in sorted(skills - tested):
         errors.append(f"skills/{s}: no eval case tagged {s}: add one that guards its intent (AGENTS.md)")
 

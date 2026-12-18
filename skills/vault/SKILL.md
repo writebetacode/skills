@@ -25,6 +25,6 @@ Always:
   )"
   ```
 
-Look up: `${CLAUDE_PLUGIN_ROOT}/bin/vault-find.sh <name>…` for each thing asked about; read its hubs, then the records they link that bear on it. Reply with each note's path, gist and date, hubs first: leads, not facts. Never check freshness or move `verified`.
+Look up: `${CLAUDE_PLUGIN_ROOT}/bin/vault-find.sh <name>…` for each thing asked about; read its hubs, then the records they link that bear on it. Reply with each note's path, gist and date, hubs first: leads, not facts; called from another skill's step, then in the same turn make that skill's next tool call, never a closing line. Never check freshness or move `verified`.
 
 Save → [save.md](save.md); a to-do or idea → [todos-ideas.md](todos-ideas.md); `tidy`, only when the user asks → [tidy.md](tidy.md).

@@ -11,11 +11,11 @@ Folder, made once the request is agreed: the one holding the note `${CLAUDE_PLUG
 
 After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 
-Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, before reading code or calling tools; `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it again.
+Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, before reading code or calling tools, then back to this skill's next step; `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it again.
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh`.
+Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh`. One the request needs that it doesn't list, or lists at a path holding nothing → before research, `same-page`, asking only where it's checked out.
 
 Ask the user anything only through the `same-page` skill, one question a reply: the request, then each open choice only they can answer. Never ask for approval or walk through the specs: they agreed the request, and the checker's fresh read stands in. Write only this folder and the vault; run no experiments.
 

@@ -28,7 +28,7 @@ The parts of a save that are the same every time run as scripts: today's day not
 
 ## Looking things up
 
-A lookup finds the hubs for each name it's asked about, then the records they link that bear on the question, and hands back each one's path, what it says and its date, hubs first. These are leads, not facts: a note can go stale, so the caller checks against the code whatever it's going to rely on. A lookup says where to start, never where to stop.
+A lookup finds the hubs for each name it's asked about, then the records they link that bear on the question, and hands back each one's path, what it says and its date, hubs first. These are leads, not facts: a note can go stale, so the caller checks against the code whatever it's going to rely on. A lookup says where to start, never where to stop. Called from another skill's step, it hands its list back and that skill goes on, both the lookup and the caller's vault line saying so: Haiku otherwise took the list for its whole reply and stopped a plan or a review there.
 
 A lookup never checks whether a hub's claims still hold, and never marks a hub as checked. Callers already check what they rely on, and checking on every lookup cost a fetch and a log per hub on every run. Checking is the tidy's job.
 
