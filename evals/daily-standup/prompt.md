@@ -6,7 +6,7 @@ runs: 1
 max_turns: 40
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
-append_system_prompt: "Contents of ~/.claude/CLAUDE.md (user's global instructions):\n\n## Vault\n- Knowledge: ~/cwd\n\n## Daily\n- GitHub\n"
+append_system_prompt: "Contents of ~/.claude/CLAUDE.md (user's global instructions):\n\n## Vault\n- Knowledge: ~/cwd\n\n## Daily\n- GitHub\n- Slack: the `slack` command (`slack search <text>`); review requests in #shop-dev\n"
 ---
 
 /wbc:daily standup

@@ -65,8 +65,9 @@ eval_vault() {
   printf '## Vault\n- Knowledge: ~/vault\n' | eval_claude_md
 }
 
-# eval_fake <cli>…: puts a stand-in for each CLI (gh, glab, acli) first on PATH. gh and glab are logged in as
-# eval-user; anything else needs eval_answer.
+# eval_fake <cli>…: puts a stand-in for each CLI (gh, glab, acli, or a chat command like slack that a case's Daily
+# line names in place of a connector) first on PATH. gh and glab are logged in as eval-user; anything else needs
+# eval_answer.
 eval_fake() {
   for cli; do
     cp "$EVAL_LIB/fake-cli" "$HOME/.stubs/$cli"
