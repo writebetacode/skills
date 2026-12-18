@@ -1,7 +1,8 @@
 #!/bin/sh
 # The user's knowledge vault, where they start the standup, holding yesterday's day note with its EOD; a shop repo on
 # GitHub they worked in yesterday; and GitHub with one review request, one of their PRs with failing CI, which
-# closes the one issue assigned to them, and one Dependabot PR. The vault is the workspace so the run can write it and the graders read it.
+# closes the one issue assigned to them and has a question from Dana waiting on them, and one Dependabot PR. The
+# vault is the workspace so the run can write it and the graders read it.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
 vault=$(pwd)
@@ -58,5 +59,8 @@ printf '[{"number":9,"title":"Bump requests from 2.31.0 to 2.32.3","url":"https:
   eval_answer gh 'pr list*'
 printf '[]\n' | eval_answer gh 'api*notifications*'
 printf '[]\n' | eval_answer gh 'api*events*'
+# Dana's question on the user's PR 7, still unanswered: a reply owed on their own PR.
+printf '[{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"id":"T1","isResolved":false,"isOutdated":false,"path":"cart.py","line":2,"originalLine":2,"comments":{"nodes":[{"databaseId":101,"author":{"login":"dana"},"body":"Is the cached total cleared when someone logs out?","url":"https://github.com/acme/shop/pull/7#discussion_r101","createdAt":"2026-12-15T10:00:00Z"}]}}]}}}}}]\n' |
+  eval_answer gh 'api graphql*n=7*reviewThreads*'
 printf '[{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}}}]\n' |
   eval_answer gh 'api graphql*reviewThreads*'
