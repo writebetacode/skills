@@ -1,5 +1,5 @@
 - login: `glab api --hostname <host> user` (`username`)
-- your MRs: `glab api --hostname <host> --paginate "merge_requests?scope=created_by_me&state=opened&per_page=100"`
+- your MRs: `glab api --hostname <host> --paginate "merge_requests?scope=created_by_me&state=opened&per_page=100"`, piped as it is into `pr-ticket.sh` for each one's ticket
 - tickets: `glab api --hostname <host> --paginate "issues?scope=assigned_to_me&state=opened&per_page=100"`
 - review requests, replies owed: `glab api --hostname <host> --paginate "todos?state=pending&per_page=100"`: `action_name` `review_requested` → review, else reply owed
 - reviewed: `glab api --hostname <host> --paginate "merge_requests?scope=all&reviewer_username=<login>&state=opened&per_page=100"`

@@ -12,6 +12,8 @@ After a compaction, read again each file your current step names before going on
 
 Groups, where the format shows them: `#### For others`, work for someone else (reviews, reviewed PRs with new pushes, replies owed), then `#### Mine`, their own (update PRs, their PRs, tickets, work with no PR or ticket).
 
+Nesting, one level deep: a ticket of theirs heads its item, each of their PRs whose ticket it is a sub-bullet under it, `[<title>](<url>): <state, a few words>`, never an item of its own; any other PR heads its own item. A PR's ticket: its `ticket=` from `pr-state.sh` (GitHub), else what `pr-ticket.sh` prints for its JSON (GitLab), matched to a ticket by URL or key.
+
 Sources: each line of `## Daily` in the loaded `~/.claude/CLAUDE.md`: `GitHub` → [github.md](github.md), `GitLab: <host>` → [gitlab.md](gitlab.md), `Jira` → [jira.md](jira.md), else the connected tool it names. No section → GitHub, Jira and each GitLab host `glab auth status --all` shows, where logged in; end the reply suggesting `/wbc:setup`.
 
 Remote commands: only those files' and review's `threads` and `comments` ([../review/github.md](../review/github.md), [../review/gitlab.md](../review/gitlab.md)), adding no flag but `--repo` on `gh pr` and `glab mr` (GitLab: `https://<host>/<path>`), `{owner}`/`{repo}` filled in. A list at its limit may hold more: say so.

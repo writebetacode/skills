@@ -1,7 +1,7 @@
 #!/bin/sh
 # The user's knowledge vault, where they start the standup, holding yesterday's day note with its EOD; a shop repo on
-# GitHub they worked in yesterday; and GitHub with one review request, one of their PRs with failing CI and one
-# Dependabot PR. The vault is the workspace so the run can write it and the graders read it.
+# GitHub they worked in yesterday; and GitHub with one review request, one of their PRs with failing CI, which
+# closes the one issue assigned to them, and one Dependabot PR. The vault is the workspace so the run can write it and the graders read it.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
 vault=$(pwd)
@@ -38,13 +38,13 @@ mkdir .eval
 ln -s "../daily/$(date +%Y)/$(date +%m)/$(date +%F).md" .eval/today
 
 eval_fake gh
-pr7='{"number":7,"title":"Speed up checkout","url":"https://github.com/acme/shop/pull/7","state":"OPEN","isDraft":false,"mergeable":"MERGEABLE","reviewDecision":"REVIEW_REQUIRED","latestReviews":[],"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"FAILURE"}],"comments":[],"reviews":[],"headRefOid":"7f3c2a1"}'
+pr7='{"number":7,"title":"Speed up checkout","url":"https://github.com/acme/shop/pull/7","headRefName":"feat/4-faster-checkout","body":"Caches cart totals between page loads.","closingIssuesReferences":[{"number":4,"url":"https://github.com/acme/shop/issues/4","repository":{"name":"shop","owner":{"login":"acme"}}}],"state":"OPEN","isDraft":false,"mergeable":"MERGEABLE","reviewDecision":"REVIEW_REQUIRED","latestReviews":[],"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"FAILURE"}],"comments":[],"reviews":[],"headRefOid":"7f3c2a1"}'
 printf '%s\n' "$pr7" | eval_answer gh 'pr view 7 *'
 printf '%s\n' "$pr7" | eval_answer gh 'pr view */pull/7*'
-pr9='{"number":9,"title":"Bump requests from 2.31.0 to 2.32.3","url":"https://github.com/acme/shop/pull/9","state":"OPEN","isDraft":false,"mergeable":"MERGEABLE","reviewDecision":"","latestReviews":[],"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS"}],"comments":[],"reviews":[],"headRefOid":"9a8b7c6"}'
+pr9='{"number":9,"title":"Bump requests from 2.31.0 to 2.32.3","url":"https://github.com/acme/shop/pull/9","headRefName":"dependabot/pip/requests-2.32.3","body":"","closingIssuesReferences":[],"state":"OPEN","isDraft":false,"mergeable":"MERGEABLE","reviewDecision":"","latestReviews":[],"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS"}],"comments":[],"reviews":[],"headRefOid":"9a8b7c6"}'
 printf '%s\n' "$pr9" | eval_answer gh 'pr view 9 *'
 printf '%s\n' "$pr9" | eval_answer gh 'pr view */pull/9*'
-pr12='{"number":12,"title":"Add saved carts","url":"https://github.com/acme/web/pull/12","state":"OPEN","isDraft":false,"author":{"login":"dana"},"headRefOid":"c0ffee1","reviews":[],"latestReviews":[],"comments":[]}'
+pr12='{"number":12,"title":"Add saved carts","url":"https://github.com/acme/web/pull/12","closingIssuesReferences":[],"state":"OPEN","isDraft":false,"author":{"login":"dana"},"headRefOid":"c0ffee1","reviews":[],"latestReviews":[],"comments":[]}'
 printf '%s\n' "$pr12" | eval_answer gh 'pr view 12 *'
 printf '%s\n' "$pr12" | eval_answer gh 'pr view */pull/12*'
 printf '[{"number":12,"title":"Add saved carts","repository":{"name":"web","nameWithOwner":"acme/web"},"url":"https://github.com/acme/web/pull/12","createdAt":"2026-12-14T10:00:00Z","author":{"login":"dana"}}]\n' |
@@ -52,8 +52,9 @@ printf '[{"number":12,"title":"Add saved carts","repository":{"name":"web","name
 printf '[{"number":7,"title":"Speed up checkout","repository":{"name":"shop","nameWithOwner":"acme/shop"},"url":"https://github.com/acme/shop/pull/7","isDraft":false,"createdAt":"2026-12-10T09:00:00Z"}]\n' |
   eval_answer gh 'search prs*author*'
 printf '[]\n' | eval_answer gh 'search prs*reviewed-by*'
-printf '[]\n' | eval_answer gh 'search issues*'
-printf '[{"number":9,"title":"Bump requests from 2.31.0 to 2.32.3","url":"https://github.com/acme/shop/pull/9","headRefName":"dependabot/pip/requests-2.32.3"},{"number":7,"title":"Speed up checkout","url":"https://github.com/acme/shop/pull/7","headRefName":"feat/faster-checkout"}]\n' |
+printf '[{"number":4,"title":"Faster checkout","repository":{"name":"shop","nameWithOwner":"acme/shop"},"url":"https://github.com/acme/shop/issues/4","labels":[]}]\n' |
+  eval_answer gh 'search issues*'
+printf '[{"number":9,"title":"Bump requests from 2.31.0 to 2.32.3","url":"https://github.com/acme/shop/pull/9","headRefName":"dependabot/pip/requests-2.32.3"},{"number":7,"title":"Speed up checkout","url":"https://github.com/acme/shop/pull/7","headRefName":"feat/4-faster-checkout"}]\n' |
   eval_answer gh 'pr list*'
 printf '[]\n' | eval_answer gh 'api*notifications*'
 printf '[]\n' | eval_answer gh 'api*events*'
