@@ -20,7 +20,7 @@ A PR review first reads the change's feature note in your vault and the research
 
 ## A fresh agent drafts every review
 
-Every review, first or re-review, PR or local, a one-line change included, is drafted by a fresh agent given the change, what it's held to, the rules for a good review and the notes the lookup read, never an earlier review file or your conversation. A re-review that starts from its old findings tends to see only what it saw before, and fresh passes kept finding what earlier ones missed. Your session also keeps only the findings, not the code read to reach them. If no fresh agent can start, your session drafts from the same rules before reading any earlier findings, and says so.
+Every review, first or re-review, PR or local, a one-line change included, is drafted by a fresh agent given the change, what it's held to, the rules for a good review and the notes the lookup read, never an earlier review file or your conversation. A re-review that starts from its old findings tends to see only what it saw before, and fresh passes kept finding what earlier ones missed. Your session starts it before reading the change, which Haiku otherwise drafted itself when small, and keeps only the findings, not the code read to reach them. If no fresh agent can start, your session drafts from the same rules before reading any earlier findings, and says so.
 
 The rules say what a good review looks for and how a comment reads, not a checklist of steps; the drafter decides how to apply them, including whether to split a change too big for one context by area among fresh agents. Splitting earned its place: on a 59-file PR, a pass split by area found seven findings a single pass missed.
 
@@ -52,11 +52,11 @@ Up to four short sentences of context follow: what triggers the problem, what ha
 
 ## Every finding is proven
 
-The finding checker, which has its own spec, tests each new or changed finding. What it disproves is dropped before you see it, what only partly holds is narrowed, and the rest stay with their proof. Findings a re-review carries over unchanged aren't proved again: they were proved when new, and you may have edited them. The drafter's wording stands: a pass in your session that once went back over proven findings mostly reworded them to the same rules, and loaded those rules into your session on every review.
+The finding checker, which has its own spec, tests each new or changed finding. What it disproves is dropped before you see it, what only partly holds is narrowed, and the rest stay with their proof. Findings a re-review carries over unchanged aren't proved again: they were proved when new, and you may have edited them. The drafter's wording stands: a pass in your session over proven findings mostly reworded them, and loaded the rules into your session on every review.
 
 ## You decide what posts
 
-Nothing is withdrawn for you. A finding that holds stays, however minor. One a busy author might not want carries a sentence on why it might be withdrawn, from the drafter, or from the checker when nothing breaks if it's left, but never on one that blocks, an unintended change or one the checker couldn't settle. Findings judged not worth an author's time used to go straight to a Withdrawn list, out of your sight, and you wanted that call.
+Nothing is withdrawn for you. A finding that holds stays, however minor. One a busy author might not want carries a sentence on why it might be withdrawn, from the drafter, or from the checker when nothing breaks if it's left, but never on one that blocks, an unintended change or one the checker couldn't settle. Findings judged not worth an author's time used to go to a Withdrawn list unseen, and you wanted that call.
 
 After a PR review you start, `review` walks you through each comment that would post, one per reply: what it is and why it matters, the reason it might be withdrawn if any, then the comment exactly as it would post. You keep, edit or withdraw it before the next. You asked for this after nearly every review, and it means nothing posts unread. Where you stopped is kept, and an entry a re-review rewords comes up again. A local review you start walks the same way. A review another skill runs never walks, since it would stall that skill: a PR review ends with the line to walk it yourself.
 

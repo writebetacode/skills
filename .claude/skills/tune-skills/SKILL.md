@@ -24,6 +24,8 @@ Writing: agent text by `skills/prompt-writer/SKILL.md`, for frontier models gene
 
 After writing or editing a `.md` file: `bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 
+Each subagent you start: in the foreground (`run_in_background: false` where offered), its reply before your next step, since one in the background ends your turn and the turn its reply starts drops steps; only the background on offer → end your turn naming the step its reply resumes at.
+
 1. Audit, changing no tracked file. Read every file whole, yourself.
 
    Sessions: past tunes' `research/` first (`*-tune-*` folders in `<bin/record-dir.sh plan>/completed/`; exits 2 → stop): what one settled stays settled. Then `${CLAUDE_SKILL_DIR}/transcripts.sh` into a scratch file, which goes back 14 days, or to the last tune if that's longer: read every `USER:` line, then the replies where the user corrected a skill, asked twice, or a rule didn't hold (`voice`'s tells count): each a lead and a case worth adding, unless since fixed. Say how far back sessions go.

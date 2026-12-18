@@ -18,7 +18,7 @@ Then it looks up what your vault already knows about the repos, features and top
 
 From there it writes the specs, then a ticket per pull request, then that pull request's tasks, all in a plan folder in your vault. It lives outside every repo so every worktree and session sees it: plans kept inside a worktree used to vanish with it, and a build in another worktree sees the vault, not your branch. Nothing reaches a repo until `build` commits it. With no vault set, `plan` stops and points you to setup instead of keeping a second place to write.
 
-When it's done, it tells you where everything is, the tickets in merge order, and that `build` comes next. The plan's vault note lists each pull request's branch, so a later review of that pull request can find the plan behind it.
+When it's done, it tells you where everything is, the tickets in merge order, and that `build` comes next. The plan's vault note lists each pull request's branch, so a later review of that pull request can find the plan behind it, and links the findings a bug's plan rests on, which sit in their own research folder.
 
 ## What a spec is
 
@@ -32,7 +32,7 @@ Specs here have taken several shapes. Scenarios with a design section drifted in
 
 There's one spec per area, in the folder the repo already keeps its specs in, named the way its specs are, since a second home beside the repo's own would split an area in two. A plan writes a spec for each area the change touches, and for any other area whose spec the change would make untrue. It finds the file that specifies an area even when the repo dates its specs or writes one per change, updating the newest and reading the older ones as sources; assuming one undated file per area would leave a stray file beside the one that matters.
 
-Each spec starts from the version on the base branch, and the plan records which commit that was, so `build` can tell when someone changed the spec underneath it and hand the plan back instead of overwriting their change. An existing spec in an older shape is rewritten into this one when its area next changes, keeping its intent and dropping the rest, criteria included. A choice the change overturns is replaced by the new one, with its reason. A new area's spec covers only what this change defines.
+Each spec starts from the version on the base branch, and the plan records which commit that was, so `build` can tell when someone changed the spec underneath it and hand the plan back instead of overwriting their change. An existing spec in an older shape is rewritten into this one when its area next changes, keeping its intent and dropping the rest, criteria included. A choice the change overturns is replaced by the new one, with its reason. One it keeps whose reason nobody wrote down stays as written, never asked about: asking why a flat fee stayed put a question to you that the change never raised. A new area's spec covers only what this change defines.
 
 A question only you can answer sits at the end of the spec as an open line, with the assumption the plan is working from, until it's settled. Once it is, the answer moves into the text and the line goes.
 

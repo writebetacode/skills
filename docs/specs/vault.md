@@ -24,15 +24,15 @@ Every save checks that its links lead somewhere and that the note hangs on at le
 
 Nothing it writes into a note is ever run by the shell on the way there, since claims often quote code in backticks.
 
-The parts of a save that are the same every time run as scripts: today's day note made and linked, the note's `updated` date, and a plan's, research's or idea's list of its own files. By hand, a step got skipped now and then, and file names with spaces broke their links. The list rewrites only links to the folder's own files, so a link you add there, like one to a design doc elsewhere, stays.
+The parts of a save that are the same every time run as one script call: today's day note made and linked, the note's `updated` date, and a plan's, research's or idea's list of its own files. By hand, or as a call of its own, a step got skipped now and then, and file names with spaces broke their links. The list rewrites only links to the folder's own files, so a link you add there, like one to a design doc elsewhere, stays.
 
 ## Looking things up
 
-A lookup finds the hubs for each name it's asked about, then the records they link that bear on the question, and hands back each one's path, what it says and its date, hubs first. These are leads, not facts: a note can go stale, so the caller checks against the code whatever it's going to rely on. A lookup says where to start, never where to stop. Called from another skill's step, it hands its list back and that skill goes on, both the lookup and the caller's vault line saying so: Haiku otherwise took the list for its whole reply and stopped a plan or a review there.
+A lookup finds the hubs for each name it's asked about, then the records they link that bear on the question, and hands back each one's path, what it says and its date, hubs first. These are leads, not facts: a note can go stale, so the caller checks against the code whatever it's going to rely on. A lookup says where to start, never where to stop. Called from another skill's step, it hands its list back and that skill goes on, both the lookup and the caller's vault line saying so: Haiku otherwise took the list for its whole reply and stopped a plan or a review there. A save called that way adds no reply of its own, for the same reason: its one line had become a plan's last word.
 
 A lookup never checks whether a hub's claims still hold, and never marks a hub as checked. Callers already check what they rely on, and checking on every lookup cost a fetch and a log per hub on every run. Checking is the tidy's job.
 
-Answering a question from what the vault holds is `research`'s job; `vault` only hands over what's there. A skill that already has `vault`'s rules loaded in its session follows them again rather than loading them a second time, since each reload costs the same words for nothing.
+Answering a question from what the vault holds is `research`'s job; `vault` only hands over what's there. A skill that already has `vault`'s rules loaded in its session follows them again rather than loading them a second time, since each reload costs the same words for nothing. It still reads the file they name for the step at hand: a plan that saved from memory of a lookup skipped every step of the save.
 
 ## To-dos and ideas
 

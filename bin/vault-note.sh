@@ -33,7 +33,8 @@
 #                                       else goes at that section's end; a missing heading is added as add adds one.
 #                                       Every other line stays. Exit 1: stdin isn't only ### blocks.
 #   touch <note>                 What every save does: today's day note made when missing (new day), [[<today>]] on
-#                                the note's day list unless there, its updated set to today. Prints the day note's path.
+#                                the note's day list unless there, its updated set to today, and a folder record's own
+#                                note's "## Files" listed as files lists it. Prints the day note's path.
 #   files <note>                 A folder record's own note: its "## Files" rewritten to list each file in its folder
 #                                (hidden ones aside) as a relative Markdown link, spaces and brackets escaped; every
 #                                other line there stays above them, a link elsewhere included (a URL, an absolute or
@@ -521,6 +522,8 @@ case $1 in
     if [ "$note" != "$dayn" ]; then
       "$0" push "$note" day "[[$today]]" >/dev/null && "$0" set "$note" updated "$today" >/dev/null || exit $?
     fi
+    # Here, not only in files, since a save run by hand skipped the separate files call now and then.
+    [ -z "$(record_folder "$note")" ] || "$0" files "$note" >/dev/null || exit $?
     echo "$dayn" ;;
   files)
     [ -n "$2" ] || usage

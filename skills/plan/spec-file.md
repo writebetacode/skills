@@ -9,6 +9,6 @@ A spec is the context behind its area's intent, for people (the voice line appli
 
 As long as that takes, at most a 5–10 minute read. No acceptance criteria (tickets carry them), no how it's built (components, code layout, interfaces, storage, tests, repos, upgrades: tasks), no links or ticket keys. ✗ `LockoutService in auth/ stores the lock time in Redis` ✓ `A locked-out user sees when they can try again, so they stop guessing and calling support`.
 
-Area with a spec: its base version, rewritten as today's truth (another shape, acceptance criteria included: keep its intent, drop the rest); a choice this change overturns → the new one, and why. New area: only what this change defines.
+Area with a spec: its base version, rewritten as today's truth (another shape, acceptance criteria included: keep its intent, drop the rest); a choice this change overturns → the new one, and why; one it keeps, its why never written down → left so, never asked: the why is owed by whoever changes it. New area: only what this change defines.
 
 A question only the user can answer → `Open: <question> (assuming <answer>)` under a last `## Questions` heading; settled → its answer folded into the text, the line dropped, and the heading with its last line.
