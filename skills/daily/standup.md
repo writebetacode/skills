@@ -5,6 +5,12 @@
 
 ### Today
 
+#### For others
+
+1. [<item>](<url>): <why it's there, ≤15 words>. `/wbc:<skill> <url | key>`
+
+#### Mine
+
 1. [<item>](<url>): <why it's there, ≤15 words>. `/wbc:<skill> <url | key>`
 
 ### Blockers
@@ -14,10 +20,10 @@
 
 1. File away done reviews: `<this skill's base directory>/done-reviews.sh` (exit 2 → `Not checked: reviews: <why>`); the `vault` skill, save, on each file it printed as `filed`; each `kept` or `not-checked` line, said in the reply.
 2. Yesterday: the last day worked, from `<this skill's base directory>/last-day.sh` (exit 1 → none this past week, said so; 2 → `Not checked: yesterday: <why>`): `<day> eod <note>` → that EOD's Done and Still to do; `<day> sessions` → `<this skill's base directory>/sessions.sh <day>`, read as [eod.md](eod.md) would, Still to do too.
-3. Today, numbered, in this order, each with its skill (`/wbc:review <url>`, `/wbc:build <url>`, `/wbc:plan ABC-123`):
+3. Today, in SKILL.md's groups, each numbered from 1, in this order, each with its skill (`/wbc:review <url>`, `/wbc:build <url>`, `/wbc:plan ABC-123`):
    - Reviews, oldest PR first (`createdAt`, `created_at`): requested, or with pushes since their latest review, saying it needs another look.
    - Owed: mentions, threads, DMs and source to-dos awaiting them (never vault to-dos: longer-term), and each unresolved thread or general comment on their open PRs whose last word isn't theirs, with what it asks. A reply owed in a conversation ends its why with `(since <month> <day>)`: the day `<this skill's base directory>/owed-since.sh <link>…` prints (one call for all; `new` → today), which later standups read back. Its last column: `list` → listed; `name-once` → aged out, named once in the reply instead; `drop` → left out. An assignment, approval asked or source to-do never ages out.
-   - Update PRs (Dependabot, Renovate), whatever `## Daily` names: `<this skill's base directory>/update-prs.sh` prints one per line, `<checkout> <url> <title>`; `limit <checkout>` → `Not checked: <repo>: hit the list limit`; `not-checked <checkout>: <why>` → `Not checked: <repo>: <why>`, never asking.
+   - Update PRs (Dependabot, Renovate), first in Mine, since most merge once CI passes, whatever `## Daily` names: `<this skill's base directory>/update-prs.sh` prints one per line, `<checkout> <url> <title>`; `limit <checkout>` → `Not checked: <repo>: hit the list limit`; `not-checked <checkout>: <why>` → `Not checked: <repo>: <why>`, never asking.
    - Their open PRs closest to merging: failing CI, changes requested, conflicts, approved; on GitHub, each one's state from `<this skill's base directory>/pr-state.sh <url>…` (`not-checked` → `Not checked: <url>: <why>`).
    - Tickets assigned and not done, with status, by priority.
 
