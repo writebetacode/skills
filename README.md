@@ -63,7 +63,7 @@ Plans, findings, review files and day notes live in your knowledge vault, outsid
 
 ### wbc:setup
 
-Run it when you install the plugin, and again when you start on another repo. It checks the CLIs and logins the skills need, works out which of your repos depend on each other, suggests debug tools for each and sets up `daily`'s sources, builds the knowledge vault the skills keep their records in, walks you through Obsidian's command-line tool, gives each tool you use a note on how agents reach it, turns off Claude Code's fork mode so skills wait for the helpers they start instead of dropping the steps after them, and checks it all again on each rerun, adding any kind of note the plugin has gained since, writing nothing until you confirm.
+Run it when you install the plugin, and again when you start on another repo. It checks the CLIs and logins the skills need, works out which of your repos depend on each other, suggests debug tools for each and sets up `daily`'s sources, builds the knowledge vault the skills keep their records in, walks you through Obsidian's command-line tool, gives each tool you use a note on how agents reach it, turns off Claude Code's fork mode so skills wait for the helpers they start instead of dropping the steps after them, offers a status line showing your context, limits and spend, and checks it all again on each rerun, adding any kind of note the plugin has gained since, writing nothing until you confirm.
 
 ### wbc:daily
 
