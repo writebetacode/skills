@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.21.4 — 2026-12-18
+
+**Setup lets skills wait, offers a status line**
+[v0.21.3...v0.21.4](https://github.com/writebetacode/skills/compare/v0.21.3...v0.21.4)
+
+### Features
+
+- feat: Setup lets skills wait for their helpers and offers a status line ([ccceb04](https://github.com/writebetacode/skills/commit/ccceb0452d6b309875f79333d55fecc6f1c32e82))
+
 ## 0.21.3 — 2026-12-18
 
 **Skills hold on Haiku, waiting for their subagents**
