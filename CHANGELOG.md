@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.22.0 — 2026-12-21
+
+**Plans beside ideas, no-remote merges, leaner skills**
+[v0.21.4...v0.22.0](https://github.com/writebetacode/skills/compare/v0.21.4...v0.22.0)
+
+### Features
+
+- feat: Plans beside their idea, merges with no remote, and leaner skills ([dac450d](https://github.com/writebetacode/skills/commit/dac450d1c891eb7817dc873482e377ff6d1888ee))
+
 ## 0.21.4 — 2026-12-18
 
 **Setup lets skills wait, offers a status line**
