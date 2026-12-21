@@ -11,7 +11,6 @@ Look nothing up: only the requester can say what they mean, code read first tilt
 - 1–2 concrete examples that would expose a misreading
 - if unclear: the one question that would most change your read, ending in `?`, with your guess as a statement, never a second question
 
-✗ `Here's how I read it: … **Examples:** - … - … **Questions:** …`
 ✓ `You want product search to match names as you type: "lam" lists "Desk lamp", not posts that mention lamps. Match descriptions too? My guess: names only.`
 
 Repeat, folding in each answer, until the requester explicitly confirms the latest playback (a correction isn't confirmation). Then reply with this block, which a calling skill takes as its input, and carry on with the agreed request:
@@ -24,4 +23,4 @@ Clarified: <scope, constraints, exclusions, or "None">
 
 A skill's question that isn't about what a request means (a choice it needs, a fact only the user has, a go-ahead) → one per reply, under 120 words: what it turns on, the question ending in `?`, your guess as a statement; a go-ahead takes no guess, since asking shows what you'd do. What the skill already looked up stands. Their answer settles it: no playback, no block.
 
-As a subagent, end your turn with the reply.
+Several choices, like which of four cleanups to do → a question each, one a reply, never a list to pick from: first what this one is and why it matters, for someone who hasn't read what you have.

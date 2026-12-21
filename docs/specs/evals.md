@@ -1,6 +1,6 @@
 # Evals
 
-The eval suite in `evals/` runs real requests against the skills with `claude plugin eval` and checks that each skill still does what it's for. It's how a change to a skill gets proven: run the skill's cases on the old text and the new, and a cut that loses something you rely on shows up as a failing case before it ships. The whole suite runs on Haiku in minutes for well under a dollar, and a case that slips there is ramped up through Sonnet and Opus to see where it holds.
+The eval suite in `evals/` runs real requests against the skills with `claude plugin eval` and checks that each skill still does what it's for. It's how a change to a skill gets proven: run the skill's cases on the old text and the new, and a cut that loses something you rely on shows up as a failing case before it ships. The whole suite runs on Haiku in minutes for well under a dollar, and a case that slips there is read from its trace, then tried on a bigger model only when the model misread a clear instruction.
 
 ## Why it exists
 
@@ -16,7 +16,7 @@ A case can also be written to put one doubtful line on trial, which is sometimes
 
 ## How a case runs
 
-A case's scaffold builds everything it uses: a small repo with made-up names, an `origin` that looks like GitHub or GitLab but is a local bare repo, a throwaway vault from the repo's presets, and stand-ins for `gh`, `glab` and `acli` that answer from files the case writes. A connected tool like Slack can't be stood in for, since the eval runner fakes only a plugin's own servers, so a case that needs chat names a command for it in its Daily line, and that command gets a stand-in too. The shared helpers for that live in `evals/lib/`, which isn't a case; they also put the real `git` and `python3` first on the path, since macOS's stand-ins for them hang in the eval's sandbox, and a stand-in for `npx` that finds nothing to lint, since without the network markdownlint can't run and a model takes the failing lint for a blocker and stops. Nothing reaches the network, and nothing reads your own settings, `CLAUDE.md` or vault, so a case gives the same answer on any machine.
+A case's scaffold builds everything it uses: a small repo with made-up names, an `origin` that looks like GitHub or GitLab but is a local bare repo, a throwaway vault from the repo's presets, and stand-ins for `gh`, `glab` and `acli` that answer from files the case writes. A connected tool like Slack can't be stood in for, since the eval runner fakes only a plugin's own servers, so a case that needs chat names a command for it in its Daily line, and that command gets a stand-in too. The shared helpers for that live in `evals/lib/`, which isn't a case; they also put the real `git`, the two commands it starts for a fetch or a push, and `python3` first on the path, since macOS's stand-ins for them hang or fail in the eval's sandbox, and a run that saw one fail once told the user it couldn't run git, and a stand-in for `npx` that finds nothing to lint, since without the network markdownlint can't run and a model takes the failing lint for a blocker and stops. Nothing reaches the network, and nothing reads your own settings, `CLAUDE.md` or vault, so a case gives the same answer on any machine.
 
 Graders check what happened, mostly with free pattern checks: which skill loaded, which commands ran in what order, what was written or never written. A model grader judges only what a pattern can't, like whether a tightened prompt kept every rule; it sees only the final reply and the files written, never the commands run. Results go to `evals/results/`, which git ignores.
 
@@ -34,7 +34,7 @@ Plan asking its later questions through `same-page` shows how it plays out. Its 
 
 A case asks for a real action, never just text. Asked only to write a commit message, Haiku answered without loading the skill, so the case tested nothing.
 
-Free graders come first, since they cost nothing and give the same answer every run. A pattern checks what a step achieved, not one way of writing it: a proof in a copy counts however the copy was made or the test output trimmed. A check that wanted one command's exact text and the test runner's full summary once failed a sound proof on Opus, and the case looked broken on every model. A model grader votes two of three to steady its answer, but it's a small model judging, so its criteria name exactly what fails.
+Free graders come first, since they cost nothing and give the same answer every run. A pattern checks what a step achieved, not one way of writing it: a proof in a copy counts however the copy was made or the test output trimmed. Where right answers can be worded in too many ways for a pattern, a model grader checks it: a pattern for "divided by 100 twice" failed a reply that said each line divides by 100. A check that wanted one command's exact text and the test runner's full summary once failed a sound proof on Opus, and the case looked broken on every model. A model grader votes two of three to steady its answer, but it's a small model judging, so its criteria name exactly what fails.
 
 ## Running it
 

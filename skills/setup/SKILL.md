@@ -26,12 +26,13 @@ A repo's files go in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout
    ## Vault
    - Knowledge: ~/vault (Obsidian, with its command-line tool)
    - Look in the vault first, save what's worth keeping through `wbc:vault`, and never touch a note's `## My notes`.
+   - Asked for a plan: always the `wbc:plan` skill, never plan mode or a plan file, even when another note says to write one.
    ```
 
 6. Tool hubs, with a vault set or agreed: [tools.md](tools.md).
-7. `## Daily` in `~/.claude/CLAUDE.md`: offer each host logged in at step 2 (`GitHub`, `GitLab: <host>`, `Jira`) and each connected chat, docs or ticket tool (`Slack: <tool>, <channels or DMs>`); add only lines it lacks.
+7. `## Daily` in `~/.claude/CLAUDE.md`: offer, among step 9's changes and never as a question of its own, each host logged in at step 2 (`GitHub`, `GitLab: <host>`, `Jira`) and each connected chat, docs or ticket tool (`Slack: <tool>, <channels or DMs>`); add only lines it lacks.
 8. Claude Code settings: Settings below.
-9. Show every change, file by file. Confirmed → write in this order, stopping at a failed write:
+9. Show every change, file by file, each line it adds as written. Confirmed → write in this order, stopping at a failed write:
    1. `git -C <repo> check-ignore -q CLAUDE.local.md` fails anywhere → ask once, then add `CLAUDE.local.md` to `git config --global --includes --path core.excludesFile`; unset → give them a `!` command adding it to `${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore`.
    2. Each main checkout's `CLAUDE.local.md`, a section at a time: `${CLAUDE_SKILL_DIR}/add-lines.sh <file> '<heading>'`, its lines in a quoted heredoc. A repo listed by name there or in `CLAUDE.md` gets no line; a listed path that no longer resolves → the same-named repo's path from this run, by Edit (none, or stale in `CLAUDE.md` → tell them). Then `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>` until clean.
    3. The vault's layout and hubs.
@@ -43,6 +44,7 @@ A repo's files go in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout
 
 ## Rerun
 
+- `## Vault` without its plan line above → `${CLAUDE_SKILL_DIR}/add-lines.sh ~/.claude/CLAUDE.md Vault`, that line in a quoted heredoc, among step 9's changes.
 - `vault-layout.sh <vault>`, never `--obsidian`. `daily-format` → tell them to set Obsidian's Daily notes date format to `YYYY/MM/YYYY-MM-DD`, else its button makes a second day note.
 - Hubs.
 - The command-line tool, when `Knowledge:` names it: `vault-root.sh --cli` exits 0 and `--app <vault>` prints `tool: yes`; else say which failed, and offer to turn it on again or drop it from the brackets.
@@ -57,8 +59,15 @@ Check with `vault-root.sh --app <vault>`, never `obsidian` itself, which can del
 
 ## Hubs
 
-Per repo: `${CLAUDE_PLUGIN_ROOT}/bin/vault-repo.sh <repo> <vault>/repos`, which finds or makes its hub, `origin` set. Exit 3 → its name is taken (another repo's hub, or the note it printed): ask for another, then rerun with `--name <it>` first.
+Per repo: `${CLAUDE_PLUGIN_ROOT}/bin/vault-repo.sh <repo> <vault>/repos`, which finds or makes its hub, `origin` set. Exit 3 → do as it says.
 
 ## Settings
 
-Shown: with a vault set or agreed, `${CLAUDE_SKILL_DIR}/vault-access.sh <vault> > <temp 1>`; then `${CLAUDE_SKILL_DIR}/claude-settings.sh [<temp 1>] > <temp file>`, which also turns off fork mode, unasked, so skills wait for their helpers, leaving a value already there as it is, also unasked: it's theirs. Its `no status line` → ask, before showing step 9's changes, since the answer is one of them, whether they want the plugin's, which shows the folder (and the worktree, in one), model and effort, context used, the 5-hour limit and its reset, and today's estimated spend; yes → run it again with `--statusline` first, listing its `new file:` among the changes. Then `diff -u ~/.claude/settings.json <temp file>` (no such file → the temp file). Written: after a yes, `claude-settings.sh --copy-statusline`; then the temp file over `~/.claude/settings.json`; refused → the diff's added lines, to add by hand. Fork mode takes effect from the next session started: say so in the reply.
+To show at step 9:
+
+1. With a vault set or agreed, `${CLAUDE_SKILL_DIR}/vault-access.sh <vault> > <temp 1>`.
+2. `${CLAUDE_SKILL_DIR}/claude-settings.sh [<temp 1>] > <temp file>`, which also turns off fork mode, so skills wait for their helpers, or keeps the value they'd already set: theirs, not a fault. Ask about neither.
+3. It prints `no status line` → ask, before showing step 9's changes, whether they want the plugin's: the folder (and worktree, in one), model and effort, context used, the 5-hour limit and its reset, today's estimated spend. Yes → step 2 again with `--statusline` first, its `new file:` among the changes.
+4. `diff -u ~/.claude/settings.json <temp file>` (no such file → the temp file).
+
+To write: after a yes, `${CLAUDE_SKILL_DIR}/claude-settings.sh --copy-statusline`; then the temp file over `~/.claude/settings.json`; refused → the diff's added lines, to add by hand. Fork mode turned off → say in the reply that it takes effect from the next session on.

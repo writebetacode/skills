@@ -5,9 +5,12 @@
 # local branch that's checked out in no worktree and fully merged into origin's default branch (or the local default
 # branch when there is no origin): merging it would change nothing, so squash merges count. Prints each branch it
 # deletes or keeps, with why (the branch this checkout stayed on: why it stayed); a step that fails keeps the branch.
-# Usage: prune-merged.sh <branch>...
-[ $# -gt 0 ] || { echo "usage: prune-merged.sh <branch>..." >&2; exit 1; }
-d=$("$(dirname "$0")/default-branch.sh") || exit 1
+# --base <branch> names the default branch, for a repo with no origin whose default git's config doesn't name.
+# Usage: prune-merged.sh [--base <branch>] <branch>...
+d=
+[ "$1" = --base ] && [ $# -gt 1 ] && { d=$2; shift 2; }
+[ $# -gt 0 ] || { echo "usage: prune-merged.sh [--base <branch>] <branch>..." >&2; exit 1; }
+[ -n "$d" ] || d=$("$(dirname "$0")/default-branch.sh") || exit 1
 has_origin=
 git remote get-url origin > /dev/null 2>&1 && has_origin=1
 stay=

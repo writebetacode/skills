@@ -29,7 +29,6 @@ Readers are LLMs that work out the how themselves. State what must hold and why;
 - A rule whose purpose isn't obvious keeps its reason: knowing why, the reader applies it to the cases it's for, and only those.
 - Include context the reader lacks and can't look up; subagents never see the caller's conversation. Files → paths it reads itself, not pasted contents.
 - Output another agent parses → fixed template.
-- Draft, then cut what changes nothing. Never cut a reason or context to save words; stop where a shorter line could be misread.
 
 No skill or agent names a model: they run under several harnesses, each mapping plain words to its own models. A skill starting a subagent sizes it by the job in those words, since a lookup on the session's top model at its highest effort wastes credits: a lookup → "the smallest model available, at low effort"; drafting or checking → no model named, so it runs on the session's, "at medium effort". A harness that can't set them runs the subagent like the session. One whose reply the next step needs runs in the foreground: in the background it ends the caller's turn, and the turn its reply starts drops steps.
 

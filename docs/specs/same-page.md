@@ -34,9 +34,9 @@ Not every question is about what a request means. A skill may need a choice made
 
 A go-ahead carries no guess. Asking for one already shows what Claude would do, so the "My guess: yes" that used to end every one said nothing. A guess stays where it saves you thinking: on a choice, or a fact.
 
-What the skill already looked up stands. The no-lookups rule is about reading a request fresh, not about throwing away what a skill found before it needed to ask. This second shape exists because skills were already sending plain questions through `same-page`, and its only shape, a playback ending in an agreed-request block, didn't fit them.
+Several choices are several questions, however alike they look. Each gets its own reply that first says what that choice is, in words that need no list to look back at. Eleven proposals once came as "Which of 3 to 13 should go?", and nobody could answer it: the numbers stood for things the question never explained.
 
-When it runs inside a subagent, it ends the subagent's turn with its reply, so the question reaches you through whoever started the subagent.
+What the skill already looked up stands. The no-lookups rule is about reading a request fresh, not about throwing away what a skill found before it needed to ask. This second shape exists because skills were already sending plain questions through `same-page`, and its only shape, a playback ending in an agreed-request block, didn't fit them.
 
 ## What it leaves out
 

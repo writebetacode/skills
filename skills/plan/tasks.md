@@ -1,4 +1,4 @@
-`tasks/NN-<mr>.md`: the how, terse, reusing what the repo has, the way it does things now. An MR: one branch in one repo that works and ships alone; spanning repos, specs included → one each, naming the others in `with:`.
+`tasks/NN-<mr>.md`: the how, terse, reusing what the repo has, the way it does things now. An MR: one branch in one repo that works and ships alone; spanning repos, specs included → one each, naming the others in `with:`; a repo with no `origin` → one for all its work.
 
 ```
 # <NN>: <ticket title>
@@ -19,4 +19,4 @@ with: <NN, … | none>
 - `repo:` path: `<this skill's base directory>/../../bin/main-checkout.sh <path>`; another repo's: related repos, else ask.
 - `base:` an earlier MR's branch only when this MR needs its code, else the name `<this skill's base directory>/../../bin/default-branch.sh <repo path>` prints.
 - `branch:` ticket: the MR's, else the plan's; none → `<type>/<short-name>`.
-- A dependency the change needs newer (never an unrelated bump): its own task, first in its MR, with the bump ACs; one whose breaking changes reach untouched code → its own MR first.
+- A dependency the change needs newer (never an unrelated bump): its own task, first in its MR, with the bump ACs; one whose breaking changes reach untouched code → its own MR first, where there's an `origin`.

@@ -297,10 +297,10 @@ def check_evals():
         if not tags & skills:
             errors.append(f"{f.relative_to(ROOT)}: its tags name no skill in skills/, so --tag can't run it alone")
         if not re.search(r"^model:\s*haiku\s*$", f.read_text(), re.M):
-            errors.append(f"{f.relative_to(ROOT)}: not `model: haiku`: every case runs on Haiku (AGENTS.md); read a "
-                          "slipping case's traces, then ramp it per AGENTS.md instead")
+            errors.append(f"{f.relative_to(ROOT)}: not `model: haiku`: every case runs on Haiku (evals/AGENTS.md); read "
+                          "a slipping case's traces, then ramp it as it says instead")
     for s in sorted(skills - tested):
-        errors.append(f"skills/{s}: no eval case tagged {s}: add one that guards its intent (AGENTS.md)")
+        errors.append(f"skills/{s}: no eval case tagged {s}: add one that guards its intent (evals/AGENTS.md)")
 
 
 def check_specs():

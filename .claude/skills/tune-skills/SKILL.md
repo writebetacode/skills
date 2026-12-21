@@ -10,10 +10,10 @@ Scope: every tracked file but `CHANGELOG.md` and `LICENSE`, this one included. N
 
 User's notes: $ARGUMENTS. Each note on a behavior → a step 2 proposal, even where you'd change nothing.
 
-Aim: each file at its leanest for the current model. A line earns its place only if the model does worse at the file's job without it. Tunes that kept every line they were unsure of barely moved, so doubt doesn't keep a line here; the evals (`evals/`, AGENTS.md's eval rule) decide:
+Aim: each file at its leanest for the current model. A line earns its place only if the model does worse at the file's job without it. Tunes that kept every line they were unsure of barely moved, so doubt doesn't keep a line here; the evals decide, run and judged per `evals/AGENTS.md`:
 
 - Sure a line changes nothing → cut.
-- Unsure → cut it as a drop on trial; its skill's intent cases run on the old text and the new, on Haiku, each short of 3 of 3 there read from its traces, ramped only per AGENTS.md (`evals/lib/suite.sh`, `evals/lib/ramp.sh`, AGENTS.md). No slip without it that it would have prevented → it stays cut. One → it comes back.
+- Unsure → cut it as a drop on trial; its skill's intent cases run on the old text and the new, on Haiku, each short of 3 of 3 there read from its traces, ramped only per `evals/AGENTS.md` (`evals/lib/suite.sh`, `evals/lib/ramp.sh`). No slip without it that it would have prevented → it stays cut. One → it comes back.
 - A case slipping on Haiku, before or after → tighten the skill only where a few words make it hold there; else note where it holds.
 - A drop no case covers → write its intent case first; one no local case can show → the user's call, with your recommendation.
 - Never cut what something else parses (formats, headings, names a skill or script reads: grep for readers first), a line `scripts/check.py` requires, or anything `docs/proposed-improvements.md` marks Rejected.

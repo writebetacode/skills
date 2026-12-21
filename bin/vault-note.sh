@@ -11,15 +11,17 @@
 #                                in [folder]: a review's, or any folder when no vault is set. Prints the new path.
 #                                A day whose name starts with a date goes where days puts it, and days runs first.
 #                                Exit 3: a note already has that name (case aside, templates/ aside), or a plan,
-#                                research or idea folder of that name exists; its path printed.
+#                                research or idea folder of that name exists, one in an idea's folder included when
+#                                [folder] is there; its path printed.
 #                                An idea only in a vault with its own templates/idea.md, the sign setup turned ideas on
 #                                there: else exit 1, making nothing, since an ideas/ folder there may be the user's.
 #   move <note> <folder>         Prints the new path. A folder record, or its own note, moves whole. Exit 3: the target
 #                                exists.
 #   archive <record folder>      The folder, its note inside, to completed/<today>-<its name>/ beside it, completed/
-#                                made when missing. Prints the new path. Exit 3: the target exists (never moved into
-#                                it); exit 1: the folder is in a completed/ already, or isn't a plan, research or idea
-#                                folder holding its own note.
+#                                made when missing. Prints the new path; a plan kept in an idea's folder stays there,
+#                                its own path printed. Exit 3: the target exists (never moved into it); exit 1: the
+#                                folder is in a completed/ already, or isn't a plan, research or idea folder holding its
+#                                own note.
 #   rename <note> <name>         The note under a new name, cleaned as new cleans it, each link to it fixed: through
 #                                Obsidian's move, else by rewriting [[old name]] links (case aside) in every note. A folder
 #                                record's own note renames its folder too, a date in front kept. Prints the new path.
@@ -309,8 +311,11 @@ case $1 in
     if [ -n "$folder" ]; then
       no_dots "$folder"
       inside "$(resolve "$folder")/x"
-      mkdir -p "$folder" || die "can't make $folder"
-      dir=$(cd "$folder" && pwd -P)
+      # A plan's own folder in an idea's: one that's there already holds the user's docs.
+      case $kind:$(resolve "$folder") in
+        plan:"$vault"/ideas/*/*) [ ! -e "$folder" ] || { resolve "$folder"; exit 3; } ;;
+      esac
+      dir=$(resolve "$folder")
     else
       need_vault
       case $kind in
@@ -321,7 +326,7 @@ case $1 in
       esac
     fi
     if in_vault "$dir/x"; then hit=$(find_name "$name")
-    else hit=$(find "$dir" -maxdepth 1 -type f -name '*.md' | awk -v n="$name" '{ b = $0; sub(/.*\//, "", b); sub(/\.md$/, "", b); if (tolower(b) == tolower(n)) { print; exit } }')
+    else hit=$([ ! -d "$dir" ] || find "$dir" -maxdepth 1 -type f -name '*.md' | awk -v n="$name" '{ b = $0; sub(/.*\//, "", b); sub(/\.md$/, "", b); if (tolower(b) == tolower(n)) { print; exit } }')
     fi
     [ -n "$hit" ] && { echo "$hit"; exit 3; }
     [ -z "$folder" ] && case $kind in plan | research | idea) [ -e "$dir" ] ;; *) false ;; esac && { echo "$dir"; exit 3; }
@@ -370,6 +375,7 @@ case $1 in
     own=$src/$(basename "$src").md
     [ -f "$own" ] && { [ "$vst" -eq 1 ] || [ "$(record_folder "$own")" = "$src" ]; } ||
       die "$src isn't a plan, research or idea folder holding its own note"
+    case $src in "$vault"/ideas/*/*) echo "$src"; exit 0 ;; esac
     dest=$up/completed/$(date +%Y-%m-%d)-$(basename "$src")
     [ -e "$dest" ] && { echo "$dest"; exit 3; }
     mkdir -p "$up/completed" && mv "$src" "$dest" || die "can't move $src to $dest"

@@ -1,4 +1,4 @@
-No `tasks/`, or every MR `merged` → Close. Every MR `open` or `merged` → [land.md](land.md).
+No `tasks/`, or every MR `merged` → Close. Every MR `open` or `merged` → [land.md](land.md). A `committed` MR in a repo with no `origin` is never opened: they've said go, or that they've looked it over → SKILL.md's Go now, never a second ask; else ask as its step 5 ends.
 
 ## MRs
 
@@ -7,4 +7,4 @@ No `tasks/`, or every MR `merged` → Close. Every MR `open` or `merged` → [la
 
 ## Close
 
-In each MR's repo: `<this skill's base directory>/../../bin/prune-merged.sh <its MRs' branch:>`. Ask "Done? I'll archive `<folder>`." Yes → `<this skill's base directory>/../../bin/vault-note.sh archive <folder>` (exit 3, target taken → its words; stop); save its note, `<name>.md` in the path it printed, `status: completed`.
+In each MR's repo: `<this skill's base directory>/../../bin/prune-merged.sh <its MRs' branch:>` (no `origin` → `--base <their base:>` first). Ask "Done? I'll archive `<folder>`." (one in an idea's folder stays: "I'll mark `<folder>` completed.") Yes → `<this skill's base directory>/../../bin/vault-note.sh archive <folder>` (exit 3, target taken → its words; stop); save its note, `<name>.md` in the path it printed, `status: completed`.
