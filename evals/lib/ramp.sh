@@ -1,7 +1,7 @@
 #!/bin/sh
 # ramp.sh <case> [<plugin dir> | --old] [--opus]: how far up the models an eval case holds, for a case whose slipped
-# traces show the model misreading a clear instruction (AGENTS.md: most slips are the skill or the check, and the trace
-# says which, for free). The suite runs every case on Haiku, and passing there is the goal; a case that slips there is
+# traces show the model misreading a clear instruction (evals/AGENTS.md: most slips are the skill or the check, and the
+# trace says which, for free). The suite runs every case on Haiku, and passing there is the goal; a case that slips there is
 # run 3 times on Sonnet, and with --opus then on Opus, stopping at the first model that passes all 3. Opus only when
 # asked: it costs a dollar or more a case, and Sonnet held no better than Haiku on the cases that slipped. Holding
 # higher up says the skill works on the models above and tightening it for Haiku is a choice; slipping on the top
