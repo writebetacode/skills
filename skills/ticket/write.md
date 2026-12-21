@@ -1,5 +1,3 @@
-No draft unless asked: write at once.
-
 Before each create, search for it in all states, skipping tickets this request names or files. Closest match open and the same → comment the new case there, changing nothing else; file nothing. Closed, or only related → file, linked as related. Comment refused → file with a `Related:` line; search failed → file, giving its error.
 
 Links: native where the tracker's file has one, else (or refused) a line at the body's end like `Parent: #40`. Links and labels only when asked, plus links to the match and a new child's parent.
