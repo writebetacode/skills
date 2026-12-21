@@ -1,4 +1,4 @@
-`tasks/NN-<mr>.md`: the how, terse, reusing what the repo has, the way it does things now. An MR: one branch in one repo that works and ships alone; spanning repos, specs included → one each, naming the others in `with:`.
+`tasks/NN-<mr>.md`: the how, terse, reusing what the repo has, the way it does things now. An MR: one branch in one repo that works and ships alone; spanning repos, specs included → one each, naming the others in `with:`; a repo with no `origin` → one for all its work.
 
 ```
 # <NN>: <ticket title>

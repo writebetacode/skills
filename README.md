@@ -45,7 +45,7 @@ A small fix with nothing left to decide can go straight to `build`, and anything
 
 Nothing is pushed, posted or merged until you say so:
 
-- `build` commits each task as soon as its tests pass, on the pull request's branch, and stops once per pull request, after its one fresh review, for you to look over the whole of it, review fixes included. It asks before opening pull requests, and pushes or posts replies only after another go. It never merges.
+- `build` commits each task as soon as its tests pass, on the pull request's branch, and stops once per pull request, after its one fresh review, for you to look over the whole of it, review fixes included. It asks before opening pull requests, and pushes or posts replies only after another go. It never merges a pull request. A repo with no remote has none, so there it asks to merge the branch into your local default branch instead, and stops if that branch has moved on.
 - `build` starts on a plan only once its specs are approved: the spec checker has read the whole plan, and anything it raised that only you can answer is settled.
 - `review` walks you through each finding one at a time, with why it matters and the comment exactly as it would post, so you can keep, edit or withdraw it, and posts only when you say "post it", resolving each of your threads the code has since fixed. Once the PR merges or closes, it removes its worktree and files the review away under merged or closed, never deleting it.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
@@ -129,7 +129,7 @@ Use it before anything bigger than a quick fix, so you and Claude agree on what 
 
 ### wbc:build
 
-Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. It builds one task at a time, tests first, committing each as it passes, has `review` look over each pull request once its last task is built, then stops once for you to look the whole pull request over, waits for your go before it opens or pushes, then gets the pull requests through CI and review.
+Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. It builds one task at a time, tests first, committing each as it passes, has `review` look over each pull request once its last task is built, then stops once for you to look the whole pull request over, waits for your go before it opens or pushes, then gets the pull requests through CI and review. With no remote, it merges the branch locally on your go instead.
 
 ### wbc:review
 

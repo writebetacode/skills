@@ -1,4 +1,4 @@
-No `tasks/`, or every MR `merged` → Close. Every MR `open` or `merged` → [land.md](land.md).
+No `tasks/`, or every MR `merged` → Close. Every MR `open` or `merged` → [land.md](land.md). A `committed` MR in a repo with no `origin` is never opened: they've said go, or that they've looked it over → SKILL.md's Go now, never a second ask; else ask as its step 5 ends.
 
 ## MRs
 
