@@ -19,7 +19,7 @@ The lookup: the change's ticket or feature and its repo, reading the feature's h
 
 ## Draft
 
-A fresh plain subagent at medium effort, however small the change, started before you read any of it: never a fork or this session, since findings it has seen would steer it, and a change you've read you'd draft yourself. Its brief, paths only: follow `<this skill's base directory>/rules.md` ([rules.md](rules.md), not for you); the checkout, base and diff; what the change is held to; the spec folders `${CLAUDE_PLUGIN_ROOT}/bin/specs-dir.sh --existing <checkout>` prints, with `<this skill's base directory>/../plan/spec-file.md` (none → neither, unmentioned); `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh`'s lines; the notes the lookup read. None can start → draft it yourself from rules.md before reading a review file or our comments, saying so.
+A fresh plain subagent at medium effort, however small the change, started before you read any of it: never a fork or this session, since findings it has seen would steer it, and a change you've read you'd draft yourself. Its brief, paths only: follow `<this skill's base directory>/rules.md` ([rules.md](rules.md), not for you); the checkout, base and diff; what the change is held to; the spec folders `${CLAUDE_PLUGIN_ROOT}/bin/specs-dir.sh --existing <checkout>` prints (none → left out, unmentioned); the spec rules, for a spec the change adds or edits, `<this skill's base directory>/../plan/spec-file.md`; `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh`'s lines; the notes the lookup read. None can start → draft it yourself from rules.md before reading a review file or our comments, saying so.
 
 ## Prove
 

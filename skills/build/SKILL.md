@@ -8,7 +8,7 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 Input, first match:
 
 - A PR/MR, or the current branch's to land → read [land.md](land.md).
-- A plan: the folder given, else that of the note `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh path <name>` prints, else of the only one `${CLAUDE_PLUGIN_ROOT}/bin/vault-find.sh --type plan --status active` lists, else ask. `spec:` not `approved` → `plan`; stop.
+- A plan: the folder given, else that of the note `${CLAUDE_PLUGIN_ROOT}/bin/vault-find.sh --type plan --status active` lists by the name given, or of the only one it lists when none was, else ask. `spec:` not `approved` → `plan`; stop.
 - A request or `findings.md` (its recommended fix, its repro the first AC), never `same-page`d: one PR's worth, nothing in doubt (what changes, where, what done looks like) → one task, ACs from it as asked; else `plan`; stop.
 
 A dependency upgrade outgrowing one PR → say so; stop: the user's, never `plan`'s.
