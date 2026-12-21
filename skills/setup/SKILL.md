@@ -61,4 +61,11 @@ Per repo: `${CLAUDE_PLUGIN_ROOT}/bin/vault-repo.sh <repo> <vault>/repos`, which 
 
 ## Settings
 
-Shown: with a vault set or agreed, `${CLAUDE_SKILL_DIR}/vault-access.sh <vault> > <temp 1>`; then `${CLAUDE_SKILL_DIR}/claude-settings.sh [<temp 1>] > <temp file>`, which also turns off fork mode, unasked, so skills wait for their helpers, leaving a value already there as it is, also unasked: it's theirs. Its `no status line` → ask, before showing step 9's changes, since the answer is one of them, whether they want the plugin's, which shows the folder (and the worktree, in one), model and effort, context used, the 5-hour limit and its reset, and today's estimated spend; yes → run it again with `--statusline` first, listing its `new file:` among the changes. Then `diff -u ~/.claude/settings.json <temp file>` (no such file → the temp file). Written: after a yes, `claude-settings.sh --copy-statusline`; then the temp file over `~/.claude/settings.json`; refused → the diff's added lines, to add by hand. Fork mode takes effect from the next session started: say so in the reply.
+To show at step 9:
+
+1. With a vault set or agreed, `${CLAUDE_SKILL_DIR}/vault-access.sh <vault> > <temp 1>`.
+2. `${CLAUDE_SKILL_DIR}/claude-settings.sh [<temp 1>] > <temp file>`, which also turns off fork mode, so skills wait for their helpers, and leaves a value already there, since it's theirs. Ask about neither.
+3. It prints `no status line` → ask, before showing step 9's changes, whether they want the plugin's: the folder (and worktree, in one), model and effort, context used, the 5-hour limit and its reset, today's estimated spend. Yes → step 2 again with `--statusline` first, its `new file:` among the changes.
+4. `diff -u ~/.claude/settings.json <temp file>` (no such file → the temp file).
+
+To write: after a yes, `${CLAUDE_SKILL_DIR}/claude-settings.sh --copy-statusline`; then the temp file over `~/.claude/settings.json`; refused → the diff's added lines, to add by hand. Say in the reply that fork mode is off from the next session on.
