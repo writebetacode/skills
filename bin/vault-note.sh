@@ -315,8 +315,7 @@ case $1 in
       case $kind:$(resolve "$folder") in
         plan:"$vault"/ideas/*/*) [ ! -e "$folder" ] || { resolve "$folder"; exit 3; } ;;
       esac
-      mkdir -p "$folder" || die "can't make $folder"
-      dir=$(cd "$folder" && pwd -P)
+      dir=$(resolve "$folder")
     else
       need_vault
       case $kind in
@@ -327,7 +326,7 @@ case $1 in
       esac
     fi
     if in_vault "$dir/x"; then hit=$(find_name "$name")
-    else hit=$(find "$dir" -maxdepth 1 -type f -name '*.md' | awk -v n="$name" '{ b = $0; sub(/.*\//, "", b); sub(/\.md$/, "", b); if (tolower(b) == tolower(n)) { print; exit } }')
+    else hit=$([ ! -d "$dir" ] || find "$dir" -maxdepth 1 -type f -name '*.md' | awk -v n="$name" '{ b = $0; sub(/.*\//, "", b); sub(/\.md$/, "", b); if (tolower(b) == tolower(n)) { print; exit } }')
     fi
     [ -n "$hit" ] && { echo "$hit"; exit 3; }
     [ -z "$folder" ] && case $kind in plan | research | idea) [ -e "$dir" ] ;; *) false ;; esac && { echo "$dir"; exit 3; }
