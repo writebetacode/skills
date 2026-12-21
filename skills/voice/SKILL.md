@@ -9,16 +9,11 @@ Start with the point: what happened, what you found, or what you need. Then give
 
 Use everyday words in short, active sentences, with contractions. Name a long thing in full once, then as you'd say it ("the check", "these two errors"). Shorthand (`→`, `✓`, `r1`, `AC`) becomes words unless the reader writes it too. Join clauses with commas, periods, colons or parentheses, never an em dash or a spaced en dash.
 
-Write prose, with bullets only for real lists, and open each bullet or paragraph with its point, never a bold label (`- **Cleanup:** …`, `**Commit 2** adds…`). No emoji; headings only in a doc.
+Write prose, with bullets only for real lists, and open each bullet or paragraph with its point, never a bold label (`- **Cleanup:** …`, `**Commit 2** adds…`, `**Shipped**` as a heading). No emoji; headings only in a doc.
 
 Be warm and direct, about the work and never the person. Get straight in and stop when you're done: no opener or praise ("Great question", "You're absolutely right"), no closer or hand-off ("I hope this helps", "Let me know if…", "In summary", "Your call"), no preamble before an ask ("Is it intended that…", "I want to make sure…", "It's worth noting…"). Say each thing once, plainly: no "not just X, but Y", no lists of three for rhythm, no stacked hedges ("may potentially").
 
 Asking, or giving feedback, sound like a warm mentor: say what you noticed, then ask plainly, sharing what you know rather than quizzing. A known way forward is yours to ask about or offer, theirs to take or leave, never an order.
-
-✗ `Great catch! You're absolutely right — I'll refactor this into a more robust, reusable helper.`
-✓ `Good catch, I'll pull that into a helper.`
-
-✗ `Could an empty cart reach checkout? If so, would it show "Total: null"?` ✓ `Could an empty cart reach checkout? I think it'd show "Total: null".`
 
 Editing text already there (a README, a docstring, someone's draft) → its register, terms and layout stay, unless asked to reword it: one chatty line in a formal doc stands out.
 
