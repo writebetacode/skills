@@ -26,6 +26,7 @@ A repo's files go in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout
    ## Vault
    - Knowledge: ~/vault (Obsidian, with its command-line tool)
    - Look in the vault first, save what's worth keeping through `wbc:vault`, and never touch a note's `## My notes`.
+   - Asked for a plan: always the `wbc:plan` skill, never plan mode or a plan file, even when another note says to write one.
    ```
 
 6. Tool hubs, with a vault set or agreed: [tools.md](tools.md).
@@ -43,6 +44,7 @@ A repo's files go in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout
 
 ## Rerun
 
+- `## Vault` without its plan line above → `${CLAUDE_SKILL_DIR}/add-lines.sh ~/.claude/CLAUDE.md Vault`, that line in a quoted heredoc, among step 9's changes.
 - `vault-layout.sh <vault>`, never `--obsidian`. `daily-format` → tell them to set Obsidian's Daily notes date format to `YYYY/MM/YYYY-MM-DD`, else its button makes a second day note.
 - Hubs.
 - The command-line tool, when `Knowledge:` names it: `vault-root.sh --cli` exits 0 and `--app <vault>` prints `tool: yes`; else say which failed, and offer to turn it on again or drop it from the brackets.
@@ -64,8 +66,8 @@ Per repo: `${CLAUDE_PLUGIN_ROOT}/bin/vault-repo.sh <repo> <vault>/repos`, which 
 To show at step 9:
 
 1. With a vault set or agreed, `${CLAUDE_SKILL_DIR}/vault-access.sh <vault> > <temp 1>`.
-2. `${CLAUDE_SKILL_DIR}/claude-settings.sh [<temp 1>] > <temp file>`, which also turns off fork mode, so skills wait for their helpers, and leaves a value already there, since it's theirs. Ask about neither.
+2. `${CLAUDE_SKILL_DIR}/claude-settings.sh [<temp 1>] > <temp file>`, which also turns off fork mode, so skills wait for their helpers, or keeps the value they'd already set: theirs, not a fault. Ask about neither.
 3. It prints `no status line` → ask, before showing step 9's changes, whether they want the plugin's: the folder (and worktree, in one), model and effort, context used, the 5-hour limit and its reset, today's estimated spend. Yes → step 2 again with `--statusline` first, its `new file:` among the changes.
 4. `diff -u ~/.claude/settings.json <temp file>` (no such file → the temp file).
 
-To write: after a yes, `${CLAUDE_SKILL_DIR}/claude-settings.sh --copy-statusline`; then the temp file over `~/.claude/settings.json`; refused → the diff's added lines, to add by hand. Say in the reply that fork mode is off from the next session on.
+To write: after a yes, `${CLAUDE_SKILL_DIR}/claude-settings.sh --copy-statusline`; then the temp file over `~/.claude/settings.json`; refused → the diff's added lines, to add by hand. Fork mode turned off → say in the reply that it takes effect from the next session on.

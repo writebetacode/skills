@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Plan work into specs, tickets and tasks a fresh checker confirms. Use when asked to plan, spec or scope work, or plan a fix from findings.
+description: Plan work into specs, tickets and tasks a fresh checker confirms. Use whenever asked for a plan, or to plan, spec or scope work or a fix from findings: always this, never plan mode or a plan file elsewhere, even when a note says to write one.
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
@@ -19,7 +19,7 @@ Each subagent you start: in the foreground (`run_in_background: false` where off
 
 Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh`. One the request needs that's neither the checkout you're in nor listed, or listed at a path holding nothing → before research, `same-page`, asking only where it's checked out.
 
-Ask the user anything only through the `same-page` skill, one question a reply: the request, then each open choice only they can answer. Never ask for approval or walk through the specs: they agreed the request, and the checker's fresh read stands in. Write only this folder and the vault; run no experiments.
+Ask the user anything only through the `same-page` skill: the request, then each open choice only they can answer. Never ask for approval or walk through the specs: they agreed the request, and the checker's fresh read stands in. Write only this folder and the vault; run no experiments.
 
 1. Before `same-page`, only read the inputs (research before agreeing chases the wrong request): a ticket (`ticket` skill, view), a `findings.md` (its `research/` serves step 3).
 2. `same-page` on the request, bugs too, unless a calling skill hands it over agreed. `request.md`: the request as agreed (`same-page`'s block word for word), by whom, when and how, a secret only by its name and where it's kept; each later change to it → a dated line under `## Since`. Something broken (bug, error, failing test, incident, alert) with no findings given → `research` skill on it first; then plan the findings' recommended fix.
@@ -36,7 +36,7 @@ Ask the user anything only through the `same-page` skill, one question a reply: 
    ```
 
 5. Per MR, its ticket, then its tasks: [tickets.md](tickets.md), [../ticket/templates.md](../ticket/templates.md), [tasks.md](tasks.md).
-6. Check once: a fresh subagent using `wbc:spec-checker` at medium effort, in the foreground, never a fork, given only paths: this folder, `${CLAUDE_SKILL_DIR}/spec-file.md`, `tickets.md` and `tasks.md`, and per repo touched its root, spec folders and related repos'. Fix the findings you agree with, in every file they reach; settle each other one and each `Open:` from the request, research or code, else through `same-page`, one question a reply, the blocker first. Then `spec: approved <date>`, entries kept.
+6. Check once: a fresh subagent using `wbc:spec-checker` at medium effort, never a fork, given only paths: this folder, `${CLAUDE_SKILL_DIR}/spec-file.md`, `tickets.md` and `tasks.md`, and per repo touched its root, spec folders and related repos'. Fix the findings you agree with, in every file they reach; settle each other one and each `Open:` from the request, research or code, else through `same-page`, the blocker first. Then `spec: approved <date>`, entries kept.
 7. `vault` save of the folder and its note `<name>.md`, `## Branches` listing each MR's `branch:`, and under `## Files` `[[<their note>]]` for any findings it plans from. Reply: folder, spec paths, tickets in merge order (title, repo, branch, task count), next step `build`.
 
 Filing or linking tickets, only when asked: `ticket` skill, each file as written, under the plan's `ticket:`; each key → its MR's `status.md` line and unstarted tasks' `branch:`; then step 7's save.
