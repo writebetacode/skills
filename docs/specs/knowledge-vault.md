@@ -28,7 +28,7 @@ What a note is, where it stands and what it's about live in its properties, neve
 
 No two notes share a name, whatever the case, and notes link by name, never by path. A link keeps working after its note moves, whether Obsidian moved it or a plain file move did. Characters a link can't hold become spaces in a note's name. Links to PRs, tickets and threads are always full links, never a bare number.
 
-A record that's a folder, like a plan, a bug's research or an idea, has one note named for it, and that note is what gets linked. A plan's status file repeats in every plan, so it can't be what hubs link to, and the skills read their own files in the folder by name wherever it lives, so those keep their names and formats and aren't held to the rules for notes. An idea's other files are your docs about it, which no skill reformats.
+A record that's a folder, like a plan, a bug's research or an idea, has one note named for it, and that note is what gets linked. A plan's status file repeats in every plan, so it can't be what hubs link to, and the skills read their own files in the folder by name wherever it lives, so those keep their names and formats and aren't held to the rules for notes. An idea's other files, a plan's folder there aside, are your docs about it, which no skill reformats.
 
 ## Days, to-dos and ideas
 
@@ -37,6 +37,8 @@ A day's note lists the records that link to it by itself, so no agent has to wri
 To-dos are notes, never one list: one file is one you and an agent could both write at the same moment, and a to-do as a note sits in the graph beside what it's about. They're longer-term things and stay off the day's note and the standup, where they crowded out the day's work.
 
 Ideas sit in folders of their own that no hub links to, so a dropped idea can go whole without leaving a hub with a broken link. A topic hub per idea was turned down: it would be left behind, empty, when its idea went. Ideas are on in a vault that has the idea template, which a new vault gets and a `setup` rerun adds. Until then, a folder of yours that happens to be called ideas is just yours.
+
+A plan can live in an idea's folder instead of with the other plans, when you ask for it there: an idea being built in slices, a plan a slice, reads better with each plan beside the notes it came from. It's a plan like any other, linted, looked up and checked as one, and its idea counts as its hub. When it's done it stays where you put it, marked completed. A plan goes there only on your word, since every other plan being in one place is what makes the next one easy to find.
 
 ## How fresh a note is
 

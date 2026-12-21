@@ -1,6 +1,8 @@
 # Plan
 
-`plan` turns a request you've agreed on into everything `build` needs before any code exists: a spec for each area the change touches, a ticket for each pull request, and the tasks that make up each one. It's for anyone about to build something bigger than a quick fix, and for whoever picks the work up later, in the next session or months from now.
+`plan` turns a request you've agreed on into everything `build` needs before any code exists: a spec for each area the change touches, a ticket for each pull request, and the tasks that make up each one. It's for anyone about to build something bigger than a quick fix, and for whoever picks the work up later.
+
+Asking for a plan, in any words, means this skill, even where the tool it runs in has a plan mode or its own place for plans. Those plans skip the agreed request, the specs and the check, and `build` can't build from them; more than once, asking for a plan got one of those instead.
 
 It works with `research`, which finds out what the plan needs to know; the spec checker, which reads the finished plan in your place; `build`, which builds it and hands it back when something changes; `ticket`, when you want the tickets filed; and your knowledge vault, where the plan lives.
 
@@ -16,7 +18,7 @@ It starts by agreeing the request with you. Before that it reads only what you h
 
 Then it looks up what your vault already knows about the repos, features and topics involved, and hands that, with every question the specs and tasks raise, upgrades included, to a single `research` run. One run, because a plan's topics share most of what they read, and separate runs would each reload and reread the same ground. A repo the request needs with no checkout it can find is asked about first, through `same-page`, a question of its own: without one, every model tried ended up asking in a plain list, or planned the repo blind and asked at the end. Findings you bring for a bug already hold their research, so that isn't redone.
 
-From there it writes the specs, then a ticket per pull request, then that pull request's tasks, all in a plan folder in your vault. It lives outside every repo so every worktree and session sees it: plans kept inside a worktree used to vanish with it, and a build in another worktree sees the vault, not your branch. Nothing reaches a repo until `build` commits it. With no vault set, `plan` stops and points you to setup instead of keeping a second place to write.
+From there it writes the specs, then a ticket per pull request, then that pull request's tasks, all in a plan folder in your vault. It lives outside every repo so every worktree and session sees it: plans kept inside a worktree used to vanish with it, and a build in another worktree sees the vault, not your branch. Asked to, it keeps the plan in an idea's folder there, beside the notes it came from. Nothing reaches a repo until `build` commits it. With no vault set, `plan` stops and points you to setup instead of keeping a second place to write.
 
 When it's done, it tells you where everything is, the tickets in merge order, and that `build` comes next. The plan's vault note lists each pull request's branch, so a later review of that pull request can find the plan behind it, and links the findings a bug's plan rests on, which sit in their own research folder.
 
@@ -28,7 +30,7 @@ So a spec says what the area is and does, for whom, and which areas and people i
 
 A spec holds no acceptance criteria, no account of how it's built, and no links or ticket keys. Criteria belong to one change: they live in its ticket, where they're checked, and in a spec they turned into test lists that tickets, tests and pull requests already carried. How it's built changes with every refactor and buries the intent a reader came for, so it goes in tasks and the code. Links and ticket keys rot, and a spec has to stand on its own. A spec says "a locked-out user sees when they can try again, so they stop guessing and calling support", never which service stores the lock time where.
 
-Specs here have taken several shapes. Scenarios with a design section drifted into implementation and outgrew the code they described. Short white papers with a list of behaviours still read as test lists. Fixed sections under about 600 words were quick to scan but left a sentence or two for why, which doesn't tell a newcomer what they'd break. This shape keeps a length people will read and spends it on reasons.
+Specs here have taken several shapes. Scenarios with a design section drifted into implementation and outgrew the code they described. Short white papers with a list of behaviours still read as test lists. Fixed sections under about 600 words left a sentence or two for why, which doesn't tell a newcomer what they'd break. This shape keeps a readable length and spends it on reasons.
 
 There's one spec per area, in the folder the repo already keeps its specs in, named the way its specs are, since a second home beside the repo's own would split an area in two. A plan writes a spec for each area the change touches, and for any other area whose spec the change would make untrue. It finds the file that specifies an area even when the repo dates its specs or writes one per change, updating the newest and reading the older ones as sources; assuming one undated file per area would leave a stray file beside the one that matters.
 
@@ -40,7 +42,7 @@ Where each spec started is recorded by a script, under the repo's own name, not 
 
 ## Tickets and tasks
 
-Each pull request gets one ticket and one tasks file, numbered in merge order. A pull request here is one branch in one repo that works and ships alone; a change that spans repos, specs included, gets one per repo, each naming the others it ships with. The ticket says what the pull request adds or fixes and why users care, never how, in the shape your tracker's recent tickets share or else the standard templates, so filing it needs no rewrite. Each pull request getting its own what, why and criteria means a reviewer can follow it commit by commit.
+Each pull request gets one ticket and one tasks file, numbered in merge order. A pull request here is one branch in one repo that works and ships alone; a change that spans repos, specs included, gets one per repo, each naming the others it ships with. A repo with no remote gets one branch, however many tasks: nobody reviews a PR there, so splitting the work, which once made a stack of six, only adds merges. The ticket says what the pull request adds or fixes and why users care, never how, in the shape your tracker's recent tickets share or else the standard templates, so filing it needs no rewrite. With its own what, why and criteria, each can be reviewed commit by commit.
 
 Acceptance criteria live in tickets, drawn from the agreed request: one for each behaviour the change adds, alters or removes, each in exactly one ticket. They're held to the specs' intent and promises, so a criterion that would meet the request by breaking something a spec promises is a clash to settle before anything's built. Drawing criteria from the request keeps what you asked for as the measure of done, and the specs as the measure of what must still hold.
 
@@ -52,7 +54,7 @@ A dependency the change needs newer becomes its own task, first in the pull requ
 
 ## The checker stands in for your approval
 
-You agree the request up front. After that, `plan` never asks you to approve research, specs, tickets or tasks, and never walks you through the specs. Walking you through every spec mostly asked you to approve what a careful read had already confirmed, and the request is where your say belongs.
+You agree the request up front. After that, `plan` never asks you to approve research, specs, tickets or tasks, and never walks you through the specs. Walking through every spec mostly asked you to approve what a careful read had already confirmed.
 
 Once everything is written, a fresh spec checker reads the whole plan once, against the rules for each kind of file, the repos it touches and their other specs. It sees none of the conversation and is never a copy of the planning session, because a reader who heard what was meant fills the gaps without noticing them.
 
@@ -73,4 +75,4 @@ A plan left unfinished carries on at its first step not done. A change to a fini
 
 ## What it leaves out
 
-It doesn't track down causes or try things out: that's `research`'s job. When you bring a bug's findings, the plan builds on them; a bug with none goes to `research` first, so the fix is planned at the proven cause rather than wherever the symptom shows. It doesn't spec an area as it stands with no change to it, or plan an upgrade on its own; both were paths nobody took, and an upgrade too big for one pull request is one you'd rather work out yourself. It doesn't group plans into epics, since a plan per feature does the same with one less layer to track. And it doesn't walk you through the specs or run the checker twice.
+It doesn't track down causes or try things out: that's `research`'s job. When you bring a bug's findings, the plan builds on them; a bug with none goes to `research` first, so the fix is planned at the proven cause rather than wherever the symptom shows. It doesn't spec an area as it stands with no change to it, or plan an upgrade on its own; both were paths nobody took, and an upgrade too big for one pull request is one you'd rather work out yourself. It doesn't group plans into epics, since a plan per feature does the same with one less layer to track.

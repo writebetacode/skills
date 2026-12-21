@@ -29,7 +29,7 @@ A Claude Code worktree, even one already removed, maps to the main checkout it c
 
 A repo with no remote yet, common for new local work, is told apart from a remote on a host it can't recognize: the first has no host to ask about, so the skills treat it as local-only, while for the second, the skill asks you which host it is. The default branch falls back to local branches only when there's no remote at all, since falling back when the remote is broken would hide that it's broken.
 
-Spec folders are found from the Markdown the repo tracks, most specs first, wherever they sit. Repos keep specs in many places, the folder with the most specs is the one the team uses, and a folder git ignores is never the repo's. A repo's name in the vault comes from the hub whose remote matches it, so every checkout of one repo lands on the same hub whatever its folder is called.
+Spec folders are found from the Markdown the repo tracks, most specs first, wherever they sit. Repos keep specs in many places, the folder with the most specs is the one the team uses, and a folder git ignores is never the repo's. A repo with none gets the folder a new spec would start in, for `plan`, or nothing, for a skill that only reads specs: `review`, once handed a folder that wasn't there, reported it missing. A repo's name in the vault comes from the hub whose remote matches it, so every checkout of one repo lands on the same hub whatever its folder is called.
 
 A branch's ticket is read by one rule all the skills share. A repo's host name resolves an SSH alias to the real host, and the related repo whose remote matches a URL is found the same way repo names are matched, so an SSH and an HTTPS address for one repo agree.
 
@@ -45,7 +45,7 @@ A throwaway copy of a checkout, for a proof or a test run, is made the same way 
 
 ## The vault
 
-These are how skills make, move, rename and mark notes, and how they find and check them. They know where your vault is from the vault section of your global `CLAUDE.md`, where each skill keeps its records, and what each file in the vault is: a note, a record's working file, an idea's doc or a template. That last answer comes from one place, so every vault script and the linter agree on what counts as a note.
+These are how skills make, move, rename and mark notes, and how they find and check them. They know where your vault is from the vault section of your global `CLAUDE.md`, where each skill keeps its records, and what each file in the vault is: a note, a record's working file, an idea's doc or a template. That last answer comes from one place, so every vault script and the linter agree on what counts as a note. A plan kept in an idea's folder is told from the idea's docs by its own note, which says it's a plan from the moment the folder is made. Taken for docs, those plans were never linted, never found as plans, and were called hubless when they weren't.
 
 A new note starts from your vault's template for its kind, else the plugin's, and a name another note already has is refused, pointing to that note instead. A rename fixes every link to the note. Moving or renaming a plan, a research run or an idea takes its whole folder along. Changes go one line or one property at a time, and never under a note's My notes section. Two sessions changing the same note at once both land.
 
@@ -57,7 +57,7 @@ Obsidian's command-line tool is reached only through these scripts, which run on
 
 A note goes through Obsidian only into a folder Obsidian already knows, since a note put into a folder made a moment before went missing from Obsidian's view until it reloaded. A move goes through Obsidian only when Obsidian fixes links on its own, since otherwise it stops to ask. A whole folder record and day notes move as plain files: the tool moves one note at a time, and links go by name anyway.
 
-Records are made, finished and kept current the same way everywhere. A new plan, research or idea folder claims its name, with its note, only when it's free as a folder and as a note. A finished record moves to a dated folder beside it, never into one already there. A section like the standup replaces its own earlier copy in a note, every other line kept. A save links today's day note and dates the note, and a folder record lists its own files with links that survive spaces in their names. A repo's hub is found or made with its remote checked, so two repos never share one. A plan records where each spec started under the repo's own name, so `build` finds it from any worktree.
+Records are made, finished and kept current the same way everywhere. A new plan, research or idea folder claims its name, with its note, only when it's free as a folder and as a note. A finished record moves to a dated folder beside it, never into one already there, except a plan in an idea's folder, which stays put. A section like the standup replaces its own earlier copy in a note, every other line kept. A save links today's day note and dates the note, and a folder record lists its own files with links that survive spaces in their names. A repo's hub is found or made with its remote checked, so two repos never share one. A plan records where each spec started under the repo's own name, so `build` finds it from any worktree.
 
 ## Markdown linting
 

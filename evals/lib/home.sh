@@ -1,6 +1,6 @@
 # Sourced by an eval case's scaffold (`. "$(dirname "$0")/../lib/home.sh"`), which runs in the case's workspace with
 # a throwaway $HOME. The run's shell reads ~/.zshenv, so stand-ins put there reach every command a skill runs.
-# Every case gets: a git identity, ~/.stubs first on PATH (with git, python3 and npx), and CLAUDE_CONFIG_DIR=~/.claude,
+# Every case gets: a git identity, ~/.stubs first on PATH (with git, its fetch and push helpers, python3 and npx), and CLAUDE_CONFIG_DIR=~/.claude,
 # where the skills' scripts look for the global CLAUDE.md (the harness's own config folder is sealed).
 EVAL_LIB=$(cd "$(dirname "$0")/../lib" && pwd)
 EVAL_PLUGIN=$(cd "$EVAL_LIB/../.." && pwd)
@@ -11,8 +11,8 @@ export CLAUDE_CONFIG_DIR="\$HOME/.claude"
 export GH_NO_UPDATE_NOTIFIER=1 GLAB_CHECK_UPDATE=false
 ZSH
 # macOS's /usr/bin/git and python3 are xcrun stand-ins that start Xcode's tools on every call, slow or hanging in the
-# sandbox: the real ones go first on PATH.
-for tool in git python3; do
+# sandbox: the real ones go first on PATH, with the two git commands a fetch or push starts through ssh.
+for tool in git git-upload-pack git-receive-pack python3; do
   real=$(xcrun -f "$tool" 2>/dev/null) || continue
   printf '#!/bin/sh\nexec "%s" "$@"\n' "$real" > "$HOME/.stubs/$tool"
   chmod +x "$HOME/.stubs/$tool"

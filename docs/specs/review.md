@@ -22,9 +22,9 @@ A PR review first reads the change's feature note in your vault and the research
 
 Every review, first or re-review, PR or local, a one-line change included, is drafted by a fresh agent given the change, what it's held to, the rules for a good review and the notes the lookup read, never an earlier review file or your conversation. A re-review that starts from its old findings tends to see only what it saw before, and fresh passes kept finding what earlier ones missed. Your session starts it before reading the change, which Haiku otherwise drafted itself when small, and keeps only the findings, not the code read to reach them. If no fresh agent can start, your session drafts from the same rules before reading any earlier findings, and says so.
 
-The rules say what a good review looks for and how a comment reads, not a checklist of steps; the drafter decides how to apply them, including whether to split a change too big for one context by area among fresh agents. Splitting earned its place: on a 59-file PR, a pass split by area found seven findings a single pass missed.
+The rules say what a good review looks for and how a comment reads, not a checklist of steps; the drafter decides how to apply them, including whether to split a change too big for one context by area among fresh agents. On a 59-file PR, a pass split by area found seven findings a single pass missed.
 
-The drafter and the checker run at medium effort, not the session's own: the proof and your walk carry the depth, and with two agents on every review, effort is where the cost goes.
+The drafter and the checker run at medium effort, not the session's own: the proof and your walk carry the depth, and effort is where the cost goes.
 
 ## Only clearly real problems
 
@@ -36,17 +36,17 @@ Agreement proves nothing. Matching the ticket, a spec, the code it copied or its
 
 Unintended changes, like a reformatted doc or a stray edit, always count, however small, and are never marked as possibly not worth raising: nobody meant them, and review is the only place they're caught.
 
-It never raises praise, preferences, linter rules (CI checks those), code the change neither touches nor first exposes, a gap later planned work will close, a guess nothing in the code leads to ("could this be null?" with no caller passing null), or a nit that breaks nothing. What the drafter couldn't confirm goes under Not checked, so you know what the review didn't cover.
+It never raises praise, preferences, linter rules (CI checks those), code the change neither touches nor first exposes, a gap later planned work will close, a guess nothing in the code leads to ("could this be null?" with no caller passing null), or a nit that breaks nothing. A repo that keeps no specs has none to hold a change to, which is never a finding. What the drafter couldn't confirm goes under Not checked, so you know what the review didn't cover.
 
 ## What blocks
 
 A finding is an issue or a question, blocking or not, chosen over suggestion, nitpick and praise labels, which told authors what to do or added noise. Only these block: broken behaviour, a security hole, breakage elsewhere, an unmet acceptance criterion, or code breaking a spec's choice or promise the change didn't update. The criteria are what the PR agreed to do, and a stale spec misleads whoever plans the next change.
 
-A spec mismatch asks which should change, citing the spec's line, and either fix clears it: what matters is that they agree. Specs are found by the change's key terms, not by path, since a spec covers an area, not a list of files. A spec the change adds or edits is held to `plan`'s rules, non-blocking, since later work reads it and the code can still be right.
+A spec mismatch asks which should change, citing the spec's line, and either fix clears it: what matters is that they agree. Specs are found by the change's key terms, not by path, since a spec covers an area. A spec the change adds or edits is held to `plan`'s rules, non-blocking, since later work reads it and the code can still be right.
 
 ## How a finding reads
 
-A finding reads like a teammate's comment: what you noticed, then one plain question. A way forward can be asked about or offered ("Can we reuse the helper in…?"), never ordered, because the fix is the author's call. A review should start a conversation, the way a good mentor's does, and it asks the author only what the code, tests, history and ticket can't settle.
+A finding reads like a teammate's comment: what you noticed, then one plain question. A way forward can be asked about or offered ("Can we reuse the helper in…?"), never ordered, because the fix is the author's call. A review should start a conversation, as a good mentor's does, and it asks the author only what the code, tests, history and ticket can't settle.
 
 Up to four short sentences of context follow: what triggers the problem, what happens then and to whom, and what it was compared with, since the author knows their change, not what the review traced. A code example comes along when it makes the claim harder to misread. Links go only to what the author would open, on the words that name it ("the spec's 1-hour session rule", never a bare ":248"), pinned to the reviewed commit so they still point right after new pushes.
 

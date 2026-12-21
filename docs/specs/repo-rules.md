@@ -1,6 +1,6 @@
 # This repo's rules
 
-This repo holds a few rules of its own, on top of what the shipped skills do, and they live in its `AGENTS.md`, which every session here reads. They're for whoever maintains the repo, which in practice means agents working with you, and change nothing for people who install the plugin. Where one of them and a skill's own wait differ, the repo's rule wins here.
+This repo holds a few rules of its own, on top of what the shipped skills do, and they live in its `AGENTS.md`, which every session here reads. The one long part, how to write, run and judge an eval case, sits in `evals/AGENTS.md`: only work on the evals or a skill's text needs it, and in the main file it was nearly a quarter of what every session loaded. The main file says when to read it, since a nested file isn't loaded by itself for every kind of work. They're for whoever maintains the repo, which in practice means agents working with you, and change nothing for people who install the plugin. Where one of them and a skill's own wait differ, the repo's rule wins here.
 
 They cover four things: how an agreed request runs to its merge, how specs stay true, how a change to a skill is proven by the evals, and what happens after a release.
 
