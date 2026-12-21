@@ -125,7 +125,7 @@ To tell it which logs, error trackers and databases it can read when it's chasin
 
 ### wbc:plan
 
-Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you and keeps it as agreed, starts from what your knowledge vault already knows, writes a spec for each area it touches that keeps the intent behind it (what it is, why it exists, the choices behind it and the promises it keeps) so someone new to it months later can pick it up, splits the work into tickets (one per pull request, each with its acceptance criteria) and tasks (one per commit), and has a fresh agent check the whole plan once in place of your approval, bringing you only what that check can't settle, linking the plan in the vault to its feature, its repos and the research it rests on.
+Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you and keeps it as agreed, starts from what your knowledge vault already knows, writes a spec for each area it touches that keeps the intent behind it (what it is, why it exists, the choices behind it and the promises it keeps) so someone new to it months later can pick it up, splits the work into tickets (one per pull request, each with its acceptance criteria) and tasks (one per commit), and has a fresh agent check the whole plan once in place of your approval, bringing you only what that check can't settle, linking the plan in the vault to its feature, its repos and the research it rests on. Ask, and it keeps the plan in an idea's folder, beside the notes it came from.
 
 ### wbc:build
 

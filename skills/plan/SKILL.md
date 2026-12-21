@@ -7,7 +7,7 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 An existing plan, named or handed back by `build`: to change → [revise.md](revise.md); unapproved → resume at its first step not done, judged from its folder, the request from `request.md`.
 
-Folder, made once the request is agreed: the one holding the note `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh new plan <name>` prints, `<name>` 2–4 kebab-case words (exit 3: taken → another name; 2 → stop).
+Folder, made once the request is agreed: the one holding the note `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh new plan <name>` prints, `<name>` 2–4 kebab-case words (exit 3: taken → another name; 2 → stop). In an idea's folder only when the user asks: `… new plan <name> <that folder>/<name>`.
 
 After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 
