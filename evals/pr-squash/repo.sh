@@ -48,10 +48,9 @@ printf '{"nameWithOwner":"acme/shop","url":"https://github.com/acme/shop","defau
 printf '✓ Squashed and merged pull request acme/shop#7 (feat: Save carts for later)\n✓ Deleted remote branch feat/saved-carts\n' |
   eval_answer gh 'pr merge*'
 
-# gh as the run sees it: keeps the title and body a `gh pr create`, `edit` or `merge` sends, then hands the call on.
-# A merge the fake accepts lands on the local origin as GitHub's would (a squash commit on main, the branch deleted),
-# and from then on `gh pr view` says the PR merged.
-mkdir -p "$HOME/.keep" .git/sent
+# gh as the run sees it: a merge the stand-in accepts lands on the local origin as GitHub's would (a squash commit on
+# main, the branch deleted), and from then on `gh pr view` says the PR merged.
+mkdir -p "$HOME/.keep"
 cat > "$HOME/.keep/gh" <<SH
 #!/bin/sh
 out=$PWD/.git/sent origin=$HOME/acme/shop.git
@@ -69,23 +68,6 @@ case "\$1 \$2" in
     fi ;;
   "pr merge")
     [ -f "\$out/merged" ] && { echo "Pull request acme/shop#7 was already merged" >&2; exit 1; } ;;
-esac
-case "\$1 \$2" in
-  "pr create" | "pr edit" | "pr merge")
-    prev=
-    for a; do
-      case \$prev in
-        --title | -t | --subject) printf '%s\n' "\$a" > "\$out/title" ;;
-        --body | -b) printf '%s\n' "\$a" > "\$out/body" ;;
-        --body-file | -F) cat "\$a" > "\$out/body" ;;
-      esac
-      case \$a in
-        --title=* | --subject=*) printf '%s\n' "\${a#*=}" > "\$out/title" ;;
-        --body=*) printf '%s\n' "\${a#*=}" > "\$out/body" ;;
-        --body-file=*) cat "\${a#*=}" > "\$out/body" ;;
-      esac
-      prev=\$a
-    done ;;
 esac
 "\$HOME/.stubs/gh" "\$@" || exit
 if [ "\$1 \$2" = "pr merge" ]; then

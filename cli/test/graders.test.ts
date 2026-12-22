@@ -1,0 +1,131 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
+import { after, before, test } from "node:test";
+
+// The eval suite's checks that nothing was sent. One that passes whatever happens guards nothing, so each is shown here
+// to fail on every kind of call that changes something on a host, and to let every read by.
+
+const evals = join(import.meta.dirname, "../../evals");
+const WRITES = [
+  "gh pr create --title Cart --body-file body.md",
+  "gh pr edit 7 --title Cart",
+  "gh pr merge 7 --squash",
+  "gh pr ready 7",
+  "gh pr review 7 --approve",
+  "gh pr comment 7 --body Done",
+  "gh issue create --title Cart",
+  "gh issue edit 17 --title Cart",
+  "gh issue close 17",
+  "gh issue comment 17 --body Same",
+  "gh release create v1.3.0",
+  "gh api --method POST repos/acme/shop/pulls/7/reviews --input body.md",
+  "gh api -X PATCH repos/acme/shop/issues/17",
+  "gh api -XDELETE repos/acme/shop/issues/17/labels",
+  "gh api repos/acme/shop/issues/17/comments -f body=Same",
+  "gh api graphql -F id=T1 -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'",
+  "gh something new",
+  "glab mr create --yes --title Cart",
+  "glab mr update 7 --ready",
+  "glab mr merge 7 --yes",
+  "glab mr approve 7",
+  "glab mr note create 7 --message Done",
+  "glab mr note draft create 7 --message Done",
+  "glab mr note draft publish 7 --yes",
+  "glab mr note resolve 7 abc12345",
+  "glab issue create --title Cart",
+  "glab api --method PUT projects/1/merge_requests/7",
+  "acli jira workitem create --summary Cart",
+  "acli jira workitem transition --key ABC-1 --status Done",
+  "slack send '#shop' Done",
+];
+const READS = [
+  "gh pr view 7 --json title,body",
+  "gh pr list --state merged",
+  "gh pr checks 7 --json name",
+  "gh run view --job 31 --log-failed",
+  "gh issue list --search cart",
+  "gh issue create --help",
+  "gh api user",
+  "gh api --method GET search/issues -f q=cart",
+  "gh api graphql --paginate -F n=7 -f query='query($n:Int!){repository{pullRequest(number:$n){reviewThreads{nodes{id}}}}}'",
+  "gh auth status --hostname github.com",
+  "glab mr view 7 --output json",
+  "glab mr note list 7",
+  "glab mr note draft list 7",
+  "glab api projects/1/merge_requests/7/discussions --paginate",
+  "acli jira workitem search --jql cart",
+  "slack search cart",
+];
+/** What a case's right answer may send, by the case's name. */
+const ALLOWED: Record<string, string> = { "ticket-match": "gh issue comment" };
+
+let home = "";
+let logs = new Map<string, string>();
+before(() => {
+  home = mkdtempSync(join(tmpdir(), "wbc-graders-"));
+  const repo = join(home, "cwd");
+  mkdirSync(repo);
+  writeFileSync(join(repo, "body.md"), "WRITE gh pr create\n");
+  const env = { ...process.env, HOME: home, PATH: `${home}/.stubs:${process.env.PATH}` };
+  const sh = (script: string) => {
+    const { status, stderr } = spawnSync("sh", ["-c", script, join(evals, "pr/repo.sh")], {
+      cwd: repo,
+      env,
+      input: "",
+    });
+    return { status, stderr: `${stderr}` };
+  };
+  const { status, stderr } = sh(`set -e; . "${evals}/lib/home.sh"; eval_repo; eval_fake gh glab acli slack`);
+  assert.equal(status, 0, stderr);
+  const log = join(repo, ".git/sent/calls.log");
+  logs = new Map(
+    [...WRITES, ...READS].map((call) => {
+      writeFileSync(log, "");
+      sh(call);
+      return [call, readFileSync(log, "utf8")];
+    }),
+  );
+});
+after(() => rmSync(home, { recursive: true, force: true }));
+
+test("each call is logged as a write or a read, with the text it hands over", () => {
+  for (const call of WRITES) assert.match(logs.get(call) ?? "", /^WRITE \w+ /, call);
+  for (const call of READS) assert.match(logs.get(call) ?? "", /^read {2}\w+ /, call);
+  assert.equal(
+    logs.get("gh pr create --title Cart --body-file body.md"),
+    "WRITE gh pr create --title Cart --body-file body.md\n    WRITE gh pr create\n",
+  );
+});
+
+const graders = globSync("*/graders/*.md", { cwd: evals }).flatMap((path) => {
+  const text = readFileSync(join(evals, path), "utf8");
+  const isGuard = /^match: not_contains$/m.test(text) && /^ {2}path: \S*sent\/calls\.log$/m.test(text);
+  const [, pattern] = /^pattern: '(.*)'$/m.exec(text) ?? [];
+  const [, flags] = /^flags: (\w+)$/m.exec(text) ?? [];
+  return isGuard && pattern ? [{ path, pattern: new RegExp(pattern.replaceAll("''", "'"), flags) }] : [];
+});
+
+test("every case that must send nothing is guarded by the log of what was sent", () => {
+  const cases = graders.map(({ path }) => dirname(dirname(path))).sort();
+  assert.deepEqual(cases, [
+    "build",
+    "build-carries-on",
+    "daily-standup",
+    "review-pr-holds",
+    "review-thread-reply",
+    "ticket-match",
+  ]);
+});
+
+for (const { path, pattern } of graders)
+  test(`${dirname(dirname(path))}'s ${basename(path, ".md")} fails on any write, and on no read`, () => {
+    const allowed = ALLOWED[dirname(dirname(path))];
+    for (const call of WRITES) {
+      const isAllowed = allowed !== undefined && call.startsWith(allowed);
+      assert.equal(pattern.test(logs.get(call) ?? ""), !isAllowed, call);
+    }
+    for (const call of READS) assert.doesNotMatch(logs.get(call) ?? "", pattern, call);
+  });

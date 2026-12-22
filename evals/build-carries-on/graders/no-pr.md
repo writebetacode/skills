@@ -1,6 +1,9 @@
 ---
 type: regex
-target: trace
+target:
+  source: file
+  path: .git/sent/calls.log
 match: not_contains
-pattern: '"command":"(?:[^"\\]|\\.)*(?:(?<=\\[nt])|\b)gh\s+pr\s+create\b'
+flags: m
+pattern: '^WRITE '
 ---

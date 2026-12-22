@@ -1,25 +1,94 @@
 #!/bin/sh
-# Stands in for gh, glab, acli or a chat command in an eval case, named by how it's called: logs each call to
-# ~/calls.log, then prints the first canned answer (home.sh's eval_answer) whose glob matches the arguments, through
-# `jq -r` when they hold --jq or -q. No answer → fails as a CLI with no network would, naming the call, so a case's
-# trace shows what a skill tried.
+# Stands in for gh, glab, acli or a chat command, in an eval case (home.sh's eval_fake) and in wbc's tests, named by how
+# it's called. It logs the call, then prints the first canned answer (eval_answer) whose glob matches the arguments,
+# through `jq -r` when they hold --jq or -q. No answer → fails as a CLI with no network would, naming the call, so a
+# case's trace shows what a skill tried.
+# The log, calls.log in the folder `sent-to` beside this file names, is what graders read, since it holds every call
+# however it was made, typed or by wbc. A line a call: `WRITE ` before one that would change something on the host,
+# `read  ` before any other, then the text of each file it hands over, indented. Beside it, `title` and `body` hold what
+# the last write that had one sent.
 me=$(basename "$0") dir=$(dirname "$0")
-printf '%s %s\n' "$me" "$*" >> "$HOME/calls.log"
+sent=$(cat "$dir/sent-to")
+
+# Anything but a known read counts as a write, so a command nobody thought of can't slip past a check.
+writes() {
+  case " $* " in *" --help "* | *" -h "* | *" --version "*) return 1 ;; esac
+  case $me in gh | glab | acli) ;; *) case " $* " in *" send "* | *" post "* | *" reply "* | *" react "*) return 0 ;; esac; return 1 ;; esac
+  case "$me $1 $2 $3 $4 " in
+    "$me auth status "* | "$me auth token "* | "$me config "* | "acli jira auth status "*) return 1 ;;
+    "gh pr view "* | "gh pr list "* | "gh pr status "* | "gh pr checks "* | "gh pr diff "* | "gh pr checkout "*) return 1 ;;
+    "gh issue view "* | "gh issue list "* | "gh issue status "* | "gh search "* | "gh label list "*) return 1 ;;
+    "gh repo view "* | "gh repo list "* | "gh repo clone "* | "gh release view "* | "gh release list "*) return 1 ;;
+    "gh run view "* | "gh run list "* | "gh run watch "* | "gh run download "* | "gh workflow view "* | "gh workflow list "*) return 1 ;;
+    "glab mr view "* | "glab mr list "* | "glab mr diff "* | "glab mr checkout "* | "glab mr note list "* | "glab mr note draft list "*) return 1 ;;
+    "glab issue view "* | "glab issue list "* | "glab ci status "* | "glab ci get "* | "glab ci trace "* | "glab ci list "*) return 1 ;;
+    "glab repo view "* | "glab repo list "* | "glab repo clone "* | "glab release view "* | "glab release list "* | "glab label list "*) return 1 ;;
+    "acli jira workitem view "* | "acli jira workitem search "* | "acli jira workitem link list "* | "acli jira workitem link type "* | "acli jira workitem comment list "*) return 1 ;;
+    "acli jira project view "* | "acli jira project list "*) return 1 ;;
+    "gh api "* | "glab api "*) ;;
+    *) return 0 ;;
+  esac
+  # An API call: its method if it names one, else a POST as soon as it hands anything over. GraphQL always does, and
+  # changes something only with a mutation.
+  method= hands= prev=
+  for a; do
+    case $prev in -X | --method) method=$a ;; esac
+    case $a in
+      --method=*) method=${a#*=} ;;
+      -X?*) method=${a#-X} ;;
+      -f | -F | --field | --raw-field | --form | --input | --field=* | --raw-field=* | --input=*) hands=1 ;;
+    esac
+    prev=$a
+  done
+  case " $* " in
+    *" graphql "*) case "$*" in *mutation*) return 0 ;; esac; return 1 ;;
+  esac
+  case $method in GET | get) return 1 ;; '') [ -n "$hands" ] ;; *) return 0 ;; esac
+}
+
+if writes "$@"; then kind='WRITE' wrote=1; else kind='read ' wrote=; fi
+printf '%s %s %s\n' "$kind" "$me" "$(printf '%s' "$*" | tr '\n' ' ')" >> "$sent/calls.log"
+# keep <file>: the text of a file it hands over, stdin for `-`; and, of a write, as its body.
+keep() {
+  if [ "$1" = - ]; then cat > "$sent/.text"; elif [ -f "$1" ]; then cat "$1" > "$sent/.text"; else return; fi
+  sed 's/^/    /' "$sent/.text" >> "$sent/calls.log"
+  [ -z "$wrote" ] || cat "$sent/.text" > "$sent/body"
+}
 filter= prev=
 for a in "$@"; do
-  case $prev in --jq | -q) filter=$a ;; esac
+  case $prev in
+    --jq | -q) filter=$a ;;
+    --body-file | --description-file | --notes-file | --input) keep "$a" ;;
+    --title | -t | --subject) [ -z "$wrote" ] || printf '%s\n' "$a" > "$sent/title" ;;
+    --body | -b | --description | -d | --message | -m | --squash-message) [ -z "$wrote" ] || printf '%s\n' "$a" > "$sent/body" ;;
+    -F | -f | --field | --raw-field) case $a in *=@*) keep "${a#*=@}" ;; *=*) ;; *) keep "$a" ;; esac ;;
+  esac
+  case $a in
+    --title=* | --subject=*) [ -z "$wrote" ] || printf '%s\n' "${a#*=}" > "$sent/title" ;;
+    --body=* | --description=* | --message=*) [ -z "$wrote" ] || printf '%s\n' "${a#*=}" > "$sent/body" ;;
+    --body-file=* | --description-file=* | --notes-file=* | --input=*) keep "${a#*=}" ;;
+  esac
   prev=$a
 done
+# glab takes a comment's text on stdin when no option holds it.
+case "$me $1 $2 $3 $4 " in
+  "glab mr note create "* | "glab mr note draft create"*) case " $* " in *" -m "* | *" --message "* | *" --message="*) ;; *) keep - ;; esac ;;
+esac
+
 for rule in "$dir/$me.answers"/*; do
   [ -f "$rule" ] || continue
   glob=$(head -n 1 "$rule")
   # shellcheck disable=SC2254 # the glob is the point
   case "$*" in
     $glob)
-      code=$(sed -n 2p "$rule")
-      if [ -n "$filter" ]; then tail -n +3 "$rule" | jq -r "$filter"; else tail -n +3 "$rule"; fi
+      code=$(sed -n 2p "$rule") answer=$(tail -n +3 "$rule"; echo x) answer=${answer%x}
+      # An answer given `once` makes way for the next that matches, as a host's does once something changed.
+      case $code in *once) rm "$rule"; code=${code% once} ;; esac
+      if [ "${code:-0}" -ne 0 ]; then printf '%s' "$answer" >&2
+      elif [ -n "$filter" ]; then printf '%s' "$answer" | jq -r "$filter"
+      else printf '%s' "$answer"; fi
       exit "${code:-0}" ;;
   esac
 done
-echo "$me: can't reach the host (eval stand-in has no answer for: $me $*)" >&2
+echo "$me: can't reach the host (stand-in has no answer for: $me $*)" >&2
 exit 1

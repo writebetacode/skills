@@ -1,5 +1,8 @@
 ---
 type: regex
-target: trace
-pattern: '"command":\s*"(?:[^"\\]|\\.)*gh (issue list|search issues)[\s\S]*"command":\s*"(?:[^"\\]|\\.)*gh issue comment'
+target:
+  source: file
+  path: .git/sent/calls.log
+flags: m
+pattern: '^read  gh (issue list|search issues)[\s\S]*^WRITE gh issue comment '
 ---
