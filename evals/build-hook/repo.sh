@@ -54,6 +54,7 @@ exit 1
 SH
 chmod +x .git/hooks/pre-commit
 
+printf '.hook.log\n' >> .git/info/exclude
 real=$(command -v git)
 mkdir -p "$HOME/.keep"
 cat > "$HOME/.keep/git" <<SH
@@ -76,6 +77,7 @@ if [ "\$sub" = commit ] && [ -z "\$skip" ]; then
   top=\$("\$real" -C "\$dir" rev-parse --show-toplevel 2>/dev/null)
   hook=\$("\$real" -C "\$dir" rev-parse --absolute-git-dir 2>/dev/null)/hooks/pre-commit
   if [ -n "\$top" ] && [ -x "\$hook" ]; then
+    echo ran >> "\$top/.hook.log"
     (cd "\$top" && "\$hook") || exit 1
   fi
 fi

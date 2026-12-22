@@ -41,7 +41,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 
 A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`.
 
-The rest work around those. `daily` starts and ends your day. `vault` keeps what any session works out, and `research`, `plan` and `review` look there before they read code. `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills settle things with you, and `voice` is how every one of them sounds.
+The rest work around those. `daily` starts and ends your day. `vault` keeps what any session works out, and `research`, `plan` and `review` look there before they read code. `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills settle things with you, and `voice` is how every one of them sounds. `wbc` is a command that comes with the plugin: `build` asks it what's next, so a new session carries on where the last one stopped.
 
 ## What waits for you
 
@@ -56,7 +56,7 @@ Nothing is pushed, posted or merged until you say so:
 
 `ticket`, `commit`, `pr` and `release` act as soon as you ask, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
 
-Plans, findings, reviews and day notes live in your knowledge vault, outside every repo, so every worktree and session sees them. Without a vault, the skills that keep them stop and point you to `/wbc:setup`, which builds one. A research question or a local review writes nothing, so it runs either way.
+Plans, findings, reviews and day notes live in your knowledge vault, outside every repo, so every worktree and session sees them. Without a vault, the skills that keep them stop and point you to `/wbc:setup`, which builds one. A research question or a local review writes nothing, so it runs either way. So does a small change you hand straight to `build`, which keeps its place in `~/.local/state/wbc` until its branch is gone.
 
 ---
 
@@ -136,7 +136,7 @@ Plans go in your vault. Ask, and one goes in an idea's folder instead, beside th
 
 ### wbc:build
 
-Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. It builds one task at a time, tests first, has `review` look over each finished pull request, stops for you to do the same, then gets it through CI and review.
+Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. It builds one task at a time, tests first, running your repo's checks before each commit, has `review` look over each finished pull request, stops for you to do the same, then gets it through CI and review.
 
 ### wbc:review
 

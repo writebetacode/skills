@@ -1,12 +1,10 @@
-import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { stripVTControlCharacters } from "node:util";
 import { stepOf } from "./next.ts";
 import { findPlan, isPlan } from "./place.ts";
 import { baseOf, checkoutOf, type Plan, type Pr, readPlan, type State, workOf } from "./plan.ts";
 import { clearGone, requestOn, writeRequest } from "./request.ts";
-import { ask, type Caller, changes, git, mainCheckout, quote, Refused, script } from "./shell.ts";
+import { ask, type Caller, changes, git, mainCheckout, quote, Refused, runCheck, script } from "./shell.ts";
 import * as steps from "./steps.ts";
 import { UsageError } from "./usage.ts";
 
@@ -97,13 +95,6 @@ function proveChecks(top: string, checks: string[]): void {
   throw new Refused(
     `Not started: a check fails already. ${why}\nA wrong command → the right one. Else stop, and tell the user; never leave it out quietly.\n\n${failed.join("\n\n")}`,
   );
-}
-
-/** A check's exit and the last 40 lines it said. */
-export function runCheck(check: string, top: string): { code: number; out: string; whole: string } {
-  const { status, stdout, stderr } = spawnSync("sh", ["-c", check], { cwd: top, encoding: "utf8", maxBuffer: 2 ** 28 });
-  const whole = stripVTControlCharacters(`${stdout}${stderr}`);
-  return { code: status ?? 1, out: whole.trimEnd().split("\n").slice(-40).join("\n"), whole };
 }
 
 /** Puts the plan's specs in the repo, linted, and its own copies level with them. What lint can't fix is returned. */

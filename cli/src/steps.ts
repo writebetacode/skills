@@ -82,9 +82,9 @@ export const review = (at: Where, later: Pr[]) =>
   step(
     heading(at, "every task done, not reviewed"),
     "",
-    `1. \`review\` skill, in this session, local, from ${at.base}, held to ${at.plan.request ? `the request's criteria in ${join(at.plan.folder, "tasks", `${at.pr.id}.md`)}` : [...at.read, join(at.plan.folder, "tasks", `${at.pr.id}.md`)].join(", ")}.${later.length ? ` Later work, not missing: ${later.map(({ id, work }) => work?.title ?? id).join("; ")}.` : ""}`,
-    "2. Fix every finding, test first, but those marked `possibly withdraw:` and those you think wrong: keep them for the reply. No second review.",
-    "3. Fixes made → the first command below, naming only their files. None → the second.",
+    `1. \`review\` skill, in this session, local, from ${at.base}, held to ${at.plan.request ? `the request, word for word, and its criteria in ${join(at.plan.folder, "tasks", `${at.pr.id}.md`)}` : [...at.read, join(at.plan.folder, "tasks", `${at.pr.id}.md`)].join(", ")}.${later.length ? ` Later work, not missing: ${later.map(({ id, work }) => work?.title ?? id).join("; ")}.` : ""}`,
+    "2. Fix every finding, test first, but those marked `possibly withdraw:`, those you think wrong, and those only the user can settle (an approved spec or a criterion to change, a fact only they have): keep them for the stop's reply. No second review.",
+    "3. Findings kept or not, run a command below, since it closes the review and gives the stop, where the user hears of them: fixes made → the first, naming only their files; none → the second.",
     "",
     MESSAGE,
     "",
@@ -102,7 +102,7 @@ export function stop(
   const told = [
     heading(at, "reviewed"),
     "",
-    "Stop here, for the user to look it over: push, open and merge nothing. Reply: each task, each criterion's test as `path:line`; files changed; the review's fixes; each finding left (`possibly withdraw:` or one you think wrong), with why; a check this repo doesn't have.",
+    "Stop here, for the user to look it over: push, open and merge nothing. Reply: each task, each criterion's test as `path:line`; files changed; the review's fixes; each finding left (`possibly withdraw:`, one you think wrong, or one for the user to settle), with why; a check this repo doesn't have.",
     `End with: "Look it over; say go to ${say}."`,
     "",
   ];
@@ -113,13 +113,18 @@ export function stop(
     const which = known.length ? "" : ", its repo's test, format and lint commands found first, a `--check` each";
     return step(
       ...told,
-      `On their go, the build skill's Go, then the next PR, ${next.pr.id}${which}:`,
+      `On their go, the build skill's Go (${at.work.branch}, onto ${at.base}), then the next PR, ${next.pr.id}${which}:`,
       "",
       inside(next, wbc(caller, `start ${quote(plan.folder)} ${checks}`)),
     );
   }
   const leads = plan.request ? "" : `, then finishing the plan: ${join(PLUGIN, "skills/build/finish.md")}`;
-  return step(...told, `On their go, the build skill's Go${leads}. This step again:`, "", again);
+  return step(
+    ...told,
+    `On their go, the build skill's Go (${at.work.branch}, onto ${at.base})${leads}. This step again:`,
+    "",
+    again,
+  );
 }
 
 export const finish = (plan: Plan, caller: Caller) =>

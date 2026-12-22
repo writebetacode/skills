@@ -5,8 +5,8 @@ import { format, type Message } from "./message.ts";
 import { stepOf } from "./next.ts";
 import { placeHere } from "./place.ts";
 import { type Plan, type Pr, readPlan, specsOf, type Task, workOf } from "./plan.ts";
-import { ask, type Caller, type Change, changes, git, Refused, run, script } from "./shell.ts";
-import { runCheck, setState } from "./start.ts";
+import { ask, type Caller, type Change, changes, git, Refused, run, runCheck, script } from "./shell.ts";
+import { setState } from "./start.ts";
 
 export type Done = { changes: false } | ({ changes: true; files: string[] } & Message);
 
@@ -108,7 +108,7 @@ function commit(files: Change[], text: string, top: string): void {
   if (!tried.code) return;
   git(["--literal-pathspecs", "reset", "-q", "--", ...files.map(({ path }) => path)], top);
   throw new Refused(
-    `Nothing committed or ticked: git or a commit hook refused. Fix what it says, never \`--no-verify\`, then run the same command again.\n\n${`${tried.out}${tried.err}`.trim()}`,
+    `Nothing committed or ticked: git or a commit hook refused, any files it rewrote taken in and tried again already. A fault in this task's code → fix it, same command again. Anything else (a freeze, a key, a setup) → stop and tell the user. Never \`--no-verify\`.\n\n${`${tried.out}${tried.err}`.trim()}`,
   );
 }
 

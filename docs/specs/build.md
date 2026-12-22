@@ -16,7 +16,7 @@ It also draws a line between planning and building. Once work reaches `build`, w
 
 So an ended session costs nothing but the time to ask. Work it left uncommitted is carried on, never built again, and a PR whose tasks are all done but not yet reviewed goes straight to its review.
 
-`build` moved to this only because, on the same long piece of work, it then skipped fewer steps than when it kept its own place.
+`build` moved to this only because, on the same long piece of work, it then skipped fewer steps than when it kept its own place: none in 12 runs, against 2 in 12. That few runs can't rule out luck, so it shows `build` does at least as well this way, not that it does better.
 
 ## Building only what was decided
 
@@ -38,7 +38,7 @@ Docs a change makes untrue (a README, a spec, a docstring, a comment) are fixed 
 
 After a PR's last task, `review` reviews the whole branch once against its base, holding it to the ticket's criteria, its tasks and the plan's specs (or the findings or request, word for word). It's told which later PRs in the plan come next, so it doesn't flag their work as missing. A review after every task mostly re-read work you'd just looked over, and only the whole branch shows what its tasks do together.
 
-`build` fixes each finding and commits the fixes, with two exceptions it lists for you instead. A finding the review marked as possibly worth withdrawing stays your call: fixing it unasked adds churn you'd then have to read. A finding `build` thinks is wrong is listed with why. There's no second review after the fixes: the tests cover them, and you see them at the stop.
+`build` fixes each finding and commits the fixes, with three exceptions it lists for you instead. A finding the review marked as possibly worth withdrawing stays your call: fixing it unasked adds churn you'd then have to read. A finding `build` thinks is wrong is listed with why. So is one only you can settle, like a gap in a spec you approved, and it doesn't hold up the stop: that's where you hear of it. There's no second review after the fixes: the tests cover them, and you see them at the stop.
 
 Then it stops once for the PR, showing each task, the test that proves each criterion, the files changed, the review's fixes and every finding it left, with why. Your go carries a plan on to its next PR, or for a direct request opens the PR and starts landing it.
 

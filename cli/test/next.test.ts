@@ -74,6 +74,9 @@ test("with every task ticked it gives the review, then the stop", () => {
   assert.match(review, /feat: Sell gift cards/);
   assert.ok(review.includes(join(folder, "tickets/01-cart-extras.md")), review);
   assert.match(lastLine(review), /wbc' done --no-changes$/);
+  // A finding only the user can settle once ended the work here, with the review never closed.
+  assert.match(review, /only the user can settle/);
+  assert.match(review, /Findings kept or not, run a command below/);
 
   w.sh(`sed -i.bak 's/01-cart-extras: building/01-cart-extras: committed/' '${folder}/status.md'`);
   const stop = w.wbc(["next"]).stdout;

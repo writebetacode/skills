@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 
 /** The plugin's folder. */
 export const PLUGIN = join(import.meta.dirname, "../..");
@@ -13,14 +14,26 @@ export class Refused extends Error {}
 
 export type Ran = { code: number; out: string; err: string };
 
-export function run(command: string, args: string[], cwd: string, input?: string): Ran {
-  const { status, stdout, stderr, error } = spawnSync(command, args, {
-    cwd,
-    input,
-    encoding: "utf8",
-    maxBuffer: 2 ** 28,
-  });
-  return { code: status ?? 1, out: stdout ?? "", err: error ? String(error) : (stderr ?? "") };
+/**
+ * Runs a command, found on PATH by /bin/sh and not by Node: in a sandbox, Node gives up at the first folder on PATH
+ * that's off limits (EPERM), where a shell looks on.
+ */
+export const run = (command: string, args: string[], cwd: string, input?: string): Ran =>
+  spawn(command, ["-c", 'exec "$0" "$@"', command, ...args], cwd, input);
+
+/** Runs one of the repo's checks: its exit, all it said, and the last 40 lines of that. */
+export function runCheck(check: string, cwd: string): { code: number; out: string; whole: string } {
+  const { code, out, err } = spawn(check, ["-c", check], cwd);
+  const whole = stripVTControlCharacters(out + err);
+  return { code, out: whole.trimEnd().split("\n").slice(-40).join("\n"), whole };
+}
+
+function spawn(what: string, args: string[], cwd: string, input?: string): Ran {
+  const options = { cwd, input, encoding: "utf8", maxBuffer: 2 ** 28 } as const;
+  const { status, signal, stdout, stderr, error } = spawnSync("/bin/sh", args, options);
+  // Not the command's own failure, so never shown as one.
+  if (error) throw new Refused(`couldn't run ${what} in ${cwd}: ${error.message}`);
+  return { code: status ?? 1, out: stdout, err: signal ? `${stderr}\nstopped by ${signal}` : stderr };
 }
 
 /** Runs one of the plugin's shared scripts, in bin/. */

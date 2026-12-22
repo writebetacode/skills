@@ -10,7 +10,7 @@ A skill used to be a program written in prose. It described the whole job, and t
 
 The skills had also been trimmed several times, until there was little left to cut. What was left to change was who keeps the place. Order and stops are the same every time, so a command can hold them, and a model that only ever sees its current step has fewer to lose.
 
-Whether that works can't be argued, only counted. So `build` came first, as a trial: the old one and the new one ran the same long piece of work, and it moved to `wbc` because the new one skipped fewer steps. Another skill moves over on the same terms.
+Whether that works can't be argued, only counted. So `build` came first, as a trial: the old one and the new one ran the same long piece of work, and it moved to `wbc` because the new one skipped fewer steps: none in 12 runs, against 2 in 12, too few to rule out luck. Another skill moves over on the same terms.
 
 ## Keeping the place
 
