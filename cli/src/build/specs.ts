@@ -257,9 +257,22 @@ function holds(top: string, branch: string, path: string): boolean {
   return last !== "" && git(["merge-base", "--is-ancestor", last, "HEAD"], top).code === 0;
 }
 
-/** Whether a PR is the plan's first to be built in its repo. */
+/** Whether none of a plan's PRs in a repo has been started. */
 export const isFirst = (plan: Plan, { repo }: Work): boolean =>
   !plan.prs.some(({ work, state }) => work && same(work.repo, repo) && state !== "todo");
+
+/** The PR whose branch has a plan's specs in a repo from the start: the first there, as `plan open` cut it. */
+export const holding = (plan: Plan, { repo }: Work): Pr | undefined =>
+  isOld(plan) ? undefined : plan.prs.find(({ work }) => work && plan.specs.length && same(work.repo, repo));
+
+/** Before a later PR is the first started in its repo, brings the branch it gets the specs from up to date. */
+export function freshen(caller: Caller, plan: Plan, pr: Pr, work: Work): void {
+  const holder = holding(plan, work);
+  if (!holder?.work || holder === pr || !isFirst(plan, work) || !specsOf(plan, work).length) return;
+  const base = baseOf(plan, holder);
+  const { top } = takeCheckout(caller.cwd, plan, holder, base);
+  bringUpToDate(plan, holder.work, top, base);
+}
 
 /** Whether a plan was written when its specs were still kept in its folder, and nothing of it is built in this repo. */
 export function refuseOld(plan: Plan, work: Work): void {

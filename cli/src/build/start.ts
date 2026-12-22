@@ -4,11 +4,12 @@ import { isPlanFolder, newBranch, reach } from "../branches/branch.ts";
 import { defaultBranch, hasBranch, mainCheckout } from "../repo/repo.ts";
 import { ask, type Caller, changes, git, quote, Refused, runCheck, same, writeWhole } from "../shell.ts";
 import { UsageError } from "../usage.ts";
+import { proveNeeds, toStart, waiting } from "./needs.ts";
 import { stepOf } from "./next.ts";
 import { findPlan, isPlan } from "./place.ts";
-import { baseOf, isOld, type Plan, type Pr, prOf, readPlan, specsOf, type Work, workOf } from "./plan.ts";
+import { baseOf, type Plan, type Pr, prOf, readPlan, specsOf, type Work, workOf } from "./plan.ts";
 import { checkLines, clearGone, requestOn, writeRequest } from "./request.ts";
-import { bringUpToDate, isFirst, needSpecs, refuseOld } from "./specs.ts";
+import { bringUpToDate, freshen, holding, isFirst, needSpecs, refuseOld } from "./specs.ts";
 import * as steps from "./steps.ts";
 import { setState } from "./tick.ts";
 import {
@@ -40,8 +41,9 @@ export function start(caller: Caller, { what, checks, setup, criteria }: Start):
   const plan = findPlan(caller, what);
   if (criteria.length) throw new UsageError("a plan has its criteria already: no --criterion");
   if (!plan.approved) throw new Refused(steps.unapproved(plan, caller));
-  const pr = plan.prs.find(({ state }) => state === "building") ?? plan.prs.find(({ state }) => state === "todo");
-  if (!pr) throw new Refused(`${plan.name}: no PR left to start`);
+  proveNeeds(plan);
+  const pr = plan.prs.find(({ state }) => state === "building") ?? toStart(plan);
+  if (!pr) throw new Refused(steps.noneToStart(plan, caller, waiting(plan)));
   return startPr(caller, plan, pr, checks, setup);
 }
 
@@ -58,8 +60,9 @@ function startPr(caller: Caller, plan: Plan, pr: Pr, checks: string[], given: st
   refuseOld(plan, work);
   const base = baseOf(plan, pr);
   // Its branch was cut when it was planned, if it has specs.
-  const isCut = !isOld(plan) && specsOf(plan, work).length > 0 && isFirst(plan, work);
+  const isCut = holding(plan, work) === pr && specsOf(plan, work).length > 0;
   if (!isStarted && !isCut) refuseTaken(caller, plan, pr);
+  if (!isStarted) freshen(caller, plan, pr, work);
   const { top, undo } = takeCheckout(caller.cwd, plan, pr, base);
   if (!isStarted)
     try {

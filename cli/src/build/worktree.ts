@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import { branchStart, isPlanFolder, PLAN_FOLDER, worktrees } from "../branches/branch.ts";
+import { baseRef, branchStart, isPlanFolder, PLAN_FOLDER, worktrees } from "../branches/branch.ts";
 import { copyAsIs } from "../branches/copy.ts";
 import { hasBranch, mainCheckout } from "../repo/repo.ts";
 import { ask, type Caller, git, Refused, run, runCheck, same } from "../shell.ts";
-import { activePlans, isWritten, type Plan, type Pr, readPlan, type Work, workOf } from "./plan.ts";
+import { rootOf, stackedOn } from "./needs.ts";
+import { activePlans, below, isWritten, type Plan, type Pr, readPlan, specsOf, type Work, workOf } from "./plan.ts";
 import { stateFolder } from "./request.ts";
 import { checkOut } from "./steps.ts";
 
@@ -94,13 +95,41 @@ export function takeCheckout(cwd: string, plan: Plan, pr: Pr, base: string, fres
   git(["worktree", "prune"], main);
   const free = freeCheckout(cwd, plan, work, fresh);
   const top = free ?? join(main, PLAN_FOLDER, `${plan.name}-${pr.id}`);
-  const from = hasBranch(branch, main) ? undefined : branchStart(main, branch, base);
+  const from = hasBranch(branch, main) ? undefined : branchStart(main, branch, base, cutAt(plan, pr, main, base));
   const made = free ? switchTo(free, branch, from) : addWorktree(main, top, branch, from);
   if (made) return { top, undo: made };
   // Another session made it a moment ago.
   const theirs = checkoutWith(work);
   if (theirs) return { top: theirs, undo: () => {} };
   throw new Refused(`couldn't make a checkout for ${branch} at ${top}`);
+}
+
+/**
+ * Where the branch of a PR goes off another's that it needs nothing of: the last commit that one opens with that has only
+ * the plan's specs, so none of that PR's code comes along. What the two share once the specs have merged, or there are
+ * none. Nothing where they aren't what it opens with, as on a session's own branch: its tip then, like any other's.
+ */
+function cutAt(plan: Plan, pr: Pr, main: string, base: string): string | undefined {
+  if (!below(plan, pr) || stackedOn(plan, pr) || !plan.prs.some(({ work }) => work?.branch === base)) return undefined;
+  const root = baseRef(main, rootOf(plan, pr), true);
+  const has = (ref: string) => git(["rev-parse", "-q", "--verify", ref], main).code === 0;
+  const other = [base, `origin/${base}`].find(has);
+  const specs = specsOf(plan, workOf(plan, pr));
+  const list = (args: string[]) =>
+    ask(args, main)
+      .split(/[\0\n]/)
+      .filter(Boolean);
+  if (!specs.length || (other && !list(["rev-list", `${root}..${other}`, "--", ...specs]).length)) return root;
+  if (!other) return undefined;
+  // One written for the plan and dropped again is on neither by now.
+  const isSpec = (path: string) =>
+    specs.includes(path) || (path.endsWith(".md") && ![root, other].some((ref) => has(`${ref}:${path}`)));
+  let last: string | undefined;
+  for (const commit of list(["rev-list", "--reverse", `${root}..${other}`])) {
+    if (!list(["diff-tree", "--no-commit-id", "--name-only", "-r", "-z", commit]).every(isSpec)) break;
+    last = commit;
+  }
+  return last;
 }
 
 function switchTo(top: string, branch: string, from: string | undefined): () => void {

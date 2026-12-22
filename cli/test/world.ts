@@ -31,6 +31,9 @@ export type PrSpec = {
   branch: string;
   base?: string;
   repo?: string;
+  /** The PRs it needs, by number, and the AI tool to build it, by its command: neither in an older plan. */
+  needs?: string;
+  cli?: string;
   checks?: string[];
   tasks: TaskSpec[];
 };
@@ -192,6 +195,8 @@ exit $bad
         `repo: shop ${pr.repo ?? repo}`,
         `branch: ${pr.branch}`,
         `base: ${pr.base ?? "main"}`,
+        ...(pr.needs ? [`needs: ${pr.needs}`] : []),
+        ...(pr.cli ? [`cli: ${pr.cli}`] : []),
         "with: none",
         ...(pr.checks ?? []).map((check) => `check: ${check}`),
       ];

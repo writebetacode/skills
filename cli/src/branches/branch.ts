@@ -50,19 +50,21 @@ export function newBranch(cwd: string, name: string, base?: string): string {
   return from;
 }
 
-/** What a new branch starts from, fetched, its name free here and on origin. */
-export function branchStart(cwd: string, name: string, base?: string): string {
+/** What a new branch starts from, fetched, its name free here and on origin: its base, or the commit given instead. */
+export function branchStart(cwd: string, name: string, base?: string, commit?: string): string {
   if (hasBranch(name, cwd)) throw new Refused(`branch ${name} already exists here`);
-  if (originOf(cwd)) return fromOrigin(cwd, name, base);
+  if (originOf(cwd)) return fromOrigin(cwd, name, base, commit);
+  if (commit) return commit;
   const from = base ?? defaultBranch(cwd);
   if (!hasBranch(from, cwd)) throw new Refused(`no branch ${from} here`);
   return from;
 }
 
-function fromOrigin(cwd: string, name: string, given?: string): string {
+function fromOrigin(cwd: string, name: string, given?: string, commit?: string): string {
   const { code } = git(["ls-remote", "--exit-code", "origin", `refs/heads/${name}`], cwd);
   if (code === 0) throw new Refused(`branch ${name} already exists on origin`);
   if (code !== 2) throw new Refused(`can't reach origin to check whether ${name} is taken`);
+  if (commit) return commit;
   const main = defaultBranch(cwd);
   const base = given ?? main;
   if (base !== main && hasBranch(base, cwd)) return base;
