@@ -13,11 +13,16 @@ export const SETUP: Record<string, Command> = {
       addLines(cwd, file, heading, readFileSync(0, "utf8").split("\n")),
   }),
   "setup settings": command({
-    usage: "setup settings [--vault <vault>] [--status-line]",
-    options: { vault: text, "status-line": flag },
-    run: (caller, { flags }) => settingsSaid(caller, { vault: flags.vault, statusLine: flags["status-line"] }),
+    usage: "setup settings [--vault <vault>] [--status-line] [--merges]",
+    options: { vault: text, "status-line": flag, merges: flag },
+    run: (caller, { flags: { vault, "status-line": statusLine, merges } }) =>
+      settingsSaid(caller, { vault, statusLine, merges }),
   }),
-  "setup status-line": command({ usage: "setup status-line", run: copyStatusLine }),
+  "setup status-line": command({
+    usage: "setup status-line [--write]",
+    options: { write: flag },
+    run: (_, { flags }) => copyStatusLine(flags.write),
+  }),
   "setup layout": command({
     usage: "setup layout <vault> [--obsidian] [--write]",
     options: { obsidian: flag, write: flag },

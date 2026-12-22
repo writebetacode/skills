@@ -25,11 +25,21 @@ function setting(settings?: string | ((home: string) => object)) {
   return { ...w, bin: `${plugin}/*/bin`, file, run, settle };
 }
 
+const NOT_ALLOWED = "merges and releases aren't allowed yet";
+/** The rules that let the skills merge and release, `wbc` at a place. */
+const merging = (bin: string) =>
+  ["pr merge", "pr merge *", "branch prune *", "release tag *", "release publish *"].map(
+    (rule) => `Bash(${bin}/wbc ${rule})`,
+  );
+
 test("fork mode is turned off, so a skill can wait for its helpers, and the change is shown whole", () => {
   const { settle, file } = setting('{\n  "model": "opus"\n}\n');
   const { said, all } = settle();
   assert.deepEqual(all, { model: "opus", env: { CLAUDE_CODE_FORK_SUBAGENT: "0" } });
-  assert.match(said, /^no status line is set\nonce they've agreed: cp \S+ '?\S.*settings\.json'?\n\n--- /);
+  assert.match(
+    said,
+    /^no status line is set\nmerges and releases aren't allowed yet\nonce they've agreed: cp \S+ '?\S.*settings\.json'?\n\n--- /,
+  );
   assert.ok(said.includes(`--- ${file}\n`), said);
   assert.ok(said.includes('+  "env": {\n+    "CLAUDE_CODE_FORK_SUBAGENT": "0"\n+  }'), said);
 });
@@ -45,7 +55,7 @@ test("no settings yet, or an empty file, starts from nothing", () => {
 test("a value the user set stays, and with nothing to change it says so", () => {
   const { settle } = setting('{"env":{"CLAUDE_CODE_FORK_SUBAGENT":"1"},"statusLine":{"type":"command","command":"x"}}');
   const { said } = settle(["--status-line"]);
-  assert.match(said, /^nothing to change in \S.*settings\.json$/);
+  assert.match(said, /^merges and releases aren't allowed yet\nnothing to change in \S.*settings\.json$/);
 });
 
 test("the file's own indent is kept, so the change shown is only the change", () => {
@@ -69,7 +79,7 @@ test("the plugin's status line is added only when asked for and none is set, run
   const { settle, run, home, read } = setting();
   const copy = join(home, ".claude/wbc-statusline.mts");
   const { said, all } = settle(["--status-line"]);
-  assert.match(said, /^new file: .*wbc-statusline\.mts, the plugin's status line\n/);
+  assert.match(said, /^new file: .*wbc-statusline\.mts, the plugin's status line$/m);
   assert.deepEqual(all.statusLine, {
     type: "command",
     // The world's folder has a space in its name.
@@ -77,7 +87,9 @@ test("the plugin's status line is added only when asked for and none is set, run
     padding: 0,
     refreshInterval: 60,
   });
-  assert.equal(run(["status-line"]), `made ${copy}`);
+  assert.equal(run(["status-line"]), `add ${copy}: --write adds it`);
+  assert.ok(!existsSync(copy));
+  assert.equal(run(["status-line", "--write"]), `made ${copy}`);
   assert.equal(read(copy), read(join(import.meta.dirname, "../src/setup/statusline.mts")));
   assert.doesNotMatch(settle(["--status-line"]).said, /new file/);
 });
@@ -86,7 +98,8 @@ test("a copy of the status line that's there is the user's, and stays", () => {
   const { run, write, home, read } = setting();
   write(".claude/wbc-statusline.mts", "mine\n", home);
   const copy = join(home, ".claude/wbc-statusline.mts");
-  assert.equal(run(["status-line"]), `${copy} is there already, and stays as it is`);
+  for (const args of [["status-line"], ["status-line", "--write"]])
+    assert.equal(run(args), `${copy} is there already, and stays as it is`);
   assert.equal(read(copy), "mine\n");
 });
 
@@ -95,6 +108,37 @@ test("the vault's folder, edits in it and its commands are allowed, and no other
   assert.deepEqual(settle(["--vault", root]).all.permissions, {
     additionalDirectories: [root],
     allow: [`Edit(/${root}/**)`, `Bash(${bin}/wbc vault *)`],
+  });
+});
+
+test("merges and releases are allowed only when asked for, those commands alone, and what isn't allowed yet is said", () => {
+  const { settle, bin } = setting();
+  const unasked = settle();
+  assert.ok(unasked.said.split("\n").includes(NOT_ALLOWED), unasked.said);
+  assert.equal(unasked.all.permissions, undefined);
+  const { said, all } = settle(["--merges"]);
+  assert.ok(!said.includes(NOT_ALLOWED), said);
+  assert.deepEqual(all.permissions, { allow: merging(bin) });
+});
+
+test("merges and releases already allowed aren't asked about, or allowed twice", () => {
+  const { settle, bin, write, home } = setting();
+  write(".claude/settings.json", settle(["--merges"]).next, home);
+  assert.match(settle().said, /^no status line is set\nnothing to change in /);
+  assert.match(settle(["--merges"]).said, /^no status line is set\nnothing to change in /);
+  const [first = "", ...rest] = merging(bin);
+  write(".claude/settings.json", JSON.stringify({ permissions: { allow: rest } }), home);
+  assert.ok(settle().said.split("\n").includes(NOT_ALLOWED));
+  assert.deepEqual(settle(["--merges"]).all.permissions.allow, [...rest, first]);
+});
+
+test("allowing merges and releases keeps the user's rules, the vault's among them, and their order", () => {
+  const own = ["Bash(gh pr merge *)", "Bash(glab mr merge *)", "Bash(acli *)", "Bash(git push *)"];
+  const { settle, bin, root } = setting(JSON.stringify({ permissions: { ask: ["Bash(git reset *)"], allow: own } }));
+  assert.deepEqual(settle(["--vault", root, "--merges"]).all.permissions, {
+    ask: ["Bash(git reset *)"],
+    allow: [...own, `Edit(/${root}/**)`, `Bash(${bin}/wbc vault *)`, ...merging(bin)],
+    additionalDirectories: [root],
   });
 });
 
@@ -135,14 +179,15 @@ test("a vault not made yet gets the path it will have, however it's named", () =
 
 test("a plugin that isn't an installed one is allowed by the path it's called by", () => {
   const w = vaultWorld();
-  const { stdout } = w.wbc(["setup", "settings", "--vault", w.root]);
-  assert.ok(stdout.includes(`+      "Bash(${w.top}/bin/wbc vault *)"`), stdout);
+  const { stdout } = w.wbc(["setup", "settings", "--vault", w.root, "--merges"]);
+  for (const rule of [`Bash(${w.top}/bin/wbc vault *)`, ...merging(`${w.top}/bin`)])
+    assert.ok(stdout.includes(`+      "${rule}"`), stdout);
 });
 
 test("Claude Code's settings folder is followed where it's been moved", () => {
   const { sh, bin, top } = vaultWorld();
   mkdirSync(join(top, "conf"));
-  const { stdout } = sh(`CLAUDE_CONFIG_DIR='${top}/conf' '${bin}' setup status-line`);
+  const { stdout } = sh(`CLAUDE_CONFIG_DIR='${top}/conf' '${bin}' setup status-line --write`);
   assert.equal(stdout, `made ${top}/conf/wbc-statusline.mts\n`);
   assert.ok(existsSync(join(top, "conf/wbc-statusline.mts")));
 });
