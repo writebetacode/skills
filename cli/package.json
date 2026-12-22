@@ -1,0 +1,19 @@
+{
+  "name": "wbc-cli",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.18.0 || >=23.6.0"
+  },
+  "scripts": {
+    "test": "node --test",
+    "types": "tsc",
+    "lint": "biome ci .",
+    "fix": "biome check --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2"
+  }
+}

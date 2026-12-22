@@ -6,8 +6,8 @@ hardcoded spec folder, Markdown templates and the vault presets vs markdownlint 
 each kind the presets' guide names, skills writing records (record-dir.sh --write) running lint-md.sh,
 every skill opening with the voice line, the compaction line in each skill with sibling files, the subagent line in
 each skill that starts one, each vault line word for word, proposed-improvement statuses, each eval case tagged with a
-skill and each skill with a case, and this repo's specs holding intent: no acceptance criteria, at most a 10-minute
-read."""
+skill and each skill with a case, this repo's specs holding intent: no acceptance criteria, at most a 10-minute
+read, and wbc (cli/): no package to run it, pinned tools, its tests, types, lint and format. --cli: only wbc's."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -130,6 +130,8 @@ def check_skills():
     for f in sorted(p for p in [*root.glob("skills/*/*"), *root.glob(".claude/skills/*/*"), *root.glob("bin/*")]
                     if p.is_file() and p.suffix != ".md"):
         check_runs(f, [f.parent / l for l in re.findall(r'\$\(dirname "\$0"\)/([\w./-]+\w)', f.read_text())], ran)
+    for f in sorted(root.glob("cli/src/*.ts")):  # wbc runs a shared script as script("name.sh")
+        check_runs(f, [root / "bin" / l for l in re.findall(r'\bscript\("([\w.-]+)"', f.read_text())], ran)
     for f in sorted(root.glob("bin/*")):
         if f.resolve() not in ran:
             errors.append(f"{f.relative_to(root)}: no skill or script runs it")
@@ -314,17 +316,48 @@ def check_specs():
             errors.append(f"{rel}: {n} words, over a 10-minute read ({SPEC_WORDS})")
 
 
-check_cli_flags()
-check_skills()
-check_voice()
-check_compact_line()
-check_subagent_line()
-check_vault_line()
-check_markdown()
-check_presets()
-check_proposals()
-check_evals()
-check_specs()
+def check_cli():
+    """wbc runs on Node alone, so a plugin install needs no packages; the tools that check it stay at exact versions, so
+    they change only when someone means them to."""
+    cli = ROOT / "cli"
+    package = json.loads((cli / "package.json").read_text())
+    locked = json.loads((cli / "package-lock.json").read_text())["packages"]
+    for kind in ("dependencies", "optionalDependencies", "peerDependencies"):
+        if package.get(kind):
+            errors.append(f"cli/package.json: {kind} holds {', '.join(package[kind])}: wbc runs with no package installed")
+    for name, version in package["devDependencies"].items():
+        if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+            errors.append(f"cli/package.json: {name} is {version}: pin it to an exact version")
+        elif (has := locked.get(f"node_modules/{name}", {}).get("version")) != version:
+            errors.append(f"cli/package-lock.json: {name} is {has}, but package.json has {version}: "
+                          "npm install --prefix cli")
+    tools = cli / "node_modules/.bin"
+    if not all((tools / t).exists() for t in ("tsc", "biome")):
+        errors.append("cli: the tools that check wbc aren't installed: npm ci --prefix cli")
+        return
+    checks = {"node --test": ["node", "--test"], "tsc": [tools / "tsc"], "biome": [tools / "biome", "ci", "--colors=off", "."]}
+    # NODE_TEST_CONTEXT is set when a test of wbc runs this check, and would hide the inner run's results.
+    env = {k: v for k, v in os.environ.items() if k not in ("NODE_TEST_CONTEXT", "FORCE_COLOR")}
+    with ThreadPoolExecutor() as pool:
+        runs = pool.map(lambda c: subprocess.run(c, cwd=cli, env=env, capture_output=True, text=True), checks.values())
+        for name, r in zip(checks, runs):
+            if r.returncode:
+                errors.append(f"cli: {name} fails:\n" + "\n".join((r.stdout + r.stderr).strip().splitlines()[-40:]))
+
+
+if "--cli" not in sys.argv:
+    check_cli_flags()
+    check_skills()
+    check_voice()
+    check_compact_line()
+    check_subagent_line()
+    check_vault_line()
+    check_markdown()
+    check_presets()
+    check_proposals()
+    check_evals()
+    check_specs()
+check_cli()
 for e in errors:
     print(f"✗ {e}", flush=True)
 print(f"{len(errors)} problem(s)" if errors else "✓ all skill checks pass")

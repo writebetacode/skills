@@ -19,7 +19,7 @@ That now goes for every step that comes out the same every time, not only the on
 - It runs on macOS and Linux alike, using only what both the BSD tools on a Mac and the GNU tools elsewhere support, since the skills run on both.
 - It prints one answer or does one job, and fails in words a skill can pass on to you as they stand.
 - Where you'd act differently on them, it tells apart nothing being set from something set but broken: no vault from a vault it can't reach, or no remote from a host it can't recognize.
-- Something runs it. This repo's own check fails on a shared script that's missing, can't run or that nothing runs, and on a skill that runs another skill's script.
+- Something runs it, a skill, another script or `wbc`. This repo's own check fails on a shared script that's missing, can't run or that nothing runs, and on a skill that runs another skill's script.
 
 ## Repo facts
 
@@ -67,4 +67,4 @@ Skills lint only what they write. Your notes, templates and an idea's docs in th
 
 ## What's left out
 
-A suite that runs the scripts in throwaway repos was turned down by the maintainer; a script is tried by hand in a scratch folder when it changes. A linter for every file type, beyond Markdown, is on hold until there's a design for finding which linters a repo uses. What each kind of vault note is and where it lives is the knowledge vault spec's to say.
+These scripts have no test suite of their own; a script is tried by hand in a scratch folder when it changes. `wbc`, the command that keeps a skill's place, does have one, and as it takes over a script's job, that job gets tests. A linter for every file type, beyond Markdown, is on hold until there's a design for finding which linters a repo uses. What each kind of vault note is and where it lives is the knowledge vault spec's to say.

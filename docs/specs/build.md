@@ -2,13 +2,21 @@
 
 `build` turns work that's already decided into pull requests (or GitLab merge requests) that are tested, reviewed and ready to merge. It takes three kinds of input: a plan from `plan` (agreed specs, a ticket for each pull request, and tasks, one per commit), a bug's findings from `research`, or a small request you give it directly with nothing left to decide. It also lands pull requests: given one that's open, or asked to get the current branch's through CI and review, it rebases it, fixes what CI caught and answers review threads, so it's ready for you to merge.
 
-It's for the developer who wants work done with discipline and still decides what goes out: it commits on its own, but never pushes, opens a PR or posts a reply until you say go, and never merges a PR. It sits between `plan`, which decides what to build, and you, who decide what ships. It commits through `commit`, opens pull requests through `pr`, has `review` look over each one, and keeps its records in your knowledge vault through `vault`. It works the same on GitHub and GitLab.
+It's for the developer who wants work done with discipline and still decides what goes out: it commits on its own, but never pushes, opens a PR or posts a reply until you say go, and never merges a PR. It sits between `plan`, which decides what to build, and you, who decide what ships. It keeps its place and commits its tasks through `wbc`, opens pull requests through `pr`, has `review` look over each one, and keeps its records in your knowledge vault through `vault`. It works the same on GitHub and GitLab.
 
 ## Why it exists
 
 Testing first, an honest look at your own work, docs that stay true, and walking a PR through CI and comments all take discipline, and each one skipped comes back later as a bug, a stale doc or a PR stuck in review. `build` makes those steps the default instead of something to remember.
 
 It also draws a line between planning and building. Once work reaches `build`, what to build is settled, so it gets on with it.
+
+## Keeping its place
+
+`build` doesn't work out for itself which step comes next. It asks `wbc`, does the one step it gets, and says when that's done, until `wbc` says to stop. The order used to be prose the model followed, and in a long piece of work a step could drop out unseen: a task left unticked, a linter not run, a review never started.
+
+So an ended session costs nothing but the time to ask. Work it left uncommitted is carried on, never built again, and a PR whose tasks are all done but not yet reviewed goes straight to its review.
+
+`build` moved to this only because, on the same long piece of work, it then skipped fewer steps than when it kept its own place: none in 12 runs, against 2 in 12. That few runs can't rule out luck, so it shows `build` does at least as well this way, not that it does better.
 
 ## Building only what was decided
 
@@ -18,13 +26,11 @@ A direct request, or a bug's findings, is built only when it's one PR's worth of
 
 From a plan, it builds only from what `plan` wrote and its checker confirmed: the specs and the PR's ticket file, each read whole. It never builds from the research behind the plan, the bug's findings, or the ticket as filed in your tracker, since those can differ from what you agreed. A plan whose specs aren't approved goes back to `plan` first. A plan is found by its name wherever in the vault it lives, an idea's folder included.
 
-Work an ended session left uncommitted is carried on, never built again, and a PR whose tasks are all done but not yet reviewed goes straight to its review.
-
 ## Test first, a commit per task
 
 Each acceptance criterion gets a test that fails for the reason the criterion names, run and seen to fail, before any code. Then the least code that makes it pass. A bug's repro is its first test. A test written after the code proves only what the code does. `build` never weakens a test to get it passing.
 
-Each task is its own commit, made through `commit` once its tests, the full suite, the repo's formatter and its linter pass, so CI doesn't fail on formatting. Only the task's own files are staged, by name. Then it moves on to the next task without asking. It used to stop for a go before every commit, but each stop pulled you back for a look you can take once, at the whole PR.
+Each task is its own commit, made only once the full suite, the repo's formatter and its linter pass, so CI doesn't fail on formatting. `build` finds out how the repo runs those once, at the start of a PR, and `wbc` runs them before every commit and refuses the commit when one fails. Only the task's own files are staged, by name. Then it moves on to the next task without asking. It used to stop for a go before every commit, but each stop pulled you back for a look you can take once, at the whole PR.
 
 Docs a change makes untrue (a README, a spec, a docstring, a comment) are fixed in the same commit, unasked: whoever makes a change knows what it made untrue, and a stale doc misleads the next reader. History is left alone, like changelogs and migrations, since it records the past. So are the plan's specs, since they're what the code has to match.
 
@@ -32,7 +38,7 @@ Docs a change makes untrue (a README, a spec, a docstring, a comment) are fixed 
 
 After a PR's last task, `review` reviews the whole branch once against its base, holding it to the ticket's criteria, its tasks and the plan's specs (or the findings or request, word for word). It's told which later PRs in the plan come next, so it doesn't flag their work as missing. A review after every task mostly re-read work you'd just looked over, and only the whole branch shows what its tasks do together.
 
-`build` fixes each finding and commits the fixes, with two exceptions it lists for you instead. A finding the review marked as possibly worth withdrawing stays your call: fixing it unasked adds churn you'd then have to read. A finding `build` thinks is wrong is listed with why. There's no second review after the fixes: the tests cover them, and you see them at the stop.
+`build` fixes each finding and commits the fixes, with three exceptions it lists for you instead. A finding the review marked as possibly worth withdrawing stays your call: fixing it unasked adds churn you'd then have to read. A finding `build` thinks is wrong is listed with why. So is one only you can settle, like a gap in a spec you approved, and it doesn't hold up the stop: that's where you hear of it. There's no second review after the fixes: the tests cover them, and you see them at the stop.
 
 Then it stops once for the PR, showing each task, the test that proves each criterion, the files changed, the review's fixes and every finding it left, with why. Your go carries a plan on to its next PR, or for a direct request opens the PR and starts landing it.
 
@@ -64,7 +70,7 @@ For your own PR, `build` first takes in anything pushed to the branch from elsew
 
 A CI failure in the code is fixed test-first, with the failing test as its test. An infrastructure failure, a job with no log, or a test that fails in CI but passes locally is reported with its log and left alone: proving a flaky test took dozens of runs, and fixing one mid-landing mixes unrelated work into the PR. Each unresolved review thread whose last word isn't yours gets the change it asks for, when that's right and in scope, or else a drafted reply with the answer or why not.
 
-Then it stops again, showing for each PR what it rebased onto, what it fixed, each reply draft word for word, and what's left, or saying it's ready to merge when there was nothing to do. Nothing is pushed or posted until you say go. On go it commits, pushes, posts the replies and checks CI again. A failure starts another round, with its own stop for your go, and after three rounds it stops with what's left. Landing fixes get no review of their own: the tests and CI cover them.
+Then it stops again, showing for each PR what it rebased onto, what it fixed, each reply draft word for word, and what's left, or saying it's ready to merge when there was nothing to do. Nothing is pushed or posted until you say go. On go it commits, pushes, posts the replies and checks CI again. A failure starts another round, with its own stop for your go, and after three rounds it stops with what's left. Landing fixes get no review of their own: the tests and CI cover them. They're committed through `commit`, since a PR being landed may have no plan and no place kept.
 
 It never resolves a thread, even a bot's. The person who opened it, or you, decides when it's settled, and a resolved thread collapses before they can check the fix.
 

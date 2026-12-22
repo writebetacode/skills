@@ -2,7 +2,7 @@
 
 This repo holds a few rules of its own, on top of what the shipped skills do, and they live in its `AGENTS.md`, which every session here reads. The one long part, how to write, run and judge an eval case, sits in `evals/AGENTS.md`: only work on the evals or a skill's text needs it, and in the main file it was nearly a quarter of what every session loaded. The main file says when to read it, since a nested file isn't loaded by itself for every kind of work. They're for whoever maintains the repo, which in practice means agents working with you, and change nothing for people who install the plugin. Where one of them and a skill's own wait differ, the repo's rule wins here.
 
-They cover four things: how an agreed request runs to its merge, how specs stay true, how a change to a skill is proven by the evals, and what happens after a release.
+They cover five things: how an agreed request runs to its merge, how specs stay true, how a change to a skill is proven by the evals, how text and code here are written, and what happens after a release.
 
 ## An agreed request runs through
 
@@ -35,6 +35,8 @@ Every case runs on Haiku, never moved off it: passing on the cheapest model is t
 Text an agent reads follows `prompt-writer`; text people read follows `voice`. Each fact lives in one place, except a rule every skill needs, which is either one shared script they all run or an identical line in each skill that `scripts/check.py` checks word for word. Ideas for new skills or features go to `docs/proposed-improvements.md` with your verdict, and one you've rejected is never proposed again.
 
 A step that comes out the same every time is a script the skill runs, never prose the model carries out; a step that's partly judgment splits, the script doing the rest. Prose steps came out a little differently each run and on each model, and the slips were silent: an empty release, a dropped co-author.
+
+`wbc`, the command that keeps a skill's place, is the one part of the repo that's a program and not a script, and it's held to more. Its behaviour is covered by its own tests, it needs no packages to run, and the tools that check it are pinned to exact versions with their lockfile committed. `scripts/check.py` runs all of that. A bug in it stops work that prose would have let a model muddle through, and a tool that updates itself can break a check nobody touched. The lockfile sits beside the command, not at the plugin's root, where Claude Code would install its packages for everyone who has the plugin.
 
 ## What it leaves out
 

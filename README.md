@@ -23,10 +23,10 @@ Each skill calls the CLI for the host it's working with, so install only the one
 - [GitLab CLI](https://gitlab.com/gitlab-org/cli/-/blob/main/docs/installation_options.md) (`glab`) 1.115 or later for GitLab merge requests and issues. `review` needs 1.122 or later, and so do `build` and `daily` when they read review comments.
 - [Atlassian CLI](https://developer.atlassian.com/cloud/acli/guides/install-acli/) (`acli`) for Jira work items.
 - [jq](https://jqlang.org/download/) for `review`, `daily`, `release`, `setup` and anything on GitLab.
-- [Node.js](https://nodejs.org/en/download) (`npx`), to run markdownlint on the Markdown the skills write. A file your repo commits follows the repo's own markdownlint config if it has one.
+- [Node.js](https://nodejs.org/en/download) 22.18 or later (on the 23 line, 23.6), which runs `wbc`, the command that keeps a skill's place. Its `npx` also runs markdownlint on the Markdown the skills write. A file your repo commits follows the repo's own markdownlint config if it has one.
 - [Obsidian](https://obsidian.md/download) 1.12 or later, only if you want the skills to use its command-line tool in your knowledge vault. The vault works as plain Markdown without it.
 
-`/wbc:setup` checks which of these you have, whether you're logged in, and whether your git is new enough.
+`/wbc:setup` checks which of these you have, whether you're logged in, and whether your git and Node are new enough.
 
 ## How they fit together
 
@@ -41,7 +41,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 
 A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`.
 
-The rest work around those. `daily` starts and ends your day. `vault` keeps what any session works out, and `research`, `plan` and `review` look there before they read code. `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills settle things with you, and `voice` is how every one of them sounds.
+The rest work around those. `daily` starts and ends your day. `vault` keeps what any session works out, and `research`, `plan` and `review` look there before they read code. `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills settle things with you, and `voice` is how every one of them sounds. `wbc` is a command that comes with the plugin: `build` asks it what's next, so a new session carries on where the last one stopped.
 
 ## What waits for you
 
@@ -56,7 +56,7 @@ Nothing is pushed, posted or merged until you say so:
 
 `ticket`, `commit`, `pr` and `release` act as soon as you ask, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
 
-Plans, findings, reviews and day notes live in your knowledge vault, outside every repo, so every worktree and session sees them. Without a vault, the skills that keep them stop and point you to `/wbc:setup`, which builds one. A research question or a local review writes nothing, so it runs either way.
+Plans, findings, reviews and day notes live in your knowledge vault, outside every repo, so every worktree and session sees them. Without a vault, the skills that keep them stop and point you to `/wbc:setup`, which builds one. A research question or a local review writes nothing, so it runs either way. So does a small change you hand straight to `build`, which keeps its place in `~/.local/state/wbc` until its branch is gone.
 
 ---
 
@@ -136,7 +136,7 @@ Plans go in your vault. Ask, and one goes in an idea's folder instead, beside th
 
 ### wbc:build
 
-Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. It builds one task at a time, tests first, has `review` look over each finished pull request, stops for you to do the same, then gets it through CI and review.
+Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. It builds one task at a time, tests first, running your repo's checks before each commit, has `review` look over each finished pull request, stops for you to do the same, then gets it through CI and review.
 
 ### wbc:review
 
