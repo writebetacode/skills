@@ -7,6 +7,8 @@ import { ask, type Caller, type Change, changes, git, quote, Refused, run, same 
 import { localDay } from "../vault/check.ts";
 import { commit } from "./commit.ts";
 import { format } from "./message.ts";
+import { proveOrder } from "./needs.ts";
+import { noteOrder } from "./order.ts";
 import { findPlan } from "./place.ts";
 import { baseOf, isOld, named, type Plan, type Pr, type SpecAt, specsIn, specsOf, type Work, workOf } from "./plan.ts";
 import { carried, cutAt, lacked, picking, takeIn } from "./spec-commits.ts";
@@ -126,6 +128,7 @@ type Batch = Home & { top: string; changed: Change[]; paths: string[] };
 export function approvePlan(caller: Caller, given: string, { files, ...credit }: Approval): string {
   const plan = findPlan(caller, given);
   refuseApproved(caller, plan);
+  proveOrder(plan);
   const homes = homesOf(caller, plan);
   const batches = homes.flatMap((home): Batch[] => {
     const top = checkoutWith(home.work);
@@ -185,6 +188,7 @@ export function approvePlan(caller: Caller, given: string, { files, ...credit }:
       tick(plan, pr, only);
   }
   writeLine(plan, () => `spec: approved ${localDay()}${list && `: ${list}`}`);
+  noteOrder(plan);
   said.push(`${plan.name} is approved. To build it: \`${quote(caller.wbc)} next ${quote(plan.folder)}\``);
   return said.join("\n");
 }

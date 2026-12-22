@@ -4,6 +4,7 @@ import { AI } from "./ai/commands.ts";
 import { BRANCH } from "./branches/commands.ts";
 import { done } from "./build/done.ts";
 import { next } from "./build/next.ts";
+import { planOrder } from "./build/order.ts";
 import { approvePlan, openPlan, reopenPlan } from "./build/specs.ts";
 import { start } from "./build/start.ts";
 import { MARKS, mark } from "./build/tick.ts";
@@ -90,6 +91,12 @@ export const COMMANDS: Record<string, Command> = {
       if (!model) throw new UsageError("`wbc plan approve` needs --model, the name of the model doing the work");
       return approvePlan(caller, plan, { files, model, ...(effort ? { effort } : {}) });
     },
+  }),
+  "plan order": command({
+    usage: "plan order <plan>",
+    least: 1,
+    most: 1,
+    run: (caller, { words: [plan = ""] }) => planOrder(caller, plan),
   }),
   "plan mark": command({
     usage: `plan mark <plan> <PR's id> ${MARKS}`,

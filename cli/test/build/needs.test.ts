@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { cart, lastLine, type PrSpec, world } from "../world.ts";
+import { cart, lastLine, type PrSpec, type World, world } from "../world.ts";
 import { CART, credit, drafted, elsewhere, start } from "./specs.ts";
 
 const part = (n: number, state: string, more: Partial<PrSpec> = {}) =>
@@ -28,6 +28,12 @@ function planned(prs: PrSpec[], options: Parameters<typeof world>[0] = {}) {
   const next = () => w.wbc(["next", "cart-extras"]);
   const begin = () => w.wbc(start());
   return { ...w, folder, mark, next, begin };
+}
+
+/** Has the first PR wait for the second, as a plan approved before that was refused could. */
+function needsLater(w: World, folder: string) {
+  const file = "tasks/01-cart-extras.md";
+  w.write(file, w.read(join(folder, file)).replace("needs: none", "needs: 02"), folder);
 }
 
 test("a PR that needs nothing starts before the one whose branch has the specs is done, with the specs and none of its code", () => {
@@ -58,8 +64,9 @@ test("a PR that needs nothing starts before the one whose branch has the specs i
 test("a later PR started first has the specs brought up to date for it, and the one holding them starts after", () => {
   const w = world();
   const second = cart({ id: "02-more", branch: "feat/more", base: "feat/cart-extras", needs: "none" });
-  const { approve, tree } = drafted(w, [cart({ needs: "02" }), second]);
+  const { approve, folder, tree } = drafted(w, [cart({ needs: "none" }), second]);
   assert.equal(approve().status, 0);
+  needsLater(w, folder);
   elsewhere(w, "new.py", "");
   w.git(["worktree", "remove", tree]);
   const { status, stdout, stderr } = w.wbc(start());
@@ -82,8 +89,9 @@ test("specs someone else changed meanwhile stop a later PR started first, as the
   w.commit("docs: Specify the cart");
   w.git(["push", "-q", "origin", "main"]);
   const second = cart({ id: "02-more", branch: "feat/more", base: "feat/cart-extras", needs: "none" });
-  const { approve, tree } = drafted(w, [cart({ needs: "02" }), second]);
+  const { approve, folder, tree } = drafted(w, [cart({ needs: "none" }), second]);
   assert.equal(approve().status, 0);
+  needsLater(w, folder);
   elsewhere(w, "docs/specs/cart.md", "# Cart\n\nTheirs.\n");
   const { status, stderr } = w.wbc(start());
   assert.equal(status, 1);

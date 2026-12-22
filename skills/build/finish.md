@@ -2,7 +2,7 @@ No `tasks/`, or every MR `merged` → Close. None `committed`, one or more `open
 
 ## MRs
 
-1. Reply: the `committed` MRs in merge order (NN, ticket title, repo, branch → base, task count, `with:`); ask to open them.
+1. Reply: the `committed` MRs as `<this skill's base directory>/../../bin/wbc plan order <plan>` lists them, each with its ticket's title, repo, task count and `with:`; ask to open them.
 2. Approved → in NN order, each in the checkout `<this skill's base directory>/../../bin/wbc branch checkout <plan> <NN-mr>` prints (exit 1 → its words; stop): base and rebase per land.md step 2; `pr` skill: open, with that base; `<this skill's base directory>/../../bin/wbc plan mark <plan> <NN-mr> open <url>`. Then reply with their URLs in merge order; then land.md.
 
 ## Close

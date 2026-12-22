@@ -26,7 +26,8 @@ export type Work = {
   setup: string[];
   tasks: Task[];
 };
-export type Pr = { id: string; state: State; work: Work | undefined };
+/** `url`: an open one's. */
+export type Pr = { id: string; state: State; url: string | undefined; work: Work | undefined };
 /**
  * A spec a plan agreed: its repo's name and its path there. `isGone`: agreed to go. `copy` and `from`, for an older plan:
  * its name in the plan's folder and the commit it was begun from.
@@ -56,7 +57,9 @@ export function readPlan(folder: string): Plan {
   const prs = lines.flatMap((line): Pr[] => {
     const [, id, , whole] = LINE.exec(line) ?? [];
     const [state] = whole?.split(/\W/) ?? [];
-    return id && state ? [{ id, state: state as State, work: readWork(join(folder, "tasks", `${id}.md`)) }] : [];
+    if (!id || !state) return [];
+    const url = /^open (\S+)/.exec(whole ?? "")?.[1];
+    return [{ id, state: state as State, url, work: readWork(join(folder, "tasks", `${id}.md`)) }];
   });
   const approved = request || lines.some((line) => /^spec: approved\b/.test(line));
   const specs = readSpecs(lines.find((line) => line.startsWith("spec: ")) ?? "");

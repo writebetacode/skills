@@ -136,7 +136,7 @@ To tell it which logs, error trackers and databases it can read when it's chasin
 
 ### wbc:plan
 
-Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you, writes a spec for each area that keeps the intent behind it, splits the work into tasks, and has a fresh agent check the whole plan, bringing you only what that check can't settle. It plans one pull request, and splits it only across repos, for another AI tool's part, or where that's easier on whoever reviews it.
+Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you, writes a spec for each area that keeps the intent behind it, splits the work into tasks, and has a fresh agent check the whole plan, bringing you only what that check can't settle. It plans one pull request, and splits it only across repos, for another AI tool's part, or where that's easier on whoever reviews it. Several come listed in the order to do them, with the branch each one comes from, what it needs first and which can be built side by side.
 
 The specs go straight onto a new branch of the plan's own in your repo, in a worktree beside your checkout, so there's one copy and nothing you have open moves. The rest of the plan goes in your vault, or in an idea's folder there if you ask, beside the notes it came from.
 

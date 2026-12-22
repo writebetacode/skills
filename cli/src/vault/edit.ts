@@ -154,6 +154,14 @@ export function withBlocks(lines: string[], heading: string, blocks: string[][])
   return [...lines.slice(0, at + 1), ...kept.slice(0, last), ...added, ...gap, ...lines.slice(end)];
 }
 
+/** The note with only these lines under a "## " heading, in place of what's there. */
+export function withSection(lines: string[], heading: string, body: string[]): string[] {
+  const section = sectionAt(lines, heading);
+  if (!section) return appendSection(lines, [`## ${heading}`, "", ...body]);
+  const rest = lines.slice(section.end);
+  return [...lines.slice(0, section.at + 1), "", ...body, ...(rest.length ? ["", ...rest] : [])];
+}
+
 /** The note with a text of its own at the end of a "## " section, unless the note says it already. */
 export function withParagraph(lines: string[], heading: string, text: string): string[] {
   if (lines.slice(0, mineAt(lines)).includes(text)) return lines;

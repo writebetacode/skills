@@ -10,7 +10,8 @@ export type Waiting = { pr: Pr; waits: Wait[] };
 
 const find = (plan: Plan, given: string) => plan.prs.find(({ id }) => id === given || id.startsWith(`${given}-`));
 
-function needed(plan: Plan, pr: Pr): Pr[] {
+/** The PRs a PR needs itself, by its `needs:` line, else its base. */
+export function needed(plan: Plan, pr: Pr): Pr[] {
   const on = below(plan, pr);
   const given = pr.work?.needs?.map((name) => find(plan, name)) ?? [on];
   return given.filter((each) => each !== undefined);
@@ -73,6 +74,27 @@ export function proveNeeds(plan: Plan): void {
     return;
   const files = left.map(({ pr }) => `tasks/${pr.id}.md`).join(", ");
   throw new Refused(`${plan.name}: the PRs left wait for each other, by the \`needs:\` lines in ${files}. ${fix}`);
+}
+
+/** Refuses to approve a plan whose PRs aren't in the order to do them: one needing, or going on, a later one or none. */
+export function proveOrder(plan: Plan): void {
+  const ids = plan.prs.map(({ id }) => id).join(", ");
+  const faults = toDo(plan).flatMap((pr) => {
+    const isEarlier = (other: Pr) => plan.prs.indexOf(other) < plan.prs.indexOf(pr);
+    const at = `- tasks/${pr.id}.md`;
+    const needs = (pr.work?.needs ?? []).flatMap((name) => {
+      const other = find(plan, name);
+      if (!other) return `${at}, \`needs:\`: no PR ${name} in the plan, only: ${ids}`;
+      return isEarlier(other) ? [] : `${at}, \`needs:\`: ${other === pr ? "itself" : `${other.id} comes after it`}`;
+    });
+    const on = below(plan, pr);
+    if (!on || isEarlier(on)) return needs;
+    return [...needs, `${at}, \`base:\`: ${pr.work?.base} is ${on.id}'s, which comes after it`];
+  });
+  if (faults.length)
+    throw new Refused(
+      `Nothing committed: ${plan.name} is still a draft. Its PRs are numbered in the order to do them, so each needs, and goes on, only earlier ones. Fix each line, or renumber the PRs (status.md, tasks/, tickets/), then the same command again:\n\n${faults.join("\n")}`,
+    );
 }
 
 /** The first base below a PR that's none of its plan's branches. */
