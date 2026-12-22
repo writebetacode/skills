@@ -32,13 +32,21 @@ Each command it prints names its plan, its task and the folder to work in. A mod
 
 More than one plan can be under way, and you say which one is meant. Named, a plan is simply carried on. Not named, with more than one that could be built, `wbc` lists them, each with how far it's got, how long ago it was touched and whether it holds uncommitted work, and the choice is yours. That holds even when the branch checked out belongs to one of them: guessing from the branch would build the wrong plan just when you came to start another. A plan still being written is named under the list, never offered.
 
-Each plan is built in a checkout of its own, a git worktree, so two sessions can build two plans at the same moment without touching each other's files. Starting a second plan used to switch the branch under the first, and once carried one plan's uncommitted work into the other's commit. The worktrees sit in a folder inside the repo's main checkout that git ignores by itself. Outside it, an agent would have to ask before every edit, and in the folder Claude Code keeps for its own worktrees it might clear them away.
+Each PR of a plan is built in a checkout of its own, a git worktree, so two sessions can build two plans, or two AI tools two PRs of one plan, at the same moment without touching each other's files. A plan's PRs used to take turns in one worktree, which saved an install each. That ended when a plan could be shared, since one tool starting a PR would have switched the branch under the other. Starting a second plan used to switch the branch under the first, and once carried one plan's uncommitted work into the other's commit. The worktrees sit in a folder inside the repo's main checkout that git ignores by itself. Outside it, an agent would have to ask before every edit, and in the folder Claude Code keeps for its own worktrees it might clear them away.
 
 A branch that's already checked out somewhere is built where it is. That covers follow-up work, which belongs on its session's branch, and a session that already sits in a worktree of its own. A small request gets no worktree: it's short, and it's usually about what's in front of you.
 
 A fresh worktree has only what git tracks. The files a repo says its worktrees need are copied in, never linked, since a link would let one session change another's. The command that installs the repo's dependencies is found once, kept with the plan, and run in each fresh worktree before the checks. A worktree goes when its branch has merged and nothing in it is uncommitted, and otherwise stays, with why.
 
 What worktrees can't separate is what the checks themselves share, like a port or a database. A check that fails for that reason shows it.
+
+## A plan shared between AI tools
+
+Each PR in a plan can name the AI tool that builds it. `wbc` knows which one it's running in, and gives each only its own PRs. When the rest are another tool's, or wait on one of those, it says which tool to open and stops there. It never starts one: an agent that could would spend your plan with another company unasked, and you'd have two at work with only one in view. A PR you'd rather build here after all takes one changed line, which it names. A PR that names no tool, like those in older plans, is anyone's.
+
+A plan also says which PRs need another's code. One that needs none can start straight away, from the point where the plan's specs were agreed, with none of the first PR's half-built work in it. One that does need another waits until the PR it stacks on is reviewed, and any other PR it needs is merged, and says what it's waiting for. Nothing watches for that moment: you come back when the other tool is done.
+
+Two tools finishing a step at the same second both have it recorded. When the plan changes while two PRs are being built, each takes in the new specs before its next task or review, so neither goes on building or reviewing the old version. `wbc` brings them over itself, with none of the other PR's code. A second change to the plan is written over the first, whichever PR that was made on, so neither is lost.
 
 ## What it won't let slide
 
@@ -65,4 +73,4 @@ It has its own tests, since a bug in it could stop work that a model would have 
 - Judgment. It never decides what to build, whether a test is a good one, which review findings to fix, or what's worth keeping in the vault.
 - Knowing whether you've said go. It can't hear you, so the skills' stops stay in the skills.
 - Seeing other sessions. No sign of one works under every agent, so the list says when a plan was last touched and leaves the rest to you.
-- A plan's independent tasks built side by side. That's an idea of its own, still to be decided.
+- Tasks of one PR built side by side. They share a branch, so they'd collide. Splitting them further is an idea of its own, still to be decided.

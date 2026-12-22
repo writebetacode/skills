@@ -9,9 +9,15 @@ claude plugin marketplace add writebetacode/skills
 claude plugin install wbc@writebetacode
 ```
 
-Invoke a skill as `/wbc:<skill>`.
+To use the skills in the Antigravity CLI (`agy`) too, copy the plugin over from Claude Code:
 
-To update, run `claude plugin update wbc@writebetacode`. You only get a new copy when a release bumps the version, not on every commit.
+```sh
+agy plugin import claude
+```
+
+Then run `/wbc:setup` in each tool. Invoke a skill as `/wbc:<skill>` in both.
+
+To update, run `claude plugin update wbc@writebetacode`, then `agy plugin import claude --force` if you use `agy`. You only get a new copy when a release bumps the version, not on every commit.
 
 ## Requirements
 
@@ -63,15 +69,15 @@ Plans, findings, reviews and day notes live in your knowledge vault, outside eve
 
 ### wbc:setup
 
-Run it when you install the plugin, and again when you start on another repo. It checks your CLIs and logins, links the repos that depend on each other, suggests debug tools, picks `daily`'s sources and builds your knowledge vault, writing nothing until you confirm.
+Run it in each AI tool you use (Claude Code or the Antigravity CLI) when you install the plugin, and again when you start on another repo. It checks your CLIs and logins, links the repos that depend on each other, suggests debug tools, picks `daily`'s sources, builds your knowledge vault and notes there what the tool is good at, writing nothing until you confirm. It sets up only the tool it runs in, and offers what you've already set up in the other instead of asking again.
 
-It also offers a status line showing your context, limits and spend, a line for your global `~/.claude/CLAUDE.md` that makes asking for a plan always mean `/wbc:plan`, and permission for the skills to merge and release without Claude Code stopping to ask you again. And it turns off Claude Code's fork mode, so skills wait for the helpers they start.
+It also offers a line for the tool's global instructions that makes asking for a plan always mean `/wbc:plan`, and permission for the skills to merge and release without the tool stopping to ask you again. In Claude Code it offers a status line showing your context, limits and spend, too, and turns off fork mode, so skills wait for the helpers they start.
 
 ### wbc:daily
 
 Use it to start your day knowing what's waiting on you, and to end it with a write-up you don't have to write. `/wbc:daily standup` lists the reviews, replies, failing CI and tickets that need you, starting with what others are waiting on, and `/wbc:daily eod` turns the day's sessions and commits into what's done, still to do and blocked.
 
-To choose your sources, run `/wbc:setup`, or add this to your global `~/.claude/CLAUDE.md`:
+To choose your sources, run `/wbc:setup`, or add this to your AI tool's global instructions (`~/.claude/CLAUDE.md` in Claude Code, `~/.gemini/config/AGENTS.md` in the Antigravity CLI):
 
 ```md
 ## Daily
@@ -125,7 +131,7 @@ To tell it which logs, error trackers and databases it can read when it's chasin
 - Database: read-only replica via `psql $REPLICA_URL`
 ```
 
-`setup` gives each of these a note in your vault saying how to reach it, and the line points to that note; a tool several repos share gets its line in your global `~/.claude/CLAUDE.md` instead. `research` reads that note before it uses the tool.
+`setup` gives each of these a note in your vault saying how to reach it, and the line points to that note; a tool several repos share gets its line in your AI tool's global instructions instead. `research` reads that note before it uses the tool.
 
 ### wbc:plan
 

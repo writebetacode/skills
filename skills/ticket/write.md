@@ -12,6 +12,6 @@ Links and labels only when asked, plus the match's and a new child's parent. A l
 
 Write only to a ticket named or matched, one per command; never delete. Edits change only what's named: a body → `view` it, change that part. No AI attribution. Reply: what you did, linking each ticket touched.
 
-Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says, then this skill's next step in the same turn. Its rules already in context → follow them, reading the file they name for that step; don't invoke it again.
+Vault (skip only when `<this skill's base directory>/../../bin/wbc vault root` says none is set): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says, then this skill's next step in the same turn. Its rules already in context → follow them, reading the file they name for that step; don't invoke it again.
 
 After a create or link: the ticket's full link and title onto its feature's hub, the link in its `tickets` too. Nothing else saves.

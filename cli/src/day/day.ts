@@ -7,7 +7,7 @@ import type { Assigned, Feed, Listed, Note, Owed, Own, Repo, Review, TrackerRead
 import { originOf } from "../repo/repo.ts";
 import { triedTo } from "../shell.ts";
 import { localDay } from "../vault/check.ts";
-import { claudeSection } from "../vault/root.ts";
+import { globalSection } from "../vault/root.ts";
 import { sinceSaid, waitsOn } from "./owed.ts";
 import { activeRepos } from "./repos.ts";
 
@@ -15,9 +15,9 @@ const FEEDS = { github: githubFeed, gitlab: gitlabFeed };
 
 type Sources = { feeds: Feed[]; others: string[]; note?: string };
 
-/** Where to look: the lines of `## Daily` in the user's global CLAUDE.md, else wherever they're logged in. */
+/** Where to look: the lines of `## Daily` in the user's global instructions, else wherever they're logged in. */
 function sourcesOf(cwd: string): Sources {
-  const { lines } = claudeSection("Daily");
+  const { lines } = globalSection("Daily");
   if (!lines) {
     const { github, gitlab, jira } = loggedIn(cwd);
     const feeds = [

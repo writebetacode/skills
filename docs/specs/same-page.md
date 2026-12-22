@@ -18,7 +18,7 @@ Each reply is short, under 120 words, and reads like a person talking, not a for
 
 The examples are concrete cases that would expose a misreading, since a wrong example is quicker to spot than a wrong summary. The question is the single one whose answer would most change the reading, with Claude's guess, so you can often just say yes.
 
-It looks nothing up first: no code, no docs, no vault. Only you can say what you mean, and code read first tilts the playback toward what the code does today rather than what you asked for. Skipping lookups also keeps each round quick. They come after agreement, in the skill doing the work.
+It looks nothing up first: no code, no docs, no vault. Only you can say what you mean, and code read first tilts the playback toward what the code does today rather than what you asked for. Skipping lookups also keeps each round quick. They come after agreement, in the skill doing the work. One exception: `plan` reads the list of AI tools you've set up first, and asks in a round whether to give part of the work to another tool only where one fits that part clearly better, since asking every time would be noise.
 
 It keeps going, folding in each answer, until you confirm the latest playback outright. A correction isn't a confirmation: it changes the reading, so the new reading needs your yes too.
 

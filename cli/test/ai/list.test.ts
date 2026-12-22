@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { type Running, world } from "../world.ts";
+
+const IMAGES = "- Good at making images: it has a tool for them ([[2026-12-22]])";
+const SHELL = "- Good at long shell work: tried on the shop's release ([[2026-12-20]])";
+
+/** A machine with these AI tools installed, and an entry in the vault for each command given. */
+function machine(running: Running[], installed: string[], entries: Record<string, string>) {
+  const w = world({ running });
+  w.env.PATH = `${join(w.top, "tools")}:/usr/bin:/bin`;
+  for (const command of installed) writeFileSync(join(w.top, "tools", command), "#!/bin/sh\n", { mode: 0o755 });
+  for (const [command, now] of Object.entries(entries))
+    w.write(
+      `topics/The ${command} tool.md`,
+      `---\ntype: topic\ncli: ${command}\n---\n\nAn AI tool.\n\n## Now\n\n${now}\n\n## My notes\n`,
+      w.vault,
+    );
+  return () => {
+    const { status, stdout, stderr } = w.wbc(["ai", "list"]);
+    assert.equal(status, 0, stderr);
+    return stdout;
+  };
+}
+
+test("each AI tool set up here is listed with what it's good at, the one it's asked from first", () => {
+  const entries = { agy: `${IMAGES}\n- Runs from a terminal ([[2026-12-22]])`, claude: SHELL };
+  const claude = `claude: Claude Code`;
+  const agy = `agy: Antigravity CLI`;
+  assert.equal(
+    machine(["claude"], ["claude", "agy"], entries)(),
+    `${claude} (this one)\n  ${SHELL}\n${agy}\n  ${IMAGES}\n`,
+  );
+  assert.equal(
+    machine(["agy"], ["claude", "agy"], entries)(),
+    `${agy} (this one)\n  ${IMAGES}\n${claude}\n  ${SHELL}\n`,
+  );
+});
+
+test("one set up on another machine, or that the plugin doesn't know, is left out", () => {
+  const entries = { claude: SHELL, agy: IMAGES, codex: "- Good at reviews ([[2026-12-22]])" };
+  assert.equal(machine(["claude"], ["claude", "codex"], entries)(), `claude: Claude Code (this one)\n  ${SHELL}\n`);
+});
+
+test("the one it's asked from says when it isn't set up, and with none at all that's said", () => {
+  assert.equal(
+    machine(["agy"], ["claude", "agy"], { claude: SHELL })(),
+    `agy: Antigravity CLI (this one, not set up)\nclaude: Claude Code\n  ${SHELL}\n`,
+  );
+  assert.equal(machine([], ["claude", "agy"], {})(), "no AI tool is set up: /wbc:setup, run in one, does it\n");
+});

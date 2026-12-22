@@ -33,7 +33,7 @@ A branch's ticket is read by one rule all the skills share. A repo's host name r
 
 A new branch always starts from the remote's default branch, fetched first, even when the caller names the default, so new work never starts on a stale local copy, as tasks once did, starting out behind. A caller can stack it on another branch instead. A name already taken, here or on the remote, stops it. The new branch doesn't track the branch it started from, so a plain push or pull never lands there by accident. Two sessions fetching at the same moment can trip each other, so a fetch that fails gets one more try.
 
-A branch for a small request is made in the checkout you're in, and uncommitted changes come along. Ones that clash stay where they are, never stashed or thrown away. A plan's branch gets a worktree of its own, for the reasons the `wbc` spec gives, so uncommitted work in your checkout stays there and you're told it did. A PR whose worktree went when an earlier one merged gets a new one when its turn comes to be opened or landed, with the same files copied in and the same install run as the first had.
+A branch for a small request is made in the checkout you're in, and uncommitted changes come along. Ones that clash stay where they are, never stashed or thrown away. Each of a plan's branches gets a worktree of its own, for the reasons the `wbc` spec gives, so uncommitted work in your checkout stays there and you're told it did. Each worktree gets the same files copied in and the same install run, and one that's gone is made again when its PR's turn comes to be opened or landed.
 
 Cleaning up after a merge is shared too. It deletes a local branch only once its work is in the default branch, squash merges included, and says why it kept each branch it kept. The `pr` spec says why it works that way. A worktree `wbc` made for a merged branch goes with it, once nothing in it is uncommitted, and never by force. One you or your agent made stays, and keeps its branch.
 
@@ -41,7 +41,7 @@ A throwaway copy of a checkout, for a proof or a test run, is made the same way 
 
 ## The vault
 
-These are how skills make, move, rename and mark notes, and how they find and check them. They know where your vault is from the vault section of your global `CLAUDE.md`, where each skill keeps its records, and what each file in the vault is: a note, a record's working file, an idea's doc or a template. That last answer comes from one place, so finding, checking and linting agree on what counts as a note.
+These are how skills make, move, rename and mark notes, and how they find and check them. They know where your vault is from the vault section of your global instructions, where each skill keeps its records, and what each file in the vault is: a note, a record's working file, an idea's doc or a template. That last answer comes from one place, so finding, checking and linting agree on what counts as a note.
 
 A plan or research kept in an idea's folder is told from the idea's docs by its own note, which says what it is from the moment it's made. Taken for docs, those records were never linted, never found, and were called hubless when they weren't. That last one was a fault of its own: the check gave its verdict on a file it had never read, so now it says when it's handed something that isn't a note. For the same reason, neither can be started in a folder of an idea's that's already there: it holds your docs, and they'd turn into the record's working files.
 
@@ -61,7 +61,7 @@ A finished record moves to a dated folder beside it, never into one already ther
 
 The linter fixes what it can in just the files a skill names, never the whole repo, then lists what's left for the skill to fix. A file a repo commits, in a repo with its own markdownlint setup, follows that setup, since it'll face the repo's own checks. Everything else follows the plugin's rules, which allow long lines and no title heading: files git ignores, like a repo's local notes for Claude, and a plan or research folder's files in the vault hold formats the skills read back, and wrapping their lines at 80 characters or forcing a title onto a plan's status file would break them.
 
-Skills lint only what they write. Your notes, templates and an idea's docs in the vault are skipped by the linter itself, and skills never lint other files of yours, like your global `CLAUDE.md`, since a fix would rewrite lines you wrote. It isn't a plugin hook that lints on every edit: that would run in every repo and rewrite your Markdown to rules you never picked.
+Skills lint only what they write. Your notes, templates and an idea's docs in the vault are skipped by the linter itself, and skills never lint other files of yours, like your global instructions, since a fix would rewrite lines you wrote. It isn't a plugin hook that lints on every edit: that would run in every repo and rewrite your Markdown to rules you never picked.
 
 ## What's left out
 
