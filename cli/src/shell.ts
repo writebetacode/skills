@@ -25,6 +25,9 @@ export type Ran = { code: number; out: string; err: string };
 export const run = (command: string, args: string[], cwd: string, input?: string, env?: Record<string, string>): Ran =>
   spawn(command, ["-c", 'exec "$0" "$@"', command, ...args], cwd, input, env);
 
+/** Whether a command is one this machine has. */
+export const onPath = (command: string): boolean => run("sh", ["-c", 'command -v "$0"', command], "/").code === 0;
+
 /** Runs one of the repo's checks: its exit, all it said, and the last 40 lines of that. */
 export function runCheck(check: string, cwd: string): { code: number; out: string; whole: string } {
   const { code, out, err } = spawn(check, ["-c", check], cwd);

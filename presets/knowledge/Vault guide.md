@@ -34,7 +34,7 @@ Each template starts a note with the properties its kind uses:
 - `created` and `updated`: dates, as `YYYY-MM-DD`.
 - `verified`: when a tidy last checked its claims about code.
 - `condensed`: when a hub that had grown long was last cut down.
-- `origin` on a repo hub: its remote's URL. `reviewed_at` on a review: the commit it reviewed.
+- `origin` on a repo hub: its remote's URL. `cli` on an AI tool's hub: the command it's run by. `reviewed_at` on a review: the commit it reviewed.
 
 A link in a property is quoted, as in `about: ["[[checkout]]"]`, and counts as a link everywhere: in backlinks, the graph and the lists. A review's verdict is the `Status:` line in its text, never its `status` property.
 

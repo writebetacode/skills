@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { AI } from "./ai/commands.ts";
 import { BRANCH } from "./branches/commands.ts";
 import { done } from "./build/done.ts";
 import { next } from "./build/next.ts";
@@ -103,6 +104,7 @@ export const COMMANDS: Record<string, Command> = {
   ...VAULT,
   ...REVIEW,
   ...SETUP,
+  ...AI,
 };
 
 /** The command that a line's first words name, and the rest of it. */

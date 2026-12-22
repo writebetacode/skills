@@ -2,7 +2,7 @@ import { accessSync, constants, readFileSync, realpathSync, statSync } from "nod
 import { homedir } from "node:os";
 import { claude } from "../ai/claude.ts";
 import { CLIS, runningIn } from "../ai/pick.ts";
-import { folderAt, Refused, run } from "../shell.ts";
+import { folderAt, onPath, Refused } from "../shell.ts";
 
 /** What your global instructions say of the vault: `folder` is undefined when it names one that can't be reached. */
 type Named = { given: string; folder: string | undefined; tool: boolean; conf: string };
@@ -75,5 +75,5 @@ export function vaultOrRefuse(): string {
 /** Whether notes go through Obsidian's own command-line tool: the vault's line says it's on, and it's installed. */
 export function usesObsidian(): boolean {
   const vault = named();
-  return Boolean(vault?.folder && vault.tool) && run("sh", ["-c", "command -v obsidian"], "/").code === 0;
+  return Boolean(vault?.folder && vault.tool) && onPath("obsidian");
 }
