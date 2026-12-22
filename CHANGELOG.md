@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.23.0 — 2026-12-22
+
+**Parallel plan builds, on any host or tracker**
+[v0.22.0...v0.23.0](https://github.com/writebetacode/skills/compare/v0.22.0...v0.23.0)
+
+### Features
+
+- feat: Keep build's place with a command ([4a3fc68](https://github.com/writebetacode/skills/commit/4a3fc6821e59d01990c499cb6c9bfac071e71ef6))
+- feat: Build several plans at once, each in its own checkout ([a0b1dab](https://github.com/writebetacode/skills/commit/a0b1dab42d5570e26927c7b9ee65e7a42ea62507))
+- feat: Write a plan's specs on its own branch ([d4da696](https://github.com/writebetacode/skills/commit/d4da69615ba40d30dda9cfabaa700229cf294543))
+- feat: Save to the vault in one step, and condense long hubs ([feebf5e](https://github.com/writebetacode/skills/commit/feebf5e6b8d98bc610d38e21caec8c5698eab41a))
+- feat: Work with any host's pull requests one way ([b398958](https://github.com/writebetacode/skills/commit/b3989586b7ea0132c4413e3f921c01f3ccfea87c))
+- feat: Work with any tracker one way ([75d47f9](https://github.com/writebetacode/skills/commit/75d47f942888df1d650194ae1fd6721eb5ddc520))
+- feat: Offer to let the skills' merges and releases through ([a253a9f](https://github.com/writebetacode/skills/commit/a253a9fefd19daddd16d23210912c823ffeb6e70))
+
+### Fixes
+
+- fix: Check research kept in an idea's folder ([30b2eb1](https://github.com/writebetacode/skills/commit/30b2eb1dbb577a8470eb17658f57906e5cb40112))
+
+### Other
+
+- refactor: Run the shared scripts as wbc commands ([4d5efc6](https://github.com/writebetacode/skills/commit/4d5efc64d7c07c44b00a59d6d4e2e3c39f8e60ea))
+- refactor: Run the vault scripts as wbc commands ([c1a7686](https://github.com/writebetacode/skills/commit/c1a7686af663fe004e6a5237b0dcddca50b772fc))
+- refactor: Finish moving scripts into wbc ([f5b4766](https://github.com/writebetacode/skills/commit/f5b4766f33ee1718a222545ff7fc4f023b93fc97))
+- refactor: Sort wbc’s code into a folder per job ([8f46b44](https://github.com/writebetacode/skills/commit/8f46b4412dad5d77ec8ef3cd486467caed3ca336))
+
 ## 0.22.0 — 2026-12-21
 
 **Plans beside ideas, no-remote merges, leaner skills**
