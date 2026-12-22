@@ -231,3 +231,46 @@ test("a task of specs changed for a plan still counts as the plan's, though one 
   assert.equal(w.read(join(more, "shop.py")), "total = 1\n");
   assert.equal(existsSync(join(more, "docs/specs/brief.md")), false);
 });
+
+test("a PR that needs nothing never gets another's docs as if they were specs, though they've moved since", () => {
+  const w = world();
+  const more = cart({ id: "02-more", branch: "feat/more", base: "feat/cart-extras", needs: "none" });
+  const last = cart({ id: "03-last", branch: "feat/last", base: "feat/cart-extras", needs: "none" });
+  const { approve, folder, tree } = drafted(w, [cart({ needs: "none" }), more, last]);
+  assert.equal(approve().status, 0);
+  const state = (id: string, to: string) => w.sh(`sed -i.bak 's/${id}: .*/${id}: ${to}/' '${folder}/status.md'`);
+  state("01-cart-extras", "committed");
+  assert.equal(w.wbc(start()).status, 0);
+  w.write("docs/guide.md", "# Guide\n", tree);
+  w.commit("docs: Say how it ships", tree);
+  w.git(["mv", "docs/guide.md", "docs/shipping.md"], tree);
+  w.git(["commit", "-qm", "docs: Name it for what it says"], tree);
+  // Being built already, and cut now.
+  assert.match(w.wbc(["next", "cart-extras"]).stdout, /PR 2 of 3, task 1 of 2/);
+  state("02-more", "committed");
+  assert.equal(w.wbc(start()).status, 0);
+  for (const id of ["02-more", "03-last"])
+    assert.equal(w.git(["log", "--format=%s", "main..HEAD"], w.tree("cart-extras", id)), "docs: Specify cart");
+});
+
+test("a PR that needs nothing starts without the other's half-built work on a session's own branch too", () => {
+  const w = world();
+  w.git(["switch", "-q", "-c", "feat/cart-extras"]);
+  w.write("earlier.py", "x = 1\n");
+  w.commit("feat: Earlier work");
+  w.git(["switch", "-q", "main"]);
+  const tree = w.tree("cart-extras");
+  w.git(["worktree", "add", "-q", tree, "feat/cart-extras"]);
+  const more = cart({ id: "02-more", branch: "feat/more", base: "feat/cart-extras", needs: "none" });
+  const { approve, folder } = drafted(w, [cart({ needs: "none" }), more]);
+  assert.equal(approve().status, 0);
+  w.write("half.py", "x = 1\n", tree);
+  w.commit("feat: Build half", tree);
+  w.sh(`sed -i.bak 's/01-cart-extras: .*/01-cart-extras: committed/' '${folder}/status.md'`);
+  const { status, stderr } = w.wbc(start());
+  assert.equal(status, 0, stderr);
+  assert.equal(
+    w.git(["log", "--format=%s", "main..HEAD"], w.tree("cart-extras", "02-more")),
+    "docs: Specify cart\nfeat: Earlier work",
+  );
+});

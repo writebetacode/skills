@@ -146,7 +146,7 @@ If you've set the skills up in more than one AI tool, `plan` asks whether to giv
 
 Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. It builds one task at a time, tests first, running your repo's checks before each commit, has `review` look over each finished pull request, stops for you to do the same, then gets it through CI and review.
 
-You can have several plans on the go. Each pull request is built in a worktree of its own, under `.worktrees/` in your repo, so your own branch and changes stay as they are and two sessions can build at once, on two plans or on one. Name the plan, or `build` shows you how far each has got and asks which. If your repo needs ignored files like `.env` in a new worktree, list them in a `.worktreeinclude` file and they're copied over.
+You can have several plans on the go. Each pull request is built in a worktree of its own, under `.worktrees/` in your repo, so your own branch and changes stay as they are, and two sessions can build two plans at once, or two AI tools one plan. Name the plan, or `build` shows you how far each has got and asks which. If your repo needs ignored files like `.env` in a new worktree, list them in a `.worktreeinclude` file and they're copied over.
 
 When a plan is shared between AI tools, `build` takes only the pull requests meant for the one you're in, then tells you which tool to open for the rest. Pull requests that don't need each other's code can be built side by side, and one that does waits until that code is ready.
 

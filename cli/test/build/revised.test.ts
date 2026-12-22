@@ -66,6 +66,22 @@ function twoBuilding(prs = [cart({ needs: "none" }), second()], old?: string) {
   const go = (id: string) => as(id, () => w.sh(lastLine(w.wbc(["next", "cart-extras"]).stdout)));
   return { ...w, folder, revise: again, state, one, two, specIn, next, go };
 }
+type Shared = ReturnType<typeof twoBuilding>;
+/** Squash-merges a PR's branch into main on origin, as its host would, and marks it. */
+function squash(w: Shared, id: string, branch: string) {
+  w.git(["switch", "-q", "main"]);
+  w.git(["pull", "-q", "--ff-only", "origin", "main"]);
+  w.git(["merge", "-q", "--squash", branch]);
+  w.commit(`feat: Merge ${id}`);
+  w.git(["push", "-q", "origin", "main"]);
+  w.state(id, "merged");
+}
+/** Takes a PR back to not started, its branch and checkout gone. */
+function unbegun(w: Shared, id: string, branch: string) {
+  w.git(["worktree", "remove", w.tree("cart-extras", id)]);
+  w.git(["branch", "-qD", branch]);
+  w.state(id, "todo");
+}
 const plus = (line: string) => (text: string) => `${text}\n${line}\n`;
 
 test("a plan changed while two PRs are built has each take the new specs in before its next task, leftover work kept", () => {
@@ -201,11 +217,88 @@ test("specs that conflict stop a start with the branch as it was, and planning s
   w.wbc(["plan", "approve", "--undo", "cart-extras"]);
   const { stdout } = w.wbc(["plan", "open", "cart-extras"]);
   assert.ok(stdout.startsWith(`shop: ${w.two}, on feat/more;`), stdout);
-  const [, pick = ""] = /first `(git cherry-pick [0-9a-f ]+)`, both sides' intent kept, there/.exec(stdout) ?? [];
+  const [, pick = ""] = /first `(git cherry-pick [0-9a-f ]+)`, both sides' intent kept.* there/.exec(stdout) ?? [];
   assert.equal(w.git(["rev-parse", "HEAD"], w.two), head);
-  assert.notEqual(w.sh(pick, w.two).status, 0);
-  w.write(spec, CART.replace("Free from 50.", "Free from 60, if ever."), w.two);
-  w.git(["add", spec], w.two);
-  w.git(["-c", "core.editor=true", "cherry-pick", "--continue"], w.two);
-  assert.doesNotMatch(w.wbc(["plan", "open", "cart-extras"]).stdout, /cherry-pick/);
+  const [, record = ""] = /nothing left to change → `(git commit [^`]*)`/.exec(stdout) ?? [];
+  // Settled either way, it isn't asked for again: with some of both, or with nothing of it left.
+  for (const settled of [CART.replace("Free from 50.", "Free from 60, if ever."), undefined]) {
+    w.git(["reset", "-q", "--hard", head], w.two);
+    assert.notEqual(w.sh(pick, w.two).status, 0);
+    if (settled) w.write(spec, settled, w.two);
+    else w.git(["checkout", "-q", "HEAD", "--", spec], w.two);
+    w.git(["add", spec], w.two);
+    const go = w.sh(settled ? "git -c core.editor=true cherry-pick --continue" : record, w.two);
+    assert.equal(go.status, 0, go.stderr);
+    assert.doesNotMatch(w.wbc(["plan", "open", "cart-extras"]).stdout, /cherry-pick/);
+  }
+});
+
+test("specs merged with their PR and changed since on main aren't asked for again", () => {
+  for (const old of [undefined, CART.replace("Free from 50.", "Never free.")]) {
+    const w = twoBuilding([cart({ needs: "none" }), second({ needs: "01" })], old);
+    unbegun(w, "02-more", "feat/more");
+    squash(w, "01-cart-extras", "feat/cart-extras");
+    elsewhere(w, spec, CART.replace("Free from 50.", "Free from 50, gift cards counted."));
+    const { status, stderr } = w.wbc(start());
+    assert.equal(status, 0, stderr);
+    assert.match(w.specIn(w.two), /gift cards counted/);
+  }
+});
+
+test("a PR whose branch was cut from another's half-built work, to write a change on, starts with all of it", () => {
+  for (const how of ["squashed", "rebased"]) {
+    const w = twoBuilding([cart({ needs: "none", cli: "agy" }), second({ needs: "01", cli: "claude" })]);
+    unbegun(w, "02-more", "feat/more");
+    w.write("half.py", "x = 1\n", w.one);
+    w.commit("feat: Build half", w.one);
+    assert.equal(w.revise(plus("Shipped.")), w.two);
+    assert.ok(existsSync(join(w.two, "half.py")));
+    w.write("half.py", "x = 2\n", w.one);
+    w.write("rest.py", "y = 1\n", w.one);
+    w.commit("feat: Build the rest", w.one);
+    if (how === "squashed") squash(w, "01-cart-extras", "feat/cart-extras");
+    else {
+      elsewhere(w, "other.py", "z = 1\n");
+      w.git(["fetch", "-q"]);
+      w.git(["rebase", "-q", "origin/main"], w.one);
+      w.state("01-cart-extras", "open https:\\/\\/example.com\\/1");
+    }
+    const { status, stderr } = w.wbc(start());
+    assert.equal(status, 0, `${how}: ${stderr}`);
+    assert.deepEqual(
+      ["half.py", "rest.py"].map((file) => w.read(join(w.two, file))),
+      ["x = 2\n", "y = 1\n"],
+    );
+    assert.equal(w.specIn(w.two), `${CART}\nShipped.`);
+    assert.equal(w.git(["log", "--format=%s", "feat/more"], w.two).split("\n")[0], "docs: Specify cart");
+  }
+});
+
+test("a PR that waited for two merges starts once they've merged, though the plan was changed twice and last on it", () => {
+  const w = twoBuilding([
+    cart({ needs: "none" }),
+    second({ cli: "agy", base: "main" }),
+    cart({ id: "03-last", branch: "feat/last", base: "main", needs: "01, 02" }),
+  ]);
+  w.revise((text) => text.replace("Free from 50.", "Free from 60."));
+  w.goInto("agy");
+  assert.equal(w.go("02-more").status, 0);
+  w.goInto("claude");
+  w.write("one.py", "x = 1\n", w.one);
+  w.commit("feat: Build one", w.one);
+  w.write("two.py", "x = 1\n", w.two);
+  w.commit("feat: Build two", w.two);
+  for (const id of ["01-cart-extras", "02-more"]) w.state(id, "open https:\\/\\/example.com\\/1");
+  const last = w.tree("cart-extras", "03-last");
+  assert.equal(
+    w.revise((text) => text.replace("Free from 60.", "Free from 70.")),
+    last,
+  );
+  squash(w, "01-cart-extras", "feat/cart-extras");
+  squash(w, "02-more", "feat/more");
+  const { status, stderr } = w.wbc(start());
+  assert.equal(status, 0, stderr);
+  assert.match(w.specIn(last), /Free from 70\./);
+  assert.ok(existsSync(join(last, "one.py")) && existsSync(join(last, "two.py")));
+  assert.equal(w.git(["log", "--format=%s", "origin/main..HEAD"], last), "docs: Specify cart");
 });
