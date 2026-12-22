@@ -8,7 +8,7 @@ for (const [what, check, says] of [
   ["fails", "echo broken; exit 1", /broken/],
   ["can't run", "no-such-tool --check", /no-such-tool/],
 ] as const) {
-  test(`a check that ${what} before anything has changed stops the start and leaves no branch`, () => {
+  test(`a check that ${what} before anything has changed stops the start, keeping its checkout to go on in`, () => {
     const w = world();
     const folder = w.plan({ name: "cart-extras", prs: [cart()], specs: { cart: "# Cart\n" } });
     w.git(["switch", "-qc", "somewhere"]);
@@ -20,22 +20,23 @@ for (const [what, check, says] of [
     assert.match(stderr, says);
     assert.doesNotMatch(stderr, /uncommitted/);
     assert.equal(w.git(["branch", "--show-current"]), "somewhere");
-    assert.equal(w.git(["branch", "--list", "feat/*"]), "");
-    assert.equal(existsSync(join(w.repo, "docs")), false);
+    assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras")), "feat/cart-extras");
+    assert.equal(existsSync(join(w.tree("cart-extras"), "docs")), false);
     assert.equal(w.read(join(folder, "tasks/01-cart-extras.md")), before);
     assert.match(w.read(join(folder, "status.md")), /01-cart-extras: todo/);
+    assert.equal(w.wbc(["start", "cart-extras", "--check", "true"]).status, 0);
   });
 }
 
 test("a check failing beside uncommitted work says that may be why, and leaves the work as it was", () => {
   const w = world();
   w.plan({ name: "cart-extras", prs: [cart()] });
+  w.git(["switch", "-qc", "feat/cart-extras"]);
   w.write("shop.py", "total = 2\n");
   w.write("new.py", "");
   const { status, stderr } = w.wbc(["start", "cart-extras", "--check", "grep -q 1 shop.py"]);
   assert.equal(status, 1);
   assert.match(stderr, /Uncommitted changes may be the cause: shop\.py/);
-  assert.equal(w.git(["branch", "--show-current"]), "main");
   assert.equal(w.git(["status", "--porcelain"]), " M shop.py\n?? new.py");
   assert.equal(w.read(join(w.repo, "shop.py")), "total = 2\n");
 });
@@ -46,7 +47,7 @@ test("a check that rewrites files is refused for the form that only checks", () 
   const { status, stderr } = w.wbc(["start", "cart-extras", "--check", "echo 'total = 3' > shop.py"]);
   assert.equal(status, 1);
   assert.match(stderr, /changed shop\.py/);
-  assert.equal(w.git(["branch", "--list", "feat/*"]), "");
+  assert.equal(w.git(["status", "--porcelain"]), "");
 });
 
 test("a PR already begun only has its checks kept, whatever its leftover work does to them", () => {
@@ -88,7 +89,7 @@ test("a repo with no checks yet starts only when told so, and takes them once th
   assert.match(stdout, /task 1 of 2/);
   assert.match(stdout, /no checks/i);
   assert.match(stdout, /wbc' start '.*\/plans\/cart-extras' --check '<command>'`/);
-  assert.equal(w.wbc(["next"]).stdout, stdout);
+  assert.ok(stdout.endsWith(w.wbc(["next"]).stdout), stdout);
   const kept = w.wbc(["start", "cart-extras", "--check", "true"]).stdout;
   assert.doesNotMatch(kept, /no checks/i);
   assert.deepEqual(w.read(join(folder, "tasks/01-cart-extras.md")).match(/^check: .*$/gm), ["check: true"]);

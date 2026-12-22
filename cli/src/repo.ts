@@ -21,17 +21,27 @@ const says = (args: string[], cwd: string): string | undefined => {
 /** `bare`: a git folder, or a bare repo's own folder (like the .bare layout's container), never a place to write. */
 type Found = { main: string } | { main: undefined; bare: boolean; why: string };
 
+/** Whether a folder in a checkout's .worktrees/, there or removed, is of the same repo. */
+function belongs(path: string, around: string): boolean {
+  const common = (folder: string) =>
+    isFolder(folder) ? says(["rev-parse", "--path-format=absolute", "--git-common-dir"], folder) : undefined;
+  const own = common(around);
+  return own !== undefined && (!isFolder(path) || common(path) === own);
+}
+
 /**
  * The main checkout a folder belongs to, where its CLAUDE.local.md lives. A bare repo has none, so each of its
  * worktrees counts as its own.
  */
 function locate(path: string, given: string): Found {
   const lost = (why: string, bare = false): Found => ({ main: undefined, bare, why });
-  // One of Claude Code's worktrees, still there or removed: the same folder in the checkout around it (so a submodule
-  // there maps to its own), else that checkout.
-  const [, around, inside = ""] = /^(.*?)\/\.claude\/worktrees\/[^/]+(?:\/(.*))?$/.exec(path) ?? [];
+  // One of a plan's worktrees or Claude Code's, still there or removed: the same folder in the checkout around it (so a
+  // submodule there maps to its own), else that checkout. Another repo's kept in a folder called .worktrees isn't one.
+  const [, around, holder, inside = ""] =
+    /^(.*?)\/(\.claude\/worktrees|\.worktrees)\/[^/]+(?:\/(.*))?$/.exec(path) ?? [];
   let folder = path;
-  if (around !== undefined) folder = inside && isFolder(join(around, inside)) ? join(around, inside) : around;
+  if (around !== undefined && (holder !== ".worktrees" || belongs(path, around)))
+    folder = inside && isFolder(join(around, inside)) ? join(around, inside) : around;
   if (!isFolder(folder)) return lost(`no such folder: ${given}`);
 
   const kinds = says(["rev-parse", "--is-inside-git-dir", "--is-bare-repository"], folder);

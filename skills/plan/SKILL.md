@@ -37,6 +37,6 @@ Ask the user anything only through the `same-page` skill: the request, then each
 
 5. Per MR, its ticket, then its tasks: [tickets.md](tickets.md), [../ticket/templates.md](../ticket/templates.md), [tasks.md](tasks.md).
 6. Check once: a fresh subagent using `wbc:spec-checker` at medium effort, never a fork, given only paths: this folder, `${CLAUDE_SKILL_DIR}/spec-file.md`, `tickets.md` and `tasks.md`, and per repo touched its root, spec folders and related repos'. Fix the findings you agree with, in every file they reach; settle each other one and each `Open:` from the request, research or code, else through `same-page`, the blocker first. Then `spec: approved <date>`, entries kept.
-7. `vault` save of the folder and its note `<name>.md`, `## Branches` listing each MR's `branch:`, and under `## Files` `[[<their note>]]` for any findings it plans from. Reply: folder, spec paths, tickets in merge order (title, repo, branch, task count), next step `build`.
+7. `vault` save of the folder and its note `<name>.md`, `## Branches` listing each MR's `branch:`, and under `## Files` `[[<their note>]]` for any findings it plans from. Reply: folder, spec paths, tickets in merge order (title, repo, branch, task count), next step `build` with `<name>`, since several plans can wait at once.
 
 Filing or linking tickets, only when asked: `ticket` skill, each file as written, under the plan's `ticket:`; each key → its MR's `status.md` line and unstarted tasks' `branch:`; then step 7's save.

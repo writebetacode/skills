@@ -3,7 +3,7 @@
 # answers every skill shares (docs/specs/commands.md). Every command: cli/src/commands.ts. Only starts cli/src/main.ts,
 # since Node runs a .ts file as it is but not a file with no extension, telling it the path it was called by, which the
 # commands it prints start with. Exit 3: no Node, or one too old to run it. Else main.ts's exits: 0 done, 1 refused and
-# why, 2 wrong usage.
+# why, 2 wrong usage, 4 a question only the user can answer.
 needs="wbc needs Node 22.18 or later (on the 23 line, 23.6 or later)"
 how="Update it with your version manager (fnm install 24, nvm install 24) or from https://nodejs.org/en/download"
 found=$(node --version 2>/dev/null) || { echo "$needs, and found none. $how" >&2; exit 3; }
