@@ -30,7 +30,7 @@ export function worktrees(cwd: string): Tree[] {
   return [main && !linked.some(({ path }) => same(path, main)) ? { ...first, path: main } : first, ...linked];
 }
 
-/** Where each plan has a checkout of its own, inside the repo's main one. */
+/** Where each PR of a plan has a checkout of its own, inside the repo's main one. */
 export const PLAN_FOLDER = ".worktrees";
 /** Whether a folder is one of the checkouts made for plans. */
 export const isPlanFolder = (main: string, top: string): boolean => same(dirname(top), join(main, PLAN_FOLDER));
@@ -75,10 +75,10 @@ function fromOrigin(cwd: string, name: string, given?: string): string {
  * Cleans up after a merge, in the main checkout wherever it's run: Claude Code stops a session in a worktree from going
  * there itself, and that worktree may be one that goes. Fetches, leaves the branch checked out there for the default
  * one if it's to go, then deletes each branch whose work is all in origin's default branch (the local one with no
- * origin): merging it would change nothing, so a squash merge counts. A plan's own checkout goes with its branch, never
- * one with uncommitted work, nor any other checkout. One on a branch that isn't to go is never switched: another session
- * may be at work there; nor is the default branch moved up under uncommitted changes. Says what it did with each, and
- * why it kept one.
+ * origin): merging it would change nothing, so a squash merge counts. A checkout made for a plan's PR goes with its
+ * branch, never one with uncommitted work, nor any other checkout. One on a branch that isn't to go is never switched:
+ * another session may be at work there; nor is the default branch moved up under uncommitted changes. Says what it did
+ * with each, and why it kept one.
  */
 export function pruneBranches(from: string, branches: string[], base = defaultBranch(from)): string {
   // A bare repo has no main checkout, so there it's the one this runs in.

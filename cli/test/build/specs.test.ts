@@ -83,7 +83,7 @@ test("approving commits each repo's specs once, by name, linted, then marks the 
     cart({ branch: "feat/142-cart" }),
     cart({ id: "02-web", branch: "feat/web", repo: web }),
   ]);
-  const webTree = join(realpathSync(web), ".worktrees/cart-extras");
+  const webTree = join(realpathSync(web), ".worktrees/cart-extras-02-web");
   w.write("docs/specs/page.md", "# Page FIXABLE\n", webTree);
   w.write("docs/specs/other.md", "# Other\n", webTree);
   const {

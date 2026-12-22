@@ -42,7 +42,7 @@ test("a stacked PR is cut from the one below it, or from its base once that merg
     w.commit("feat: Go below");
     const { status, stderr } = w.wbc(["start", "cart-extras", "--check", "true"]);
     assert.equal(status, 0, stderr);
-    assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras")), "feat/above");
+    assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras", "02-above")), "feat/above");
     assert.equal(w.git(["rev-parse", "feat/above"]), w.git(["rev-parse", from]));
   }
 });

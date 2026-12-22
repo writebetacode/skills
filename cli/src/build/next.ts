@@ -41,7 +41,7 @@ export function stepOf(caller: Caller, plan: Plan): string {
   const todo = plan.prs.find((pr) => pr.state === "todo");
   const next = todo && whereIs(caller, plan, todo);
   if (originOf(place.top)) return steps.stop(place, { next, mergeInto: undefined });
-  // From the main checkout: the merge that comes first takes the plan's own away.
+  // From the main checkout: the merge that comes first takes this PR's away.
   return steps.stop(place, {
     next: next && { ...next, top: repoOf(next.work) },
     // The plan's own base: with no remote, nothing else says which branch is the default one.

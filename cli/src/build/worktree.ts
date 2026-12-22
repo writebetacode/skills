@@ -9,8 +9,9 @@ import { activePlans, isWritten, type Plan, type Pr, readPlan, type Work, workOf
 import { stateFolder } from "./request.ts";
 import { checkOut } from "./steps.ts";
 
-// Each plan is built in a checkout of its own, so two sessions can build two plans at the same moment. They sit in the
-// repo's main checkout, since an agent has to ask before each edit outside the folder it runs in.
+// Each PR of a plan is built in a checkout of its own, so two sessions can build two plans, or two PRs of one, at the
+// same moment. They sit in the repo's main checkout, since an agent has to ask before each edit outside the folder it
+// runs in.
 
 /** The main checkout of a PR's repo. */
 export function repoOf(work: Work): string {
@@ -44,22 +45,21 @@ function plansBranches(main: string, but?: Plan): string[] {
 }
 
 /**
- * Where to build a PR whose branch is out nowhere: a worktree that has another of the plan's branches out, or a session's
- * own. Never the main checkout, which is the user's to switch, nor one with uncommitted work, which would come along.
- * `fresh`: a session's own only with nothing committed there past that commit either.
+ * A session's own worktree, to build a PR in whose branch is out nowhere. Never the main checkout, which is the user's to
+ * switch; nor one made for a PR, or with one being built in it, which another session may be at between two tasks; nor
+ * one with uncommitted work, which would come along. `fresh`: nor one with anything committed past that commit.
  */
 function freeCheckout(cwd: string, plan: Plan, work: Work, fresh?: string): string | undefined {
   const main = repoOf(work);
-  const mine = plan.prs.flatMap((pr) => (pr.work && same(pr.work.repo, work.repo) ? pr.work.branch : []));
-  const [, ...linked] = standing(main);
-  const isClean = ({ path }: { path: string }) => !ask(["status", "--porcelain"], path);
-  const own = linked.find((tree) => tree.branch !== undefined && mine.includes(tree.branch) && isClean(tree));
-  if (own) return own.path;
   const top = topOf(cwd);
+  const [, ...linked] = standing(main);
   const here = linked.find(({ path }) => top !== undefined && same(path, top));
   if (!here || isPlanFolder(main, here.path)) return undefined;
-  const isTaken = here.branch !== undefined && plansBranches(main, plan).includes(here.branch);
-  if (isTaken || !isClean(here)) return undefined;
+  const building = plan.prs.flatMap((pr) =>
+    pr.state === "building" && pr.work && same(pr.work.repo, work.repo) ? pr.work.branch : [],
+  );
+  const isTaken = here.branch !== undefined && [...building, ...plansBranches(main, plan)].includes(here.branch);
+  if (isTaken || ask(["status", "--porcelain"], here.path)) return undefined;
   if (fresh && git(["merge-base", "--is-ancestor", "HEAD", fresh], here.path).code) return undefined;
   return here.path;
 }
@@ -84,7 +84,8 @@ export function refuseTaken(caller: Caller, plan: Plan, pr: Pr): void {
 }
 
 /** The checkout a PR is built in, its branch out there: the one it has, else one made for it. `fresh`: as freeCheckout. */
-export function takeCheckout(cwd: string, plan: Plan, work: Work, base: string, fresh?: string): Checkout {
+export function takeCheckout(cwd: string, plan: Plan, pr: Pr, base: string, fresh?: string): Checkout {
+  const work = workOf(plan, pr);
   const main = repoOf(work);
   const { branch } = work;
   const already = checkoutWith(work);
@@ -92,9 +93,7 @@ export function takeCheckout(cwd: string, plan: Plan, work: Work, base: string, 
   // One deleted by hand still holds its branch, as git has it.
   git(["worktree", "prune"], main);
   const free = freeCheckout(cwd, plan, work, fresh);
-  const own = join(main, PLAN_FOLDER, plan.name);
-  // Its usual one is there but holds another PR's uncommitted work: one beside it.
-  const top = free ?? (existsSync(own) ? `${own}-${branch.replaceAll("/", "-")}` : own);
+  const top = free ?? join(main, PLAN_FOLDER, `${plan.name}-${pr.id}`);
   const from = hasBranch(branch, main) ? undefined : branchStart(main, branch, base);
   const made = free ? switchTo(free, branch, from) : addWorktree(main, top, branch, from);
   if (made) return { top, undo: made };

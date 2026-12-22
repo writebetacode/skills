@@ -60,9 +60,9 @@ export const switchTo = (at: Where) =>
 const FIND =
   "Find the commands this repo runs its full test suite, its formatter and its linter with (README, CI, package files, hooks): one that changes files in the form that only checks. One it doesn't have → left out, and said in your reply; none of them → `--no-checks` instead.";
 const SETUP =
-  "The plan gets a checkout of its own, so also the command that installs what they need in a fresh one (`npm ci`, `uv sync`; CI shows it) → `--setup`; nothing to install → none.";
+  "The PR gets a checkout of its own, so also the command that installs what they need in a fresh one (`npm ci`, `uv sync`; CI shows it) → `--setup`; nothing to install → none.";
 
-/** What gives a PR its checkout, whichever of its plan's was out there before. */
+/** What gives a PR its checkout back, or one in the first place. */
 export const checkOut = (caller: Caller, plan: Plan, pr: Pr) =>
   wbc(caller, `branch checkout ${quote(plan.folder)} ${quote(pr.id)}`);
 
@@ -201,7 +201,7 @@ export function stop(
 ): string {
   const { caller, plan } = at;
   const say = mergeInto ? `merge it into \`${mergeInto}\`` : plan.request ? "open the PR" : "carry on";
-  // A plan's own checkout goes in the merge, so what comes after it can't start there.
+  // The checkout made for a plan's PR goes in the merge, so what comes after it can't start there.
   const again = inside(
     mergeInto && !plan.request ? { top: at.work.repo } : at,
     wbc(caller, `next ${quote(plan.folder)}`),

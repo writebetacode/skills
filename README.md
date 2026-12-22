@@ -143,7 +143,7 @@ The specs go straight onto a new branch of the plan's own in your repo, in a wor
 
 Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. It builds one task at a time, tests first, running your repo's checks before each commit, has `review` look over each finished pull request, stops for you to do the same, then gets it through CI and review.
 
-You can have several plans on the go. Each is built in a worktree of its own, under `.worktrees/` in your repo, so your own branch and changes stay as they are and two sessions can build two plans at once. Name the plan, or `build` shows you how far each has got and asks which. If your repo needs ignored files like `.env` in a new worktree, list them in a `.worktreeinclude` file and they're copied over.
+You can have several plans on the go. Each pull request is built in a worktree of its own, under `.worktrees/` in your repo, so your own branch and changes stay as they are and two sessions can build at once, on two plans or on one. Name the plan, or `build` shows you how far each has got and asks which. If your repo needs ignored files like `.env` in a new worktree, list them in a `.worktreeinclude` file and they're copied over.
 
 ### wbc:review
 
