@@ -39,6 +39,7 @@ const wrong: [string, string[], RegExp][] = [
   ["two plans", ["next", "a", "b"], /too many: b/],
   ["a start with nothing named", ["start", "--check", "x"], /needs a plan/],
   ["a start with no check", ["start", "fix/cart"], /needs a --check/],
+  ["a start with checks and none", ["start", "fix/cart", "--check", "x", "--no-checks"], /no --check/],
   ["a done with no message", ["done", "--model", "Haiku", "--", "a"], /subject/],
   ["a done with no model", ["done", "fix: A", "--", "a"], /--model/],
   ["a done with no files", ["done", "fix: A", "--model", "Haiku"], /files/],

@@ -1,8 +1,8 @@
 import { parseArgs } from "node:util";
 
 export const USAGE = `usage: wbc next [<plan>]
-       wbc start <plan> --check '<command>'…
-       wbc start <type>/[<ticket>-]<name> --criterion '<what's true once it's done>'… --check '<command>'…
+       wbc start <plan> (--check '<command>'… | --no-checks)
+       wbc start <type>/[<ticket>-]<name> --criterion '<what's true once it's done>'… (--check '<command>'… | --no-checks)
        wbc done '<type>[!]: <Summary>' [--why '<why>']… --model '<name>' [--effort <level>] -- <file>…
        wbc done --no-changes
        wbc --version`;
@@ -26,6 +26,7 @@ export function parse(args: string[]): Request {
   const own = split < 0 ? rest : rest.slice(0, split);
   const files = split < 0 ? [] : rest.slice(split + 1);
   if (command !== "done" && split >= 0) throw new UsageError("only `wbc done` takes files after --");
+  const flag = { type: "boolean", default: false } as const;
   switch (command) {
     case "--version":
       options(own, {}, 0);
@@ -33,14 +34,17 @@ export function parse(args: string[]): Request {
     case "next":
       return { command, plan: options(own, {}, 1).positionals[0] };
     case "start": {
-      const { values, positionals } = options(own, { check: many, criterion: many }, 1);
+      const { values, positionals } = options(own, { check: many, criterion: many, "no-checks": flag }, 1);
       const what = positionals[0];
       if (!what) throw new UsageError("`wbc start` needs a plan, or a branch for a request with no plan");
-      if (!values.check.length) throw new UsageError("`wbc start` needs a --check for each of the repo's checks");
+      if (values["no-checks"] && values.check.length) throw new UsageError("--no-checks goes with no --check");
+      if (!values["no-checks"] && !values.check.length)
+        throw new UsageError(
+          "`wbc start` needs a --check for each of the repo's checks, or --no-checks if it has none",
+        );
       return { command, what, checks: values.check, criteria: values.criterion };
     }
     case "done": {
-      const flag = { type: "boolean", default: false } as const;
       const text = { type: "string" } as const;
       const { values, positionals } = options(own, { why: many, model: text, effort: text, "no-changes": flag }, 1);
       const message = positionals[0];

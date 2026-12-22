@@ -50,7 +50,7 @@ export const start = (at: Where, why: string) =>
   step(
     heading(at, why),
     "",
-    "Find the commands this repo runs its full test suite, its formatter and its linter with (README, CI, package files, hooks): one that changes files in the form that only checks. One it doesn't have → left out, and said in your reply. Then, a `--check` each:",
+    "Find the commands this repo runs its full test suite, its formatter and its linter with (README, CI, package files, hooks): one that changes files in the form that only checks. One it doesn't have → left out, and said in your reply; none of them → `--no-checks` instead. Then, a `--check` each:",
     "",
     inside(at, wbc(at.caller, `start ${quote(at.plan.folder)} --check '<command>'`)),
   );
@@ -63,6 +63,8 @@ export const task = (at: Where, { number, text }: Task, leftover: string[]) =>
     "",
     leftover.length > 0 && `Uncommitted already, so carry it on, don't redo it: ${some(leftover)}\n`,
     at.read.length > 0 && `Read whole, unless this session has: ${at.read.join(", ")}\n`,
+    at.work.checks.length === 0 &&
+      `No checks kept, since this repo had none. This task gives it one (a test suite, say) → once it passes, before the command below: \`${inside(at, wbc(at.caller, `start ${quote(at.plan.folder)} --check '<command>'`))}\`, a \`--check\` each, in the form that only checks.\n`,
     "This task only, nothing of a later one:",
     "",
     "1. Each unticked criterion: a test failing for the reason it names; run it, see it fail; then the least code that passes. Never weaken a test.",
@@ -126,6 +128,10 @@ export function stop(
     again,
   );
 }
+
+/** A PR reviewed before wbc kept its checks: nowhere else is it told what they are. */
+export const noChecks = (plan: Plan, pr: Pr) =>
+  `Nothing committed: this PR's checks were never kept. Find the commands this repo runs its full test suite, its formatter and its linter with, each in the form that only checks, and add each as a line of its own, \`check: <command>\`, right under \`with:\` in ${join(plan.folder, "tasks", `${pr.id}.md`)} (it has none → \`check: none\`). Then the same command again.`;
 
 export const finish = (plan: Plan, caller: Caller) =>
   step(

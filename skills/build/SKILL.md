@@ -27,10 +27,10 @@ After a compaction, read again each file your current step names before going on
 
 `${CLAUDE_PLUGIN_ROOT}/bin/wbc` keeps your place: it works out the one step that's next from the plan's files, the branch and its uncommitted work, whoever left them. Never pick the next step yourself, or commit, tick or set a status by hand but where a step says: that's how steps got skipped.
 
-1. A plan → `wbc next [<name or folder>]`. A request or findings → find the commands this repo runs its full test suite, its formatter and its linter with (README, CI, package files, hooks), each in the form that only checks, then `wbc start <type>/[<ticket>-]<2–4 words> --criterion '<AC, as asked>'… --check '<command>'…`, the branch lowercase (✓ `fix/142-null-cart-total`).
+1. A plan → `wbc next [<name or folder>]`. A request or findings → find the commands this repo runs its full test suite, its formatter and its linter with (README, CI, package files, hooks), each in the form that only checks, then `wbc start <type>/[<ticket>-]<2–4 words> --criterion '<AC, as asked>'… --check '<command>'…` (the repo has none of them → `--no-checks`), the branch lowercase (✓ `fix/142-null-cart-total`).
 2. Do the step it prints, all of it and nothing past it, then run the command it ends with, which gives the next, unasked, until one says stop.
 
-Exit 1 → what it says: yours to fix → fix it, same command again; else stop with its words. Exit 3 → stop with its words.
+Exit 1 or 2 → what it says: yours to fix → fix it, same command again; else stop with its words. Exit 3 → stop with its words.
 
 Go: no `origin` → `${CLAUDE_SKILL_DIR}/merge-local.sh <branch> <base>`, both as the stop names them (exit 1 → its words; stop), a plan's PR → `merged` in `status.md`, a tag only when asked; say what it printed. Then plan → the next PR, by the stop's command, unasked; none left → [finish.md](finish.md). Else, with an `origin`: a request → `pr` skill: open; then [land.md](land.md).
 

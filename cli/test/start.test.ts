@@ -143,14 +143,74 @@ test("checks given again replace the ones kept", () => {
   assert.deepEqual(w.read(join(folder, "tasks/01-cart-extras.md")).match(/^check: .*$/gm), ["check: true"]);
 });
 
-test("a branch already there stops the start, naming it", () => {
+test("a branch already there but not checked out stops the start, saying how to use it", () => {
   const w = world();
   w.plan({ name: "cart-extras", prs: [cart()] });
   w.git(["branch", "feat/cart-extras"]);
   const { status, stderr } = w.wbc(["start", "cart-extras", "--check", "true"]);
   assert.equal(status, 1);
   assert.match(stderr, /feat\/cart-extras already exists/);
+  assert.match(stderr, /git switch feat\/cart-extras/);
   assert.equal(w.git(["branch", "--list", "feat/*"]).trim(), "feat/cart-extras");
+});
+
+test("work meant for the branch checked out starts on it, its commits and changes kept", () => {
+  const w = world();
+  const folder = w.plan({ name: "cart-extras", prs: [cart()], specs: { cart: "# Cart\n" } });
+  w.git(["switch", "-qc", "feat/cart-extras"]);
+  w.write("before.py", "");
+  w.commit("feat: Come before");
+  const head = w.git(["rev-parse", "HEAD"]);
+  w.write("shop.py", "total = 2\n");
+  const { status, stdout, stderr } = w.wbc(["start", "cart-extras", "--check", "true"]);
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /task 1 of 2/);
+  assert.match(w.read(join(folder, "status.md")), /01-cart-extras: building/);
+  assert.equal(w.read(join(w.repo, "docs/specs/cart.md")), "# Cart\n");
+  assert.equal(w.git(["rev-parse", "HEAD"]), head);
+  assert.equal(w.read(join(w.repo, "shop.py")), "total = 2\n");
+});
+
+test("a check that fails on a branch that was there already leaves that branch alone", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: [cart()] });
+  w.git(["switch", "-qc", "feat/cart-extras"]);
+  assert.equal(w.wbc(["start", "cart-extras", "--check", "false"]).status, 1);
+  assert.equal(w.git(["branch", "--show-current"]), "feat/cart-extras");
+});
+
+test("a repo with no checks yet starts only when told so, and takes them once they're there", () => {
+  const w = world();
+  const folder = w.plan({ name: "cart-extras", prs: [cart()] });
+  assert.match(w.wbc(["start", "cart-extras"]).stderr, /--no-checks/);
+  const { status, stdout, stderr } = w.wbc(["start", "cart-extras", "--no-checks"]);
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /task 1 of 2/);
+  assert.match(stdout, /no checks/i);
+  assert.match(stdout, /wbc' start '.*\/plans\/cart-extras' --check '<command>'`/);
+  assert.equal(w.wbc(["next"]).stdout, stdout);
+  const kept = w.wbc(["start", "cart-extras", "--check", "true"]).stdout;
+  assert.doesNotMatch(kept, /no checks/i);
+  assert.deepEqual(w.read(join(folder, "tasks/01-cart-extras.md")).match(/^check: .*$/gm), ["check: true"]);
+});
+
+test("a failing check that's only a placeholder is told apart from a broken one", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: [cart()] });
+  const { stderr } = w.wbc(["start", "cart-extras", "--check", "echo 'no test specified'; exit 1"]);
+  assert.match(stderr, /placeholder/);
+  assert.match(stderr, /--no-checks/);
+  assert.doesNotMatch(stderr, /could never pass/);
+});
+
+test("a PR already begun refuses a check that rewrites files, and keeps none", () => {
+  const w = world();
+  const folder = w.plan({ name: "cart-extras", prs: [cart({ state: "building" })] });
+  w.git(["switch", "-qc", "feat/cart-extras"]);
+  const { status, stderr } = w.wbc(["start", "cart-extras", "--check", "echo 'total = 3' > shop.py"]);
+  assert.equal(status, 1);
+  assert.match(stderr, /changed shop\.py/);
+  assert.doesNotMatch(w.read(join(folder, "tasks/01-cart-extras.md")), /^check: /m);
 });
 
 test("a plan that isn't approved, or has nothing left to start, isn't started", () => {

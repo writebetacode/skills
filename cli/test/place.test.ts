@@ -93,3 +93,31 @@ test("in a worktree of the PR's repo it works there", () => {
   assert.match(stdout, /task 2 of 3/);
   assert.doesNotMatch(lastLine(stdout), /^cd /);
 });
+
+/** A plan as it is while it's being written: its note, and no status.md yet. */
+function beingWritten(w: ReturnType<typeof world>, name: string) {
+  w.write(`plans/${name}/${name}.md`, "---\ntype: plan\nstatus: active\nrepos: []\n---\n\nA plan.\n", w.vault);
+}
+
+test("a plan still being written stops nothing else, and named, says what it lacks", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: [cart()] });
+  beingWritten(w, "gift-cards");
+  assert.match(w.wbc(["next"]).stdout, /not checked out/, "the only one that can be built");
+  w.git(["switch", "-qc", "feat/cart-extras"]);
+  assert.match(w.wbc(["next"]).stdout, /^cart-extras, PR 1 of 1, task 2 of 3/);
+  w.write("shop.py", "total = 2\n");
+  const { status, stderr } = w.wbc(["done", "feat: Ship express", "--model", "m", "--", "shop.py"]);
+  assert.equal(status, 0, stderr);
+  assert.match(w.wbc(["next", "gift-cards"]).stderr, /gift-cards.*still being written/s);
+});
+
+test("with two places on one branch, the one being built is meant", () => {
+  const w = world();
+  const pr = { branch: "feat/session", checks: ["true"] };
+  w.plan({ name: "a-earlier", prs: [cart({ ...pr, id: "01-a", state: "committed" })] });
+  w.plan({ name: "b-follow-up", prs: [cart({ ...pr, id: "01-b" })] });
+  w.plan({ name: "c-earlier", prs: [cart({ ...pr, id: "01-c", state: "committed" })] });
+  w.git(["switch", "-qc", "feat/session"]);
+  assert.match(w.wbc(["next"]).stdout, /^b-follow-up, /);
+});

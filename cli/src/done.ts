@@ -7,6 +7,7 @@ import { placeHere } from "./place.ts";
 import { type Plan, type Pr, readPlan, specsOf, type Task, workOf } from "./plan.ts";
 import { ask, type Caller, type Change, changes, git, Refused, run, runCheck, script } from "./shell.ts";
 import { setState } from "./start.ts";
+import * as steps from "./steps.ts";
 
 export type Done = { changes: false } | ({ changes: true; files: string[] } & Message);
 
@@ -19,7 +20,7 @@ export function done(caller: Caller, request: Done): string {
   if (!plan || !pr)
     throw new Refused(`nothing is being built on ${branch || "this commit, with no branch checked out"}`);
   const work = workOf(plan, pr);
-  if (!work.checks.length) throw new Refused(stepOf(caller, plan));
+  if (!work.kept) throw new Refused(pr.state === "building" ? stepOf(caller, plan) : steps.noChecks(plan, pr));
   const task = pr.state === "building" ? work.tasks.find(({ left }) => left.length) : undefined;
   const after = () => stepOf(caller, readPlan(plan.folder));
 

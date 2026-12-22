@@ -39,6 +39,11 @@ export function clearGone(main: string): void {
   }
 }
 
+export const NO_CHECKS = "none";
+/** The lines a PR's checks are kept as, in its tasks file. */
+export const checkLines = (checks: string[]) =>
+  (checks.length ? checks : [NO_CHECKS]).map((check) => `check: ${check}\n`).join("");
+
 export type Request = { branch: string; base: string; criteria: string[]; checks: string[] };
 
 export function writeRequest(main: string, { branch, base, criteria, checks }: Request): string {
@@ -50,7 +55,7 @@ repo: ${basename(main).replaceAll(/\s/g, "-")} ${main}
 branch: ${branch}
 base: ${base}
 with: none
-${checks.map((check) => `check: ${check}\n`).join("")}
+${checkLines(checks)}
 ## 1. The request
 
 As the user asked it.

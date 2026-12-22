@@ -118,3 +118,20 @@ test("a refusal changes nothing in the plan or the repo's files", () => {
   assert.match(w.done(both).stderr, /1 of 1 checks failed/);
   assert.deepEqual([...snapshot(w.folder), ...snapshot(join(w.repo, "tests"))], before);
 });
+
+test("a change asked for at the stop of a PR whose checks were never kept says how to give them", () => {
+  const b = building({ state: "committed", checks: [], tasks: ticked() });
+  const before = b.head();
+  const { status, stderr } = b.done(both);
+  assert.equal(status, 1);
+  assert.equal(b.head(), before);
+  assert.match(stderr, /check: <command>/);
+  assert.ok(stderr.includes(join(b.folder, "tasks/01-cart-extras.md")), stderr);
+});
+
+test("in a repo with no checks a task is still committed and ticked", () => {
+  const b = building({ checks: ["none"] });
+  const { status, stdout, stderr } = b.done(both);
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /task 2 of 2/);
+});

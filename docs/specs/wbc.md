@@ -18,13 +18,19 @@ It works out where things stand from what's already there: the plan's own files,
 
 A small request with no plan has no files to read. It gets the same steps, with its place kept outside the repo and the vault, so it works for someone with no vault. Each checkout has places of its own, so two clones of one repo never touch each other's.
 
+Starting work cuts its branch, unless that branch is the one checked out. Follow-up work belongs on the branch its session is already on, so it starts there as it is, and so does a start that was cut off halfway. A branch that exists but isn't checked out stops the start, since it may be someone's other work.
+
+Only the plan being built matters to the work on its branch. Another one still being written, in the same vault, never gets in its way.
+
 It gives one step at a time, with the files to read for it named. Handing over the whole list would put the model back in charge of the order. Naming the files matters because a step that moved out of a model's hands once took with it the reading it used to force.
 
 ## What it won't let slide
 
 A task isn't done until the repo's checks pass: its tests, its formatter and its linter. When one fails, nothing is committed or ticked, the same task stays next, and the reply shows which check failed and the end of what it said.
 
-It doesn't guess what a repo's checks are. Every repo runs them its own way, and a guess that missed the linter would look like a pass. So the model finds them once at the start of a pull request, and they're run the same way for every task after that. A check that already fails before anything has changed stops the start and comes to you, since it could never pass later, and leaving it out quietly would hide that nothing guards the work.
+It doesn't guess what a repo's checks are. Every repo runs them its own way, and a guess that missed the linter would look like a pass. So the model finds them once at the start of a pull request, and they're run the same way for every task after that. A check that already fails before anything has changed stops the start and comes to you, since a later failure wouldn't tell whose it is, and leaving it out quietly would hide that nothing guards the work. A check that rewrites files is refused, since it would rewrite them again before every commit.
+
+A repo can have no checks yet, or only a placeholder where its tests will go. Work can still start there, but only when the model says outright that there are none. Each task is then told so, and asked to hand over the repo's first check once it has written one.
 
 A commit it makes follows the same format as `commit`'s, and holds only the files the model named, along with the plan's own specs when they haven't shipped yet. A message that breaks the format is refused, with what to fix. A commit hook is never bypassed: files a hook rewrites are taken in once, and a hook that still refuses stops the work with its own words.
 

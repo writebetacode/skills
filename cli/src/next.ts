@@ -31,7 +31,7 @@ export function stepOf(caller: Caller, plan: Plan): string {
 function buildingStep(caller: Caller, plan: Plan, pr: Pr): string {
   const at = whereIs(caller, plan, pr);
   if (ask(["branch", "--show-current"], at.top) !== at.work.branch) return steps.switchTo(at);
-  if (!at.work.checks.length) return steps.start(at, "its checks not kept yet");
+  if (!at.work.kept) return steps.start(at, "its checks not kept yet");
   const task = at.work.tasks.find(({ left }) => left.length);
   if (!task) return steps.review(at, plan.prs.slice(plan.prs.indexOf(pr) + 1));
   const specs = specsOf(plan, at.work);

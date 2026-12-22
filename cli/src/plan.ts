@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { nameOf } from "./request.ts";
+import { NO_CHECKS, nameOf } from "./request.ts";
 import { git, mainCheckout, Refused, same, script } from "./shell.ts";
 
 // A plan's files, as skills/plan/SKILL.md and skills/plan/tasks.md lay them out. They're the only record of where it
@@ -13,6 +13,8 @@ export type Work = {
   repo: string;
   branch: string;
   base: string;
+  /** Whether the repo's checks were found: a repo with none has `check: none`. */
+  kept: boolean;
   checks: string[];
   tasks: Task[];
 };
@@ -21,9 +23,12 @@ export type Plan = { name: string; folder: string; approved: boolean; request: b
 
 const LINE = /^- (\S+?)(?: \(.*\))?: (todo|building|committed|open|merged)\b/;
 
+/** Whether a plan's folder has its status yet: one still being written has only its note. */
+export const isWritten = (folder: string) => existsSync(join(folder, "status.md"));
+
 export function readPlan(folder: string): Plan {
   const file = join(folder, "status.md");
-  if (!existsSync(file)) throw new Refused(`no status.md in ${folder}, so it isn't a plan`);
+  if (!isWritten(folder)) throw new Refused(`no status.md in ${folder}: it's still being written, or isn't a plan`);
   const lines = readFileSync(file, "utf8").split("\n");
   const branch = lines.find((line) => line.startsWith("request: "))?.slice("request: ".length);
   const request = branch !== undefined;
@@ -39,13 +44,15 @@ function readWork(file: string): Work | undefined {
   if (!existsSync(file)) return undefined;
   const [head = "", ...sections] = readFileSync(file, "utf8").split(/^(?=## \d+\. )/m);
   const field = (name: string) => new RegExp(`^${name}: (.+)$`, "m").exec(head)?.[1]?.trim() ?? "";
+  const checks = [...head.matchAll(/^check: (.+)$/gm)].map((match) => match[1] ?? "");
   return {
     title: /^# (?:\d+: )?(.+)$/m.exec(head)?.[1]?.trim() ?? "",
     // `repo: <name> <local path>`
     repo: field("repo").replace(/^\S+\s+/, ""),
     branch: field("branch"),
     base: field("base"),
-    checks: [...head.matchAll(/^check: (.+)$/gm)].map((match) => match[1] ?? ""),
+    kept: checks.length > 0,
+    checks: checks.filter((check) => check !== NO_CHECKS),
     tasks: sections.map((text) => {
       const [, number = "0", title = ""] = /^## (\d+)\. (.*)$/m.exec(text) ?? [];
       const left = [...text.matchAll(/^- \[ \] (.+)$/gm)].map((match) => match[1] ?? "");

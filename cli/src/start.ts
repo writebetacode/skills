@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { stepOf } from "./next.ts";
 import { findPlan, isPlan } from "./place.ts";
 import { baseOf, checkoutOf, type Plan, type Pr, readPlan, type State, workOf } from "./plan.ts";
-import { clearGone, requestOn, writeRequest } from "./request.ts";
+import { checkLines, clearGone, requestOn, writeRequest } from "./request.ts";
 import { ask, type Caller, changes, git, mainCheckout, quote, Refused, runCheck, script } from "./shell.ts";
 import * as steps from "./steps.ts";
 import { UsageError } from "./usage.ts";
@@ -33,7 +33,7 @@ export function start(caller: Caller, { what, checks, criteria }: Start): string
 function startPr(caller: Caller, plan: Plan, pr: Pr, checks: string[]): string {
   const work = workOf(plan, pr);
   const { top } = checkoutOf(work, caller.cwd);
-  const lint = onNewBranch(top, work.branch, baseOf(plan, pr), () => {
+  const lint = onBranch(top, work.branch, baseOf(plan, pr), () => {
     proveChecks(top, checks);
     return shipSpecs(plan, top);
   });
@@ -51,17 +51,27 @@ function startRequest(caller: Caller, branch: string, criteria: string[], checks
   const top = ask(["rev-parse", "--show-toplevel"], cwd);
   clearGone(main);
   const already = requestOn(main, branch);
-  if (already) throw new Refused(`${branch} was started already: ${quote(caller.wbc)} next ${quote(already)}`);
-  const folder = onNewBranch(top, branch, undefined, (from) => {
+  // One that's been reviewed is over, so follow-up work on its branch takes its place.
+  if (already && readPlan(already).prs.some(({ state }) => state === "building"))
+    throw new Refused(`${branch} was started already: ${quote(caller.wbc)} next ${quote(already)}`);
+  const folder = onBranch(top, branch, undefined, (from) => {
     proveChecks(top, checks);
     return writeRequest(main, { branch, base: from.replace(/^origin\//, ""), criteria, checks });
   });
   return stepOf(caller, readPlan(folder));
 }
 
-/** Runs `work` on a new branch; anything it refuses puts the checkout back as it was, uncommitted work untouched. */
-function onNewBranch<T>(top: string, branch: string, base: string | undefined, work: (from: string) => T): T {
+/**
+ * Runs `work` on a new branch; anything it refuses puts the checkout back as it was, uncommitted work untouched. A
+ * branch checked out already is meant as it is: follow-up work stays on its session's, and so does a start cut off.
+ */
+function onBranch<T>(top: string, branch: string, base: string | undefined, work: (from: string) => T): T {
   const was = ask(["branch", "--show-current"], top);
+  if (was === branch) return work(base ?? script("default-branch.sh", [], top).out.trim());
+  if (git(["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], top).code === 0) {
+    const go = `git switch ${quote(branch)}`;
+    throw new Refused(`branch ${branch} already exists here. Meant for this work → \`${go}\`, same command again.`);
+  }
   const back = was ? ["switch", "-q", was] : ["switch", "-q", "--detach", ask(["rev-parse", "HEAD"], top)];
   const made = script("new-branch.sh", base ? [branch, base] : [branch], top);
   if (made.code) throw new Refused(made.err.trim());
@@ -74,26 +84,31 @@ function onNewBranch<T>(top: string, branch: string, base: string | undefined, w
   }
 }
 
-/** Each check has to pass before anything has changed, or no later pass would mean anything. */
-function proveChecks(top: string, checks: string[]): void {
+/** Runs each check, refusing any that changes a file: it would do so again before every commit. */
+function tryChecks(top: string, checks: string[]): { check: string; code: number; out: string }[] {
   const before = ask(["diff", "HEAD"], top);
   const waiting = changes(top).map(({ path }) => path);
-  const failed = checks.flatMap((check) => {
-    const { code, out } = runCheck(check, top);
-    return code ? [`${check}\nexit ${code}\n${out}`] : [];
-  });
+  const tried = checks.map((check) => ({ check, ...runCheck(check, top) }));
   if (ask(["diff", "HEAD"], top) !== before) {
     const now = changes(top).flatMap(({ path }) => (waiting.includes(path) ? [] : path));
     throw new Refused(
       `A check changed ${now.join(", ") || "files already changed"}: give the form that only checks, and look over what it changed, which is still there.`,
     );
   }
+  return tried;
+}
+
+/** Each check has to pass before the work starts, or a later failure wouldn't tell whose it is. */
+function proveChecks(top: string, checks: string[]): void {
+  const waiting = changes(top).map(({ path }) => path);
+  const failed = tryChecks(top, checks).filter(({ code }) => code);
   if (!failed.length) return;
   const why = waiting.length
     ? `Uncommitted changes may be the cause: ${waiting.join(", ")}.`
-    : "Nothing has changed yet, so it could never pass later.";
+    : "Nothing has changed yet, so this work isn't the cause.";
+  const said = failed.map(({ check, code, out }) => `${check}\nexit ${code}\n${out}`).join("\n\n");
   throw new Refused(
-    `Not started: a check fails already. ${why}\nA wrong command → the right one. Else stop, and tell the user; never leave it out quietly.\n\n${failed.join("\n\n")}`,
+    `Not started: a check fails already. ${why}\nA wrong command → the right one. A placeholder, for tests nobody has written yet → leave it out (none left → \`--no-checks\`) and say so in your reply. Else stop, and tell the user; never leave it out quietly.\n\n${said}`,
   );
 }
 
@@ -116,8 +131,7 @@ function keepChecks(caller: Caller, plan: Plan, pr: Pr, checks: string[]): strin
   const work = workOf(plan, pr);
   const { top } = checkoutOf(work, caller.cwd);
   if (ask(["branch", "--show-current"], top) !== work.branch) throw new Refused(stepOf(caller, plan));
-  for (const check of checks) {
-    const { code, out } = runCheck(check, top);
+  for (const { check, code, out } of tryChecks(top, checks)) {
     if (code === 126 || code === 127) throw new Refused(`${check}\ncan't run: ${out}`);
   }
   setChecks(plan, pr, checks);
@@ -127,10 +141,9 @@ function keepChecks(caller: Caller, plan: Plan, pr: Pr, checks: string[]): strin
 function setChecks(plan: Plan, pr: Pr, checks: string[]): void {
   const file = join(plan.folder, "tasks", `${pr.id}.md`);
   const text = readFileSync(file, "utf8").replaceAll(/^check: .*\n/gm, "");
-  const kept = checks.map((check) => `check: ${check}\n`).join("");
   writeFileSync(
     file,
-    text.replace(/^with: .*\n/m, (line) => line + kept),
+    text.replace(/^with: .*\n/m, (line) => line + checkLines(checks)),
   );
 }
 

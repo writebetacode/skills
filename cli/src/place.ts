@@ -1,6 +1,5 @@
-import { existsSync } from "node:fs";
-import { basename, isAbsolute, join, resolve } from "node:path";
-import { activePlans, type Plan, readPlan } from "./plan.ts";
+import { basename, isAbsolute, resolve } from "node:path";
+import { activePlans, isWritten, type Plan, readPlan } from "./plan.ts";
 import { requestOn } from "./request.ts";
 import { type Caller, git, mainCheckout, quote, Refused, same } from "./shell.ts";
 
@@ -9,7 +8,7 @@ export function findPlan(caller: Caller, named: string | undefined): Plan {
   const { cwd } = caller;
   if (named !== undefined) {
     const path = isAbsolute(named) ? named : resolve(cwd, named);
-    if (existsSync(join(path, "status.md"))) return readPlan(path);
+    if (isWritten(path)) return readPlan(path);
   }
   const active = activePlans(cwd);
   if (named !== undefined) {
@@ -21,29 +20,32 @@ export function findPlan(caller: Caller, named: string | undefined): Plan {
   }
   const here = placeHere(caller, active);
   if (here) return here;
-  if (active.length === 1 && active[0]) return readPlan(active[0]);
-  if (active.length) throw new Refused(`several active plans, so name one, \`wbc next <plan>\`:\n${list(active)}`);
+  const written = active.filter(isWritten);
+  if (written.length === 1 && written[0]) return readPlan(written[0]);
+  if (written.length) throw new Refused(`several active plans, so name one, \`wbc next <plan>\`:\n${list(written)}`);
   const start = `${quote(caller.wbc)} start '<type>/[<ticket>-]<name>' --criterion '<…>' --check '<command>'`;
   throw new Refused(`no plan is active, and no request was started on this branch. To start one:\n${start}`);
 }
 
 /** Whether a word names a plan here: its folder, or an active plan's name. */
 export function isPlan({ cwd }: Caller, named: string): boolean {
-  return (
-    existsSync(join(resolve(cwd, named), "status.md")) || activePlans(cwd).some((folder) => basename(folder) === named)
-  );
+  return isWritten(resolve(cwd, named)) || activePlans(cwd).some((folder) => basename(folder) === named);
 }
 
-/** The plan whose PR's branch is checked out here, or the request started on it. */
+/**
+ * The plan whose PR's branch is checked out here, or the request started on it. Follow-up work shares its branch with
+ * what came before, so the one being built comes first.
+ */
 export function placeHere({ cwd }: Caller, active: string[] = activePlans(cwd)): Plan | undefined {
   const branch = git(["branch", "--show-current"], cwd).out.trim();
   const main = mainCheckout(cwd);
   if (!branch || !main) return undefined;
-  const mine = (plan: Plan) => plan.prs.some(({ work }) => work?.branch === branch && same(work.repo, main));
-  const plan = active.map(readPlan).find(mine);
-  if (plan) return plan;
   const request = requestOn(main, branch);
-  return request ? readPlan(request) : undefined;
+  const places = [...active.filter(isWritten), ...(request ? [request] : [])].map(readPlan).flatMap((plan) => {
+    const pr = plan.prs.find(({ work }) => work?.branch === branch && same(work.repo, main));
+    return pr ? [{ plan, pr }] : [];
+  });
+  return (places.find(({ pr }) => pr.state === "building") ?? places[0])?.plan;
 }
 
 const list = (folders: string[]) => folders.map((folder) => `- ${basename(folder)}: ${folder}`).join("\n");

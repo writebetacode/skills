@@ -47,3 +47,25 @@ test("two clones keep their own places, and a start clears those whose branch is
   assert.deepEqual(kept.flat().sort(), ["fix-one", "fix-two"]);
   assert.match(w.wbc(["next"], clone).stdout, /- \[ \] fix\/one/);
 });
+
+test("a start cut off halfway can be run again on the branch it left", () => {
+  const w = world();
+  w.git(["switch", "-qc", "fix/total", "origin/main"]);
+  const { status, stdout, stderr } = w.wbc(["start", "fix/total", "--criterion", "It adds up", "--check", "true"]);
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /- \[ \] It adds up/);
+});
+
+test("a follow-up starts on its branch once the request before it is reviewed, not while it's being built", () => {
+  const w = world();
+  const start = (criterion: string) => w.wbc(["start", "fix/total", "--criterion", criterion, "--check", "true"]);
+  assert.equal(start("First").status, 0);
+  assert.match(start("Second").stderr, /was started already/);
+  w.write("shop.py", "total = 2\n");
+  assert.equal(w.wbc(["done", "fix: Add it up", "--model", "m", "--", "shop.py"]).status, 0);
+  assert.equal(w.wbc(["done", "--no-changes"]).status, 0);
+  const { status, stdout, stderr } = start("Second");
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /- \[ \] Second/);
+  assert.match(stdout, /task 1 of 1/);
+});
