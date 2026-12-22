@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
+import { CLIS, runningIn } from "../ai/pick.ts";
 import { baseRef } from "../branches/branch.ts";
 import { lintFiles } from "../repo/lint.ts";
 import { specFolders } from "../repo/repo.ts";
@@ -8,41 +9,59 @@ import { localDay } from "../vault/check.ts";
 import { commit } from "./commit.ts";
 import { format } from "./message.ts";
 import { findPlan } from "./place.ts";
-import { baseOf, isOld, named, type Plan, type Pr, type SpecAt, specsIn, specsOf, type Work } from "./plan.ts";
+import { baseOf, isOld, named, type Plan, type Pr, type SpecAt, specsIn, specsOf, type Work, workOf } from "./plan.ts";
+import { cutAt, lacked, picking, takeIn } from "./spec-commits.ts";
 import { editStatus, tick } from "./tick.ts";
 import { checkoutWith, refuseTaken, repoOf, takeCheckout } from "./worktree.ts";
 
 // A plan's specs live on its own branch, in one copy: written in its checkout while it's planned, committed when it's
 // approved, and brought up to date with its base when building starts. status.md's `spec:` line says which they are.
 
+/** Takes in specs agreed on another of the plan's branches since a PR's was cut, before anything more is built on it. */
+export function takeSpecs(plan: Plan, pr: Pr, top: string): void {
+  const left = takeIn(plan, pr, top);
+  if (!left) return;
+  throw new Refused(
+    `Not started: specs ${plan.name} agreed since conflict with those on ${workOf(plan, pr).branch}, which is as it was in ${top}. \`plan\` skill on ${plan.folder}, to revise it, then stop.\n\n${left.said}`,
+  );
+}
+
 type Home = { main: string; pr: Pr; work: Work };
 
-/** Each repo a plan touches, with the PR its specs go on there: the one under way, else the first not begun. */
-function homesOf(plan: Plan): Home[] {
+/** Each repo a plan touches, with the PR its specs go on there. */
+function homesOf(caller: Caller, plan: Plan): Home[] {
   const homes: Home[] = [];
   for (const { work } of plan.prs) {
     if (!work?.repo || homes.some((home) => same(home.work.repo, work.repo))) continue;
-    const pr = homeIn(plan, work);
+    const pr = homeIn(caller, plan, work);
     if (pr?.work) homes.push({ main: repoOf(pr.work), pr, work: pr.work });
   }
   return homes;
 }
 
-function homeIn(plan: Plan, { repo }: Work): Pr | undefined {
+/** The one under way here, else the last reviewed, else the first not begun: another tool's checkout only after those. */
+function homeIn(caller: Caller, plan: Plan, { repo }: Work): Pr | undefined {
   const left = plan.prs.filter(({ work, state }) => work && same(work.repo, repo) && state !== "merged");
   return (
-    left.find(({ state }) => state === "building") ??
+    left.find((pr) => pr.state === "building" && !othersAt(caller, pr)) ??
     left.findLast(({ state }) => state === "committed") ??
     left.find(({ state }) => state === "todo") ??
+    left.find(({ state }) => state === "building") ??
     left.at(-1)
   );
+}
+
+/** The other AI tool a PR is being built in, by its name. */
+function othersAt(caller: Caller, { state, work }: Pr): string | undefined {
+  if (state !== "building" || !work?.cli || work.cli === runningIn(caller)?.command) return undefined;
+  return CLIS.find(({ command }) => command === work.cli)?.title ?? work.cli;
 }
 
 /** Gives a plan being written its branch and a checkout in each repo it touches, where its specs are written. */
 export function openPlan(caller: Caller, given: string): string {
   const plan = findPlan(caller, given);
   refuseApproved(caller, plan);
-  const homes = homesOf(plan);
+  const homes = homesOf(caller, plan);
   if (!homes.length)
     throw new Refused(
       `${plan.name}: no PR to put its specs on. First its line in status.md, and the head of its tasks file: \`repo:\`, \`branch:\`, \`base:\`, \`with:\`.`,
@@ -55,16 +74,23 @@ export function openPlan(caller: Caller, given: string): string {
       const { top } = takeCheckout(caller.cwd, plan, pr, base, baseRef(main, base));
       const folders = specFolders(top);
       const where = `${basename(main)}: ${top}, on ${work.branch}; its specs in ${folders.join(", ") || "docs/specs"}`;
-      if (pr.state !== "todo" || !isFirst(plan, work)) return where;
-      const { onto, isBehind, isOwn } = standing(plan, work, top, base);
-      return isBehind && isOwn ? `${where}\n${onto} has moved on, so first ${rebasing(onto)} there.` : where;
+      if (pr.state === "todo" && isFirst(plan, work)) {
+        const { onto, isBehind, isOwn } = standing(plan, pr, work, top, base);
+        return isBehind && isOwn ? `${where}\n${onto} has moved on, so first ${rebasing(onto)} there.` : where;
+      }
+      const other = othersAt(caller, pr);
+      const stop = `${other} is building ${pr.id} there, so before anything else have the user have it stop, through \`same-page\`.`;
+      // Never under another tool's hands.
+      const left = other ? lacked(plan, pr, top) : (takeIn(plan, pr, top)?.commits ?? []);
+      const pick = `It lacks specs agreed on another of the plan's branches, so first ${picking(left)} there.`;
+      return [where, ...(other ? [stop] : []), ...(left.length ? [pick] : [])].join("\n");
     })
     .join("\n");
 }
 
-/** Where a plan's branch stands to its base, fetched; `isOwn`: with nothing on it but the plan's specs. */
-function standing(plan: Plan, work: Work, top: string, base: string) {
-  const onto = baseRef(top, base, true);
+/** Where a PR's branch stands to what it goes on, fetched; `isOwn`: with nothing on it but the plan's specs. */
+function standing(plan: Plan, pr: Pr, work: Work, top: string, base: string) {
+  const onto = cutAt(plan, pr, top, base) ?? baseRef(top, base, true);
   const point = ask(["merge-base", "HEAD", onto], top);
   const isBehind = point !== ask(["rev-parse", `${onto}^{commit}`], top);
   const specs = specsOf(plan, work);
@@ -97,7 +123,7 @@ type Batch = Home & { top: string; changed: Change[]; paths: string[] };
 export function approvePlan(caller: Caller, given: string, { files, ...credit }: Approval): string {
   const plan = findPlan(caller, given);
   refuseApproved(caller, plan);
-  const homes = homesOf(plan);
+  const homes = homesOf(caller, plan);
   const batches = homes.flatMap((home): Batch[] => {
     const top = checkoutWith(home.work);
     return top ? [{ ...home, top, changed: [], paths: [] }] : [];
@@ -216,19 +242,19 @@ function writeLine(plan: Plan, edit: (line: string) => string): void {
 }
 
 /**
- * Refuses a PR whose plan's specs aren't where it's built, as agreed: nothing is ever built without them. An older plan's
- * later PRs didn't need the first one's branch for them, so those get them from there, for their first commit to take in.
+ * Refuses a PR whose plan's specs aren't where it's built: nothing is ever built without them. An older plan's later PRs
+ * have them from the first one's branch, for their first commit to take in.
  */
 export function needSpecs(plan: Plan, work: Work, top: string, base: string): void {
-  const holder = holderOf(plan, work);
+  const holder = isOld(plan) ? holderOf(plan, work) : undefined;
   const missing = specsIn(plan, work).filter(({ path, isGone }) =>
     holder ? !holds(top, holder, path) : !isGone && !blob(top, "HEAD", path),
   );
   if (!missing.length) return;
   const said = missing.map(({ path }) => path).join(", ");
-  if (!holder || !isOld(plan))
+  if (!holder)
     throw new Refused(
-      `Not started: ${said}, which ${plan.name} agreed, isn't on ${work.branch} in ${top}${holder ? " as agreed" : ""}. It's on another PR's branch${holder ? `, ${holder}` : ""} → this one's \`base:\` is that branch. Else stop and tell the user.`,
+      `Not started: ${said}, which ${plan.name} agreed, isn't on ${work.branch} in ${top}, nor on another of the plan's branches that git has here. It's on a branch that's none of them → this one's \`base:\` is that branch. Else stop and tell the user.`,
     );
   const moved = missing.filter(({ path, from = "" }) => blob(top, "HEAD", path) !== blob(top, from, path));
   if (moved.length)
@@ -271,7 +297,7 @@ export function freshen(caller: Caller, plan: Plan, pr: Pr, work: Work): void {
   if (!holder?.work || holder === pr || !isFirst(plan, work) || !specsOf(plan, work).length) return;
   const base = baseOf(plan, holder);
   const { top } = takeCheckout(caller.cwd, plan, holder, base);
-  bringUpToDate(plan, holder.work, top, base);
+  bringUpToDate(plan, holder, top, base);
 }
 
 /** Whether a plan was written when its specs were still kept in its folder, and nothing of it is built in this repo. */
@@ -284,20 +310,22 @@ export function refuseOld(plan: Plan, work: Work): void {
 }
 
 /**
- * Brings a plan's branch up to date with its base before the first of its PRs is built. A spec of the plan's that
- * someone else changed there meanwhile stops it with nothing moved: git would join two changes to different paragraphs
- * without a word, whatever they say. A branch with more on it than the plan's specs is a session's own, so it's left to
- * be rebased when it lands.
+ * Brings a branch cut while the plan was written up to date with its base before its PR is built. Before a repo's first,
+ * a spec of the plan's that someone else changed there meanwhile stops it with nothing moved: git would join two changes
+ * to different paragraphs without a word, whatever they say. Later on the plan's own PRs change them there. A branch with
+ * more on it than the plan's specs is a session's own, so it's left to be rebased when it lands.
  */
-export function bringUpToDate(plan: Plan, work: Work, top: string, base: string): void {
+export function bringUpToDate(plan: Plan, pr: Pr, top: string, base: string): void {
+  const work = workOf(plan, pr);
   const specs = specsOf(plan, work);
   const isOpen = changes(top).filter(({ path }) => specs.includes(path));
   if (isOpen.length)
     throw new Refused(
       `Not started: ${isOpen.map(({ path }) => path).join(", ")} in ${top} has a change nobody approved. The plan's → \`plan\` skill on ${plan.folder}, to revise it; else stop and ask whose it is.`,
     );
-  const { onto, point, isBehind, isOwn } = standing(plan, work, top, base);
+  const { onto, point, isBehind, isOwn } = standing(plan, pr, work, top, base);
   const moved = specs.filter((path) => {
+    if (!isFirst(plan, work)) return false;
     const now = blob(top, onto, path);
     return now !== blob(top, point, path) && now !== blob(top, "HEAD", path);
   });

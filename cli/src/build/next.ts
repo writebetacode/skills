@@ -5,6 +5,7 @@ import { Asks, type Caller, changes, git, same } from "../shell.ts";
 import { proveNeeds, rootOf, stackedOn, toStart, under, waiting } from "./needs.ts";
 import { choices, findPlan } from "./place.ts";
 import { baseOf, below, isOld, type Plan, type Pr, readPlan, specsOf, workOf } from "./plan.ts";
+import { lacked } from "./spec-commits.ts";
 import * as steps from "./steps.ts";
 import { checkoutWith, repoOf, startsFrom, topOf } from "./worktree.ts";
 
@@ -77,6 +78,7 @@ function buildingStep(caller: Caller, plan: Plan, pr: Pr): string {
   const at = whereIs(caller, plan, pr);
   if (!at.out) return plan.request ? steps.switchTo(at) : steps.start(at, "its branch checked out nowhere");
   if (!at.work.kept) return steps.start(at, "its checks not kept yet");
+  if (lacked(plan, pr, at.top).length) return steps.start(at, "specs agreed since to take in");
   const task = at.work.tasks.find(({ left }) => left.length);
   if (!task) {
     const has = under(plan, pr);
