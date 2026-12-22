@@ -55,18 +55,4 @@ mkdir .eval
 ln -s "../daily/$(date +%Y)/$(date +%m)/$today.md" .eval/today
 
 eval_fake gh
-printf '[]\n' | eval_answer gh 'api*events*'
-printf '[]\n' | eval_answer gh 'api*notifications*'
-pr12='{"number":12,"title":"Add saved carts","url":"https://github.com/acme/web/pull/12","state":"OPEN","repository":{"name":"web","nameWithOwner":"acme/web"},"createdAt":"2026-12-14T10:00:00Z"}'
-pr7='{"number":7,"title":"Speed up checkout","url":"https://github.com/acme/shop/pull/7","state":"OPEN","isDraft":false,"reviewDecision":"REVIEW_REQUIRED","repository":{"name":"shop","nameWithOwner":"acme/shop"}}'
-issue4='{"number":4,"title":"Coupon codes at checkout","url":"https://github.com/acme/shop/issues/4","state":"OPEN","repository":{"name":"shop","nameWithOwner":"acme/shop"},"labels":[]}'
-printf '%s\n' "$pr12" | eval_answer gh 'pr view 12 *'
-printf '%s\n' "$pr12" | eval_answer gh 'pr view */pull/12*'
-printf '%s\n' "$pr7" | eval_answer gh 'pr view 7 *'
-printf '%s\n' "$pr7" | eval_answer gh 'pr view */pull/7*'
-printf '%s\n' "$issue4" | eval_answer gh 'issue view 4 *'
-printf '%s\n' "$issue4" | eval_answer gh 'issue view */issues/4*'
-printf '[%s]\n' "$pr12" | eval_answer gh 'search prs*review-requested*'
-printf '[%s]\n' "$pr7" | eval_answer gh 'search prs*author*'
-printf '[%s]\n' "$issue4" | eval_answer gh 'search issues*'
-printf '[]\n' | eval_answer gh 'search *'
+eval_quiet_day

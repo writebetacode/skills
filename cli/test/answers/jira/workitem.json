@@ -1,0 +1,53 @@
+{
+  "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+  "id": "10042",
+  "self": "https://acme.atlassian.net/rest/api/3/issue/10042",
+  "key": "SHOP-42",
+  "fields": {
+    "summary": "Show a zero total for an empty cart",
+    "issuetype": { "id": "10004", "name": "Bug", "subtask": false },
+    "status": {
+      "id": "3",
+      "name": "In Progress",
+      "statusCategory": { "id": 4, "key": "indeterminate", "colorName": "yellow", "name": "In Progress" }
+    },
+    "priority": { "id": "2", "name": "High" },
+    "assignee": {
+      "accountId": "5b10a2844c20165700ede21g",
+      "displayName": "Eval User",
+      "emailAddress": "eval@example.com"
+    },
+    "labels": ["bug"],
+    "parent": { "id": "10040", "key": "SHOP-40", "fields": { "summary": "Carts" } },
+    "issuelinks": [
+      {
+        "id": "20001",
+        "type": { "id": "10000", "name": "Blocks", "inward": "is blocked by", "outward": "blocks" },
+        "outwardIssue": { "id": "10012", "key": "SHOP-12", "fields": { "summary": "Checkout" } }
+      }
+    ],
+    "description": {
+      "type": "doc",
+      "version": 1,
+      "content": [
+        { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Description" }] },
+        { "type": "paragraph", "content": [{ "type": "text", "text": "An empty cart shows no total." }] }
+      ]
+    },
+    "comment": {
+      "comments": [
+        {
+          "id": "10100",
+          "author": { "accountId": "5b10a2", "displayName": "Dana", "emailAddress": "dana@example.com" },
+          "body": {
+            "type": "doc",
+            "version": 1,
+            "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Seen on mobile too." }] }]
+          },
+          "created": "2026-12-15T10:00:00.000+0000"
+        }
+      ],
+      "total": 1
+    }
+  }
+}

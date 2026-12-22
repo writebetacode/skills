@@ -13,6 +13,8 @@ export type Command = {
   /** Its usage lines, each without the leading `wbc`. */
   usage: string[];
   options: Options;
+  /** Whether it can change something on a host or a tracker, where other people see it. */
+  sends: boolean;
   read: (args: string[]) => Given;
   run: (caller: Caller, given: Given) => string;
 };
@@ -26,6 +28,7 @@ type Shape<T extends Options> = {
   least?: number;
   /** Whether it takes files after `--`, so a word is never taken for one. */
   files?: boolean;
+  sends?: boolean;
   run: (caller: Caller, given: Given<T>) => string;
 };
 
@@ -39,7 +42,7 @@ function plain<T>(value: T): T {
 
 /** A command, its options typed for the code that runs it and no one else. */
 export function command<const T extends Options = Record<never, never>>(shape: Shape<T>): Command {
-  const { usage, options = {} as T, most = 0, least = 0, files = false, run } = shape;
+  const { usage, options = {} as T, most = 0, least = 0, files = false, sends = false, run } = shape;
   const read = (args: string[]): Given<T> => {
     const split = args.indexOf("--");
     if (split >= 0 && !files) throw new UsageError("this one takes no files after --");
@@ -54,7 +57,7 @@ export function command<const T extends Options = Record<never, never>>(shape: S
     return { words, flags: flags as Values<T>, files: split < 0 ? [] : args.slice(split + 1) };
   };
   const lines = typeof usage === "string" ? [usage] : usage;
-  return { usage: lines, options, read: read as Command["read"], run: run as Command["run"] };
+  return { usage: lines, options, sends, read: read as Command["read"], run: run as Command["run"] };
 }
 
 /** An option given any number of times, one given once, and one that's there or not. */

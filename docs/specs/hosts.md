@@ -14,6 +14,8 @@ The maintainer uses GitHub at home and GitLab and Jira at work, so none of them 
 
 A skill asks for what it wants in the plain words of the work: this pull request, its open threads, what's waiting on me. The differences are settled once, in the host's own piece. Where a host can't do something, the answer says so plainly instead of guessing: a state the host doesn't tell is unknown, never fine, and a list cut short by the host says there may be more.
 
+A day is your own day, wherever you are. The hosts keep time in UTC, so what you did late on Tuesday would land on Wednesday for some and not for others. Jira alone counts days in the time zone your profile there names, so a wrong one shifts its days.
+
 The host is worked out from where the repo's remote points, judged by its host name alone, since a repo's path can name another host. A repo with no remote is told apart from one on a host nobody recognizes: the first is local work, so there's nothing to ask, and for the second the skill asks you. A ticket's tracker comes from its key or link, since Jira is never a repo's remote.
 
 Your own words still name them. You ask for a Jira ticket or a GitLab merge request, `daily`'s sources are the ones you list, and a skill's description keeps the names that make it the one that's picked.
@@ -26,18 +28,21 @@ A tool that isn't logged in, or isn't installed, is said as that, with the comma
 
 ## What it holds to
 
-- A write is always a command of its own that says what it does, and prints what it sent and where. Nothing that reads, lists or finishes a task ever writes to a host. A permission rule you set on merging or posting then has one plain name to match, since one written for the host's own tool no longer sees the call.
+- A write is always a command of its own that says what it does, and prints what it sent and where. Nothing that reads, lists or finishes a task ever writes to a host, and what gathers your day has no way to: the part it reads through can only ask. A permission rule you set on merging or posting then has one plain name to match, since one written for the host's own tool no longer sees the call.
 - It writes only what it was handed. It can't know whether you said go, so the skills keep their stops.
 - A review goes out whole or says exactly what went. Replies go first, then the comments, and an approval or a request for changes last, so trying again after a failure never gives one twice. GitHub takes the comments on lines in a single piece. GitLab takes comments as private drafts and then publishes them, so drafts already waiting there stop the post before anything is sent, and drafts it made are taken back when one fails.
 - Nothing posts twice: each entry is marked in the review file as it goes out.
 - It never resolves a thread someone else opened.
 - A merge happens there and then or not at all, only with its checks passed, only at the commit that was checked, and with none of your commits left unpushed. The state is read back after, since a host can accept a merge and only queue it, or report an error, like a branch it couldn't delete, with the merge already in.
 - Only the marked part of a pull request's description changes.
+- A ticket is said to have moved only once it's read back as moved, since a tracker can take a move and not make it.
 - Tickets are changed one at a time, by key, and never deleted. A project, type or status a tracker rejects comes back to you, never a guess.
 
 ## How it's kept true
 
 Each host is tested against saved answers in the shape the real tool gives, with made-up names, since work data can't go in a public repo. That shows `wbc` reads what it was given; only a real run shows the tool still gives it. GitHub gets that here every day. GitLab's and Jira's answers were written from their documentation, and the maintainer confirms them at work.
+
+Every option and field `wbc` gives a host's tool is also looked up in that tool's own help each time the repo is checked. A new version that drops one fails there first, before it fails in your session.
 
 ## What it leaves out
 

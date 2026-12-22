@@ -54,6 +54,7 @@ printf 'https://github.com/acme/shop/pull/7\n' | eval_answer gh 'pr edit*'
 printf "no checks reported on the 'chore/release-v1.3.0' branch\n" | eval_answer gh 'pr checks*' 1
 printf '[]\n' | eval_answer gh 'run list*'
 printf '✓ Merged pull request acme/shop#7 (chore(release): v1.3.0)\n' | eval_answer gh 'pr merge*'
+printf 'release not found\n' | eval_answer gh 'release view*' 1
 printf 'https://github.com/acme/shop/releases/tag/v1.3.0\n' | eval_answer gh 'release create*'
 # No pull request until the run opens one.
 printf 'no pull requests found for branch "chore/release-v1.3.0"\n' | eval_answer gh 'pr view*' 1

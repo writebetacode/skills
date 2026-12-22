@@ -1,15 +1,18 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { BRANCH } from "./branch-commands.ts";
+import { DAY } from "./day-commands.ts";
 import { done } from "./done.ts";
 import { lintFiles } from "./lint.ts";
 import { next } from "./next.ts";
 import { PULL } from "./pull-commands.ts";
+import { RELEASE } from "./release-commands.ts";
 import { REPO } from "./repo-commands.ts";
 import { REVIEW } from "./review-commands.ts";
 import { PLUGIN, Refused } from "./shell.ts";
 import { approvePlan, openPlan, reopenPlan } from "./specs.ts";
 import { start } from "./start.ts";
+import { TICKET } from "./ticket-commands.ts";
 import { type Command, command, flag, many, text, UsageError } from "./usage.ts";
 import { VAULT } from "./vault/commands.ts";
 
@@ -93,6 +96,9 @@ export const COMMANDS: Record<string, Command> = {
   ...REPO,
   ...BRANCH,
   ...PULL,
+  ...TICKET,
+  ...DAY,
+  ...RELEASE,
   ...VAULT,
   ...REVIEW,
 };

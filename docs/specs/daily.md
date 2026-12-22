@@ -82,13 +82,13 @@ To find the day's work it reads the records your vault links to that day (to-dos
 
 Its sources are the lines of a Daily section in your global Claude Code instructions, `~/.claude/CLAUDE.md`, which `setup` writes: GitHub, each GitLab host, Jira, and any connected tool such as Slack, with the channels or DMs to watch. They live there rather than in each repo because `daily` spans all your repos. With no such section it reads whichever of GitHub, GitLab and Jira you're logged into, and suggests `/wbc:setup`.
 
-GitHub, GitLab and Jira are read through their command-line tools, which the plugin needs anyway; chat and docs tools go through the connected tool, since they have no usable command line. A chat source is also searched for threads linking each item's PR or ticket; with none, items have no threads. It reads only the hosts you named, except when looking for update PRs, where each active repo's own host counts. GitLab, Jira and update PRs stay even on a machine whose sessions never touch them: they're used at work and in personal repos.
+GitHub, GitLab and Jira are read through one command, which hands back what's waiting on you already sorted, grouped and nested this way. A model used to run a dozen commands and sort the answers itself, which was slow and now and then put something in the wrong place. What's left to it is judgment, like what a chat message asks of you. Chat and docs tools go through the connected tool, since they have no usable command line. A chat source is also searched for threads linking each item's PR or ticket; with none, items have no threads. It reads only the hosts you named, except when looking for update PRs, where each active repo's own host counts. GitLab, Jira and update PRs stay even on a machine whose sessions never touch them: they're used at work and in personal repos.
 
 Your active repos are the ones your Claude Code or Antigravity CLI sessions ran in over the past week, temp folders aside, plus the repos those list as related: where you work and what your work touches, rather than every repo on disk. Both tools count because reading only Claude Code once dropped a whole week of repos and commits.
 
 Commits count even on days with no sessions, since work from a terminal or an IDE belongs in the EOD too, and they count on the day you wrote them, not the day a rebase recommitted them.
 
-A few choices fit one source's quirks. GitHub PR status is fetched one PR at a time, since back-to-back searches tripped its rate limit. Jira's activity needs your account ID, looked up first since its login status doesn't show it, with a fallback when there's none. A repo with no remote is skipped quietly for update PRs: it can't have any, and naming it every morning was noise.
+A repo with no remote is skipped quietly for update PRs: it can't have any, and naming it every morning was noise.
 
 ## Filing away finished reviews
 
@@ -99,7 +99,7 @@ Filing stayed in `daily` when it stopped running reviews, since it needs only wh
 ## What it promises
 
 - Only you start it, and it takes only its two words: anything else gets the two commands named back, even when the meaning seems obvious, since learning two words beats a guess.
-- It changes only your day notes, which it files into year and month folders as it goes, and the filing of finished reviews. It never reviews, posts, replies, merges, moves a ticket, or reads or adds a reaction in chat: acting is for the skill each Today item names, and your reactions are yours.
+- It changes only your day notes, which it files into year and month folders as it goes, and the filing of finished reviews. It never reviews, posts, replies, merges, moves a ticket, or reads or adds a reaction in chat: acting is for the skill each Today item names, and your reactions are yours. The commands it reads the hosts through have no way to change anything.
 - In the day's note, made from your vault's day template, it writes only its own Standup or EOD section, above your own notes; a rerun replaces it in place, and every other line stays as you left it. If the day's name belongs to some other note, it writes nothing and says so.
 - With no vault it stops and points you to `/wbc:setup`, since every record lives in the vault.
 - A source it can't reach, or that refuses, is named as not checked, and the rest carries on. A list that came back as long as its limit is flagged as maybe holding more.

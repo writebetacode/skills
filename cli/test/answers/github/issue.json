@@ -1,0 +1,40 @@
+{
+  "number": 42,
+  "title": "fix: Show a zero total for an empty cart",
+  "url": "https://github.com/acme/shop/issues/42",
+  "state": "OPEN",
+  "stateReason": "",
+  "body": "## Description\n\nAn empty cart shows no total.",
+  "assignees": [{ "id": "MDQ6VXNlcjE=", "login": "eval-user", "name": "Eval User" }],
+  "labels": [{ "id": "LA_1", "name": "bug", "description": "", "color": "d73a4a" }],
+  "issueType": null,
+  "parent": {
+    "id": "I_40",
+    "number": 40,
+    "title": "Carts",
+    "url": "https://github.com/acme/shop/issues/40",
+    "state": "OPEN"
+  },
+  "blockedBy": { "nodes": [], "totalCount": 0 },
+  "blocking": {
+    "nodes": [
+      {
+        "id": "I_12",
+        "number": 12,
+        "title": "Checkout",
+        "url": "https://github.com/acme/shop/issues/12",
+        "state": "OPEN"
+      }
+    ],
+    "totalCount": 1
+  },
+  "comments": [
+    {
+      "id": "IC_1",
+      "author": { "login": "dana" },
+      "body": "Seen on mobile too.",
+      "createdAt": "2026-12-15T10:00:00Z",
+      "url": "https://github.com/acme/shop/issues/42#issuecomment-8001"
+    }
+  ]
+}

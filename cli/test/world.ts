@@ -117,7 +117,11 @@ exit $bad
 `;
   writeFileSync(join(tools, "npx"), npx, { mode: 0o755 });
   // What any login shell has, and nothing Claude Code sets.
-  const env = { HOME: home, PATH: `${tools}:${process.env.PATH}`, TMPDIR: TEMP };
+  const env = {
+    ...{ HOME: home, PATH: `${tools}:${process.env.PATH}`, TMPDIR: TEMP },
+    // Where the repo's check has each call to a host's tool kept.
+    ...(process.env.WBC_CALLS ? { WBC_CALLS: process.env.WBC_CALLS } : {}),
+  };
 
   const sh = (command: string, cwd = repo) => {
     const { status, stdout, stderr } = spawnSync("sh", ["-c", command], { cwd, env, encoding: "utf8" });

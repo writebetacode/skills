@@ -50,10 +50,9 @@ const PIPELINE: Record<string, Standing> = {
   manual: "fail",
 };
 
-/** GitLab, through glab's plain calls to its web service, whose shapes GitLab documents. */
-export function gitlab({ site, path }: Repo, cwd: string): CodeHost {
+/** glab's plain calls to GitLab's web service, whose shapes GitLab documents, about one project. */
+export function gitlabCalls({ site, path }: Repo, cwd: string) {
   const glab = tool("glab", site, cwd);
-  const web = `https://${site}/${path}`;
   const project = `projects/${encodeURIComponent(path)}`;
   const at = (route: string) => [`${project}/${route}`, "--hostname", site];
   const read = <T>(route: string, ...more: string[]) => glab.json<T>(["api", ...at(route), ...more]);
@@ -71,6 +70,13 @@ export function gitlab({ site, path }: Repo, cwd: string): CodeHost {
   };
   let known: { id: number; username: string } | undefined;
   const me = () => (known ??= glab.json<{ id: number; username: string }>(["api", "user", "--hostname", site]));
+  return { glab, at, read, send, find, me };
+}
+
+/** GitLab, through glab. */
+export function gitlab(repo: Repo, cwd: string): CodeHost {
+  const { glab, at, read, send, find, me } = gitlabCalls(repo, cwd);
+  const web = `https://${repo.site}/${repo.path}`;
   const single = (number: number) => find<PullJson>(`merge_requests/${number}`);
 
   const reviewOf = (json: PullJson): Pull["review"] => {
@@ -143,6 +149,7 @@ export function gitlab({ site, path }: Repo, cwd: string): CodeHost {
       };
     },
     log: (job) => glab.asks(["ci", "trace", job, "--repo", web]),
+    release: () => undefined,
     threads: (pull) =>
       read<{ id: string; notes: NoteJson[] }[]>(
         `merge_requests/${pull.number}/discussions?per_page=100`,
@@ -174,10 +181,6 @@ export function gitlab({ site, path }: Repo, cwd: string): CodeHost {
           },
         ];
       }),
-    ticket: (number) => {
-      const issue = find<{ title: string; web_url: string }>(`issues/${number}`);
-      return issue && { key: `#${number}`, title: issue.title, url: issue.web_url };
-    },
     // Publishing a review sends every draft there is, one of the user's own too.
     blocked: ({ number, url }) => {
       const waiting = read<unknown[]>(`merge_requests/${number}/draft_notes?per_page=100`).length;
@@ -251,6 +254,9 @@ export function gitlab({ site, path }: Repo, cwd: string): CodeHost {
         pull,
         glab.read<{ id: number }>(send("POST", `merge_requests/${pull.number}/discussions/${id}/notes`, { body })).id,
       ),
+    publish: () => {
+      throw new Refused("releases are published only on GitHub, and this repo is on GitLab");
+    },
     resolve: ({ number }, { id }) => {
       send("PUT", `merge_requests/${number}/discussions/${id}`, { resolved: true });
     },

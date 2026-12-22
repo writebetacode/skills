@@ -7,6 +7,11 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-Tracker, first match: a Jira key (`ABC-123`), URL or named tracker; the branch's ticket, from `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo ticket` (`none` → next; a key like `ABC-123` → Jira; `#123`, like a bare `#123` → origin's host, per `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo host`, its `none` → Jira if named, else ask); else ask once, offering origin's host.
+GitHub, GitLab and Jira alike, only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc ticket …`:
 
-Read [github.md](github.md), [gitlab.md](gitlab.md) or [jira.md](jira.md). List or search: ≤20 results: key, title, status, assignee, URL. Any write → [write.md](write.md) and [templates.md](templates.md) first.
+- `wbc ticket view <key | link> [--comments]`
+- `wbc ticket find ['<words>'] [--state open|closed|all] [--mine] [--label <label>] [--type <Jira type>]`: ≤20, a line each, or `none`.
+
+A key (`#42`, `acme/web#42`, `ABC-123`) or link says where it is. `find` and `create` need `--in <github | gitlab | jira | owner/repo or its link | Jira project>` whenever the user names one ("a GitHub issue" → `--in github`); named none → leave it out, and the branch's ticket says. Exit 4 → as it says; exit 1 or 2 → its words, and a project, type or status it rejects → ask, offering those it lists, never a guess.
+
+Any write → [write.md](write.md) and [templates.md](templates.md) first.

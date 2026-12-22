@@ -1,12 +1,12 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { reach } from "./branch.ts";
 import { hostFor, isSame, linked, repoOf } from "./hosts/pick.ts";
 import type { Checks, CodeHost, Edit, Pull } from "./hosts/types.ts";
 import { branchTicket, defaultBranch, hasBranch, mainOf } from "./repo.ts";
-import { ask, type Caller, git, quote, Refused, run } from "./shell.ts";
+import { ask, type Caller, git, quote, Refused, run, textIn, triedTo } from "./shell.ts";
 import { bulletsOf, rangeOf, squashOf } from "./squash.ts";
 import { UsageError } from "./usage.ts";
 
@@ -78,7 +78,13 @@ export const whoIs = ({ author, mine }: { author: string; mine: boolean }) => (m
  * body names, then its branch's. All of them, since a word shaped like a key that isn't one (UTF-8, SHA-256) would
  * otherwise hide the real one. `#12` becomes that issue's link in its own repo; a key like ABC-123 stays one.
  */
-export function ticketsOf({ url, title, body, branch, closes }: Pull): string[] {
+export function ticketsOf({
+  url,
+  title,
+  body,
+  branch,
+  closes,
+}: Pick<Pull, "url" | "title" | "body" | "branch" | "closes">): string[] {
   const named = (text: string) =>
     text.match(/(?<![&\w])#\d+|https?:\/\/[^\s)\]>]+\/issues\/\d+|\b[A-Z]{2,10}-\d+\b/g) ?? [];
   const issues = url.replace(/\/pull\/\d+$/, "/issues/").replace(/\/merge_requests\/\d+$/, "/issues/");
@@ -94,14 +100,9 @@ const isMark = (line: string, mark: string) => line.replace(/\r$/, "") === mark;
 
 /** What a skill wrote of a description, without the markers, which would nest. */
 function sectionIn(cwd: string, file: string): string {
-  const path = resolve(cwd, file);
-  let text = "";
-  try {
-    text = readFileSync(path, "utf8");
-  } catch {
-    throw new Refused(`no such file: ${file}`);
-  }
-  const lines = text.split("\n").filter((line) => !isMark(line, START) && !isMark(line, END));
+  const lines = textIn(cwd, file)
+    .split("\n")
+    .filter((line) => !isMark(line, START) && !isMark(line, END));
   return lines.join("\n").trim();
 }
 
@@ -309,15 +310,4 @@ export function mergePull(
       ? []
       : [`next, its branch here: cd ${quote(mainOf(cwd))} && ${quote(wbc)} branch prune ${quote(branch)}`]),
   ].join("\n");
-}
-
-/** Does it, or gives why it was refused. */
-function triedTo(what: () => void): Refused | undefined {
-  try {
-    what();
-    return undefined;
-  } catch (error) {
-    if (error instanceof Refused) return error;
-    throw error;
-  }
 }

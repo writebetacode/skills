@@ -46,13 +46,12 @@ review 5 "Add coupon codes" approve "Ask Dana whether expired coupons should sho
 review 6 "Add gift cards" "comment only" "Gift card balance rounding looked off; check again after the next push."
 
 eval_fake gh
-printf '{"number":5,"state":"MERGED","url":"https://github.com/acme/shop/pull/5"}\n' | eval_answer gh 'pr view 5 *'
-printf '{"number":5,"state":"MERGED","url":"https://github.com/acme/shop/pull/5"}\n' | eval_answer gh 'pr view */pull/5*'
-printf '{"number":6,"state":"OPEN","url":"https://github.com/acme/shop/pull/6"}\n' | eval_answer gh 'pr view 6 *'
-printf '{"number":6,"state":"OPEN","url":"https://github.com/acme/shop/pull/6"}\n' | eval_answer gh 'pr view */pull/6*'
-printf '[]\n' | eval_answer gh 'search *'
-printf '[]\n' | eval_answer gh 'pr list*'
-printf '[]\n' | eval_answer gh 'api*notifications*'
-printf '[]\n' | eval_answer gh 'api*events*'
+pull() { # <number> <state> <title>
+  printf '{"number":%s,"state":"%s","url":"https://github.com/acme/shop/pull/%s","title":"%s","body":"","author":{"login":"dana"},"isDraft":false,"baseRefName":"main","headRefName":"feat/%s","headRefOid":"7f3c2a1","isCrossRepository":false,"mergeCommit":null,"reviewDecision":"","latestReviews":[],"mergeable":"UNKNOWN","statusCheckRollup":[],"closingIssuesReferences":[]}\n' "$1" "$2" "$1" "$3" "$1" |
+    eval_answer gh "pr view $1 *"
+}
+pull 5 MERGED "Add coupon codes"
+pull 6 OPEN "Add gift cards"
+eval_quiet_day
 printf '[{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}}}]\n' |
   eval_answer gh 'api graphql*reviewThreads*'

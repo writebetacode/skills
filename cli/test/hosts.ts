@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
+import { find } from "../src/commands.ts";
 import { type World, world } from "./world.ts";
 
 // A world whose origin is on GitHub or GitLab, its answers saved in the shape each really gives, names made up.
@@ -215,6 +216,14 @@ export function hosted(host: HostName) {
     writeFileSync(join(w.top, name), text);
     return join(w.top, name);
   };
-  return { ...w, host, cli, tools, answer, pull, none, head, log, writes, file, url: PULL[host] };
+  /** The same, held to its command's own word on whether it sends anything. */
+  const wbc = (args: string[], cwd?: string) => {
+    const before = writes().length;
+    const said = w.wbc(args, cwd);
+    if (writes().length > before && !find(args)?.command.sends)
+      throw new Error(`wbc ${args.join(" ")} changed something on a host, and isn't marked \`sends\``);
+    return said;
+  };
+  return { ...w, wbc, host, cli, tools, answer, pull, none, head, log, writes, file, url: PULL[host] };
 }
 export type Hosted = ReturnType<typeof hosted>;
