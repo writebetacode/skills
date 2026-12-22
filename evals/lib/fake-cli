@@ -76,6 +76,21 @@ case "$me $1 $2 $3 $4 " in
   "glab mr note create "* | "glab mr note draft create"*) case " $* " in *" -m "* | *" --message "* | *" --message="*) ;; *) hand - ;; esac ;;
 esac
 
+# Its words and options alone, for the repo's check that the real tool still takes them (scripts/check.py).
+if [ -n "${WBC_CALLS:-}" ]; then
+  said=$me flags= prev=
+  for a; do
+    case $a in
+      *[!A-Za-z0-9_,=-]*) flags=${flags:-1} ;;
+      --*) said="$said ${a%%=*}" flags=1 ;;
+      -*) flags=1 ;;
+      *) [ -n "$flags" ] && [ "$prev" != --json ] || said="$said $a" ;;
+    esac
+    prev=$a
+  done
+  printf '%s\n' "$said" >> "$WBC_CALLS"
+fi
+
 kind='read '
 if writes "$@"; then
   kind=WRITE

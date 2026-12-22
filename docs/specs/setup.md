@@ -14,7 +14,7 @@ So everything about your machine is learned here, once, and never built into a s
 
 It covers the repo you're in, paths you name, or every git repo up to two levels under a folder you name. A rerun also brings in every repo those are already linked to, so adding one repo keeps the rest current.
 
-For tools, it checks git (2.38 or later, which the skills need to tell when a branch's work has merged, squash merges included), Node (22.18 or later, which `wbc`, and so every skill, needs) and its npx, the CLI for each host your repos live on and that you're logged in to it, and Jira's CLI if you use Jira. A repo's host comes from its remote, with an SSH alias resolved to the real hostname; a repo with no remote has no host to check. It never installs anything or logs in for you. It tells you what's missing and gives you the command to run yourself with `!`.
+For tools, it checks git (2.38 or later, which the skills need to tell when a branch's work has merged, squash merges included), Node (22.18 or later, which `wbc`, and so every skill, needs) and its npx, the CLI for each host your repos live on and that you're logged in to it, and Jira's CLI if you use Jira. One command checks all the logins and says how to fix each that's missing. A repo's host comes from its remote, with an SSH alias resolved to the real hostname; a repo with no remote has no host to check. It never installs anything or logs in for you. It tells you what's missing and gives you the command to run yourself with `!`.
 
 ## Related repos
 

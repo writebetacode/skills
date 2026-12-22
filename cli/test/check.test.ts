@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -26,7 +26,15 @@ function check(name: string, spoil: (cli: string) => void) {
   symlinkSync(join(root, "cli/node_modules"), join(cli, "node_modules"));
   cpSync(join(root, "cli/test/usage.test.ts"), join(cli, "test/usage.test.ts"));
   spoil(cli);
-  const { status, stdout } = spawnSync("python3", [join(copy, "scripts/check.py"), "--cli"], { encoding: "utf8" });
+  // gh, telling only what its help says of it.
+  const tools = join(copy, "tools");
+  mkdirSync(tools);
+  const help = "--hostname --web --repo --json\nJSON FIELDS\n  number, title\n";
+  writeFileSync(join(tools, "gh"), `#!/bin/sh\ncat <<'EOF'\n${help}EOF\n`, { mode: 0o755 });
+  const { status, stdout } = spawnSync("python3", [join(copy, "scripts/check.py"), "--cli"], {
+    encoding: "utf8",
+    env: { ...process.env, PATH: `${tools}:${process.env.PATH}` },
+  });
   return { status, stdout };
 }
 
@@ -94,6 +102,21 @@ test("the repo's check fails when wbc gets a package it needs to run", () => {
   );
   assert.equal(status, 1);
   assert.match(stdout, /✗ cli\/package\.json: .*left-pad/);
+});
+
+test("the repo's check fails when a host's tool drops an option or a field wbc gives it", () => {
+  const calls = (...lines: string[]) =>
+    `import { appendFileSync } from "node:fs";\nimport { test } from "node:test";\n\ntest("calls", () => {\n  appendFileSync(process.env.WBC_CALLS ?? "", ${JSON.stringify(`${lines.join("\n")}\n`)});\n});\n`;
+  const { status, stdout } = check("calls", (cli) =>
+    writeFileSync(
+      join(cli, "test/calls.test.ts"),
+      calls("gh pr view 7 --repo --json number,mood", "gh pr list --repo --stat"),
+    ),
+  );
+  assert.equal(status, 1);
+  assert.match(stdout, /✗ wbc calls `gh pr view` with mood, which its --help doesn't list/);
+  assert.match(stdout, /✗ wbc calls `gh pr list` with --stat,/);
+  assert.match(stdout, /^2 problem/m);
 });
 
 test("the repo's check says how to install the tools when they're missing", () => {

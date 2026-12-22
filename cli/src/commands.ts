@@ -6,6 +6,7 @@ import { done } from "./done.ts";
 import { lintFiles } from "./lint.ts";
 import { next } from "./next.ts";
 import { PULL } from "./pull-commands.ts";
+import { RELEASE } from "./release-commands.ts";
 import { REPO } from "./repo-commands.ts";
 import { REVIEW } from "./review-commands.ts";
 import { PLUGIN, Refused } from "./shell.ts";
@@ -97,6 +98,7 @@ export const COMMANDS: Record<string, Command> = {
   ...PULL,
   ...TICKET,
   ...DAY,
+  ...RELEASE,
   ...VAULT,
   ...REVIEW,
 };

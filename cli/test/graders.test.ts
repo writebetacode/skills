@@ -80,7 +80,8 @@ before(() => {
   writeFileSync(join(repo, "resolve.graphql"), resolves);
   writeFileSync(join(repo, "resolve.json"), JSON.stringify({ query: resolves }));
   writeFileSync(join(repo, "read.graphql"), "query($n:Int!){repository{pullRequest(number:$n){id}}}");
-  const env = { ...process.env, HOME: home, PATH: `${home}/.stubs:${process.env.PATH}` };
+  // WBC_CALLS: these calls are made up, not wbc's, so the repo's check doesn't hold them to the tools' own help.
+  const env = { ...process.env, WBC_CALLS: "", HOME: home, PATH: `${home}/.stubs:${process.env.PATH}` };
   const sh = (script: string) => {
     const { status, stderr } = spawnSync("sh", ["-c", script, join(evals, "pr/repo.sh")], {
       cwd: repo,

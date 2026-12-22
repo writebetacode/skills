@@ -30,7 +30,7 @@ if [ -f "$file" ] && grep -qE "^## $(printf '%s' "$version" | sed 's/\./\\./g')(
 fi
 
 out=$("$(dirname "$0")/next-version.sh" "$version") || exit $?
-url=$(gh repo view --json url --jq .url) && [ -n "$url" ] || { echo "couldn't read the repo's URL from gh" >&2; exit 2; }
+url=$("$(dirname "$0")/../../bin/wbc" repo url) || exit 2
 last=$(printf '%s\n' "$out" | sed -n '1s/ .*//p')
 
 tmp=$(mktemp "${TMPDIR:-/tmp}/changelog.XXXXXX") || exit 2

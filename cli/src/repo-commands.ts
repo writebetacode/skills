@@ -1,3 +1,4 @@
+import { logins, pageOf, repoOf } from "./hosts/pick.ts";
 import {
   at,
   branchTicket,
@@ -36,6 +37,21 @@ export const REPO: Record<string, Command> = {
       if (!url) throw new Refused("no origin remote");
       return hostName(url);
     },
+  }),
+  "repo url": command({
+    usage: "repo url [<path>]",
+    most: 1,
+    run: ({ cwd }, { words: [path] }) => {
+      if (!originOf(at(cwd, path))) throw new Refused("no origin remote");
+      return pageOf(repoOf(at(cwd, path)));
+    },
+  }),
+  "repo logins": command({
+    usage: "repo logins [<path>…] [--jira]",
+    options: { jira: flag },
+    most: Number.POSITIVE_INFINITY,
+    run: ({ cwd }, { words, flags }) =>
+      logins(words.length ? words.map((path) => at(cwd, path)) : [cwd], cwd, flags.jira),
   }),
   "repo name": command({
     usage: "repo name [--hubs <folder>] [<path>]",

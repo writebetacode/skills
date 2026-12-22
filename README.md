@@ -17,12 +17,12 @@ To update, run `claude plugin update wbc@writebetacode`. You only get a new copy
 
 You need [Git](https://git-scm.com/downloads) 2.38 or later, which `pr` and `build` use to tell when a branch's work has merged, squash merges included.
 
-Each skill calls the CLI for the host it's working with, so install only the ones you use:
+The skills work with GitHub, GitLab and Jira the same way, through each one's own CLI, so install only the ones you use:
 
 - [GitHub CLI](https://github.com/cli/cli#installation) (`gh`) for GitHub pull requests, issues and releases.
 - [GitLab CLI](https://gitlab.com/gitlab-org/cli/-/blob/main/docs/installation_options.md) (`glab`) 1.115 or later for GitLab merge requests and issues.
 - [Atlassian CLI](https://developer.atlassian.com/cloud/acli/guides/install-acli/) (`acli`) for Jira work items.
-- [jq](https://jqlang.org/download/) for `daily`, `release`, `setup` and GitLab issues.
+- [jq](https://jqlang.org/download/) for `daily`, `release` and `setup`.
 - [Node.js](https://nodejs.org/en/download) 22.18 or later (on the 23 line, 23.6) for nearly every skill. It runs `wbc`, the command they share for whatever has to come out the same every time, like finding a repo's specs or cleaning up after a merge. Its `npx` also runs markdownlint on the Markdown the skills write. A file your repo commits follows the repo's own markdownlint config if it has one.
 - [Obsidian](https://obsidian.md/download) 1.12 or later, only if you want the skills to use its command-line tool in your knowledge vault. The vault works as plain Markdown without it.
 

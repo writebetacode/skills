@@ -44,14 +44,18 @@ SUBAGENT_LINE = ("Each subagent you start: in the foreground (`run_in_background
 SUBAGENT_START = re.compile(r"\bfresh\b[^.\n]{0,40}\bsubagents?\b")
 
 
-def check_cli_flags():
-    """Skills run remote commands only from their host tables, so a flag the CLI dropped or renamed fails for real."""
-    cmds = [(f, c.split("\\|")[0]) for f in sorted(ROOT.glob("skills/*/*.md"))
-            for c in re.findall(r"`((?:gh|glab|acli) [^`]+)`", f.read_text())]
-
-    def sub(cmd):  # the subcommand: words up to the first flag or placeholder; `api` takes a path, not subcommands
-        words = list(itertools.takewhile(lambda t: re.fullmatch(r"[a-z][\w-]*", t), cmd.split()))
-        return tuple(words[:2] if words[1:2] == ["api"] else words)
+def check_cli_flags(calls):
+    """wbc's tests run its calls to the hosts' tools against stand-ins, which take anything, so an option or a JSON field
+    the real tool dropped or renamed is looked up in its own help. `calls`: one a line, its words, options and fields."""
+    logins = re.findall(r"[`\"]((?:gh|glab|acli) [^`\"]*)[`\"]", (ROOT / "cli/src/hosts/tool.ts").read_text())
+    wanted = {}
+    for call in {*calls, *logins}:
+        words = list(itertools.takewhile(lambda t: re.fullmatch(r"[a-z][\w-]*", t), call.split()))
+        # The words that name the command, not what it's given.
+        most = 2 if words[1:2] == ["api"] else 3 if words[0] != "acli" else 5 if words[3:4] in (["comment"], ["link"]) else 4
+        fields = re.findall(r"--json ([\w,]+)", call) if words[0] == "gh" else []
+        wanted.setdefault(tuple(words[:most]), set()).update(
+            re.findall(r"(?<![\w-])--[a-z][\w-]*", call), *(f.split(",") for f in fields))
 
     def help_text(s):
         with tempfile.TemporaryDirectory() as tmp:
@@ -61,23 +65,19 @@ def check_cli_flags():
             r = subprocess.run([*s, "--help"], env=env, capture_output=True, text=True, timeout=30)
         return r.returncode, r.stdout + r.stderr
 
-    subs = sorted({sub(c) for _, c in cmds if shutil.which(c.split()[0])})
+    subs = sorted(s for s in wanted if shutil.which(s[0]))
     with ThreadPoolExecutor(8) as ex:
         helps = dict(zip(subs, ex.map(help_text, subs)))
-    failed = set()
     for s, (rc, text) in helps.items():
         if rc != 0:
-            failed.add(s)
             msg = next((l.strip() for l in text.splitlines() if l.strip()), f"exit {rc}")
             errors.append(f"`{' '.join(s)} --help` failed: {msg}")
-    for f, c in cmds:
-        if (s := sub(c)) in helps and s not in failed:
-            text = helps[s][1]
-            for flag in sorted(set(re.findall(r"(?<![\w-])--[a-z][\w-]*", c))):
-                if not re.search(rf"(?<![\w-]){re.escape(flag)}(?![\w-])", text):
-                    errors.append(f"{f.relative_to(ROOT)}: `{' '.join(s)} --help` lists no {flag}")
-    for tool in sorted({c.split()[0] for _, c in cmds} - {s[0] for s in subs}):
-        print(f"· {tool} not installed: its host tables go unchecked", flush=True)
+            continue
+        for name in sorted(wanted[s]):
+            if not re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", text):
+                errors.append(f"wbc calls `{' '.join(s)}` with {name}, which its --help doesn't list")
+    for tool in sorted({s[0] for s in wanted} - {s[0] for s in subs}):
+        print(f"· {tool} not installed: the options wbc gives it go unchecked", flush=True)
 
 
 def check_runs(f, run, ran):
@@ -338,11 +338,15 @@ def check_cli():
     checks = {"node --test": ["node", "--test"], "tsc": [tools / "tsc"], "biome": [tools / "biome", "ci", "--colors=off", "."]}
     # NODE_TEST_CONTEXT is set when a test of wbc runs this check, and would hide the inner run's results.
     env = {k: v for k, v in os.environ.items() if k not in ("NODE_TEST_CONTEXT", "FORCE_COLOR")}
-    with ThreadPoolExecutor() as pool:
+    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor() as pool:
+        kept = Path(tmp, "calls")  # each call a test's stand-in for a host's tool was given
+        kept.touch()
+        env["WBC_CALLS"] = str(kept)
         runs = pool.map(lambda c: subprocess.run(c, cwd=cli, env=env, capture_output=True, text=True), checks.values())
         for name, r in zip(checks, runs):
             if r.returncode:
                 errors.append(f"cli: {name} fails:\n" + "\n".join((r.stdout + r.stderr).strip().splitlines()[-40:]))
+        check_cli_flags(kept.read_text().splitlines())
 
 
 # Those that wait on other programs, side by side.
@@ -357,7 +361,7 @@ if "--cli" not in sys.argv:
     check_proposals()
     check_evals()
     check_specs()
-    slow += [check_cli_flags, check_markdown]
+    slow.append(check_markdown)
 with ThreadPoolExecutor() as pool:
     list(pool.map(lambda check: check(), slow))
 for e in errors:

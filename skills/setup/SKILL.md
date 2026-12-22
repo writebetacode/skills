@@ -13,10 +13,7 @@ Ask via `same-page`. Never install or log in yourself: give them the command to 
 A repo's files go in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo main <path>`, failing → skip that path, saying why. `~/.claude/`: `$CLAUDE_CONFIG_DIR` if set.
 
 1. Repos: this one, paths the user names, or each repo up to two levels under a folder they name (`find <folder> -maxdepth 3 -name .git -type d`); rerun → also those `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo related <repo>` prints.
-2. Tools: git 2.38+, jq, npx, Node 22.18+ (`${CLAUDE_PLUGIN_ROOT}/bin/wbc --version`; exit 3 → its words, how to update included), and each host's CLI logged in, the host per repo from `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo host` (exit 1 → ask) and its host name (`wbc repo host --name`, which sees through SSH aliases); Jira's if they use it (ask).
-   - `gh auth status --hostname <host>`; `gh auth login --hostname <host> --web`
-   - `glab auth status --hostname <host>`; `glab auth login --hostname <host> --web`
-   - `acli jira auth status`; `acli jira auth login --web`; <https://developer.atlassian.com/cloud/acli/>
+2. Tools: git 2.38+, jq, npx, Node 22.18+ (`${CLAUDE_PLUGIN_ROOT}/bin/wbc --version`; exit 3 → its words, how to update included), and each repo's host logged in: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo logins <repo>… [--jira]`, `--jira` if they use Jira (ask): a line per host, each not ready with the command that fixes it, and any other place they're logged in.
 3. `## Related repos`, that heading exactly (scripts read it), only from evidence in the code, never names. Each link → a line in both repos: the other's name (`origin`'s owner/repo, else folder), its path from this main checkout, how they relate in ≤12 words:
    - ✓ `- acme/web (../web): imports @acme/cart; calls /api/cart/*`
 4. `## Debug tools`, for repos with none in `CLAUDE.md` or `CLAUDE.local.md`: propose lines from what the repo shows and connected tools, databases read-only, for the user to confirm or fill in. Secrets by name, never value.
@@ -30,7 +27,7 @@ A repo's files go in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo main
    ```
 
 6. Tool hubs, with a vault set or agreed: [tools.md](tools.md).
-7. `## Daily` in `~/.claude/CLAUDE.md`: offer, among step 9's changes and never as a question of its own, each host logged in at step 2 (`GitHub`, `GitLab: <host>`, `Jira`) and each connected chat, docs or ticket tool (`Slack: <tool>, <channels or DMs>`); add only lines it lacks.
+7. `## Daily` in `~/.claude/CLAUDE.md`: offer, among step 9's changes and never as a question of its own, each host logged in at step 2, named as its line starts (`GitHub`, `GitLab: <host>`, `Jira`) and each connected chat, docs or ticket tool (`Slack: <tool>, <channels or DMs>`); add only lines it lacks.
 8. Claude Code settings: Settings below.
 9. Show every change, file by file, each line it adds as written. Confirmed → write in this order, stopping at a failed write:
    1. `git -C <repo> check-ignore -q CLAUDE.local.md` fails anywhere → ask once, then add `CLAUDE.local.md` to `git config --global --includes --path core.excludesFile`; unset → give them a `!` command adding it to `${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore`.
