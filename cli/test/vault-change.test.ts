@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { today, vaultWorld } from "./vault.ts";
@@ -99,6 +99,27 @@ test("two sessions changing one note at the same moment both land, and leave not
   for (let i = 0; i < 4; i++) assert.match(w.till(), new RegExp(`^ {2}- t${i}$`, "m"));
   assert.ok(w.till().endsWith(MINE));
   assert.equal(w.sh(`ls -A "${w.root}/topics"`).stdout, "till.md\n");
+});
+
+test("a change half written by one session is never taken for a note by another", () => {
+  const w = changing();
+  w.put("topics/.vault-note.abc123/other.md", "---\ntype: topic\n---\n\nHalf.\n");
+  w.sh(`mkdir "${w.root}/topics/.till.md.lock" && chmod 000 "${w.root}/topics/.till.md.lock"`);
+  assert.doesNotMatch(w.vault(["find", "--type", "topic"]), /other/);
+  assert.match(w.vault(["add", "other", "Now", "- x"]), /^1: no note named other/);
+  w.sh(`rmdir "${w.root}/topics/.till.md.lock"`);
+});
+
+test("a call told to stop finishes the change it's on, so no later one is kept waiting", () => {
+  const w = vaultWorld("work");
+  w.put("topics/till.md", hub("type: topic\nstatus: old\n", "One.\n"));
+  writeFileSync(join(w.home, "obsidian"), "wait");
+  const lock = `${w.root}/topics/.till.md.lock`;
+  w.sh(`"${w.bin}" vault set till status live & call=$!
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do [ -d "${lock}" ] && break; sleep 0.1; done
+sleep 0.1; kill -TERM $call; wait $call`);
+  assert.equal(existsSync(lock), false);
+  assert.match(w.text("topics/till.md"), /^status: live$/m);
 });
 
 test("a note keeps its mode, and one that's a link is written where it points", () => {

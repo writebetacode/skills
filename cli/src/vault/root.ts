@@ -1,10 +1,20 @@
-import { readFileSync, realpathSync, statSync } from "node:fs";
+import { accessSync, constants, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { Refused, run } from "../shell.ts";
 
 /** What your global CLAUDE.md says of the vault: `folder` is undefined when it names one that can't be reached. */
 type Named = { given: string; folder: string | undefined; tool: boolean; conf: string };
+
+/** A folder's place on disk, or nothing when it isn't one that can be read: gone, unplugged or off limits. */
+function reachable(path: string): string | undefined {
+  try {
+    accessSync(path, constants.R_OK | constants.X_OK);
+    return statSync(path).isDirectory() ? realpathSync(path) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * The "- Knowledge: <path>" line under "## Vault", its path up to a trailing "(…)", "~" or a relative path read from the
@@ -20,8 +30,7 @@ function named(): Named | undefined {
     if (!value) continue;
     const given = value.replace(/\s*\([^()]*\)$/, "");
     const path = resolve(homedir(), given.replace(/^~(?=\/|$)/, homedir()));
-    const folder = statSync(path, { throwIfNoEntry: false })?.isDirectory() ? realpathSync(path) : undefined;
-    return { given: path, folder, tool: /\(.*command-line tool.*\)/.test(value), conf };
+    return { given: path, folder: reachable(path), tool: /\(.*command-line tool.*\)/.test(value), conf };
   }
   return undefined;
 }

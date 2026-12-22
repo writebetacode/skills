@@ -123,4 +123,9 @@ test("a plan's record of where each spec started is kept a line per area, its co
   assert.equal(w.vault(["plan-specs", "list", plan, "other"]), "");
   assert.equal(w.text("plans/gift/specs/cart.md"), "# Cart\n");
   assert.match(w.vault(["plan-specs", "set", w.repo, "cart", w.repo, "x.md"]), /isn't in the knowledge vault/);
+  // An area names a file in the plan's specs, so it can't climb out of them.
+  const before = w.text("plans/gift/status.md");
+  for (const area of ["../../../../out", "../cart"])
+    assert.match(w.vault(["plan-specs", "set", plan, area, w.repo, "x.md"]), /isn't an area's name/);
+  assert.equal(w.text("plans/gift/status.md"), before);
 });

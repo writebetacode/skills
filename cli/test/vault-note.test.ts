@@ -85,12 +85,18 @@ test("nothing outside the vault is made, moved or changed, even through a path t
   const outside = join(w.home, "docs/mine.md");
   w.write("docs/mine.md", "---\ntype: topic\n---\n\nMine.\n", w.home);
   w.sh(`ln -s "${w.home}/docs" "${w.root}/out"`);
+  w.sh(`mkdir "${w.root}/topics"; ln -s "${outside}" "${w.root}/topics/mine.md"`);
+  w.sh(`ln -s "${w.home}/docs/none.md" "${w.root}/topics/none.md"`);
   const before = [snapshot(join(w.home, "docs")), snapshot(w.repo), readdirSync(w.home)];
   const tries = [
     ["set", outside, "status", "x"],
     ["add", `${w.root}/../docs/mine.md`, "Now", "x"],
     ["push", "out/mine.md", "tags", "x"],
     ["touch", "topics/../../docs/mine.md"],
+    ["add", `${w.root}/topics/mine.md`, "Now", "- x"],
+    ["set", "topics/mine.md", "status", "x"],
+    ["new", "topic", "mine"],
+    ["new", "topic", "none"],
     ["move", outside, `${w.root}/topics`],
     ["move", "shop", w.home],
     ["move", "shop", `${w.root}/not/there/../../..`],

@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { same } from "../shell.ts";
 
 /**
  * Runs Obsidian's command-line tool from a vault's folder and returns what it said, or nothing when it failed. A
@@ -51,7 +52,7 @@ export function appIn(folder: string): { tool: boolean; bases: "on" | "off" | "u
   const path = obsidian(folder, ["vault", "info=path"])
     ?.match(/^\/.*$/m)?.[0]
     ?.trimEnd();
-  const tool = path !== undefined && join(path) === folder;
+  const tool = path !== undefined && same(path, folder);
   const plugins = tool ? obsidian(folder, ["plugins:enabled", "filter=core"]) : undefined;
   if (plugins) return { tool, bases: /^bases(\t|$)/im.test(plugins) ? "on" : "off" };
   const core = settings(folder, "core-plugins.json");

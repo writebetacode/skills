@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { mainCheckout, originOf, repoName } from "../repo.ts";
-import { Refused } from "../shell.ts";
+import { Refused, same } from "../shell.ts";
 import { readNote } from "./files.ts";
 import { newNote, setProperty, Taken } from "./note.ts";
 import { vaultOrRefuse } from "./root.ts";
@@ -27,7 +27,7 @@ function claim(cwd: string, name: string, hubs: string): string {
     return newNote(cwd, "repo", name, hubs);
   } catch (error) {
     if (!(error instanceof Taken)) throw error;
-    const isFree = dirname(error.path) === resolve(hubs) && !readNote(error.path).properties.origin?.length;
+    const isFree = same(dirname(error.path), hubs) && !readNote(error.path).properties.origin?.length;
     if (isFree) return error.path;
     throw new Refused(
       `the name ${name} is taken by ${error.path}: ask the user for another, then the same command with --name <it>`,

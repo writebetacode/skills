@@ -5,16 +5,17 @@ import { world } from "./world.ts";
 
 export const today = localDay();
 
-/** A stand-in for Obsidian's command-line tool, which does what `$HOME/obsidian` says: work, fail, or hang. */
+/** A stand-in for Obsidian's command-line tool, which does what `$HOME/obsidian` says: work, wait, fail, or hang. */
 const OBSIDIAN = `#!/bin/sh
 echo "$*" >> "$HOME/obsidian-said"
 case $(cat "$HOME/obsidian") in
   hang) trap '' TERM; sleep 30 ;;
+  wait) sleep 1 ;;
   fail) echo "Error: it didn't work"; exit 0 ;;
 esac
 value() { printf '%s' "\${1#*=}"; }
 case $1 in
-  vault) pwd -P ;;
+  vault) pwd ;;
   folders) find . -type d | sed 's|^\\./||' ;;
   plugins:enabled) echo bases ;;
   move) mv "$(value "$2")" "$(value "$3")" ;;

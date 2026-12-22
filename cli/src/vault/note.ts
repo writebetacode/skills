@@ -58,14 +58,25 @@ function refuseClimb(given: string, vault: string | undefined): void {
     throw new Refused(`${given}: a path with .. in it isn't taken while a knowledge vault is set`);
 }
 
+/** Refuses a note that's a link to a file outside the vault: changing it would change that file. */
+function refuseLinkOut(path: string, vault: string | undefined): void {
+  if (!vault || !lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink()) return;
+  const file = existsSync(path) ? realpathSync(path) : undefined;
+  if (!file?.startsWith(`${vault}/`))
+    throw new Refused(
+      `${path} is a link to a file outside the knowledge vault: with a vault set, only notes there are changed`,
+    );
+}
+
 /** The place of a path given, refused when it's outside the vault. */
-function placeInVault(cwd: string, given: string, vault: string | undefined): string {
+export function placeInVault(cwd: string, given: string, vault: string | undefined): string {
   refuseClimb(given, vault);
   const path = placeOf(resolve(cwd, given));
   if (vault && path !== vault && !path.startsWith(`${vault}/`))
     throw new Refused(
       `${given} isn't in the knowledge vault at ${vault}: with a vault set, only notes there are changed`,
     );
+  refuseLinkOut(path, vault);
   return path;
 }
 
@@ -138,6 +149,8 @@ export function newNote(cwd: string, kind: string, given: string, folder?: strin
   if (!existsSync(template)) throw new Refused(`no template for a ${kind} note`);
   mkdirSync(to, { recursive: true });
   const path = join(to, `${name}.md`);
+  // A link isn't among the vault's notes, and writing to it would write where it points.
+  if (lstatSync(path, { throwIfNoEntry: false })) throw new Taken(path);
   if (vault && isOwn && usesObsidian() && fillsTemplates(vault) && knowsFolder(vault, to))
     obsidian(vault, ["create", `path=${relative(vault, path)}`, `template=${kind}`]);
   if (!statSync(path, { throwIfNoEntry: false })?.size) {
@@ -365,7 +378,13 @@ function rewrite(note: string, edit: (lines: string[]) => string[]): string {
   return note;
 }
 
-/** Holds a lock beside a note while it's read and written, so two calls at once both land. */
+const STOPS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+const finishFirst = () => {};
+
+/**
+ * Holds a lock beside a note while it's read and written, so two calls at once both land. A call told to stop finishes
+ * the change first: ended there, it would leave its lock, and every later call would wait on it and give up.
+ */
 function locked<T>(note: string, work: () => T): T {
   const lock = join(dirname(note), `.${basename(note)}.lock`);
   for (let tries = 0; ; tries++) {
@@ -379,10 +398,12 @@ function locked<T>(note: string, work: () => T): T {
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
     }
   }
+  for (const stop of STOPS) process.on(stop, finishFirst);
   try {
     return work();
   } finally {
     rmdirSync(lock);
+    for (const stop of STOPS) process.off(stop, finishFirst);
   }
 }
 

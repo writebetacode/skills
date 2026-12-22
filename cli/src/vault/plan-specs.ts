@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, join } from "node:path";
 import { defaultBranch, mainOf, originOf } from "../repo.ts";
 import { git, Refused } from "../shell.ts";
+import { placeInVault } from "./note.ts";
 import { vaultIfSet } from "./root.ts";
 
 // A plan's record of where each spec started: its status.md's `spec: <draft | approved <date>>: <area> <repo>@<commit>
@@ -33,9 +34,11 @@ export const specStarts = (folder: string, repo?: string): SpecStart[] =>
  * plan's own copy from it. Says `copied`, `new` for one that starts empty, or `kept` for a copy already there.
  */
 export function startSpec(cwd: string, given: string, area: string, repo: string, path: string): string {
-  const folder = resolve(cwd, given);
+  if (!/^[^/\\\s@]+$/.test(area))
+    throw new Refused(`${area} isn't an area's name: it names a file in the plan's specs`);
   const vault = vaultIfSet();
-  if (vault && !folder.startsWith(`${vault}/`)) throw new Refused(`${given} isn't in the knowledge vault at ${vault}`);
+  const folder = placeInVault(cwd, given, vault);
+  const copy = placeInVault(cwd, join(folder, "specs", `${area}.md`), vault);
   const { file, text, state, entries } = statusOf(folder);
   const main = mainOf(cwd, repo);
   const name = defaultBranch(main);
@@ -52,7 +55,6 @@ export function startSpec(cwd: string, given: string, area: string, repo: string
     text.replace(LINE, () => `spec: ${state}: ${list}`),
   );
 
-  const copy = join(folder, "specs", `${area}.md`);
   if (existsSync(copy)) return "kept";
   mkdirSync(join(folder, "specs"), { recursive: true });
   const was = code ? undefined : git(["show", `${start.commit}:${path}`], main);

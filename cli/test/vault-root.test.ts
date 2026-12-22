@@ -31,6 +31,31 @@ test("no vault set sends you to setup, and one that can't be reached says which,
   );
 });
 
+test("a vault that's off limits counts as out of reach, and stops nothing that doesn't need it", () => {
+  const w = world();
+  w.sh(`chmod 000 "${w.vault}"`);
+  const { status, stderr } = w.wbc(["vault", "find"]);
+  assert.deepEqual([status, /isn't a folder that can be reached/.test(stderr)], [1, true], stderr);
+  assert.equal(w.wbc(["repo", "name"]).stdout, "origin\n");
+  w.sh(
+    `chmod 755 "${w.vault}"; mkdir "${w.home}/shut" && mv "${w.vault}" "${w.home}/shut/vault" && chmod 000 "${w.home}/shut"`,
+  );
+  writeFileSync(join(w.home, ".claude/CLAUDE.md"), "## Vault\n- Knowledge: ~/shut/vault\n");
+  assert.match(w.wbc(["vault", "find"]).stderr, /^the knowledge vault .* isn't a folder that can be reached/);
+  assert.equal(w.wbc(["repo", "name"]).stdout, "origin\n");
+  w.sh(`chmod 755 "${w.home}/shut"`);
+});
+
+test("a vault opened through a link is the same vault, to Obsidian and to a repo's hub", () => {
+  const w = vaultWorld("work");
+  w.sh(`ln -s "${w.root}" "${w.home}/linked"`);
+  w.git(["remote", "set-url", "origin", "git@github.com:acme/shop.git"]);
+  // Obsidian says the path the vault was opened by.
+  w.sh(`sed -i.bak 's|  vault) pwd ;;|  vault) echo "$HOME/linked" ;;|' "${w.top}/tools/obsidian"`);
+  assert.equal(w.vault(["root", "--app", join(w.home, "linked")]), "tool: yes\nbases: on");
+  assert.equal(w.vault(["repo", w.repo, join(w.home, "linked/repos")]), "repos/shop.md");
+});
+
 test("every vault command refuses with no vault set, making nothing", () => {
   const w = world({ vault: false });
   for (const args of [

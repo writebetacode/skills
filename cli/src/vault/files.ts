@@ -16,7 +16,10 @@ export type Kind = "note" | "work" | "doc" | "template" | "file";
 /** `folder`: the folder record it belongs to; `own`: that record's own note. */
 export type VaultFile = { kind: Kind; path: string; folder?: string; own?: string };
 
-/** Every file in the vault but Obsidian's own, or those named, sorted into what each is: the one place that says. */
+/**
+ * Every file in the vault, or those named, sorted into what each is: the one place that says. Hidden folders are left
+ * out: Obsidian's own, and what another call is halfway through writing.
+ */
 export function vaultFiles(vault: string, paths = everyFile(vault)): VaultFile[] {
   const hasIdeas = existsSync(join(vault, "templates/idea.md"));
   return paths.flatMap((path) => (path.startsWith(`${vault}/`) ? sortFile(vault, path, hasIdeas) : []));
@@ -36,8 +39,8 @@ function everyFile(vault: string): string[] {
   const walk = (folder: string): string[] =>
     readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
       const path = join(folder, entry.name);
-      if (folder === vault && (entry.name === ".obsidian" || entry.name === ".trash")) return [];
-      return entry.isDirectory() ? walk(path) : entry.isFile() ? path : [];
+      if (entry.isDirectory()) return entry.name.startsWith(".") ? [] : walk(path);
+      return entry.isFile() ? path : [];
     });
   return walk(vault);
 }
