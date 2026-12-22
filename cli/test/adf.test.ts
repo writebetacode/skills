@@ -37,7 +37,7 @@ test("what it makes is what Jira takes: no empty text, no list with no item, cod
       if (marks.includes("code")) assert.ok(marks.every((mark) => mark === "code" || mark === "link"));
     }
     if (/List$|^blockquote$/.test(node.type)) assert.ok(node.content?.length);
-    if (/listItem|blockquote/.test(inside)) assert.doesNotMatch(node.type, /heading|rule/);
+    if (/listItem|blockquote/.test(inside)) assert.doesNotMatch(node.type, /heading|rule|blockquote/);
     for (const child of node.content ?? []) each(child, node.type);
   };
   for (const odd of [
@@ -47,6 +47,8 @@ test("what it makes is what Jira takes: no empty text, no list with no item, cod
     "**`x`**",
     "[`x`](https://e.co)",
     "> # Big\n> ---",
+    ">",
+    "- a\n  > # b\n  > > c",
     "- a\n\n- b",
     "```\n```",
     "##  ",
@@ -57,6 +59,58 @@ test("what it makes is what Jira takes: no empty text, no list with no item, cod
 
 test("a box to tick, which Jira shows as brackets, is a bullet", () => {
   assert.equal(fromAdf(toAdf("- [ ] An empty cart costs nothing")), "- An empty cart costs nothing");
+});
+
+const said = (...content: Node[]): Node => ({ type: "doc", content: [{ type: "paragraph", content }] });
+const words = (text: string, ...marks: (string | NonNullable<Node["marks"]>[number])[]): Node => ({
+  ...{ type: "text", text },
+  marks: marks.map((mark) => (typeof mark === "string" ? { type: mark } : mark)),
+});
+const LINK = { type: "link", attrs: { href: "https://e.co/r" } };
+
+test("marks on the same words come back together, in whichever order Jira gives them", () => {
+  for (const [doc, markdown] of [
+    [said(words("cart()", LINK, "code")), "[`cart()`](https://e.co/r)"],
+    [said(words("cart()", "code", LINK)), "[`cart()`](https://e.co/r)"],
+    [said(words("Really", "strong", "em")), "**_Really_**"],
+    [said(words("Really", "em", "strong")), "**_Really_**"],
+    [said(words("Gone", "em", "strike", LINK)), "[~~*Gone*~~](https://e.co/r)"],
+  ] as const) {
+    assert.equal(fromAdf(doc), markdown);
+    assert.deepEqual(beyondMarkdown(doc), []);
+    assert.equal(fromAdf(toAdf(markdown)), markdown);
+  }
+});
+
+test("words whose look or meaning a trip through Markdown would change are named", () => {
+  assert.deepEqual(beyondMarkdown(said(words("not", "underline"), words("H"), words("2", "subsup"))), [
+    "underline",
+    "subsup",
+  ]);
+  for (const text of ["2 *is* not a stress", "`a` typed bare", "# not a heading", "1. not a list"])
+    assert.deepEqual(beyondMarkdown(said({ type: "text", text })), ["words Markdown would read another way"], text);
+  assert.deepEqual(beyondMarkdown(said(words("re"), words("al", "em"), words("ly"))), [
+    "words Markdown would read another way",
+  ]);
+});
+
+test("what Jira adds that changes nothing isn't in the way", () => {
+  const doc: Node = {
+    type: "doc",
+    content: [
+      { type: "heading", attrs: { level: 2, localId: "a1" }, content: [{ type: "text", text: "Steps " }] },
+      {
+        type: "orderedList",
+        attrs: { order: 1 },
+        content: [{ type: "listItem", content: [{ type: "paragraph", content: [words("Open"), words(" it")] }] }],
+      },
+      { type: "codeBlock", attrs: { language: null }, content: [{ type: "text", text: "x" }] },
+      { type: "paragraph", content: [{ type: "text", text: "See https://e.co/r" }, { type: "hardBreak" }] },
+      { type: "paragraph", content: [{ type: "inlineCard", attrs: { url: "https://e.co/r" } }] },
+      { type: "paragraph" },
+    ],
+  };
+  assert.deepEqual(beyondMarkdown(doc), []);
 });
 
 test("what Jira alone has is read, and named as what Markdown would lose", () => {

@@ -22,7 +22,9 @@ export function githubReader(site: string, cwd: string) {
     /** An answer with parts missing still counts: a repo the user can't see says nothing about the others. */
     query: <T>(question: string): T => {
       const asked = question.replaceAll(/\s+/g, " ").trim();
-      if (/\bmutation\b/i.test(asked)) throw new Error("a reader asks, and changes nothing");
+      // A repo's name, always in quotes, can hold any word.
+      if (/\bmutation\b/i.test(asked.replaceAll(/"(?:[^"\\]|\\.)*"/g, "")))
+        throw new Error("a reader asks, and changes nothing");
       const ran = gh.tries(["api", "graphql", "--hostname", site, "-f", `query=${asked}`]);
       const said = ran.out.trimStart().startsWith("{")
         ? gh.read<{ data?: T | null; errors?: { message: string }[] }>(ran.out)

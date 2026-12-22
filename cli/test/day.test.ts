@@ -3,6 +3,7 @@ import { mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } fro
 import { join } from "node:path";
 import { test } from "node:test";
 import { COMMANDS } from "../src/commands.ts";
+import { githubReader } from "../src/hosts/reader.ts";
 import { type Hosted, hosted } from "./hosts.ts";
 
 const GH = "https://github.com/acme";
@@ -305,6 +306,63 @@ test("GitLab: reviews never answered or pushed to since, to-dos, your merge requ
   assert.deepEqual(w.writes(), []);
 });
 
+test("a mention on your own merge request or ticket shows there alone, a comment's address and all", () => {
+  const w = working("- GitLab: gitlab.acme.test");
+  github(w);
+  const get = (route: string, says: unknown) =>
+    w.answer("glab", `api --method GET ${route} --hostname gitlab.acme.test*`, says);
+  const mr = { iid: 7, title: "Speed up checkout", web_url: `${GL}/shop/-/merge_requests/7`, source_branch: "feat/x" };
+  const todo = (target_url: string) => ({
+    ...{ action_name: "mentioned", target_type: "MergeRequest", target_url, target: { title: "x" } },
+    created_at: "2026-12-16T10:00:00.000Z",
+  });
+  get("user", { username: "eval-user" });
+  w.answer("glab", "api user --hostname gitlab.acme.test", { username: "eval-user" });
+  get("todos[?]*", [todo(`${mr.web_url}#note_5`), todo(`${GL}/shop/-/issues/4#note_77`)]);
+  get("merge_requests[?]scope=all*", []);
+  get("merge_requests[?]scope=created_by_me*", [mr]);
+  const whole = { ...mr, author: { username: "eval-user" }, state: "opened", sha: "abc", target_branch: "main" };
+  w.answer("glab", "api projects/acme%2Fshop/merge_requests/7 *", {
+    ...whole,
+    draft: true,
+    reviewers: [],
+    description: "",
+  });
+  w.answer("glab", "api projects/acme%2Fshop/merge_requests/7/approvals *", { approved_by: [], approvals_left: 1 });
+  w.answer("glab", "api projects/acme%2Fshop/merge_requests/7/discussions[?]*", []);
+  get("issues[?]scope=assigned_to_me*", [
+    { iid: 4, web_url: `${GL}/shop/-/work_items/4`, title: "Faster", labels: [] },
+  ]);
+  const said = w.inbox();
+  assert.doesNotMatch(said, /# For others/);
+  assert.match(
+    said,
+    /\[#4 Faster\][^\n]*\n {2}- reply owed, 2026-12-16: \[there\]\(\S+\/issues\/4#note_77\), mentioned/,
+  );
+});
+
+test("a repo named for what a reader never sends is read like any other", () => {
+  const w = working("- GitHub");
+  github(w);
+  w.git(["remote", "set-url", "origin", "git@github.com:acme/mutation-testing.git"]);
+  assert.equal(w.inbox(), "nothing is waiting on you there");
+  assert.match(w.log(), /name:"mutation-testing"/);
+  assert.deepEqual(w.writes(), []);
+  assert.throws(() => githubReader("github.com", w.repo).query("mutation{x}"), /changes nothing/);
+});
+
+test("the days it gives are yours, not the host's", () => {
+  const w = working("- GitHub");
+  const night = "2026-12-15T03:00:00Z";
+  const asked = { url: `${GH}/web/pull/12`, title: "Saved carts", createdAt: night, author: { login: "dana" } };
+  const said = own(7, "Speed up checkout", { isDraft: true, comments: nodes([by("dana", "Why?", night)]) });
+  github(w, { asked: found([asked]), own: found([said]) }, [notice("mention", "Refunds", "issues/9", night)]);
+  const there = inZone(w, "America/New_York", "day inbox");
+  for (const words of [/opened 2026-12-14/, /mention, 2026-12-14/, /reply owed, 2026-12-14/])
+    assert.match(there, words);
+  assert.match(inZone(w, "Asia/Tokyo", "day inbox"), /opened 2026-12-15/);
+});
+
 test("Jira's tickets come by priority, and one heads the PR that names its key, a word only shaped like a key passed over", () => {
   const w = working("- GitHub\n- Jira");
   github(w, { own: found([own(7, "Speed up UTF-8 checkout", { body: "For SHOP-4.", isDraft: true })]) });
@@ -493,6 +551,27 @@ test("what you did on a day is that day where you are, on GitHub and GitLab alik
   );
   assert.match(w.log(), /events\?after=2026-12-13&before=2026-12-17/);
   assert.deepEqual(w.writes(), []);
+});
+
+test("on GitLab a tag is one, and a branch taken away is no push", () => {
+  const w = working("- GitLab: gitlab.acme.test");
+  const pushed = (action_name: string, ref: string, ref_type: string, action: string) => ({
+    ...{ project_id: 3, action_name, target_type: null, created_at: "2026-12-15T12:00:00.000Z" },
+    push_data: { ref, ref_type, action },
+  });
+  w.answer("glab", "api --method GET events[?]* --hostname *", [
+    pushed("deleted", "feat/x", "branch", "removed"),
+    pushed("pushed new", "v1.2.0", "tag", "created"),
+    pushed("pushed new", "feat/y", "branch", "created"),
+  ]);
+  w.answer("glab", "api --method GET projects/3 --hostname *", {
+    web_url: `${GL}/shop`,
+    path_with_namespace: "acme/shop",
+  });
+  assert.match(
+    says(w, ["day", "activity", "2026-12-15"]),
+    /- \[acme\/shop\]\(\S+\): pushed to feat\/y, tagged v1\.2\.0$/,
+  );
 });
 
 test("a project that's gone since doesn't hide the rest of the day", () => {

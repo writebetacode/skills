@@ -182,6 +182,10 @@ export function moveTicket(cwd: string, given: string, to: string, duplicate: st
   const isThere = (now: Ticket) =>
     to === "close" ? !now.open : to === "reopen" ? now.open : now.status.toLowerCase() === to.toLowerCase();
   const says = (now: Ticket) => `${now.key} is ${stateOf(now)}`;
+  if (isThere(ticket) && original)
+    throw new Refused(
+      `${says(ticket)} already, so it wasn't marked a duplicate of ${original.key}: \`wbc ticket link '${given}' related '${duplicate}'\` ties the two\n${ticket.url}`,
+    );
   if (isThere(ticket)) return `${says(ticket)} already: ${ticket.url}`;
   const refused = triedTo(() => tracker.move(ticket, to, original));
   const now = tracker.ticket(ticket.key) ?? ticket;

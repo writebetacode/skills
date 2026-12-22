@@ -341,6 +341,15 @@ ${w.key(40)} ${title} (${state}, nobody) ${w.link(40)}`,
     refuses(w, ["move", w.key(42), "reopen", "--duplicate-of", w.key(12)], /--duplicate-of goes with close/, 2);
   });
 
+  test(`${tracker}: one closed already isn't said to be a duplicate when nothing marked it one`, () => {
+    const w = tracked(tracker);
+    w.there(12);
+    w.ticket({ open: false });
+    const why = new RegExp(`${w.key(42)} is closed.* already, so it wasn't marked a duplicate of ${w.key(12)}`);
+    refuses(w, ["move", w.key(42), "close", "--duplicate-of", w.key(12)], why);
+    assert.deepEqual(w.writes(), []);
+  });
+
   test(`${tracker}: nothing here deletes a ticket`, () => {
     const w = tracked(tracker);
     for (const word of ["delete", "remove"]) assert.equal(w.wbc(["ticket", word, w.key(42)]).status, 2);

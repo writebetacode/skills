@@ -32,7 +32,7 @@ type EventJson = {
   target_iid: number | null;
   target_title: string | null;
   created_at: string;
-  push_data?: { ref: string; ref_type: string };
+  push_data?: { ref: string; ref_type: string; action: string };
   note?: { noteable_type: string; noteable_iid?: number };
 };
 const PATH = /^https?:\/\/[^/]+\/(.+?)\/-\//;
@@ -136,8 +136,12 @@ export function gitlabFeed(site: string, cwd: string): Feed {
         const kind = PLACES[note?.noteable_type ?? event.target_type ?? ""];
         const iid = note ? note.noteable_iid : event.target_iid;
         const word = note ? "commented" : action_name;
-        if (push_data) add(project.web_url, `pushed to ${push_data.ref}`, project.path_with_namespace);
-        else if (kind && iid) add(`${project.web_url}/-/${kind}/${iid}`, word, target_title ?? `${kind} ${iid}`);
+        if (push_data) {
+          const { ref, ref_type, action } = push_data;
+          const did = ref_type === "tag" ? `tagged ${ref}` : `pushed to ${ref}`;
+          // A branch or tag taken away is an event of the same kind.
+          if (action !== "removed") add(project.web_url, did, project.path_with_namespace);
+        } else if (kind && iid) add(`${project.web_url}/-/${kind}/${iid}`, word, target_title ?? `${kind} ${iid}`);
         else add(project.web_url, word, project.path_with_namespace);
       }
       const items = all().map((each) => {

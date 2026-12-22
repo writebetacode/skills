@@ -43,7 +43,8 @@ writes() {
     prev=$a
   done
   case " $* " in
-    *" graphql "*) case "$*" in *mutation*) return 0 ;; esac; grep -q mutation "$own.handed"; return ;;
+    # The word opening one, never a repo's name that holds it.
+    *" graphql "*) { printf '%s\n' "$*"; cat "$own.handed"; } | grep -qE 'mutation([[:space:]({\\]|$)'; return ;;
   esac
   case $method in GET | get) return 1 ;; '') [ -n "$hands" ] ;; *) return 0 ;; esac
 }

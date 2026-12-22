@@ -7,6 +7,7 @@ import { loggedIn } from "./hosts/tool.ts";
 import type { Assigned, Feed, Listed, Note, Owed, Own, Repo, Review, TrackerReads, Update } from "./hosts/types.ts";
 import { originOf } from "./repo.ts";
 import { triedTo } from "./shell.ts";
+import { localDay } from "./vault/check.ts";
 import { claudeSection } from "./vault/root.ts";
 
 const FEEDS = { github: githubFeed, gitlab: gitlabFeed };
@@ -65,9 +66,13 @@ function asking() {
   return { part, unread, failed, cut };
 }
 
-/** One thing's address however its host writes it: GitLab gives an issue two. */
-const sameUrl = (url: string) => url.replace("/-/work_items/", "/-/issues/").toLowerCase();
-const day = (at: string) => at.slice(0, 10);
+/** One thing's address however its host writes it: GitLab gives an issue two, and adds a comment's place to either. */
+const sameUrl = (url: string) => url.replace(/#.*$/, "").replace("/-/work_items/", "/-/issues/").toLowerCase();
+/** The user's own day a moment falls on, since hosts give theirs in UTC. */
+const day = (at: string) => {
+  const moment = new Date(at);
+  return Number.isNaN(moment.getTime()) ? at.slice(0, 10) : localDay(0, moment);
+};
 const link = (title: string, url: string) => `[${title.replaceAll(/([[\]])/g, "\\$1")}](${url})`;
 /** How a ticket is named beside its title: Jira's key says which it is by itself. */
 const called = ({ key, title }: { key: string; title: string }) => `${key} ${title}`;
@@ -224,7 +229,8 @@ export function inbox(cwd: string): string {
   ].join("\n\n");
 }
 
-const once = (list: Owed[]) => list.filter(({ url }, i) => list.findIndex((each) => each.url === url) === i);
+const once = (list: Owed[]) =>
+  list.filter(({ url }, i) => list.findIndex((each) => sameUrl(each.url) === sameUrl(url)) === i);
 
 /** The user's work: each ticket with the pull requests that name it, each other pull request by itself. */
 function worksOf(pulls: Own[], tickets: Assigned[], owed: Owed[]): Work[] {

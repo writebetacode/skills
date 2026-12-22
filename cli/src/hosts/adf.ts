@@ -50,7 +50,7 @@ function blocks(lines: string[]): Node[] {
       i++;
     } else if (QUOTE.test(line)) {
       const inside = blocks(take((each) => QUOTE.test(each)).map((each) => each.replace(QUOTE, "")));
-      made.push({ type: "blockquote", content: inside.map(plainBlock) });
+      if (inside.length) made.push({ type: "blockquote", content: inside.flatMap(plainBlock) });
     } else if (ITEM.test(line)) made.push(...lists(take((each) => ITEM.test(each) || /^\s+\S/.test(each))));
     else made.push(paragraph(take((each) => isText(each)).join("\n")));
   }
@@ -60,8 +60,9 @@ function blocks(lines: string[]): Node[] {
 const isText = (line: string) =>
   line.trim() !== "" && ![FENCE, HEADING, RULE, ITEM, QUOTE].some((other) => other.test(line));
 
-/** A quote or a list's item holds no heading or rule. */
-function plainBlock(node: Node): Node {
+/** A quote or a list's item holds no heading, rule or quote. */
+function plainBlock(node: Node): Node | Node[] {
+  if (node.type === "blockquote") return node.content ?? [];
   if (node.type === "heading") return { type: "paragraph", ...(node.content ? { content: node.content } : {}) };
   return node.type === "rule" ? paragraph("---") : node;
 }
@@ -76,7 +77,7 @@ function lists(lines: string[]): Node[] {
     while (i < lines.length && (/^\s*/.exec(lines[i] ?? "")?.[0].length ?? 0) > indent) i++;
     const inside = lines.slice(from, i);
     const deeper = Math.min(...inside.map((line) => /^\s*/.exec(line)?.[0].length ?? 0));
-    const nested = inside.length ? blocks(inside.map((line) => line.slice(deeper))).map(plainBlock) : [];
+    const nested = inside.length ? blocks(inside.map((line) => line.slice(deeper))).flatMap(plainBlock) : [];
     // A box to tick shows as bare brackets there.
     const own = paragraph(text.replace(/^\[ \]\s+/, ""));
     const type = number === undefined ? "bulletList" : "orderedList";
@@ -124,7 +125,7 @@ export function fromAdf(doc: Node | string | null | undefined): string {
   return (doc.content ?? []).map(shown).filter(Boolean).join("\n\n");
 }
 
-const attr = ({ attrs = {} }: Node, name: string) => (attrs[name] === undefined ? "" : `${attrs[name]}`);
+const attr = ({ attrs = {} }: Node, name: string) => `${attrs[name] ?? ""}`;
 const inset = (text: string, by: string) => text.replaceAll(/\n(?=.)/g, `\n${by}`);
 
 function shown(node: Node): string {
@@ -135,7 +136,7 @@ function shown(node: Node): string {
     content.map((item, i) => mark(i) + inset(shown(item), " ".repeat(mark(i).length))).join("\n");
   switch (type) {
     case "text":
-      return (node.marks ?? []).reduce(marked, node.text ?? "");
+      return marked(node);
     case "hardBreak":
       return "\n";
     case "heading":
@@ -184,19 +185,63 @@ function shown(node: Node): string {
   }
 }
 
-function marked(text: string, { type, attrs }: Mark): string {
-  if (type === "link") return attrs?.href === text ? text : `[${text}](${attrs?.href ?? ""})`;
-  const around = { code: "`", strong: "**", em: "*", strike: "~~" }[type] ?? "";
-  return around + text + around;
+/** Words with their marks around them, the same way out whichever order Jira has the marks in. */
+function marked({ text = "", marks = [] }: Node): string {
+  const has = (type: string) => marks.find((mark) => mark.type === type);
+  // Stars inside stars would be read as neither.
+  const around = { code: "`", em: has("strong") ? "_" : "*", strike: "~~", strong: "**" };
+  const said = Object.entries(around).reduce((all, [type, sign]) => (has(type) ? sign + all + sign : all), text);
+  const link = has("link");
+  return !link || link.attrs?.href === said ? said : `[${said}](${link.attrs?.href ?? ""})`;
 }
 
 const KEPT =
   "doc paragraph heading bulletList orderedList listItem codeBlock blockquote rule text hardBreak inlineCard";
-/** What a document holds that Markdown can't, by its names, so nothing is written over what would be lost. */
+const KEPT_MARKS = "link code em strike strong";
+const MISREAD = "words Markdown would read another way";
+
+/**
+ * What a document holds that wouldn't come back from Markdown as it was, by its names, so nothing is written over what
+ * would be lost.
+ */
 export function beyondMarkdown(doc: Node | string | null | undefined): string[] {
   if (!doc || typeof doc === "string") return [];
-  const own = KEPT.split(" ").includes(doc.type) ? [] : [doc.type];
+  const unknown = [...new Set(unknownIn(doc))];
+  const isSame = () => JSON.stringify(bare(doc)) === JSON.stringify(bare(toAdf(fromAdf(doc))));
+  return unknown.length || isSame() ? unknown : [MISREAD];
+}
+
+function unknownIn({ type, marks = [], content = [] }: Node): string[] {
   // A row in a table isn't one more thing.
-  const inside = own.length ? [] : (doc.content ?? []).flatMap(beyondMarkdown);
-  return [...new Set([...own, ...inside])];
+  if (!KEPT.split(" ").includes(type)) return [type];
+  const others = marks.map((mark) => mark.type).filter((mark) => !KEPT_MARKS.split(" ").includes(mark));
+  return [...others, ...content.flatMap(unknownIn)];
+}
+
+/** A document without what makes no difference to a reader: Jira's own ids, how text is cut up, blanks at the ends. */
+function bare(node: Node): unknown {
+  const { type, attrs = {}, content = [] } = node;
+  if (!content.some((each) => /^(?:text|hardBreak|inlineCard)$/.test(each.type))) {
+    const inside = content.map(bare).filter(Boolean);
+    if (type === "paragraph") return undefined;
+    return [type, attrs.level, attrs.order === 1 ? undefined : attrs.order, inside];
+  }
+  const words: { text: string; marks: string }[] = [];
+  for (const each of content) {
+    const text = each.type === "hardBreak" ? "\n" : each.type === "text" ? (each.text ?? "") : attr(each, "url");
+    // A bare address is a link either way.
+    const marks = (each.type === "text" ? (each.marks ?? []) : [])
+      .filter((mark) => mark.type !== "link" || mark.attrs?.href !== text)
+      .map((mark) => `${mark.type} ${mark.attrs?.href ?? ""}`)
+      .sort()
+      .join();
+    const last = words.at(-1);
+    if (last?.marks === marks) last.text += text;
+    else words.push({ text, marks });
+  }
+  const [first, last] = [words[0], words.at(-1)];
+  if (first) first.text = first.text.trimStart();
+  if (last) last.text = last.text.trimEnd();
+  const said = words.filter(({ text }) => text);
+  return said.length || type !== "paragraph" ? [type, attrs.level, attrs.language || undefined, said] : undefined;
 }
