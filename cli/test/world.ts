@@ -217,8 +217,13 @@ exit $bad
     Object.assign(process.env, env);
     return callWbc({ wbc: as, cwd: realpathSync(cwd) }, args);
   };
+  /** Goes on in another AI tool, or in a plain shell. */
+  const goInto = (tool?: Running) => {
+    for (const set of Object.values(SET)) for (const name of Object.keys(set)) delete (env as NodeJS.ProcessEnv)[name];
+    if (tool) Object.assign(env, SET[tool]);
+  };
   const read = (path: string) => readFileSync(path, "utf8");
-  return { tree, top, home, vault, repo, bin, env, sh, git, write, commit, plan, wbc, read };
+  return { goInto, tree, top, home, vault, repo, bin, env, sh, git, write, commit, plan, wbc, read };
 }
 
 /** A folder by a path that reads the same but isn't in a temp folder, whose sessions are left out. */

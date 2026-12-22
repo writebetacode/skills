@@ -44,8 +44,8 @@ function waitsOf(plan: Plan, pr: Pr): Wait[] {
 
 const toDo = ({ prs }: Plan) => prs.filter(({ state }) => state === "todo");
 
-/** The first PR not started that has all it needs. */
-export const toStart = (plan: Plan): Pr | undefined => toDo(plan).find((pr) => !waitsOf(plan, pr).length);
+/** Whether a PR isn't started and has all it needs. */
+export const canStart = (plan: Plan, pr: Pr): boolean => pr.state === "todo" && !waitsOf(plan, pr).length;
 
 /** The PRs not started that wait for another, with which. */
 export const waiting = (plan: Plan): Waiting[] =>
@@ -65,7 +65,12 @@ export function proveNeeds(plan: Plan): void {
       );
   }
   const left = waiting(plan);
-  if (!left.length || toStart(plan) || plan.prs.some(({ state }) => /^(building|committed|open)$/.test(state))) return;
+  if (
+    !left.length ||
+    plan.prs.some((pr) => canStart(plan, pr)) ||
+    plan.prs.some(({ state }) => /^(building|committed|open)$/.test(state))
+  )
+    return;
   const files = left.map(({ pr }) => `tasks/${pr.id}.md`).join(", ");
   throw new Refused(`${plan.name}: the PRs left wait for each other, by the \`needs:\` lines in ${files}. ${fix}`);
 }

@@ -42,9 +42,14 @@ function twoBuilding(prs = [cart({ needs: "none" }), second()], old?: string) {
   const state = (id: string, to: string) => w.sh(`sed -i.bak 's/- ${id}: .*/- ${id}: ${to}/' '${folder}/status.md'`);
   const [one, two] = prs.map(({ id }) => w.tree("cart-extras", id)) as [string, string];
   revise(() => CART);
-  wbc(start());
+  const begin = (tool?: string) => {
+    w.goInto(tool === "agy" ? "agy" : "claude");
+    wbc(start());
+    w.goInto("claude");
+  };
+  begin(prs[0]?.cli);
   state("01-cart-extras", "committed");
-  wbc(start());
+  begin(prs[1]?.cli);
   state("01-cart-extras", "building");
   const specIn = (top: string) => w.git(["show", `HEAD:${spec}`], top);
   /** Does it as a PR's own session would, the other PR out of its way, since both are being built here. */

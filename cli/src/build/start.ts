@@ -4,7 +4,7 @@ import { isPlanFolder, newBranch, reach } from "../branches/branch.ts";
 import { defaultBranch, hasBranch, mainCheckout } from "../repo/repo.ts";
 import { ask, type Caller, changes, git, quote, Refused, runCheck, same, writeWhole } from "../shell.ts";
 import { UsageError } from "../usage.ts";
-import { proveNeeds, toStart, waiting } from "./needs.ts";
+import { canStart, proveNeeds } from "./needs.ts";
 import { stepOf } from "./next.ts";
 import { findPlan, isPlan } from "./place.ts";
 import { baseOf, isOld, type Plan, type Pr, prOf, readPlan, specsOf, type Work, workOf } from "./plan.ts";
@@ -12,6 +12,7 @@ import { checkLines, clearGone, requestOn, writeRequest } from "./request.ts";
 import { bringUpToDate, freshen, holding, isFirst, needSpecs, refuseOld, takeSpecs } from "./specs.ts";
 import * as steps from "./steps.ts";
 import { setState } from "./tick.ts";
+import { oursIn } from "./tools.ts";
 import {
   copyIncluded,
   hooksMissing,
@@ -42,8 +43,12 @@ export function start(caller: Caller, { what, checks, setup, criteria }: Start):
   if (criteria.length) throw new UsageError("a plan has its criteria already: no --criterion");
   if (!plan.approved) throw new Refused(steps.unapproved(plan, caller));
   proveNeeds(plan);
-  const pr = plan.prs.find(({ state }) => state === "building") ?? toStart(plan);
-  if (!pr) throw new Refused(steps.noneToStart(plan, caller, waiting(plan)));
+  const ours = oursIn(caller, plan);
+  const pr = ours.find(({ state }) => state === "building") ?? ours.find((each) => canStart(plan, each));
+  if (!pr) {
+    const none = plan.prs.some(({ state }) => /^(todo|building)$/.test(state)) ? "can start here yet" : "left to start";
+    throw new Refused(`${plan.name}: no PR ${none}. Where it stands:\n\n${stepOf(caller, plan)}`);
+  }
   return startPr(caller, plan, pr, checks, setup);
 }
 

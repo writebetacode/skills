@@ -1,12 +1,14 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
+import { runningIn } from "../ai/pick.ts";
 import { mainCheckout, originOf } from "../repo/repo.ts";
 import { Asks, type Caller, changes, git, same } from "../shell.ts";
-import { proveNeeds, rootOf, stackedOn, toStart, under, waiting } from "./needs.ts";
+import { canStart, proveNeeds, rootOf, stackedOn, under, waiting } from "./needs.ts";
 import { choices, findPlan } from "./place.ts";
 import { baseOf, below, isOld, type Plan, type Pr, readPlan, specsOf, workOf } from "./plan.ts";
 import { lacked } from "./spec-commits.ts";
 import * as steps from "./steps.ts";
+import { elsewhere, othersOf, oursIn } from "./tools.ts";
 import { checkoutWith, repoOf, startsFrom, topOf } from "./worktree.ts";
 
 /** The one step that comes next, worked out from the plan's files, the branch and its uncommitted work. */
@@ -31,7 +33,9 @@ export function next(caller: Caller, named?: string): string {
 export function stepOf(caller: Caller, plan: Plan): string {
   if (!plan.approved) return steps.unapproved(plan, caller);
   proveNeeds(plan);
-  const at = currentPr(plan);
+  const at = currentPr(caller, plan);
+  const theirs = elsewhere(caller, plan);
+  if (!at && theirs.length) return steps.elsewhere(plan, caller, theirs, ourWaits(caller, plan));
   if (!at)
     return steps.finish(
       plan,
@@ -47,16 +51,22 @@ export function stepOf(caller: Caller, plan: Plan): string {
   const then = isLocal
     ? { ...plan, prs: plan.prs.map((pr) => (pr === at ? { ...pr, state: "merged" as const } : pr)) }
     : plan;
-  const todo = toStart(then);
+  const todo = oursIn(caller, then).find((pr) => canStart(then, pr));
   const next = todo && whereIs(caller, plan, todo);
-  if (!isLocal) return steps.stop(place, { next, left: waiting(then), mergeInto: undefined });
+  const others = next ? [] : elsewhere(caller, then);
+  const left = others.length ? ourWaits(caller, then) : waiting(then);
+  if (!isLocal) return steps.stop(place, { next, others, left, mergeInto: undefined });
   return steps.stop(place, {
     // From the main checkout: the merge that comes first takes this PR's away.
     next: next && { ...next, top: repoOf(next.work) },
-    left: waiting(then),
+    others,
+    left,
     mergeInto: mergesInto(plan, at),
   });
 }
+
+/** This tool's PRs that wait for another. */
+const ourWaits = (caller: Caller, plan: Plan) => waiting(plan).filter(({ pr }) => !othersOf(caller, pr));
 
 /**
  * The branch a PR merges into with no remote: the plan's own base, since nothing else says which branch is the default
@@ -66,13 +76,20 @@ const mergesInto = (plan: Plan, pr: Pr): string =>
   below(plan, pr) && !stackedOn(plan, pr) ? rootOf(plan, pr) : baseOf(plan, pr);
 
 /**
- * The PR a plan is at: the one being built, else the last reviewed and waiting for a go, else the first that can start.
- * None once every other is open or merged, whether that's all of them or the rest wait for a merge.
+ * The PR a plan is at in this tool: the one being built, else the last reviewed and waiting for a go, else the first that
+ * can start. With none of its own, another tool's that's reviewed, once no tool has one to build. None when each built
+ * one is open or merged, or what's left is another tool's.
  */
-const currentPr = (plan: Plan): Pr | undefined =>
-  plan.prs.find((pr) => pr.state === "building") ??
-  plan.prs.findLast((pr) => pr.state === "committed") ??
-  toStart(plan);
+function currentPr(caller: Caller, plan: Plan): Pr | undefined {
+  const ours = oursIn(caller, plan);
+  const reviewed = ({ state }: Pr) => state === "committed";
+  return (
+    ours.find(({ state }) => state === "building") ??
+    ours.findLast(reviewed) ??
+    ours.find((pr) => canStart(plan, pr)) ??
+    (elsewhere(caller, plan).length ? undefined : plan.prs.findLast(reviewed))
+  );
+}
 
 function buildingStep(caller: Caller, plan: Plan, pr: Pr): string {
   const at = whereIs(caller, plan, pr);
@@ -116,7 +133,7 @@ function whereIs(caller: Caller, plan: Plan, pr: Pr): steps.Where {
 
 /** How far a plan has got, for the list the user picks from. */
 function progress(caller: Caller, plan: Plan): steps.Progress {
-  const pr = currentPr(plan);
+  const pr = currentPr(caller, plan);
   const left = plan.prs.filter(({ state }) => state !== "merged");
   const main = mainCheckout(caller.cwd);
   const repo = (pr ?? left[0])?.work?.repo;
@@ -131,6 +148,8 @@ function progress(caller: Caller, plan: Plan): steps.Progress {
     pr,
     open: left.length,
     waiting: pr ? 0 : waiting(plan).length,
+    theirs: pr ? [] : elsewhere(caller, plan),
+    tool: runningIn(caller)?.title,
     done: tasks.filter((task) => !task.left.length).length,
     tasks: tasks.length,
     uncommitted: files.length > 0,
