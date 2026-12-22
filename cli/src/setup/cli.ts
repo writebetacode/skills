@@ -1,6 +1,5 @@
 import { lstatSync, realpathSync } from "node:fs";
-import { entriesIn } from "../ai/list.ts";
-import { CLIS, setUpIn } from "../ai/pick.ts";
+import { CLIS, entriesIn, setUpIn } from "../ai/pick.ts";
 import type { Caller } from "../shell.ts";
 import { sectionIn, vaultFolder } from "../vault/root.ts";
 

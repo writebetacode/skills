@@ -229,6 +229,12 @@ export function ranIn(w: Pick<World, "home">, ...folders: string[]): void {
   writeFileSync(join(sessions, "s1.jsonl"), lines.join(""));
 }
 
+/** An AI tool's entry in the vault, as `/wbc:setup` run in that tool leaves one. */
+export function setUpIn(w: Pick<World, "vault" | "write">, ...tools: Running[]): void {
+  for (const tool of tools)
+    w.write(`topics/The ${tool} tool.md`, `---\ntype: topic\ncli: ${tool}\n---\n\nAn AI tool.\n`, w.vault);
+}
+
 /** Every path under a folder with its size, change time and text, so two of these tell whether anything was touched. */
 export function snapshot(folder: string): string[] {
   if (!existsSync(folder)) return [];
