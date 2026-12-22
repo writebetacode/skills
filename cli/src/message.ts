@@ -1,0 +1,44 @@
+import { Refused, script } from "./shell.ts";
+
+// The `commit` skill's format (skills/commit/SKILL.md), which every commit wbc makes follows.
+
+const TYPES = ["feat", "fix", "docs", "style", "refactor", "perf", "test", "build", "ci", "chore", "revert"];
+const LIMIT = 80;
+const WHYS = 5;
+
+export type Message = { message: string; why: string[]; model: string; effort?: string };
+
+/** The whole commit message, or everything that's wrong with it at once. */
+export function format({ message, why, model, effort }: Message, top: string): { subject: string; text: string } {
+  const wrong: string[] = [];
+  const [, type = "", scope, breaking = "", summary = ""] = /^([\w-]+)(?:\(([^)]*)\))?(!)?: (.+)$/.exec(message) ?? [];
+  const ticket = script("branch-ticket.sh", [], top).out.trim();
+  const subject = `${type}${ticket && `(${ticket})`}${breaking}: ${summary}`;
+  if (!type) wrong.push(`write the subject as '<type>: <Summary>', not '${message}'`);
+  else {
+    if (!TYPES.includes(type)) wrong.push(`${type} isn't a type: ${TYPES.join(", ")}`);
+    if (scope !== undefined && scope !== ticket) {
+      wrong.push(
+        `drop (${scope}): ${ticket ? `the branch's ticket, ${ticket}, is put in` : "the branch has no ticket"}`,
+      );
+    }
+    if (/^\p{Ll}/u.test(summary)) wrong.push("open the summary with a capital");
+    if (subject.length > LIMIT) wrong.push(`the subject is ${subject.length} characters, over ${LIMIT}: ${subject}`);
+    if (breaking && !why.length) wrong.push("a `!` needs a --why saying what breaks");
+  }
+  const whys = why.map((line) => line.replace(/^- /, "").trim());
+  if (whys.length > WHYS) wrong.push(`${whys.length} whys, over ${WHYS}: keep the ones that matter`);
+  for (const line of whys) {
+    if (line.includes("\n")) wrong.push(`a --why is one line: ${line}`);
+    else if (line.length > LIMIT) wrong.push(`a why is ${line.length} characters, over ${LIMIT}: ${line}`);
+  }
+  // Commit credit stays the user's, so the model's trailer has no address.
+  if (/[<>@]/.test(model)) wrong.push(`--model is your model's name alone, not '${model}'`);
+  if (effort && !/^\w+$/.test(effort)) wrong.push(`--effort is your session's level, or left out, not '${effort}'`);
+  if (wrong.length)
+    throw new Refused(`Nothing committed. Fix the message:\n${wrong.map((line) => `- ${line}`).join("\n")}`);
+  const now = new Date();
+  const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  const trailer = `Co-Authored-By: ${model} (${effort ? `${effort} effort, ` : ""}${date})`;
+  return { subject, text: [subject, whys.map((line) => `- ${line}`).join("\n"), trailer].filter(Boolean).join("\n\n") };
+}
