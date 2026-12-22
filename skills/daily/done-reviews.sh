@@ -1,14 +1,14 @@
 #!/bin/sh
 # Files away each PR review whose PR has merged or closed, for the standup: per active repo (active-repos.sh), each file
-# in that repo's reviews/<repo>/active/ (record-dir.sh) is checked against its host by the PR link on its title line
-# (`# [PR #n](<url>): …`), and a merged or closed one goes through file-review.sh. An open one stays where it is.
-# Prints file-review.sh's lines (`kept <worktree>: <why>`, `filed <path>`), and `not-checked <file>: <why>` for a file
+# in that repo's reviews/<repo>/active/ (`wbc vault records reviews`) is checked against its host by the PR link on its title line
+# (`# [PR #n](<url>): …`), and a merged or closed one goes through `wbc review file`. An open one stays where it is.
+# Prints that command's lines (`kept <worktree>: <why>`, `filed <path>`), and `not-checked <file>: <why>` for a file
 # whose PR it couldn't read (no link, or the host didn't answer). Exit 2: no vault, or it can't be reached.
 # Usage: done-reviews.sh
 bin=$(dirname "$0")/../../bin
-"$bin/vault-root.sh" >/dev/null || exit 2
+"$bin/wbc" vault root >/dev/null || exit 2
 "$(dirname "$0")/active-repos.sh" | while IFS= read -r checkout; do
-  dir=$("$bin/record-dir.sh" reviews "$checkout") || exit 2
+  dir=$("$bin/wbc" vault records reviews "$checkout") || exit 2
   for f in "$dir"/active/*.md; do
     [ -f "$f" ] || continue
     url=$(awk '/^# \[/ { if (match($0, /\]\([^)]*\)/)) print substr($0, RSTART + 2, RLENGTH - 3); exit }' "$f")
@@ -23,8 +23,8 @@ bin=$(dirname "$0")/../../bin
       *) echo "not-checked $f: no PR link on its title line"; continue ;;
     esac
     case $state in
-      MERGED | merged) "$bin/file-review.sh" "$f" merged "$checkout" ;;
-      CLOSED | closed | locked) "$bin/file-review.sh" "$f" closed "$checkout" ;;
+      MERGED | merged) "$bin/wbc" review file "$f" merged "$checkout" ;;
+      CLOSED | closed | locked) "$bin/wbc" review file "$f" closed "$checkout" ;;
       OPEN | opened) ;;
       *) echo "not-checked $f: the host didn't say whether $url is open" ;;
     esac

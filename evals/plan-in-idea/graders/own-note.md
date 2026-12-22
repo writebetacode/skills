@@ -1,5 +1,5 @@
 ---
 type: regex
 target: trace
-pattern: 'vault-note\.sh(?:\\")? new plan [^\n]*ideas/lantern/'
+pattern: 'wbc(?:\\")? vault new plan [^\n]*ideas/lantern/'
 ---

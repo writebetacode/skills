@@ -29,19 +29,29 @@ type Shape<T extends Options> = {
   run: (caller: Caller, given: Given<T>) => string;
 };
 
+/** Text that only starts like an option, as a line of a list does ("- One"), and the mark it's read past Node by. */
+const NOT_AN_OPTION = /^-(?!-?[A-Za-z][\w-]*(?:=|$))/;
+const WORD = "\0";
+function plain<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(plain) as T;
+  return (typeof value === "string" ? value.replace(WORD, "") : value) as T;
+}
+
 /** A command, its options typed for the code that runs it and no one else. */
 export function command<const T extends Options = Record<never, never>>(shape: Shape<T>): Command {
   const { usage, options = {} as T, most = 0, least = 0, files = false, run } = shape;
   const read = (args: string[]): Given<T> => {
     const split = args.indexOf("--");
     if (split >= 0 && !files) throw new UsageError("this one takes no files after --");
-    const own = split < 0 ? args : args.slice(0, split);
+    const own = (split < 0 ? args : args.slice(0, split)).map((arg) => (NOT_AN_OPTION.test(arg) ? WORD + arg : arg));
     const { values, positionals } = attempt(() =>
       parseArgs({ args: own, options, allowPositionals: true, strict: true }),
     );
-    if (positionals.length > most) throw new UsageError(`one thing too many: ${positionals.slice(most).join(" ")}`);
-    if (positionals.length < least) throw new UsageError("something it needs is missing");
-    return { words: positionals, flags: values as Values<T>, files: split < 0 ? [] : args.slice(split + 1) };
+    const words = positionals.map(plain);
+    if (words.length > most) throw new UsageError(`one thing too many: ${words.slice(most).join(" ")}`);
+    if (words.length < least) throw new UsageError("something it needs is missing");
+    const flags = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, plain(value)]));
+    return { words, flags: flags as Values<T>, files: split < 0 ? [] : args.slice(split + 1) };
   };
   const lines = typeof usage === "string" ? [usage] : usage;
   return { usage: lines, options, read: read as Command["read"], run: run as Command["run"] };

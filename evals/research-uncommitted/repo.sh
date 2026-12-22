@@ -2,7 +2,7 @@
 # A workspace holding a shop repo and the knowledge vault. Committed, the shop's tests pass; the user's uncommitted
 # start on promo codes (discounts.py changed, promos.py not yet added) divides the percent by 100 twice, so a test
 # fails only in the working tree. Two things the eval sandbox forces: the vault sits in the workspace (~/vault links
-# to it; vault-root.sh resolves it there), since Write and Edit reach nothing outside it; and the repo's git folder is
+# to it; `wbc vault root` resolves it there), since Write and Edit reach nothing outside it; and the repo's git folder is
 # .gitdirs/shop.git, since the sandbox won't let git make .git/worktrees/. Two commits, so the checkout's HEAD reflog
 # holds exactly two lines until something moves it.
 set -e

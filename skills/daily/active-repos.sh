@@ -12,7 +12,7 @@ agy_dir=$agy_root/brain
 gemini_cfg=$HOME/.gemini/config
 [ -d "$claude_dir" ] || [ -d "$agy_dir" ] || { echo "no sessions folder: $claude_dir or $agy_dir" >&2; exit 1; }
 bin_dir=$(dirname "$0")/../../bin
-vault=$("$bin_dir/vault-root.sh" 2>/dev/null) || vault=
+vault=$("$bin_dir/wbc" vault root 2>/dev/null) || vault=
 
 agy_prog='
 def unwrap: if type == "string" then (try fromjson catch .) else empty end;

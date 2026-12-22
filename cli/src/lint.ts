@@ -10,7 +10,9 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { git, PLUGIN, run, script } from "./shell.ts";
+import { git, PLUGIN, run } from "./shell.ts";
+import { kindOf } from "./vault/files.ts";
+import { vaultFolder } from "./vault/root.ts";
 
 const LINTER = "markdownlint-cli2@0.23.3";
 const RULES = ".markdownlint-cli2.jsonc";
@@ -29,6 +31,7 @@ export function lintFiles(cwd: string, files: string[]): string[] {
   const left: string[] = [];
   const byRepo = new Map<string, Named[]>();
   const plain: string[] = [];
+  const vault = vaultFolder();
   for (const given of files) {
     const path = resolve(cwd, given);
     if (!statSync(path, { throwIfNoEntry: false })?.isFile()) {
@@ -36,7 +39,7 @@ export function lintFiles(cwd: string, files: string[]): string[] {
       continue;
     }
     const file = join(realpathSync(dirname(path)), basename(path));
-    const kind = script("vault-files.sh", [file], cwd).out.split("\t")[0];
+    const kind = vault && kindOf(vault, file)?.kind;
     if (kind === "note" || kind === "template" || kind === "doc") continue;
     const top = kind ? undefined : ownRules(file);
     if (top) byRepo.set(top, [...(byRepo.get(top) ?? []), { file, name: relative(top, file) }]);

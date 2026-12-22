@@ -53,4 +53,4 @@ Reply with only the report:
 
 Empty section: "None." Citations: `path:line`, URL, or command + output.
 
-Not from `plan`, with a vault and worth keeping → first `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh new research <2–4 words>` (exit 3 → another name), the report above `## My notes`, `path:line` as repo, file and name (lines drift), then `vault` save it with any earlier note it replaces.
+Not from `plan`, with a vault and worth keeping → first `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault new research <2–4 words>` (taken → another name), the report above `## My notes`, `path:line` as repo, file and name (lines drift), then `vault` save it with any earlier note it replaces.

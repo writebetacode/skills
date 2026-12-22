@@ -9,7 +9,7 @@
 # tool-result messages, compaction summaries, system reminders, task notifications, the output of `!` commands,
 # sessions with no prompt of the user's, and sessions run only in temp folders.
 # With no days given: 14, or the days since the last tune when that's longer (the newest <date>-tune-* folder in
-# record-dir.sh plan's completed/). The first line says how far back it went.
+# `wbc vault records plan`'s completed/). The first line says how far back it went.
 # Usage: transcripts.sh [days]
 set -euo pipefail
 days=${1:-}
@@ -20,10 +20,10 @@ agy_dir=$agy_root/brain
 gemini_cfg=$HOME/.gemini/config
 [ -d "$claude_dir" ] || [ -d "$agy_dir" ] || { echo "no sessions folder: $claude_dir or $agy_dir" >&2; exit 1; }
 bin_dir=$(dirname "$0")/../../../bin
-vault=$("$bin_dir/vault-root.sh" 2>/dev/null) || vault=
+vault=$("$bin_dir/wbc" vault root 2>/dev/null) || vault=
 if [ -z "$days" ]; then
   days=14 why="the default"
-  plans=$("$bin_dir/record-dir.sh" plan 2>/dev/null) || plans=
+  plans=$("$bin_dir/wbc" vault records plan 2>/dev/null) || plans=
   last=$( { [ -n "$plans" ] && ls "$plans/completed" 2>/dev/null || true; } | sed -n 's/^\([0-9]\{4\}-[0-9][0-9]-[0-9][0-9]\)-tune-.*/\1/p' | sort | tail -1)
   if [ -n "$last" ]; then
     # BSD date, else GNU date.

@@ -3,7 +3,7 @@
 orphan files, agents and bin/ scripts, executable scripts run only from bin/ or their own skill, description budgets,
 SKILL.md length and files read only through a sibling (both only warn), pointers to another skill's rules, no
 hardcoded spec folder, Markdown templates and the vault presets vs markdownlint (no npx: skipped), a template for
-each kind the presets' guide names, skills writing records (record-dir.sh --write) running wbc lint,
+each kind the presets' guide names, skills writing records (wbc vault new) running wbc lint,
 every skill opening with the voice line, the compaction line in each skill with sibling files, the subagent line in
 each skill that starts one, each vault line word for word, proposed-improvement statuses, each eval case tagged with a
 skill and each skill with a case, this repo's specs holding intent: no acceptance criteria, at most a 10-minute
@@ -198,10 +198,10 @@ def check_vault_line():
 
 def check_markdown():
     """Skills write files from their templates, so a template that fails markdownlint fails in every file made from it;
-    a skill writing records (record-dir.sh --write) that never runs wbc lint leaves them all unlinted."""
+    a skill writing records (wbc vault new) that never runs wbc lint leaves them all unlinted."""
     for d in sorted([*ROOT.glob("skills/*/"), *ROOT.glob(".claude/skills/*/")]):
         t = "".join(f.read_text() for f in sorted(d.glob("*.md")))
-        if "record-dir.sh --write" in t and "bin/wbc lint" not in t:
+        if re.search(r"vault new (plan|research|review)\b", t) and "bin/wbc lint" not in t:
             errors.append(f"{d.relative_to(ROOT)}: writes record files but never runs bin/wbc lint")
     if not shutil.which("npx"):
         print("· npx not installed: templates go unlinted", flush=True)

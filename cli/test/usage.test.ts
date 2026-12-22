@@ -32,6 +32,12 @@ test("done tells its message from its files", () => {
   assert.deepEqual(files, ["shop.py", "--odd name.py"]);
 });
 
+test("text that starts like a list's line is a word, or an option's value, never an option", () => {
+  assert.deepEqual(read(["vault", "add", "shop", "Now", "- It sells"]).words, ["shop", "Now", "- It sells"]);
+  assert.deepEqual(read(["vault", "set", "shop", "left", "-5"]).words, ["shop", "left", "-5"]);
+  assert.deepEqual(read(["done", "fix: A", "--why", "- a", "--", "x"]).flags.why, ["- a"]);
+});
+
 const wrong: [string, string[], RegExp][] = [
   ["nothing", [], /say what to do/],
   ["an unknown command", ["go"], /no `wbc go`/],

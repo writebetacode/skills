@@ -1,12 +1,12 @@
 #!/bin/sh
 # When a standup first listed each link as a reply owed, for daily's standup. One tab-separated line per link: the
-# link; the first day (YYYY-MM-DD), the earliest day note (vault-find.sh --type day) whose ## Standup section has a line
+# link; the first day (YYYY-MM-DD), the earliest day note (`wbc vault find --type day`) whose ## Standup section has a line
 # holding "(<link>)" and "(since ", else "new"; the weekdays after that day through today ("-" for new); and "yes" when
 # the latest standup before today has such a line for it, else "no"; and what the standup does with it: "list" under 21
 # weekdays (or new), else "name-once" when the latest standup listed it (named once in the reply, then gone), else
 # "drop". Only reply-owed lines carry "(since", so a PR's link listed as a review or as one of your PRs never dates a
 # new reply. Day notes after today are ignored.
-# Exit 2: no vault set, or it can't be reached (vault-find.sh says why).
+# Exit 2: no vault set, or it can't be reached (`wbc vault find` says why).
 # Usage: owed-since.sh [--today YYYY-MM-DD] <link>...
 use="usage: owed-since.sh [--today YYYY-MM-DD] <link>..."
 today=$(date +%F)
@@ -17,7 +17,7 @@ fi
 [ $# -gt 0 ] || { echo "$use" >&2; exit 1; }
 case $today in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) echo "$use" >&2; exit 1 ;; esac
 
-notes=$("$(dirname "$0")/../../bin/vault-find.sh" --type day) || exit 2
+notes=$("$(dirname "$0")/../../bin/wbc" vault find --type day) || exit 2
 tab=$(printf '\t')
 
 # Days since 1970-01-01, from YYYY-MM-DD, with BSD or GNU date.

@@ -1,14 +1,14 @@
 A URL in another repo → work in its checkout, each command starting `cd <it> &&`: the path `<this skill's base directory>/../../bin/wbc repo related --origin <url>` prints (exit 1 → ask its path).
 
 - Host: `<this skill's base directory>/../../bin/wbc repo host` (`none` → say the repo has no `origin` remote; stop; exit 1 → ask) → [github.md](github.md) or [gitlab.md](gitlab.md); remote commands only from its table.
-- File: `<<this skill's base directory>/../../bin/record-dir.sh --write reviews>/active/<repo>-<number>.md` (exits 2 → stop), `<repo>` from `<this skill's base directory>/../../bin/wbc repo name`, made by `<this skill's base directory>/../../bin/vault-note.sh new review <repo>-<number> <that active/ folder's full path>`, per [file.md](file.md).
+- File: `<<this skill's base directory>/../../bin/wbc vault records reviews>/active/<repo>-<number>.md` (exit 1 → its words; stop), `<repo>` that folder's name; not there → `<this skill's base directory>/../../bin/wbc vault new review <number>` makes it, per [file.md](file.md).
 - After writing or editing a `.md` file: `<this skill's base directory>/../../bin/wbc lint <file>…`; fix what it prints, rerun until clean.
 - Code: `fetch-ref`, then `git worktree add --detach ${TMPDIR:-/tmp}/review-<repo>-<number> <head sha>` (exists → check out the head there); read code only there. Never `--force`.
 
 Each save hands `vault` the file, its repo, the ticket as a full link, and for `about` the research read and the plan whose note lists the PR's exact branch (several → the `active` one, else none), the branch in a quoted heredoc:
 
 ```sh
-<this skill's base directory>/../../bin/vault-find.sh --type plan "$(cat <<'EOF'
+<this skill's base directory>/../../bin/wbc vault find --type plan "$(cat <<'EOF'
 <branch>
 EOF
 )"
@@ -18,7 +18,7 @@ No finding goes to a hub while the PR is open: the next review reads the hub.
 
 ## Filing away
 
-The file sits in `active/` while its PR is open, then in `merged/` or `closed/` beside it, never deleted; an open PR's file found there → moved back, `status` `active`. Merged or closed → file it away instead of reviewing (told "post it" → post.md's step 2 first): no file in `active/`, `merged/` or `closed/` → say so; stop; already filed → it stays. Else `<this skill's base directory>/../../bin/file-review.sh <file> merged|closed`: it removes the review's worktree (never by force: a `kept` line says why) and post folder, moves the file and sets its `status`. Reply: what went, its new path, and the user's threads still unresolved.
+The file sits in `active/` while its PR is open, then in `merged/` or `closed/` beside it, never deleted; an open PR's file found there → moved back, `status` `active`. Merged or closed → file it away instead of reviewing (told "post it" → post.md's step 2 first): no file in `active/`, `merged/` or `closed/` → say so; stop; already filed → it stays. Else `<this skill's base directory>/../../bin/wbc review file <file> merged|closed`: it removes the review's worktree (never by force: a `kept` line says why) and post folder, moves the file and sets its `status`. Reply: what went, its new path, and the user's threads still unresolved.
 
 ## Review
 

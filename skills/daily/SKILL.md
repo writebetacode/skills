@@ -8,7 +8,7 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-`standup` or no argument → read `${CLAUDE_SKILL_DIR}/standup.md`; `eod [day]` (default today; days in local time) → `${CLAUDE_SKILL_DIR}/eod.md`; else name the two commands; stop. Format exactly as the file shows. `${CLAUDE_PLUGIN_ROOT}/bin/vault-root.sh` exit 1 → say `daily` needs a vault, suggesting `/wbc:setup`; stop.
+`standup` or no argument → read `${CLAUDE_SKILL_DIR}/standup.md`; `eod [day]` (default today; days in local time) → `${CLAUDE_SKILL_DIR}/eod.md`; else name the two commands; stop. Format exactly as the file shows. `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` exit 1 → its words, saying `daily` needs a vault; stop.
 
 Groups, where the format shows them: `#### For others`, work for someone else (reviews, reviewed PRs with new pushes, replies owed but those on their own PRs), then `#### Mine`, their own (update PRs, their PRs, tickets, work with no PR or ticket).
 
@@ -22,4 +22,4 @@ Change nothing but day notes and done reviews' filing; never review, post, reply
 
 ## Notes
 
-The day's note: the path `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh new day <YYYY-MM-DD>` prints (exit 3: it existed), passing on its stderr. Exit 2, or a path outside the vault's `daily/` (another note's) → say so; write no note. Then `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh put <that path> Standup|EOD`, its `###` sections in a quoted heredoc: each replaces its namesake there, the rest of the note, the user's, untouched.
+The day's note: the path `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault new day <YYYY-MM-DD>` prints, made when it wasn't there. Exit 1 → its words; write no note. Then `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault put <that path> Standup|EOD`, its `###` sections in a quoted heredoc: each replaces its namesake there, the rest of the note, the user's, untouched.
