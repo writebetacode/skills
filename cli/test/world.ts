@@ -1,0 +1,174 @@
+import { spawnSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
+import { after } from "node:test";
+
+import { wbc as callWbc } from "../src/wbc.ts";
+
+const root = join(import.meta.dirname, "../..");
+
+export type TaskSpec = { title: string; how?: string; criteria: [text: string, done: boolean][] };
+export type PrSpec = {
+  id: string;
+  title: string;
+  state: string;
+  branch: string;
+  base?: string;
+  repo?: string;
+  checks?: string[];
+  tasks: TaskSpec[];
+};
+export type PlanSpec = { name: string; spec?: string; prs: PrSpec[]; specs?: Record<string, string> };
+
+let made = "";
+/** The repo every world starts from, made once and copied, since git is most of a test's time. */
+function template(): string {
+  if (made) return made;
+  made = mkdtempSync(join(tmpdir(), "wbc-template-"));
+  // Not after(), which inside a test runs when that test ends.
+  process.on("exit", () => rmSync(made, { recursive: true, force: true }));
+  const script = `git init -q --bare origin.git && git init -q shop && cd shop &&
+    echo '# shop' > README.md && echo 'total = 1' > shop.py && git add . && git commit -qm 'feat: Start a shop' &&
+    git remote add origin ../origin.git && git push -q origin main && git remote set-head origin main`;
+  const config = ["user.name=Eval User", "user.email=eval@example.com", "init.defaultBranch=main"];
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_COUNT: `${config.length}`,
+  };
+  config.forEach((entry, i) => {
+    [env[`GIT_CONFIG_KEY_${i}`], env[`GIT_CONFIG_VALUE_${i}`]] = entry.split("=");
+  });
+  const { status, stderr } = spawnSync("sh", ["-c", script], { cwd: made, env, encoding: "utf8" });
+  if (status) throw new Error(stderr);
+  return made;
+}
+
+/**
+ * A home folder with a vault, a repo on main with an origin, and a wbc to call, all under a folder with a space in its
+ * name, since every path wbc prints gets pasted into a shell.
+ */
+export function world(options: { origin?: boolean; vault?: boolean } = {}) {
+  const top = mkdtempSync(join(tmpdir(), "wbc world "));
+  after(() => rmSync(top, { recursive: true, force: true }));
+  const home = join(top, "home");
+  const vault = join(home, "my vault");
+  const repo = join(top, "shop");
+  const bin = join(top, "a link", "wbc");
+  for (const dir of [join(home, ".claude"), vault, repo, dirname(bin)]) mkdirSync(dir, { recursive: true });
+  symlinkSync(join(root, "bin/wbc"), bin);
+  if (options.vault !== false) writeFileSync(join(home, ".claude/CLAUDE.md"), "## Vault\n- Knowledge: ~/my vault\n");
+  writeFileSync(
+    join(home, ".gitconfig"),
+    "[user]\n\tname = Eval User\n\temail = eval@example.com\n[init]\n\tdefaultBranch = main\n",
+  );
+  // markdownlint comes through npx, from the network: a stand-in passes each file, but for a line saying BAD.
+  const tools = join(top, "tools");
+  mkdirSync(tools);
+  const npx = `#!/bin/sh
+case " $* " in *" --format "*) exec cat ;; esac
+awk '/BAD/ { print "stdin:" NR " " $0 > "/dev/stderr"; bad = 1 } END { exit bad }'
+`;
+  writeFileSync(join(tools, "npx"), npx, { mode: 0o755 });
+  // What any login shell has, and nothing Claude Code sets.
+  const env = { HOME: home, PATH: `${tools}:${process.env.PATH}`, TMPDIR: tmpdir() };
+
+  const sh = (command: string, cwd = repo) => {
+    const { status, stdout, stderr } = spawnSync("sh", ["-c", command], { cwd, env, encoding: "utf8" });
+    return { status, stdout, stderr };
+  };
+  const git = (args: string[], cwd = repo) => {
+    const { status, stdout, stderr } = spawnSync("git", args, { cwd, env, encoding: "utf8" });
+    if (status) throw new Error(`git ${args.join(" ")}: ${stderr}`);
+    return stdout.trimEnd();
+  };
+  const write = (path: string, text: string, cwd = repo) => {
+    mkdirSync(dirname(join(cwd, path)), { recursive: true });
+    writeFileSync(join(cwd, path), text);
+  };
+  const commit = (message: string, cwd = repo) => {
+    git(["add", "."], cwd);
+    git(["commit", "-qm", message], cwd);
+  };
+
+  cpSync(join(template(), "shop"), repo, { recursive: true });
+  if (options.origin === false) git(["remote", "remove", "origin"]);
+  else {
+    cpSync(join(template(), "origin.git"), join(top, "origin.git"), { recursive: true });
+    git(["remote", "set-url", "origin", join(top, "origin.git")]);
+  }
+
+  const plan = (spec: PlanSpec) => {
+    const folder = join(vault, "plans", spec.name);
+    const put = (path: string, text: string) => write(path, text, folder);
+    put(`${spec.name}.md`, "---\ntype: plan\nstatus: active\nrepos: []\nupdated: 2026-11-03\n---\n\nA plan.\n");
+    const entries = Object.keys(spec.specs ?? {}).map(
+      (area) => `${area} ${basename(repo)}@${git(["rev-parse", "main"])} docs/specs/${area}.md`,
+    );
+    const line = `${spec.spec ?? "approved 2026-11-03"}${entries.length ? `: ${entries.join(", ")}` : ""}`;
+    put(
+      "status.md",
+      `ticket: none\nspec: ${line}\n\n## MRs\n\n${spec.prs.map((pr) => `- ${pr.id}: ${pr.state}\n`).join("")}`,
+    );
+    for (const [area, text] of Object.entries(spec.specs ?? {})) put(`specs/${area}.md`, text);
+    for (const pr of spec.prs) {
+      const criteria = pr.tasks.flatMap((task) => task.criteria);
+      const list = (of: [string, boolean][]) => of.map(([text, done]) => `- [${done ? "x" : " "}] ${text}\n`).join("");
+      put(
+        `tickets/${pr.id}.md`,
+        `# ${pr.title}\n\n## Description\n\nOne.\n\n## Acceptance criteria\n\n${list(criteria)}`,
+      );
+      const head = [
+        `# ${pr.id.slice(0, 2)}: ${pr.title}`,
+        "",
+        `repo: shop ${pr.repo ?? repo}`,
+        `branch: ${pr.branch}`,
+        `base: ${pr.base ?? "main"}`,
+        "with: none",
+        ...(pr.checks ?? []).map((check) => `check: ${check}`),
+      ];
+      const tasks = pr.tasks.map(
+        (t, i) => `## ${i + 1}. ${t.title}\n\n${t.how ?? "As it says."}\n\n${list(t.criteria)}`,
+      );
+      put(`tasks/${pr.id}.md`, `${head.join("\n")}\n\n${tasks.join("\n")}`);
+    }
+    return folder;
+  };
+
+  /** wbc in this process, which saves starting a shell and Node each time; `sh` runs the real one. */
+  const wbc = (args: string[], cwd = repo) => {
+    for (const name of Object.keys(process.env)) if (!(name in env)) delete process.env[name];
+    Object.assign(process.env, env);
+    return callWbc({ wbc: bin, cwd: realpathSync(cwd) }, args);
+  };
+  const read = (path: string) => readFileSync(path, "utf8");
+  return { top, home, vault, repo, bin, env, sh, git, write, commit, plan, wbc, read };
+}
+
+/** Every path under a folder with its size, change time and text, so two of these tell whether anything was touched. */
+export function snapshot(folder: string): string[] {
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder, { recursive: true, encoding: "utf8" })
+    .sort()
+    .map((path) => {
+      const full = join(folder, path);
+      const stat = lstatSync(full);
+      return `${path} ${stat.mtimeMs} ${stat.size} ${stat.isFile() ? readFileSync(full, "base64") : ""}`;
+    });
+}
+
+/** The command a step ends with: its last line. */
+export const lastLine = (text: string) => text.trimEnd().split("\n").at(-1) ?? "";

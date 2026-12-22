@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { next } from "./next.ts";
 import { type Caller, PLUGIN, Refused } from "./shell.ts";
 import { parse, USAGE, UsageError } from "./usage.ts";
 
@@ -16,13 +17,15 @@ export function wbc(caller: Caller, args: string[]): Answer {
   }
 }
 
-function answer(_caller: Caller, args: string[]): string {
+function answer(caller: Caller, args: string[]): string {
   const request = parse(args);
   switch (request.command) {
     case "version": {
       const { version } = JSON.parse(readFileSync(join(PLUGIN, ".claude-plugin/plugin.json"), "utf8"));
       return `wbc ${version} (Node ${process.version})`;
     }
+    case "next":
+      return next(caller, request.plan);
     default:
       throw new Refused(`\`wbc ${request.command}\` isn't built yet`);
   }

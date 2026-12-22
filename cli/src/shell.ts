@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { realpathSync } from "node:fs";
 import { join } from "node:path";
 
 /** The plugin's folder. */
@@ -8,3 +10,73 @@ export type Caller = { wbc: string; cwd: string };
 
 /** Something wbc won't do, with why: exit 1. */
 export class Refused extends Error {}
+
+export type Ran = { code: number; out: string; err: string };
+
+export function run(command: string, args: string[], cwd: string, input?: string): Ran {
+  const { status, stdout, stderr, error } = spawnSync(command, args, {
+    cwd,
+    input,
+    encoding: "utf8",
+    maxBuffer: 2 ** 28,
+  });
+  return { code: status ?? 1, out: stdout ?? "", err: error ? String(error) : (stderr ?? "") };
+}
+
+/** Runs one of the plugin's shared scripts, in bin/. */
+export const script = (name: string, args: string[], cwd: string): Ran => run(join(PLUGIN, "bin", name), args, cwd);
+
+/** git, never taking the lock a mere look would take to refresh its index. */
+export const git = (args: string[], cwd: string): Ran => run("git", ["--no-optional-locks", ...args], cwd);
+
+/** git's answer, its last line break off; throws what git said when it fails. */
+export function ask(args: string[], cwd: string): string {
+  const { code, out, err } = git(args, cwd);
+  if (code) throw new Refused(`git ${args[0]}: ${err.trim()}`);
+  return out.replace(/\n$/, "");
+}
+
+/** A word a shell reads back as it is. */
+export const quote = (word: string): string =>
+  /^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`;
+
+/** Whether two paths are one folder, links seen through. */
+export function same(a: string, b: string): boolean {
+  try {
+    return realpathSync(a) === realpathSync(b);
+  } catch {
+    return a === b;
+  }
+}
+
+const mains = new Map<string, string | undefined>();
+/** The main checkout a folder belongs to, or nothing outside a repo. */
+export function mainCheckout(cwd: string): string | undefined {
+  if (!mains.has(cwd)) {
+    const { code, out } = script("main-checkout.sh", [], cwd);
+    mains.set(cwd, code ? undefined : out.trim());
+  }
+  return mains.get(cwd);
+}
+
+/** `gone`: the index has it as deleted already. */
+export type Change = { path: string; staged: boolean; gone: boolean };
+
+/** The files with uncommitted changes, new ones included, by their path from the checkout's top. */
+export function changes(top: string): Change[] {
+  const fields = ask(["status", "--porcelain=v1", "-z", "--untracked-files=all"], top).split("\0");
+  const found: Change[] = [];
+  for (let i = 0; i < fields.length; i++) {
+    const field = fields[i] ?? "";
+    if (!field) continue;
+    const state = field.slice(0, 2);
+    const staged = state[0] !== " " && state[0] !== "?";
+    found.push({ path: field.slice(3), staged, gone: state === "D " });
+    // A rename or copy has its old path in the next field; only a rename changes that file.
+    if (/[RC]/.test(state)) {
+      const old = fields[++i];
+      if (old && state.includes("R")) found.push({ path: old, staged, gone: staged });
+    }
+  }
+  return found;
+}
