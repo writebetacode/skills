@@ -11,5 +11,5 @@
     "verbatimModuleSyntax": true,
     "noUncheckedIndexedAccess": true
   },
-  "include": ["src", "test"]
+  "include": ["src", "test", "../.claude/*/*.mts", "../.claude/skills/*/*.mts"]
 }

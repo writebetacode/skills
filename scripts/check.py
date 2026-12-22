@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Skill checks, free and quick: host-table flags vs each CLI's --help (CLIs not installed are skipped), skill links,
-orphan files, agents and bin/ scripts, executable scripts run only from bin/ or their own skill, description budgets,
-SKILL.md length and files read only through a sibling (both only warn), pointers to another skill's rules, no
-hardcoded spec folder, Markdown templates and the vault presets vs markdownlint (no npx: skipped), a template for
-each kind the presets' guide names, skills writing records (wbc vault new) running wbc lint,
-every skill opening with the voice line, the compaction line in each skill with sibling files, the subagent line in
-each skill that starts one, each vault line word for word, proposed-improvement statuses, each eval case tagged with a
-skill and each skill with a case, this repo's specs holding intent: no acceptance criteria, at most a 10-minute
-read, and wbc (cli/): no package to run it, pinned tools, its tests, types, lint and format. --cli: only wbc's."""
+orphan files and agents, description budgets, SKILL.md length and files read only through a sibling (both only warn),
+pointers to another skill's rules, no hardcoded spec folder, Markdown templates and the vault presets vs markdownlint
+(no npx: skipped), a template for each kind the presets' guide names, skills writing records (wbc vault new) running wbc
+lint, every skill opening with the voice line, the compaction line in each skill with sibling files, the subagent line
+in each skill that starts one, each vault line word for word, proposed-improvement statuses, each eval case tagged with
+a skill and each skill with a case, this repo's specs holding intent: no acceptance criteria, at most a 10-minute read,
+and wbc (cli/): no script beside it, no package to run it, pinned tools, its tests, types, lint and format. --cli: only
+wbc's."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -80,24 +80,26 @@ def check_cli_flags(calls):
         print(f"· {tool} not installed: the options wbc gives it go unchecked", flush=True)
 
 
-def check_runs(f, run, ran):
-    """A script must exist and be executable, and live in bin/ or the caller's own skill folder, so no skill depends on
-    another skill's files."""
-    rel, own = f.relative_to(ROOT), f.relative_to(ROOT).parts[:2]
-    for s in (s for s in run if s.suffix != ".md"):
-        r = s.resolve()
-        ran.add(r)
-        if not s.exists():
-            errors.append(f"{rel}: runs missing {os.path.relpath(s, ROOT)}")
-        elif not os.access(s, os.X_OK):
-            errors.append(f"{rel}: runs {os.path.relpath(s, ROOT)}, which isn't executable")
-        elif (p := r.relative_to(ROOT).parts)[0] == "skills" and p[:2] != own:
-            errors.append(f"{rel}: runs {os.path.relpath(s, ROOT)}, another skill's script: move it to bin/")
+def check_scripts():
+    """What comes out the same every time is a wbc command, tested, and alike on macOS and Linux; a script beside it is
+    none of that. bin/wbc stays in shell, since it's what looks for Node, and so do the evals' scaffolds."""
+    listed = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
+                            capture_output=True, text=True, check=True).stdout.split("\0")
+    for path in sorted({p for p in listed if p}):
+        f = ROOT / path
+        if path == "bin/wbc" or path.startswith("evals/") or not f.is_file():
+            continue
+        with f.open("rb") as opened:
+            first = opened.readline(200)
+        if f.suffix in (".sh", ".bash", ".zsh") or re.match(rb"#!.*[/ ](?:ba|da|k|z)?sh\b", first):
+            errors.append(f"{path}: a shell script: make it a wbc command, or TypeScript beside a .claude/ skill or hook")
+        elif path.startswith(("bin/", "skills/")) and f.suffix != ".md":
+            errors.append(f"{path}: what a skill runs is a wbc command (cli/src/commands.ts), never a file of its own")
 
 
 def check_skills():
     """Progressive disclosure only works if every pointer resolves and every sibling file is pointed at."""
-    root, linked, descs, ran, links_from = ROOT, set(), 0, set(), {}
+    root, linked, descs, links_from = ROOT, set(), 0, {}
     # .claude/skills/: this repo's own skills, never shipped, held to the same links and budgets.
     for f in sorted([*root.glob("skills/*/*.md"), *root.glob("agents/*.md"), *root.glob(".claude/skills/*/*.md")]):
         t, rel = f.read_text(), f.relative_to(root)
@@ -105,10 +107,11 @@ def check_skills():
         run = [f.parent / l for l in re.findall(r"(?:\$\{CLAUDE_SKILL_DIR\}|<this skill's base directory>)/([\w./-]+\w)", t)]
         run += [root / l for l in re.findall(r"\$\{CLAUDE_PLUGIN_ROOT\}/([\w./-]+\w)", t)]
         targets += run
-        check_runs(f, run, ran)
         for target in targets:
-            if not target.exists() and not (target in run and target.suffix != ".md"):
+            if not target.exists():
                 errors.append(f"{rel}: links to missing {os.path.relpath(target, root)}")
+            elif target in run and target.suffix != ".md" and not os.access(target, os.X_OK):
+                errors.append(f"{rel}: runs {os.path.relpath(target, root)}, which isn't executable")
             linked.add(target.resolve())
         if "docs/specs" in t:  # repos keep specs elsewhere too: docs/superpowers/specs, openspec/specs…
             errors.append(f"{rel}: names docs/specs: find a repo's spec folders with wbc repo specs")
@@ -127,15 +130,6 @@ def check_skills():
         links_from[f.resolve()] = {x.resolve() for x in targets}
     if descs > DESCS_MAX:
         errors.append(f"skills: descriptions in Claude's context total {descs} words (budget {DESCS_MAX})")
-    for f in sorted(p for p in [*root.glob("skills/*/*"), *root.glob(".claude/skills/*/*"), *root.glob("bin/*")]
-                    if p.is_file() and p.suffix != ".md"):
-        check_runs(f, [f.parent / l for l in re.findall(r'\$\(dirname "\$0"\)/([\w./-]+\w)', f.read_text())], ran)
-    for f in sorted(root.glob("cli/src/**/*.ts")):  # wbc runs a shared script as script("name.sh")
-        check_runs(f, [root / "bin" / l for l in re.findall(r'\bscript\("([\w.-]+)"', f.read_text())], ran)
-    for f in sorted(root.glob("bin/*")):
-        if f.resolve() not in ran:
-            errors.append(f"{f.relative_to(root)}: no skill or script runs it")
-    linked |= ran
     for f in sorted(p for p in [*root.glob("skills/*/*"), *root.glob(".claude/skills/*/*")] if p.is_file()):
         if f.name != "SKILL.md" and f.resolve() not in linked:
             errors.append(f"{f.relative_to(root)}: no skill file links to it, so it never loads")
@@ -244,8 +238,8 @@ def check_markdown():
 
 
 def check_presets():
-    """setup copies the presets into a new vault and the vault scripts fall back to them, so each kind of note the guide's
-    table names needs its template."""
+    """`wbc setup layout` copies the presets into a new vault and `wbc vault` falls back to them, so each kind of note the
+    guide's table names needs its template."""
     d = ROOT / "presets/knowledge"
     guide, table, kinds = d / "Vault guide.md", False, 0
     if not guide.exists():
@@ -335,14 +329,21 @@ def check_cli():
     if not all((tools / t).exists() for t in ("tsc", "biome")):
         errors.append("cli: the tools that check wbc aren't installed: npm ci --prefix cli")
         return
-    checks = {"node --test": ["node", "--test"], "tsc": [tools / "tsc"], "biome": [tools / "biome", "ci", "--colors=off", "."]}
+    biome = [tools / "biome", "ci", "--colors=off"]
+    # biome takes only what's under the folder it runs in, so the TypeScript in .claude/ gets a run of its own.
+    checks = {"node --test": (cli, ["node", "--test"]), "tsc": (cli, [tools / "tsc"]), "biome": (cli, [*biome, "."])}
+    # Its worktrees/ is Claude Code's: whole copies of this repo, each with a biome.json of its own.
+    ours = [d for d in (".claude/hooks", ".claude/skills") if any((ROOT / d).rglob("*.mts"))]
+    if ours:
+        checks["biome in .claude/"] = (ROOT, [*biome, "--config-path=cli", *ours])
     # NODE_TEST_CONTEXT is set when a test of wbc runs this check, and would hide the inner run's results.
     env = {k: v for k, v in os.environ.items() if k not in ("NODE_TEST_CONTEXT", "FORCE_COLOR")}
     with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor() as pool:
         kept = Path(tmp, "calls")  # each call a test's stand-in for a host's tool was given
         kept.touch()
         env["WBC_CALLS"] = str(kept)
-        runs = pool.map(lambda c: subprocess.run(c, cwd=cli, env=env, capture_output=True, text=True), checks.values())
+        runs = pool.map(lambda c: subprocess.run(c[1], cwd=c[0], env=env, capture_output=True, text=True),
+                        checks.values())
         for name, r in zip(checks, runs):
             if r.returncode:
                 errors.append(f"cli: {name} fails:\n" + "\n".join((r.stdout + r.stderr).strip().splitlines()[-40:]))
@@ -351,6 +352,7 @@ def check_cli():
 
 # Those that wait on other programs, side by side.
 slow = [check_cli]
+check_scripts()
 if "--cli" not in sys.argv:
     check_skills()
     check_voice()

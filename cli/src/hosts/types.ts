@@ -80,6 +80,8 @@ export interface CodeReads {
   blocked(pull: Pull): string | undefined;
   /** The ref a pull request's commits can be fetched by, from a fork's too. */
   ref(number: number): string;
+  /** Why releases aren't published there, if they aren't. */
+  unreleasable(): string | undefined;
   /** The page of the release under a tag; none → nothing. */
   release(tag: string): string | undefined;
   /** A link to lines of a file at a pull request's head. */

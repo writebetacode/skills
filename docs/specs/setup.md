@@ -60,7 +60,7 @@ It offers each host you're logged into, and each connected chat, docs or ticket 
 
 It also offers a status line: the bar under the prompt showing the folder you're in (and the worktree, when you're in one), the model and its effort, how full the context is, how much of your 5-hour limit is used and when it resets, and today's estimated spend. It asks first, since the bar is yours and you may like another. On a yes, it copies the plugin's status line program into your Claude Code folder and points your settings at the copy. A plugin can't set a status line itself, and its own folder changes with each update, so a copy is the one thing that stays put. Once copied, it's yours: a later update of the plugin doesn't touch it, since you may have changed it. A status line you already have is never replaced, and setup only asks when none is set, a rerun included.
 
-These changes go in the same settings diff as the vault access, with the copy listed as a new file, all shown before anything is written. The setting takes effect from the next session you start.
+These changes go in the same settings diff as the vault access, with the copy listed as a new file, all shown before anything is written. The settings are worked out once more right before they're written, so one you changed while `setup` was asking its questions isn't put back. The setting takes effect from the next session you start.
 
 ## Writing it all
 

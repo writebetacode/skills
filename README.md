@@ -22,7 +22,6 @@ The skills work with GitHub, GitLab and Jira the same way, through each one's ow
 - [GitHub CLI](https://github.com/cli/cli#installation) (`gh`) for GitHub pull requests, issues and releases.
 - [GitLab CLI](https://gitlab.com/gitlab-org/cli/-/blob/main/docs/installation_options.md) (`glab`) 1.115 or later for GitLab merge requests and issues.
 - [Atlassian CLI](https://developer.atlassian.com/cloud/acli/guides/install-acli/) (`acli`) for Jira work items.
-- [jq](https://jqlang.org/download/) for `daily`, `release` and `setup`.
 - [Node.js](https://nodejs.org/en/download) 22.18 or later (on the 23 line, 23.6) for nearly every skill. It runs `wbc`, the command they share for whatever has to come out the same every time, like finding a repo's specs or cleaning up after a merge. Its `npx` also runs markdownlint on the Markdown the skills write. A file your repo commits follows the repo's own markdownlint config if it has one.
 - [Obsidian](https://obsidian.md/download) 1.12 or later, only if you want the skills to use its command-line tool in your knowledge vault. The vault works as plain Markdown without it.
 
@@ -180,6 +179,6 @@ evals/lib/suite.sh --tag review
 evals/lib/suite.sh --tag review --old
 ```
 
-The whole suite is `evals/lib/suite.sh`, about 5 minutes and well under a dollar on Haiku. It prints each case's passes and cost, and the traces of the runs that slipped. Each case builds its own throwaway repo with stand-ins for the CLIs, the git host and the vault, so it needs no network, vault or settings of yours.
+The whole suite is `evals/lib/suite.sh`, about 5 minutes and well under a dollar on Haiku. It prints each case's passes and cost, and the traces of the runs that slipped. Each case builds its own throwaway repo with stand-ins for the CLIs, the git host and the vault, so it needs no network, vault or settings of yours, only [jq](https://jqlang.org/download/) to read the results.
 
 How to write a case, and what to do when one slips, is in [evals/AGENTS.md](evals/AGENTS.md).

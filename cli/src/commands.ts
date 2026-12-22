@@ -9,6 +9,7 @@ import { PULL } from "./pull-commands.ts";
 import { RELEASE } from "./release-commands.ts";
 import { REPO } from "./repo-commands.ts";
 import { REVIEW } from "./review-commands.ts";
+import { SETUP } from "./setup-commands.ts";
 import { PLUGIN, Refused } from "./shell.ts";
 import { approvePlan, openPlan, reopenPlan } from "./specs.ts";
 import { start } from "./start.ts";
@@ -101,6 +102,7 @@ export const COMMANDS: Record<string, Command> = {
   ...RELEASE,
   ...VAULT,
   ...REVIEW,
+  ...SETUP,
 };
 
 /** The command that a line's first words name, and the rest of it. */

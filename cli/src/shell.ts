@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, realpathSync, renameSync, rmdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 
@@ -38,9 +39,6 @@ function spawn(what: string, args: string[], cwd: string, input?: string, env?: 
   if (error) throw new Refused(`couldn't run ${what} in ${cwd}: ${error.message}`);
   return { code: status ?? 1, out: stdout, err: signal ? `${stderr}\nstopped by ${signal}` : stderr };
 }
-
-/** Runs one of the plugin's shared scripts, in bin/. */
-export const script = (name: string, args: string[], cwd: string): Ran => run(join(PLUGIN, "bin", name), args, cwd);
 
 /** git, never taking the lock a mere look would take to refresh its index. */
 export const git = (args: string[], cwd: string): Ran => run("git", ["--no-optional-locks", ...args], cwd);
@@ -100,6 +98,32 @@ export function writeWhole(file: string, text: string): void {
   renameSync(whole, file);
   rmdirSync(beside);
 }
+
+/** Writes a file where it is, so it keeps its mode and a link to it holds; refused, with why, where it can't be. */
+export function writeInPlace(file: string, text: string): void {
+  attemptAt(file, () => writeFileSync(file, text));
+}
+
+/** Changes something on disk; what stops it is said by the path it was for. */
+export function attemptAt(path: string, change: () => void): void {
+  try {
+    change();
+  } catch (error) {
+    // Node's words end with the path again.
+    const [why] = `${error instanceof Error ? error.message : error}`.split(", ");
+    throw new Refused(`couldn't write ${path}: ${why}`);
+  }
+}
+
+/** Claude Code's own folder. */
+export const claudeFolder = (): string => process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
+
+/** A folder as someone writes it: "~" is the home folder, wherever no shell has read it as that. */
+export const folderAt = (cwd: string, given: string): string =>
+  resolve(
+    cwd,
+    given.replace(/^~(?=\/|$)/, () => homedir()),
+  );
 
 /** `gone`: the index has it as deleted already. */
 export type Change = { path: string; staged: boolean; gone: boolean };

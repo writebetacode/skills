@@ -20,7 +20,7 @@ Sometimes you know better, like a patch for a feature that only touches tooling.
 
 The version is worked out mechanically, never by the model's judgment, since version logic written as prose was easy to get wrong. When no commit calls for a release and you named no version, it says so, with why, and stops. With no commits at all since the last release, it stops whatever you name.
 
-Pre-release tags like `v1.3.0-rc.1` don't count as the last release: one made the next release skip 1.3.0.
+Pre-release tags like `v1.3.0-rc.1` or `v1.3.0rc1` don't count as the last release, nor does any other that isn't three plain numbers: one made the next release skip 1.3.0.
 
 The commits come from the remote's default branch, fetched with its tags, not from your local copy, so the changelog lists the same commits the release ships.
 

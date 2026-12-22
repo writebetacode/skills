@@ -112,6 +112,7 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
       gh
         .json<{ title: string }[]>(["pr", "list", ...here, "--state", "merged", "--limit", "20", "--json", "title"])
         .map(({ title }) => title),
+    unreleasable: () => undefined,
     release: (tag) => {
       const ran = gh.tries(["release", "view", tag, ...here, "--json", "url"]);
       if (ran.code && /release not found/i.test(ran.err)) return undefined;

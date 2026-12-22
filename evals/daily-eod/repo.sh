@@ -27,7 +27,7 @@ git commit -qam "feat: Take coupon codes at checkout"
 shop=$(pwd -P)
 cd "$vault"
 
-# Today's session in the shop repo. Daily's scripts skip temp folders, and this workspace sits under /tmp, so the
+# Today's session in the shop repo. `wbc day` skips temp folders, and this workspace sits under /tmp, so the
 # session names the repo by a path that reads the same but doesn't start with /tmp.
 case $shop in /private/*) seen=/private/.${shop#/private} ;; *) seen=/.$shop ;; esac
 now=$(date -u +%Y-%m-%dT%H:%M:%S)

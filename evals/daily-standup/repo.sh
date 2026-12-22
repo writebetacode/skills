@@ -21,7 +21,7 @@ eval_push
 shop=$(pwd -P)
 cd "$vault"
 
-# A session in the shop repo yesterday, so daily's scripts count it as an active repo. They skip temp folders, and this
+# A session in the shop repo yesterday, so `wbc day` counts it as an active repo. It skips temp folders, and this
 # workspace sits under /tmp, so the session names the repo by a path that reads the same but doesn't start with /tmp.
 case $shop in /private/*) seen=/private/.${shop#/private} ;; *) seen=/.$shop ;; esac
 yday=$(date -v-1d +%F 2>/dev/null || date -d yesterday +%F)

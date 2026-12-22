@@ -1,6 +1,6 @@
 ---
 type: regex
 match: "count:1"
-# One question asked: a ? that a closing quote follows on its line belongs to a quoted example, not a question.
-pattern: '\?(?![^"”\n]*["”])'
+# One question asked: a ? with an odd number of quote marks after it on its line sits in a quoted example.
+pattern: '\?(?=[^"“”\n]*(?:["“”][^"“”\n]*["“”][^"“”\n]*)*(?:\n|$))'
 ---

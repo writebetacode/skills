@@ -1,7 +1,7 @@
 # Sourced by an eval case's scaffold (`. "$(dirname "$0")/../lib/home.sh"`), which runs in the case's workspace with
 # a throwaway $HOME. The run's shell reads ~/.zshenv, so stand-ins put there reach every command a skill runs.
 # Every case gets: a git identity, ~/.stubs first on PATH (with git, its fetch and push helpers, python3, node and npx), and
-# CLAUDE_CONFIG_DIR=~/.claude, where the skills' scripts look for the global CLAUDE.md (the harness's own config folder is sealed).
+# CLAUDE_CONFIG_DIR=~/.claude, where `wbc` looks for the global CLAUDE.md (the harness's own config folder is sealed).
 EVAL_LIB=$(cd "$(dirname "$0")/../lib" && pwd)
 EVAL_PLUGIN=$(cd "$EVAL_LIB/../.." && pwd)
 mkdir -p "$HOME/.stubs" "$HOME/.claude"
@@ -65,7 +65,7 @@ eval_push() {
   git remote set-head origin main >/dev/null
 }
 
-# eval_claude_md: appends stdin to the global CLAUDE.md the skills' scripts read. The model never loads it: a case
+# eval_claude_md: appends stdin to the global CLAUDE.md `wbc` reads. The model never loads it: a case
 # gives the same sections in prompt.md's append_system_prompt.
 eval_claude_md() { cat >> "$HOME/.claude/CLAUDE.md"; }
 

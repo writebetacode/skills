@@ -1,5 +1,5 @@
 import { localDiff } from "./diff.ts";
-import { fileReview } from "./review-file.ts";
+import { fileDone, fileReview } from "./review-file.ts";
 import { listReview, postReview } from "./review-post.ts";
 import { type Command, command, flag, UsageError } from "./usage.ts";
 
@@ -28,10 +28,13 @@ export const REVIEW: Record<string, Command> = {
     },
   }),
   "review file": command({
-    usage: "review file <review's file> merged|closed [<checkout>]",
-    least: 2,
+    usage: ["review file <review's file> merged|closed [<checkout>]", "review file --done"],
+    options: { done: flag },
     most: 3,
-    run: ({ cwd }, { words: [file = "", state, checkout] }) => {
+    run: ({ cwd }, { words: [file, state, checkout], flags: { done } }) => {
+      if (done && file !== undefined) throw new UsageError("--done files every one there is, so it takes no file");
+      if (done) return fileDone(cwd);
+      if (file === undefined) throw new UsageError("a review to file, or --done for each whose pull request is");
       if (state !== "merged" && state !== "closed") throw new UsageError("a review is filed as merged or closed");
       return fileReview(cwd, file, state, checkout);
     },

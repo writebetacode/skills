@@ -54,7 +54,7 @@ printf 'gitdir: .gitdir\n' > .git
 printf '.gitdir/\n' >> .gitdir/info/exclude
 eval_vault
 # Edit and Write are denied outside the run's folder, so the vault lives in it, out of git's sight, ~/vault pointing
-# there: the vault scripts print the real path.
+# there: `wbc vault` prints the real path.
 mv "$HOME/vault" .vault
 ln -s cwd/.vault "$HOME/vault"
 printf '.vault/\n' >> .gitdir/info/exclude

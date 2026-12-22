@@ -197,14 +197,30 @@ exit $bad
     return folder;
   };
 
-  /** wbc in this process, which saves starting a shell and Node each time; `sh` runs the real one. */
-  const wbc = (args: string[], cwd = repo) => {
+  /**
+   * wbc in this process, which saves starting a shell and Node each time; `sh` runs the real one. `as`: the path it's
+   * called by.
+   */
+  const wbc = (args: string[], cwd = repo, as = bin) => {
     for (const name of Object.keys(process.env)) if (!(name in env)) delete process.env[name];
     Object.assign(process.env, env);
-    return callWbc({ wbc: bin, cwd: realpathSync(cwd) }, args);
+    return callWbc({ wbc: as, cwd: realpathSync(cwd) }, args);
   };
   const read = (path: string) => readFileSync(path, "utf8");
   return { tree, top, home, vault, repo, bin, env, sh, git, write, commit, plan, wbc, read };
+}
+
+/** A folder by a path that reads the same but isn't in a temp folder, whose sessions are left out. */
+export const seen = (folder: string): string => {
+  const real = realpathSync(folder);
+  return real.startsWith("/private/") ? `/private/.${real.slice(8)}` : `/.${real}`;
+};
+/** A session of Claude Code's in a folder, so its repo counts as one the user is active in. */
+export function ranIn(w: Pick<World, "home">, ...folders: string[]): void {
+  const sessions = join(w.home, ".claude/projects/shop");
+  mkdirSync(sessions, { recursive: true });
+  const lines = folders.map((folder) => `${JSON.stringify({ type: "user", cwd: seen(folder) })}\n`);
+  writeFileSync(join(sessions, "s1.jsonl"), lines.join(""));
 }
 
 /** Every path under a folder with its size, change time and text, so two of these tell whether anything was touched. */

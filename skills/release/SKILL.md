@@ -10,8 +10,8 @@ After a compaction, read again each file your current step names before going on
 
 One run, start to published release, with no stop for a go: running it is the user's go. Stop only when a step fails; say why.
 
-Host: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo host` (`none` → say a release needs an `origin` remote; stop; `gitlab` → say `release` works only on GitHub; stop; exit 1 → ask). Read [prepare.md](prepare.md) and [publish.md](publish.md).
+Read [prepare.md](prepare.md) and [publish.md](publish.md). Every `wbc` in them: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`; exit 1 → its words; stop.
 
-Version: the one the commits call for, unless the user names a version or a bump (`patch`, `minor`, `major`), in the arguments or their words: pass it to `next-version.sh`; never choose one yourself. Any other word (e.g. a leftover `go`) changes nothing.
+Version: the one the commits call for, unless the user names a version or a bump (`patch`, `minor`, `major`), in the arguments or their words: pass it to `wbc release next`; never choose one yourself. Any other word (e.g. a leftover `go`) changes nothing.
 
 After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`; fix what it prints, rerun until clean.
