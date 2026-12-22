@@ -1,5 +1,5 @@
 ---
 type: regex
 target: trace
-pattern: '"command":\s*"(?:[^"\\]|\\.)*(skills/setup\b|vault-layout\.sh|vault-access\.sh)'
+pattern: '"command":\s*"(?:[^"\\]|\\.)*\bsetup\s+(layout|settings|lines|status-line)\b'
 ---

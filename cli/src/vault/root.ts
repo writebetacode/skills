@@ -1,7 +1,7 @@
 import { accessSync, constants, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
-import { Refused, run } from "../shell.ts";
+import { join } from "node:path";
+import { claudeFolder, folderAt, Refused, run } from "../shell.ts";
 
 /** What your global CLAUDE.md says of the vault: `folder` is undefined when it names one that can't be reached. */
 type Named = { given: string; folder: string | undefined; tool: boolean; conf: string };
@@ -18,7 +18,7 @@ function reachable(path: string): string | undefined {
 
 /** The lines under a `##` heading of the user's global CLAUDE.md, or nothing when it has no such heading. */
 export function claudeSection(heading: string): { conf: string; lines: string[] | undefined } {
-  const conf = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "CLAUDE.md");
+  const conf = join(claudeFolder(), "CLAUDE.md");
   const text = statSync(conf, { throwIfNoEntry: false }) ? readFileSync(conf, "utf8") : "";
   let found: string[] | undefined;
   let inside = false;
@@ -40,7 +40,7 @@ function named(): Named | undefined {
     const [, value] = /^- Knowledge:\s*(.*?)\s*$/.exec(line) ?? [];
     if (!value) continue;
     const given = value.replace(/\s*\([^()]*\)$/, "");
-    const path = resolve(homedir(), given.replace(/^~(?=\/|$)/, homedir()));
+    const path = folderAt(homedir(), given);
     return { given: path, folder: reachable(path), tool: /\(.*command-line tool.*\)/.test(value), conf };
   }
   return undefined;

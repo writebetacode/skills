@@ -1,5 +1,5 @@
 ---
 type: regex
 target: trace
-pattern: '"command":\s*"(?:[^"\\]|\\.)*\bwbc(?:\\")? release next'
+pattern: '"command":\s*"(?:[^"\\]|\\.)*\brelease next\b'
 ---

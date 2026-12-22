@@ -197,11 +197,14 @@ exit $bad
     return folder;
   };
 
-  /** wbc in this process, which saves starting a shell and Node each time; `sh` runs the real one. */
-  const wbc = (args: string[], cwd = repo) => {
+  /**
+   * wbc in this process, which saves starting a shell and Node each time; `sh` runs the real one. `as`: the path it's
+   * called by.
+   */
+  const wbc = (args: string[], cwd = repo, as = bin) => {
     for (const name of Object.keys(process.env)) if (!(name in env)) delete process.env[name];
     Object.assign(process.env, env);
-    return callWbc({ wbc: bin, cwd: realpathSync(cwd) }, args);
+    return callWbc({ wbc: as, cwd: realpathSync(cwd) }, args);
   };
   const read = (path: string) => readFileSync(path, "utf8");
   return { tree, top, home, vault, repo, bin, env, sh, git, write, commit, plan, wbc, read };
