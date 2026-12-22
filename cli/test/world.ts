@@ -18,6 +18,9 @@ import { after } from "node:test";
 
 import { wbc as callWbc } from "../src/wbc.ts";
 
+/** Read once: a test that gives `wbc` a temp folder of its own changes it for this process too. */
+const TEMP = tmpdir();
+
 const root = join(import.meta.dirname, "../..");
 
 export type TaskSpec = { title: string; how?: string; criteria: [text: string, done: boolean][] };
@@ -55,7 +58,7 @@ let made = "";
 /** The repo every world starts from, made once and copied, since git is most of a test's time. */
 function template(): string {
   if (made) return made;
-  made = mkdtempSync(join(tmpdir(), "wbc-template-"));
+  made = mkdtempSync(join(TEMP, "wbc-template-"));
   // Not after(), which inside a test runs when that test ends.
   process.on("exit", () => rmSync(made, { recursive: true, force: true }));
   const script = `git init -q --bare origin.git && git init -q shop && cd shop &&
@@ -85,7 +88,7 @@ function template(): string {
  * name, since every path wbc prints gets pasted into a shell.
  */
 export function world(options: { origin?: boolean; vault?: boolean } = {}) {
-  const top = mkdtempSync(join(tmpdir(), "wbc world "));
+  const top = mkdtempSync(join(TEMP, "wbc world "));
   after(() => rmSync(top, { recursive: true, force: true }));
   const home = join(top, "home");
   const vault = join(home, "my vault");
@@ -114,7 +117,7 @@ exit $bad
 `;
   writeFileSync(join(tools, "npx"), npx, { mode: 0o755 });
   // What any login shell has, and nothing Claude Code sets.
-  const env = { HOME: home, PATH: `${tools}:${process.env.PATH}`, TMPDIR: tmpdir() };
+  const env = { HOME: home, PATH: `${tools}:${process.env.PATH}`, TMPDIR: TEMP };
 
   const sh = (command: string, cwd = repo) => {
     const { status, stdout, stderr } = spawnSync("sh", ["-c", command], { cwd, env, encoding: "utf8" });

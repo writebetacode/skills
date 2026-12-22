@@ -16,7 +16,7 @@ Nesting, one level deep, each sub-bullet `[<title>](<url>): <a few words>` with 
 
 Sources: each line of `## Daily` in the loaded `~/.claude/CLAUDE.md`: `GitHub` → [github.md](github.md), `GitLab: <host>` → [gitlab.md](gitlab.md), `Jira` → [jira.md](jira.md), else the connected tool it names. A chat source (Slack) is also searched for each Today item's PR or ticket URL: each thread found goes beneath that item, after its PRs, `[<channel> thread](<link>)`, linked at its first message (a reply's link names it as `thread_ts`); one that's also a reply owed goes only there, keeping its `(since …)`. No section → GitHub, Jira and each GitLab host `glab auth status --all` shows, where logged in; end the reply suggesting `/wbc:setup`.
 
-Remote commands: only those files', review's `threads` and `comments` ([../review/github.md](../review/github.md), [../review/gitlab.md](../review/gitlab.md)) and a chat source's searches, adding no flag but `--repo` on `gh pr` and `glab mr` (GitLab: `https://<host>/<path>`), `{owner}`/`{repo}` filled in. A list at its limit may hold more: say so.
+Remote commands: only those files', `${CLAUDE_PLUGIN_ROOT}/bin/wbc pr threads <PR's URL>` and a chat source's searches, adding no flag but `--repo` on `gh pr` and `glab mr` (GitLab: `https://<host>/<path>`), `{owner}`/`{repo}` filled in. A list at its limit may hold more: say so.
 
 Change nothing but day notes and done reviews' filing; never review, post, reply, merge or move a ticket: each Today item's skill does, each review in a session of its own. Never read or add a chat reaction. A source unreachable or refused → `Not checked: <source>: <why>` in the reply; carry on.
 

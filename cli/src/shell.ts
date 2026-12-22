@@ -21,8 +21,8 @@ export type Ran = { code: number; out: string; err: string };
  * Runs a command, found on PATH by /bin/sh and not by Node: in a sandbox, Node gives up at the first folder on PATH
  * that's off limits (EPERM), where a shell looks on.
  */
-export const run = (command: string, args: string[], cwd: string, input?: string): Ran =>
-  spawn(command, ["-c", 'exec "$0" "$@"', command, ...args], cwd, input);
+export const run = (command: string, args: string[], cwd: string, input?: string, env?: Record<string, string>): Ran =>
+  spawn(command, ["-c", 'exec "$0" "$@"', command, ...args], cwd, input, env);
 
 /** Runs one of the repo's checks: its exit, all it said, and the last 40 lines of that. */
 export function runCheck(check: string, cwd: string): { code: number; out: string; whole: string } {
@@ -31,8 +31,8 @@ export function runCheck(check: string, cwd: string): { code: number; out: strin
   return { code, out: whole.trimEnd().split("\n").slice(-40).join("\n"), whole };
 }
 
-function spawn(what: string, args: string[], cwd: string, input?: string): Ran {
-  const options = { cwd, input, encoding: "utf8", maxBuffer: 2 ** 28 } as const;
+function spawn(what: string, args: string[], cwd: string, input?: string, env?: Record<string, string>): Ran {
+  const options = { cwd, input, env: { ...process.env, ...env }, encoding: "utf8", maxBuffer: 2 ** 28 } as const;
   const { status, signal, stdout, stderr, error } = spawnSync("/bin/sh", args, options);
   // Not the command's own failure, so never shown as one.
   if (error) throw new Refused(`couldn't run ${what} in ${cwd}: ${error.message}`);

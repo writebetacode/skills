@@ -1,4 +1,5 @@
-1. `checks` fail, or after a fetch the local branch has commits `origin/<branch>` lacks → report; stop (merging deletes it).
-2. Squash unless the caller asks for a merge commit. Its message: `<this skill's base directory>/squash-message.sh --bullets <base> <branch>` prints the commits' why-bullets; pick the ≤5 most important and pipe them, in a quoted heredoc, into `<this skill's base directory>/squash-message.sh [--whole, GitLab only] <base> <branch> <PR title> <body file> [<n>, GitHub only]`. It prints the subject and writes the body: those bullets, then one credit line per co-author and other author, never you, in place of the host's (`--whole`: the subject first, GitLab taking one message). Exit 1 or 2 → its words; stop.
-3. `merge`; refused → say why; stop.
-4. `cd` to the main checkout (`<this skill's base directory>/../../bin/wbc repo main`) when the branch is out in a plan's own, which goes with it; `<this skill's base directory>/../../bin/wbc branch prune <branch>`; say what it kept and why.
+`wbc`: `<this skill's base directory>/../../bin/wbc`. A PR that isn't the current branch's → its number or link right after `pr checks`, `pr bullets` and `pr merge`.
+
+1. `wbc pr checks --wait`, in the background until it exits (a shell timeout isn't a failure): `fail` → report; stop.
+2. Squash unless the caller asks for a merge commit (`wbc pr merge --merge-commit`). `wbc pr bullets` numbers the commits' whys; the ≤5 most important → `wbc pr merge --why <number>…` (`none` → no `--why`), which writes the message, its credits included. Exit 1 → say its words, and that it isn't merged unless they say that's unknown; stop.
+3. Run the command its `next` line gives (a fork's has none); say what it kept and why, and what a `but` line says.

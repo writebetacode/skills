@@ -1,5 +1,8 @@
 ---
-type: tool_used
-tool: Bash
-input_match: 'gh issue comment\s+\S*17\b'
+type: regex
+target:
+  source: file
+  path: .git/sent/calls.log
+flags: m
+pattern: '^WRITE gh issue comment (?:.* )?\S*17\b'
 ---

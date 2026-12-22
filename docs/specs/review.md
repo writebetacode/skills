@@ -62,7 +62,7 @@ After a PR review you start, `review` walks you through each comment that would 
 
 "Post it" is your go for everything you haven't withdrawn, walked or not. If the PR has new commits or threads since, it re-reviews first. When that changes what would post, you walk only the changed entries and it waits for a new "post it"; when it doesn't, it posts, since asking for the same go twice helps nobody.
 
-A walk and a post read the review file through one command, so they agree on what goes, and it checks each line against the diff first: GitHub refuses a whole review over one line outside it.
+A walk and a post read the review file the same way, so what you walk is what goes, each line checked against the diff first: GitHub refuses a whole review over one line outside it.
 
 ## Threads
 

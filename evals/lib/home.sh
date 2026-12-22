@@ -79,8 +79,15 @@ eval_vault() {
 
 # eval_fake <cli>…: puts a stand-in for each CLI (gh, glab, acli, or a chat command like slack that a case's Daily
 # line names in place of a connector) first on PATH. gh and glab are logged in as eval-user; anything else needs
-# eval_answer.
+# eval_answer. What they're called with is logged in sent/calls.log, in the workspace's git folder (.git/sent/, or
+# .gitdir/sent/ where a case moved it) or, with no repo there, in .eval/, so call it once the repo is there.
 eval_fake() {
+  sent=$PWD/.eval/sent
+  # The harness keeps the home folder itself in a repo, so only one that starts here counts.
+  [ "$(git rev-parse --show-toplevel 2>/dev/null)" != "$(pwd -P)" ] || sent=$(git rev-parse --absolute-git-dir)/sent
+  mkdir -p "$sent"
+  printf '%s\n' "$sent" > "$HOME/.stubs/sent-to"
+  touch "$sent/calls.log"
   for cli; do
     cp "$EVAL_LIB/fake-cli" "$HOME/.stubs/$cli"
     mkdir -p "$HOME/.stubs/$cli.answers"
@@ -98,10 +105,22 @@ eval_fake() {
 }
 
 # eval_answer <cli> <glob> [<exit code>]: stdin becomes the answer to a call whose arguments match <glob> (a shell
-# pattern: 'issue list*'). Earlier answers win, so give the specific ones first.
+# pattern: 'issue list*'). Earlier answers win, so give the specific ones first; '0 once' for one that goes once given.
 eval_answer() {
   d="$HOME/.stubs/$1.answers"
   n=$(find "$d" -type f | wc -l | tr -d ' ')
   f=$(printf '%s/%03d' "$d" "$n")
   { printf '%s\n%s\n' "$2" "${3:-0}"; cat; } > "$f"
+}
+
+# eval_pull: for a case whose run opens or merges a pull request, after eval_fake gh. What the stand-in accepts happens
+# on origin too (fake-pull), and `pr view` follows it. A pull request open from the start: its JSON on stdin.
+eval_pull() {
+  mkdir -p "$HOME/.keep"
+  cp "$EVAL_LIB/fake-pull" "$HOME/.keep/gh"
+  origin=$(git remote get-url origin)
+  printf '%s\n' "$HOME/${origin#*:}" > "$HOME/.keep/origin"
+  [ -t 0 ] || cat > "$HOME/.keep/pull"
+  [ -s "$HOME/.keep/pull" ] || rm -f "$HOME/.keep/pull"
+  printf 'export PATH="$HOME/.keep:$PATH"\n' >> "$HOME/.zshenv"
 }

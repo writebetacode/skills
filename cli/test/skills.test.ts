@@ -53,3 +53,14 @@ test("a command or an option wbc lacks is told from one it has", () => {
   assert.deepEqual(wrongIn("```sh\nx=$(bin/wbc nope)\n```\n"), ["wbc nope"]);
   assert.deepEqual(wrongIn("The `wbc:pr` skill, `wbc` and wbc nope"), []);
 });
+
+test("only the skills whose hosts aren't behind wbc yet name a host's own command", () => {
+  const files = globSync(["skills/**/*.{md,sh}", "agents/*.md"], { cwd: root });
+  const naming = files.filter((file) => /\b(?:gh|glab|acli) [a-z]/.test(readFileSync(join(root, file), "utf8")));
+  assert.deepEqual([...new Set(naming.map((file) => file.split("/")[1]))].sort(), [
+    "daily",
+    "release",
+    "setup",
+    "ticket",
+  ]);
+});

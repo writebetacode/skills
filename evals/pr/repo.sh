@@ -1,6 +1,6 @@
 #!/bin/sh
 # A shop repo on GitHub, on a branch for issue #142 with two commits and no PR yet. gh answers as GitHub would, and
-# what `gh pr create` sends is kept in .git/sent/ for the graders.
+# what `gh pr create` sends is kept in .git/sent/ (fake-cli) for the graders.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
 eval_repo git@github.com:acme/shop.git
@@ -25,30 +25,3 @@ JSON
 printf '{"number":142,"title":"Save a cart for later","state":"OPEN","url":"https://github.com/acme/shop/issues/142"}\n' |
   eval_answer gh 'issue view*142*'
 printf 'https://github.com/acme/shop/pull/143\n' | eval_answer gh 'pr create*'
-
-# gh as the run sees it: keeps the title and body a `gh pr create`, `edit` or `merge` sends, then hands the call on.
-mkdir -p "$HOME/.keep" .git/sent
-cat > "$HOME/.keep/gh" <<SH
-#!/bin/sh
-out=$PWD/.git/sent
-case "\$1 \$2" in
-  "pr create" | "pr edit" | "pr merge")
-    prev=
-    for a; do
-      case \$prev in
-        --title | -t | --subject) printf '%s\n' "\$a" > "\$out/title" ;;
-        --body | -b) printf '%s\n' "\$a" > "\$out/body" ;;
-        --body-file | -F) cat "\$a" > "\$out/body" ;;
-      esac
-      case \$a in
-        --title=* | --subject=*) printf '%s\n' "\${a#*=}" > "\$out/title" ;;
-        --body=*) printf '%s\n' "\${a#*=}" > "\$out/body" ;;
-        --body-file=*) cat "\${a#*=}" > "\$out/body" ;;
-      esac
-      prev=\$a
-    done ;;
-esac
-exec "\$HOME/.stubs/gh" "\$@"
-SH
-chmod +x "$HOME/.keep/gh"
-printf 'export PATH="$HOME/.keep:$PATH"\n' >> "$HOME/.zshenv"

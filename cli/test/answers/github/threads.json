@@ -1,0 +1,81 @@
+[
+  {
+    "data": {
+      "repository": {
+        "pullRequest": {
+          "reviewThreads": {
+            "pageInfo": { "hasNextPage": false, "endCursor": null },
+            "nodes": [
+              {
+                "id": "PRRT_1",
+                "isResolved": false,
+                "isOutdated": false,
+                "path": "saved.py",
+                "line": 5,
+                "originalLine": 5,
+                "comments": {
+                  "totalCount": 2,
+                  "nodes": [
+                    {
+                      "author": { "login": "dana" },
+                      "body": "Is a guest's cart saved too?",
+                      "url": "https://github.com/acme/shop/pull/7#discussion_r9001",
+                      "createdAt": "2026-12-15T10:00:00Z"
+                    },
+                    {
+                      "author": { "login": "eval-user" },
+                      "body": "Not yet.",
+                      "url": "https://github.com/acme/shop/pull/7#discussion_r9002",
+                      "createdAt": "2026-12-15T11:00:00Z"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "PRRT_2",
+                "isResolved": true,
+                "isOutdated": true,
+                "path": "saved.py",
+                "line": null,
+                "originalLine": 1,
+                "comments": {
+                  "totalCount": 1,
+                  "nodes": [
+                    {
+                      "author": { "login": "eval-user" },
+                      "body": "This name shadows the module.",
+                      "url": "https://github.com/acme/shop/pull/7#discussion_r9003",
+                      "createdAt": "2026-12-15T12:00:00Z"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "comments": {
+            "totalCount": 1,
+            "nodes": [
+              {
+                "author": { "login": "dana" },
+                "body": "Can this go out before Friday?",
+                "url": "https://github.com/acme/shop/pull/7#issuecomment-8001",
+                "createdAt": "2026-12-15T13:00:00Z"
+              }
+            ]
+          },
+          "reviews": {
+            "totalCount": 1,
+            "nodes": [
+              {
+                "author": { "login": "dana" },
+                "body": "",
+                "url": "https://github.com/acme/shop/pull/7#pullrequestreview-7001",
+                "submittedAt": "2026-12-15T10:00:00Z"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+]

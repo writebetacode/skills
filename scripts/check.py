@@ -201,8 +201,8 @@ def check_markdown():
     a skill writing records (wbc vault new) that never runs wbc lint leaves them all unlinted."""
     for d in sorted([*ROOT.glob("skills/*/"), *ROOT.glob(".claude/skills/*/")]):
         t = "".join(f.read_text() for f in sorted(d.glob("*.md")))
-        if re.search(r"vault new (plan|research|review)\b", t) and "bin/wbc lint" not in t:
-            errors.append(f"{d.relative_to(ROOT)}: writes record files but never runs bin/wbc lint")
+        if re.search(r"vault new (plan|research|review)\b", t) and "wbc lint <file>" not in t:
+            errors.append(f"{d.relative_to(ROOT)}: writes record files but never runs wbc lint")
     if not shutil.which("npx"):
         print("· npx not installed: templates go unlinted", flush=True)
         return

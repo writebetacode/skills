@@ -1,0 +1,111 @@
+// What a code host or a tracker says, in one shape whichever it is. What it doesn't tell is "unknown", never fine.
+
+/** `site`: its host name, as github.com. `path`: the repo's, as acme/shop, or a group's in GitLab, however deep. */
+export type Repo = { host: "github" | "gitlab"; site: string; path: string };
+
+/** Where the checks of a pull request stand: `none`, it has none. */
+export type Standing = "pass" | "fail" | "pending" | "none" | "unknown";
+
+/** A pull request, or GitLab's merge request. */
+export type Pull = {
+  number: number;
+  /** As its host writes it: #7 on GitHub, !7 on GitLab. */
+  name: string;
+  url: string;
+  title: string;
+  body: string;
+  author: string;
+  mine: boolean;
+  state: "open" | "merged" | "closed";
+  draft: boolean;
+  base: string;
+  branch: string;
+  /** The commit its branch is at there. */
+  head: string;
+  /** The commit it went in as. */
+  mergedAs?: string;
+  /** The commit of its base the host last compared it with, which stays when it merges. */
+  onto?: string;
+  /** Its branch is another repo's, so one here of that name isn't it. */
+  fork: boolean;
+  checks: Standing;
+  review: "approved" | "changes" | "waiting" | "none" | "unknown";
+  conflicts: "yes" | "no" | "unknown";
+  /** The issues the host itself has it closing, by URL. */
+  closes: string[];
+};
+
+export type Job = {
+  name: string;
+  url: string /** What `pr log` finds it by; none when its log isn't on the host. */;
+  id?: string;
+};
+export type Checks = { standing: Standing; failed: Job[] };
+
+export type Note = { author: string; mine: boolean; body: string; url: string; at: string };
+/** A conversation on a pull request. Its first note's URL is what it's called by, there and in a review's file. */
+export type Thread = {
+  /** The host's own name for it, for its file alone. */
+  id: string;
+  url: string;
+  /** A comment on the pull request as a whole, which nothing resolves. */
+  general: boolean;
+  resolved: boolean;
+  outdated?: boolean;
+  path?: string;
+  line?: number;
+  notes: Note[];
+  /** The host gave only its first notes. */
+  more?: boolean;
+};
+
+export type Ticket = { key: string; url: string; title: string };
+
+/** A line of a diff, with where both sides stood at it: an added line has no old one, only the place it went in at. */
+export type Line = { kind: "added" | "removed" | "same"; old: number; new: number };
+/** Where a comment goes, on lines of the diff. `was`: the file's name before it was renamed, else the same. */
+export type Place = { path: string; was: string; from: Line; to: Line };
+export type Comment = { place?: Place; body: string };
+export type Verdict = "comment" | "approve" | "request changes";
+
+/** What a host answers. Nothing here changes anything there. */
+export interface CodeReads {
+  /** A pull request by its number or its branch, the open one first; none → nothing. */
+  pull(ref: number | string): Pull | undefined;
+  /** The titles merged last, newest first. */
+  titles(): string[];
+  checks(pull: Pull): Checks;
+  /** What a job said, all of it. */
+  log(job: string): string;
+  threads(pull: Pull): Thread[];
+  /** Why comments can't go out as a review now, if they can't: asked before any of a post is sent. */
+  blocked(pull: Pull): string | undefined;
+  ticket(number: number): Ticket | undefined;
+  /** The ref a pull request's commits can be fetched by, from a fork's too. */
+  ref(number: number): string;
+  /** A link to lines of a file at a pull request's head. */
+  link(pull: Pull, path: string, from: number | string, to?: number | string): string;
+}
+
+export type Squash = { subject: string; body: string };
+export type Edit = { title?: string; body?: string; base?: string; draft?: boolean };
+
+/** What changes something there, each a call or two that nothing else in wbc makes. */
+export interface CodeWrites {
+  /** Its URL. */
+  open(pull: { title: string; body: string; base: string; branch: string; draft: boolean }): string;
+  edit(pull: Pull, edit: Edit): void;
+  /** Asks for the merge of `pull.head` alone, its branch deleted there; whether it happened is read back. */
+  merge(pull: Pull, squash?: Squash): void;
+  /**
+   * Sends comments as one review. `sent` is told each as it goes out, with its URL where the host gives one, so what
+   * had gone is known when a later one is refused. What carries the verdict goes last, so none is given twice.
+   */
+  review(pull: Pull, comments: Comment[], verdict: Verdict, sent: (comments: Comment[], url?: string) => void): void;
+  /** Both give its URL. */
+  comment(pull: Pull, body: string): string;
+  reply(pull: Pull, thread: Thread, body: string): string;
+  resolve(pull: Pull, thread: Thread): void;
+}
+
+export type CodeHost = CodeReads & CodeWrites;
