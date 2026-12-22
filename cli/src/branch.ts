@@ -148,6 +148,15 @@ export function mergeBranch(cwd: string, name: string, base: string, checks: str
   return `${caught}merged ${name} into ${base}, now at ${now}\n${pruneBranches(cwd, [name], base)}`;
 }
 
+/** What a base stands for: origin's own version of the default branch, `fresh` fetching it, else the branch here. */
+export function baseRef(cwd: string, base: string, fresh = false): string {
+  const onOrigin = `origin/${base}`;
+  const isHere = hasBranch(base, cwd) && base !== defaultBranch(cwd);
+  if (!originOf(cwd) || isHere) return base;
+  if (fresh) tried(reach(["fetch", "-q", "origin", base], cwd), `can't fetch ${onOrigin}`);
+  return git(["rev-parse", "-q", "--verify", onOrigin], cwd).code ? base : onOrigin;
+}
+
 /** Rebases a branch onto its base where it's checked out and runs its checks, or leaves it as it was, saying why. */
 function catchUp(cwd: string, name: string, base: string, checks: string[] | undefined): string {
   const top = worktrees(cwd).find(({ branch }) => branch === name)?.path;

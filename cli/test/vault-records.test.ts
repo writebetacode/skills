@@ -103,29 +103,3 @@ test("a copy with changes in it is kept, saying why, and one whose folder is gon
   gone.run("merged");
   assert.doesNotMatch(gone.git(["worktree", "list"]), /review-shop/);
 });
-
-test("a plan's record of where each spec started is kept a line per area, its copy begun from there", () => {
-  const w = vaultWorld();
-  w.write("docs/specs/cart.md", "# Cart\n");
-  w.commit("docs: Say what a cart is");
-  w.git(["push", "-q", "origin", "main"]);
-  w.put("plans/gift/gift.md", "---\ntype: plan\n---\n");
-  w.put("plans/gift/status.md", "ticket: none\nspec: draft\n\n## MRs\n");
-  const plan = join(w.root, "plans/gift");
-  const at = w.git(["rev-parse", "origin/main"]);
-  assert.equal(w.vault(["plan-specs", "set", plan, "cart", w.repo, "docs/specs/cart.md"]), "copied");
-  assert.equal(w.vault(["plan-specs", "set", plan, "till", w.repo, "docs/specs/till.md"]), "new");
-  assert.equal(w.vault(["plan-specs", "set", plan, "cart", w.repo, "docs/specs/cart.md"]), "kept");
-  assert.equal(
-    w.vault(["plan-specs", "list", plan, "shop"]),
-    `till shop ${at} docs/specs/till.md\ncart shop ${at} docs/specs/cart.md`,
-  );
-  assert.equal(w.vault(["plan-specs", "list", plan, "other"]), "");
-  assert.equal(w.text("plans/gift/specs/cart.md"), "# Cart\n");
-  assert.match(w.vault(["plan-specs", "set", w.repo, "cart", w.repo, "x.md"]), /isn't in the knowledge vault/);
-  // An area names a file in the plan's specs, so it can't climb out of them.
-  const before = w.text("plans/gift/status.md");
-  for (const area of ["../../../../out", "../cart"])
-    assert.match(w.vault(["plan-specs", "set", plan, area, w.repo, "x.md"]), /isn't an area's name/);
-  assert.equal(w.text("plans/gift/status.md"), before);
-});

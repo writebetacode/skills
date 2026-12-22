@@ -7,6 +7,7 @@ import { next } from "./next.ts";
 import { REPO } from "./repo-commands.ts";
 import { REVIEW } from "./review-commands.ts";
 import { PLUGIN, Refused } from "./shell.ts";
+import { approvePlan, openPlan, reopenPlan } from "./specs.ts";
 import { start } from "./start.ts";
 import { type Command, command, flag, many, text, UsageError } from "./usage.ts";
 import { VAULT } from "./vault/commands.ts";
@@ -51,6 +52,24 @@ export const COMMANDS: Record<string, Command> = {
       if (!model) throw new UsageError("`wbc done` needs --model, the name of the model doing the work");
       if (!files.length) throw new UsageError("`wbc done` needs the files to commit, after --");
       return done(caller, { plan, task, changes: true, message, why, model, files, ...(effort ? { effort } : {}) });
+    },
+  }),
+  "plan open": command({
+    usage: "plan open <plan>",
+    least: 1,
+    most: 1,
+    run: (caller, { words: [plan = ""] }) => openPlan(caller, plan),
+  }),
+  "plan approve": command({
+    usage: ["plan approve <plan> --model '<name>' [--effort <level>] [-- <spec>…]", "plan approve --undo <plan>"],
+    options: { model: text, effort: text, undo: flag },
+    least: 1,
+    most: 1,
+    files: true,
+    run: (caller, { words: [plan = ""], flags: { model, effort, undo }, files }) => {
+      if (undo) return reopenPlan(caller, plan);
+      if (!model) throw new UsageError("`wbc plan approve` needs --model, the name of the model doing the work");
+      return approvePlan(caller, plan, { files, model, ...(effort ? { effort } : {}) });
     },
   }),
   lint: command({

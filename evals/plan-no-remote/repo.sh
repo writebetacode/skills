@@ -3,6 +3,7 @@
 set -e
 . "$(dirname "$0")/../lib/home.sh"
 eval_repo
+eval_worktrees
 cat > lantern.py <<'PY'
 BURNS_FOR = 10
 
@@ -59,4 +60,4 @@ eval_vault
 # links to it.
 mv "$HOME/vault" .vault
 ln -s "$PWD/.vault" "$HOME/vault"
-printf '.vault\n' >> .git/info/exclude
+printf '.vault\n' >> .gitdir/info/exclude

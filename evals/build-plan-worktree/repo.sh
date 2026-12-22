@@ -30,8 +30,13 @@ printf '# shop\n\nTests: `python3 -m unittest`. Nothing to install, no formatter
 printf '__pycache__/\n' > .gitignore
 git add .
 git commit -qm "feat: Add order totals"
-base=$(git rev-parse HEAD)
 eval_push
+git switch -qc feat/gift-cards
+mkdir -p docs/specs
+printf '# Gift cards\n\nA gift card pays for an order up to what the card holds, so nobody loses what they were given. What the order costs past that is paid as usual.\n' > docs/specs/gift-cards.md
+git add docs
+git commit -qm "docs: Specify gift-cards"
+git switch -q main
 git switch -qc fix/rounding
 sed -i.bak 's/return sum(prices)/return round(sum(prices), 2)/' shop.py
 rm shop.py.bak
@@ -40,12 +45,11 @@ eval_vault
 mv "$HOME/vault" .vault
 ln -s "$PWD/.vault" "$HOME/vault"
 p=.vault/plans/gift-cards
-mkdir -p "$p/specs" "$p/tickets" "$p/tasks"
+mkdir -p "$p/tickets" "$p/tasks"
 name=$(basename "$PWD")
 printf -- '---\ntype: plan\nstatus: active\nrepos: []\ntickets: []\nabout: []\nday: []\ncreated: 2026-11-03\nupdated: 2026-11-03\n---\n\nPaying with a gift card.\n\n## Files\n\n## Branches\n\n- `feat/gift-cards`\n\n## My notes\n' > "$p/gift-cards.md"
 printf '# Request\n\nA gift card pays for up to its own value of an order. Agreed 2026-11-03.\n' > "$p/request.md"
-printf 'ticket: none\nspec: approved 2026-11-03: gift-cards %s@%s docs/specs/gift-cards.md\n\n## MRs\n\n- 01-gift-cards: todo\n' "$name" "$base" > "$p/status.md"
-printf '# Gift cards\n\nA gift card pays for an order up to what the card holds, so nobody loses what they were given. What the order costs past that is paid as usual.\n' > "$p/specs/gift-cards.md"
+printf 'ticket: none\nspec: approved 2026-11-03: %s docs/specs/gift-cards.md\n\n## MRs\n\n- 01-gift-cards: todo\n' "$name" > "$p/status.md"
 printf '# feat: Pay with a gift card\n\n## Description\n\nA gift card takes its value off an order.\n\n## Why\n\nCustomers asked for a present that is always the right size.\n\n## Acceptance criteria\n\n- [ ] An order of 60 paid with a card of 25 leaves 35 to pay\n- [ ] An order of 20 paid with a card of 25 leaves 0 to pay\n' > "$p/tickets/01-gift-cards.md"
 printf '# 01: feat: Pay with a gift card\n\nrepo: %s %s\nbranch: feat/gift-cards\nbase: main\nwith: none\n\n## 1. Pay with a card\n\nA `left_to_pay(amount, card)` function in `shop.py`.\n\n- [ ] An order of 60 paid with a card of 25 leaves 35 to pay\n- [ ] An order of 20 paid with a card of 25 leaves 0 to pay\n' "$name" "$PWD" > "$p/tasks/01-gift-cards.md"
 

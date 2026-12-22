@@ -52,14 +52,12 @@ test("with nothing uncommitted it doesn't say there's work to carry on", () => {
   assert.doesNotMatch(stdout, /carry it on/);
 });
 
-test("the plan's own specs are named to read, and aren't taken for leftover work", () => {
+test("the plan's own specs are named to read, in the checkout that has them", () => {
   const w = world();
   w.plan({ name: "cart-extras", prs: [cart()], specs: { cart: "# Cart\n" } });
-  w.git(["switch", "-qc", "feat/cart-extras"]);
-  w.write("docs/specs/cart.md", "# Cart\n");
   const { stdout } = w.wbc(["next"]);
   assert.doesNotMatch(stdout, /carry it on/);
-  assert.ok(stdout.includes(join(w.git(["rev-parse", "--show-toplevel"]), "docs/specs/cart.md")), stdout);
+  assert.ok(stdout.includes(join(w.tree("cart-extras"), "docs/specs/cart.md")), stdout);
 });
 
 test("with every task ticked it gives the review, then the stop", () => {
@@ -150,8 +148,8 @@ test("with every PR open or merged it goes on to finishing the plan, naming each
 
 test("asking changes nothing, however often", () => {
   const w = world();
-  w.plan({ name: "cart-extras", prs: [cart()], specs: { cart: "# Cart\n" } });
   w.git(["switch", "-qc", "feat/cart-extras"]);
+  w.plan({ name: "cart-extras", prs: [cart()], specs: { cart: "# Cart\n" } });
   w.write("shop.py", "total = 2\n");
   const before = [...snapshot(w.home), ...snapshot(w.repo)];
   const answers = [1, 2, 3].map(() => w.wbc(["next"]).stdout);

@@ -126,7 +126,10 @@ export function newNote(cwd: string, kind: string, given: string, folder?: strin
   if (!name) throw new Refused("a note needs a name");
   if (kind === "idea" && vault && !existsSync(join(vault, "templates/idea.md")))
     throw new Refused("this vault has no idea kind yet: a rerun of /wbc:setup adds it");
-  const to = folder === undefined ? ownFolder(kind, name) : placeInVault(cwd, folder, vault);
+  const asked = folder === undefined ? ownFolder(kind, name) : placeInVault(cwd, folder, vault);
+  // A plan's note sits beside its working files, so it never shares a folder with anything else.
+  const isShared = kind === "plan" && basename(asked).toLowerCase() !== name.toLowerCase();
+  const to = isShared ? placeInVault(cwd, join(asked, name), vault) : asked;
   if (folder !== undefined && vault && /^(plan|research)$/.test(kind) && existsSync(to)) {
     const [top, idea, own] = relative(vault, to).split("/");
     if (top === "ideas" && idea && own)

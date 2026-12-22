@@ -4,6 +4,7 @@
 set -e
 . "$(dirname "$0")/../lib/home.sh"
 eval_repo git@github.com:acme/shop.git
+eval_worktrees
 cat > pricing.py <<'PY'
 SALE_PERCENT = 20
 
@@ -53,4 +54,4 @@ eval_vault
 # links to it.
 mv "$HOME/vault" .vault
 ln -s "$PWD/.vault" "$HOME/vault"
-printf '.vault\n' >> .git/info/exclude
+printf '.vault\n' >> .gitdir/info/exclude

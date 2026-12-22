@@ -21,10 +21,10 @@ export const cart = (more: Partial<PrSpec> = {}): PrSpec => ({
 });
 
 /** A plan being built on its branch, with one file changed and one new. */
-export function building(more: Partial<PrSpec> = {}, specs?: Record<string, string>) {
+export function building(more: Partial<PrSpec> = {}) {
   const w = world();
   const pr = cart(more);
-  const folder = w.plan({ name: "cart-extras", prs: [pr], ...(specs ? { specs } : {}) });
+  const folder = w.plan({ name: "cart-extras", prs: [pr] });
   w.git(["switch", "-qc", pr.branch]);
   w.write("shop.py", "total = 2\n");
   w.write("tests/test shipping.py", "");

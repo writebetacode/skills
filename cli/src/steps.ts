@@ -132,12 +132,12 @@ function summary({ plan, pr, open, done, tasks, uncommitted, elsewhere, minutes 
 /** Several plans could be built and none was named, so the user says which. */
 export const pick = (plans: Progress[], drafts: string[]) =>
   step(
-    `Stop: ${plans.length} plans could be built, and only the user can say which. Nothing more runs until they have.`,
+    `Stop: ${plans.length} plans could be built, and the user hasn't said which. A plan or branch named in a skill's arguments was named by you, not by them, and the branch checked out here says nothing. Run nothing more until they answer.`,
     "",
     ...plans.map(summary),
     drafts.length > 0 && `Still being written, so not to pick: ${drafts.join(", ")}.`,
     "",
-    "Your reply is the question, one question through the `same-page` skill, since it's one choice: each plan above on a line of its own, then your guess. Ask even when the branch checked out here is one of theirs, or you named a plan or branch yourself in calling a skill: only the user's own words count. Their answer → `wbc next` with that plan's name.",
+    "Your reply is the question, one question through the `same-page` skill, since it's one choice: each plan above on a line of its own, then your guess. Their answer → `wbc next` with that plan's name.",
   );
 
 export const onlyDrafts = (folders: string[]) =>

@@ -3,10 +3,11 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, statSync,
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { branchStart, isPlanFolder, PLAN_FOLDER, worktrees } from "./branch.ts";
 import { copyAsIs } from "./copy.ts";
-import { activePlans, isWritten, type Plan, readPlan, type Work } from "./plan.ts";
+import { activePlans, isWritten, type Plan, type Pr, readPlan, type Work, workOf } from "./plan.ts";
 import { hasBranch, mainCheckout } from "./repo.ts";
 import { stateFolder } from "./request.ts";
-import { ask, git, Refused, run, runCheck, same } from "./shell.ts";
+import { ask, type Caller, git, Refused, run, runCheck, same } from "./shell.ts";
+import { checkOut } from "./steps.ts";
 
 // Each plan is built in a checkout of its own, so two sessions can build two plans at the same moment. They sit in the
 // repo's main checkout, since an agent has to ask before each edit outside the folder it runs in.
@@ -45,8 +46,9 @@ function plansBranches(main: string, but?: Plan): string[] {
 /**
  * Where to build a PR whose branch is out nowhere: a worktree that has another of the plan's branches out, or a session's
  * own. Never the main checkout, which is the user's to switch, nor one with uncommitted work, which would come along.
+ * `fresh`: a session's own only with nothing committed there past that commit either.
  */
-function freeCheckout(cwd: string, plan: Plan, work: Work): string | undefined {
+function freeCheckout(cwd: string, plan: Plan, work: Work, fresh?: string): string | undefined {
   const main = repoOf(work);
   const mine = plan.prs.flatMap((pr) => (pr.work && same(pr.work.repo, work.repo) ? pr.work.branch : []));
   const [, ...linked] = standing(main);
@@ -57,7 +59,9 @@ function freeCheckout(cwd: string, plan: Plan, work: Work): string | undefined {
   const here = linked.find(({ path }) => top !== undefined && same(path, top));
   if (!here || isPlanFolder(main, here.path)) return undefined;
   const isTaken = here.branch !== undefined && plansBranches(main, plan).includes(here.branch);
-  return isTaken || !isClean(here) ? undefined : here.path;
+  if (isTaken || !isClean(here)) return undefined;
+  if (fresh && git(["merge-base", "--is-ancestor", "HEAD", fresh], here.path).code) return undefined;
+  return here.path;
 }
 
 /** Where a PR's `start` is run from, so it finds the checkout it would take. */
@@ -70,15 +74,24 @@ export type Checkout = {
   undo: () => void;
 };
 
-/** The checkout a PR is built in, its branch out there: the one it has, else one made for it. */
-export function takeCheckout(cwd: string, plan: Plan, work: Work, base: string): Checkout {
+/** Refuses a branch that was here before its PR began, unless it's checked out, which says it's meant. */
+export function refuseTaken(caller: Caller, plan: Plan, pr: Pr): void {
+  const work = workOf(plan, pr);
+  if (!hasBranch(work.branch, repoOf(work)) || checkoutWith(work)) return;
+  throw new Refused(
+    `branch ${work.branch} already exists here. Meant for this work → \`${checkOut(caller, plan, pr)}\`, same command again.`,
+  );
+}
+
+/** The checkout a PR is built in, its branch out there: the one it has, else one made for it. `fresh`: as freeCheckout. */
+export function takeCheckout(cwd: string, plan: Plan, work: Work, base: string, fresh?: string): Checkout {
   const main = repoOf(work);
   const { branch } = work;
   const already = checkoutWith(work);
   if (already) return { top: already, undo: () => {} };
   // One deleted by hand still holds its branch, as git has it.
   git(["worktree", "prune"], main);
-  const free = freeCheckout(cwd, plan, work);
+  const free = freeCheckout(cwd, plan, work, fresh);
   const own = join(main, PLAN_FOLDER, plan.name);
   // Its usual one is there but holds another PR's uncommitted work: one beside it.
   const top = free ?? (existsSync(own) ? `${own}-${branch.replaceAll("/", "-")}` : own);

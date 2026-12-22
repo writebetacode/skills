@@ -1,22 +1,21 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isPlanFolder, newBranch, reach } from "./branch.ts";
-import { lintFiles } from "./lint.ts";
 import { stepOf } from "./next.ts";
 import { findPlan, isPlan } from "./place.ts";
-import { baseOf, type Plan, type Pr, readPlan, type State, type Work, workOf } from "./plan.ts";
+import { baseOf, isOld, type Plan, type Pr, readPlan, type State, specsOf, type Work, workOf } from "./plan.ts";
 import { defaultBranch, hasBranch, mainCheckout } from "./repo.ts";
 import { checkLines, clearGone, requestOn, writeRequest } from "./request.ts";
-import { ask, type Caller, changes, git, quote, Refused, runCheck, same, script, writeWhole } from "./shell.ts";
+import { ask, type Caller, changes, git, quote, Refused, runCheck, same, writeWhole } from "./shell.ts";
+import { bringUpToDate, isFirst, needSpecs, refuseOld } from "./specs.ts";
 import * as steps from "./steps.ts";
 import { UsageError } from "./usage.ts";
 import {
-  type Checkout,
-  checkoutWith,
   copyIncluded,
   hooksMissing,
   isPlansBranch,
   lacking,
+  refuseTaken,
   repoOf,
   setUp,
   takeCheckout,
@@ -55,21 +54,24 @@ function startPr(caller: Caller, plan: Plan, pr: Pr, checks: string[], given: st
   const isStarted = pr.state === "building";
   const main = repoOf(work);
   const from = topOf(caller.cwd);
-  if (!isStarted && hasBranch(work.branch, main) && !checkoutWith(work))
-    throw new Refused(
-      `branch ${work.branch} already exists here. Meant for this work → \`${steps.checkOut(caller, plan, pr)}\`, same command again.`,
-    );
+  refuseOld(plan, work);
+  const base = baseOf(plan, pr);
+  // Its branch was cut when it was planned, if it has specs.
+  const isCut = !isOld(plan) && specsOf(plan, work).length > 0 && isFirst(plan, work);
+  if (!isStarted && !isCut) refuseTaken(caller, plan, pr);
+  const { top, undo } = takeCheckout(caller.cwd, plan, work, base);
+  if (!isStarted)
+    try {
+      if (isFirst(plan, work)) bringUpToDate(plan, work, top, base);
+      needSpecs(plan, work, top, base);
+    } catch (error) {
+      undo();
+      throw error;
+    }
   const setup = given.length ? given : setupOf(plan, work);
-  const { top, undo } = readied(caller, plan, pr, setup);
+  fill(main, top, setup);
   if (isStarted) proveRuns(top, checks);
   else proveChecks({ main, top, checks, isSetUp: setup.length > 0 || same(main, top) });
-  let lint = "";
-  try {
-    lint = isStarted ? "" : shipSpecs(plan, top);
-  } catch (error) {
-    undo();
-    throw error;
-  }
   keepChecks(plan, pr, checks, setup);
   if (!isStarted) setState(plan, pr, "building");
 
@@ -79,22 +81,15 @@ function startPr(caller: Caller, plan: Plan, pr: Pr, checks: string[], given: st
     from && !same(from, top) && leftAlone(from),
     skipped &&
       `Commit hooks won't run in ${top}: core.hooksPath names ${skipped}, which isn't there. An install fills it → the \`start\` again with that as a \`--setup\`; else say so in your reply.`,
-    // The specs went in as agreed, so what lint can't fix is the model's to, before the first commit takes them.
-    lint && `Fix first, in the plan's specs, wording only:\n${lint}`,
   ].filter(Boolean);
   return [...notes, step].join("\n\n");
 }
 
-/** A PR's checkout with what it needs in it, the main one aside: that's the user's, and set up already. */
-function readied(caller: Caller, plan: Plan, pr: Pr, setup: string[]): Checkout {
-  const work = workOf(plan, pr);
-  const main = repoOf(work);
-  const checkout = takeCheckout(caller.cwd, plan, work, baseOf(plan, pr));
-  if (!same(main, checkout.top)) {
-    copyIncluded(main, checkout.top);
-    setUp(main, checkout.top, setup);
-  }
-  return checkout;
+/** Puts what a PR's checkout needs in it, the main one aside: that's the user's, and set up already. */
+function fill(main: string, top: string, setup: string[]): void {
+  if (same(main, top)) return;
+  copyIncluded(main, top);
+  setUp(main, top, setup);
 }
 
 /** A PR's checkout, to open or land it from: a plan's PRs share one, and it goes with the first of them merged. */
@@ -107,7 +102,9 @@ export function checkOut(caller: Caller, named: string, id: string): string {
   const main = repoOf(work);
   if (!hasBranch(branch, main) && reach(["fetch", "-q", "origin", `${branch}:${branch}`], main).code)
     throw new Refused(`no branch ${branch} here or on origin`);
-  return readied(caller, plan, pr, setupOf(plan, work)).top;
+  const { top } = takeCheckout(caller.cwd, plan, work, baseOf(plan, pr));
+  fill(main, top, setupOf(plan, work));
+  return top;
 }
 
 function leftAlone(top: string): string {
@@ -209,20 +206,6 @@ function proveRuns(top: string, checks: string[]): void {
   for (const { check, code, out } of tryChecks(top, checks)) {
     if (code === 126 || code === 127) throw new Refused(`${check}\ncan't run: ${out}`);
   }
-}
-
-/** Puts the plan's specs in the repo, linted, and its own copies level with them. What lint can't fix is returned. */
-function shipSpecs(plan: Plan, top: string): string {
-  const sync = script("sync-specs.sh", [plan.folder], top);
-  if (sync.code === 3) {
-    throw new Refused(`Not started: ${sync.err.trim()}\n\`plan\` skill on ${plan.folder}, to revise it, then stop.`);
-  }
-  if (sync.code) throw new Refused(sync.err.trim());
-  const files = sync.out.split("\n").filter(Boolean);
-  if (!files.length) return "";
-  const left = lintFiles(top, files);
-  script("sync-specs.sh", ["--back", plan.folder], top);
-  return left.join("\n");
 }
 
 function keepChecks(plan: Plan, pr: Pr, checks: string[], setup: string[]): void {

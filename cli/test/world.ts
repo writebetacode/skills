@@ -31,7 +31,12 @@ export type PrSpec = {
   checks?: string[];
   tasks: TaskSpec[];
 };
-export type PlanSpec = { name: string; spec?: string; prs: PrSpec[]; specs?: Record<string, string> };
+/**
+ * `specs`: by area, committed on the branch of the plan's first PR, in the checkout that has it out or one of the plan's
+ * own; `old`: kept in the plan's folder instead, as plans were before.
+ */
+export type PlanSpec = { name: string; spec?: string; prs: PrSpec[]; specs?: Record<string, string>; old?: boolean };
+export type World = ReturnType<typeof world>;
 
 /** A plan's one PR, two tasks long and not started, or as given. */
 export const cart = (more: Partial<PrSpec> = {}): PrSpec => ({
@@ -56,7 +61,12 @@ function template(): string {
   const script = `git init -q --bare origin.git && git init -q shop && cd shop &&
     echo '# shop' > README.md && echo 'total = 1' > shop.py && git add . && git commit -qm 'feat: Start a shop' &&
     git remote add origin ../origin.git && git push -q origin main && git remote set-head origin main`;
-  const config = ["user.name=Eval User", "user.email=eval@example.com", "init.defaultBranch=main"];
+  const config = [
+    "user.name=Eval User",
+    "user.email=eval@example.com",
+    "init.defaultBranch=main",
+    "maintenance.auto=false",
+  ];
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     GIT_CONFIG_GLOBAL: "/dev/null",
@@ -86,7 +96,7 @@ export function world(options: { origin?: boolean; vault?: boolean } = {}) {
   if (options.vault !== false) writeFileSync(join(home, ".claude/CLAUDE.md"), "## Vault\n- Knowledge: ~/my vault\n");
   writeFileSync(
     join(home, ".gitconfig"),
-    "[user]\n\tname = Eval User\n\temail = eval@example.com\n[init]\n\tdefaultBranch = main\n",
+    "[user]\n\tname = Eval User\n\temail = eval@example.com\n[init]\n\tdefaultBranch = main\n[maintenance]\n\tauto = false\n",
   );
   // markdownlint comes through npx, from the network: a stand-in takes out each FIXABLE, reports each line saying BAD,
   // and keeps the folder it ran in with the names it was given.
@@ -131,19 +141,31 @@ exit $bad
     git(["remote", "set-url", "origin", join(top, "origin.git")]);
   }
 
+  /** A plan's own checkout, by the path git gives it. */
+  const tree = (name: string) => join(realpathSync(repo), ".worktrees", name);
   const plan = (spec: PlanSpec) => {
     const folder = join(vault, "plans", spec.name);
     const put = (path: string, text: string) => write(path, text, folder);
     put(`${spec.name}.md`, "---\ntype: plan\nstatus: active\nrepos: []\nupdated: 2026-11-03\n---\n\nA plan.\n");
-    const entries = Object.keys(spec.specs ?? {}).map(
-      (area) => `${area} ${basename(repo)}@${git(["rev-parse", "main"])} docs/specs/${area}.md`,
+    const from = spec.old ? git(["rev-parse", "main"]) : "";
+    const entries = Object.keys(spec.specs ?? {}).map((area) =>
+      from ? `${area} ${basename(repo)}@${from} docs/specs/${area}.md` : `${basename(repo)} docs/specs/${area}.md`,
     );
     const line = `${spec.spec ?? "approved 2026-11-03"}${entries.length ? `: ${entries.join(", ")}` : ""}`;
     put(
       "status.md",
       `ticket: none\nspec: ${line}\n\n## MRs\n\n${spec.prs.map((pr) => `- ${pr.id}: ${pr.state}\n`).join("")}`,
     );
-    for (const [area, text] of Object.entries(spec.specs ?? {})) put(`specs/${area}.md`, text);
+    const branch = spec.prs[0]?.branch;
+    if (spec.old) for (const [area, text] of Object.entries(spec.specs ?? {})) put(`specs/${area}.md`, text);
+    else if (spec.specs && branch) {
+      const isHere = git(["branch", "--show-current"]) === branch;
+      if (!isHere) git(["worktree", "add", "-q", "-b", branch, tree(spec.name), "main"]);
+      const top = isHere ? repo : tree(spec.name);
+      for (const [area, text] of Object.entries(spec.specs)) write(`docs/specs/${area}.md`, text, top);
+      git(["add", "docs/specs"], top);
+      git(["commit", "-qm", "docs: Specify it"], top);
+    }
     for (const pr of spec.prs) {
       const criteria = pr.tasks.flatMap((task) => task.criteria);
       const list = (of: [string, boolean][]) => of.map(([text, done]) => `- [${done ? "x" : " "}] ${text}\n`).join("");
@@ -175,8 +197,6 @@ exit $bad
     return callWbc({ wbc: bin, cwd: realpathSync(cwd) }, args);
   };
   const read = (path: string) => readFileSync(path, "utf8");
-  /** A plan's own checkout, by the path git gives it. */
-  const tree = (name: string) => join(realpathSync(repo), ".worktrees", name);
   return { tree, top, home, vault, repo, bin, env, sh, git, write, commit, plan, wbc, read };
 }
 

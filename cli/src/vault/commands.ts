@@ -8,7 +8,6 @@ import { findNotes } from "./find.ts";
 import { isRecords, recordsFolder, repoHub } from "./hub.ts";
 import * as note from "./note.ts";
 import { appIn } from "./obsidian.ts";
-import { specStarts, startSpec } from "./plan-specs.ts";
 import { usesObsidian, vaultOrRefuse } from "./root.ts";
 
 const ANY = Number.POSITIVE_INFINITY;
@@ -133,22 +132,6 @@ export const VAULT: Record<string, Command> = {
     run: ({ cwd }, { words: [area = "", repo], flags: { write } }) => {
       if (!isRecords(area)) throw new UsageError(`no records called ${area}`);
       return recordsFolder(cwd, area, write, repo);
-    },
-  }),
-  "vault plan-specs": command({
-    usage: [
-      "vault plan-specs set <plan's folder> <area> <repo> <spec's path>",
-      "vault plan-specs list <plan's folder> [<repo's name>]",
-    ],
-    least: 2,
-    most: 5,
-    run: ({ cwd }, { words: [verb, folder = "", ...rest] }) => {
-      const [area, repo, path] = rest;
-      if (verb === "set" && area && repo && path) return startSpec(cwd, folder, area, repo, path);
-      if (verb !== "list" || rest.length > 1) throw new UsageError("plan-specs sets one spec, or lists them");
-      return specStarts(resolve(cwd, folder), area)
-        .map((start) => [start.area, start.repo, start.commit, start.path].join(" "))
-        .join("\n");
     },
   }),
 };

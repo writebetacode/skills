@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { cart, world } from "./world.ts";
@@ -21,7 +20,6 @@ for (const [what, check, says] of [
     assert.doesNotMatch(stderr, /uncommitted/);
     assert.equal(w.git(["branch", "--show-current"]), "somewhere");
     assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras")), "feat/cart-extras");
-    assert.equal(existsSync(join(w.tree("cart-extras"), "docs")), false);
     assert.equal(w.read(join(folder, "tasks/01-cart-extras.md")), before);
     assert.match(w.read(join(folder, "status.md")), /01-cart-extras: todo/);
     assert.equal(w.wbc(["start", "cart-extras", "--check", "true"]).status, 0);

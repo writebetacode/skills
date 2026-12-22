@@ -59,6 +59,8 @@ test("an idea needs a vault with ideas on, and a plan can go in its folder, neve
   const w = vaultWorld();
   assert.equal(w.vault(["new", "idea", "farm"]), "ideas/farm/farm.md");
   assert.equal(w.vault(["new", "plan", "first", `${w.root}/ideas/farm/first`]), "ideas/farm/first/first.md");
+  // A plan has working files, so it gets a folder of its own when handed the one to go in.
+  assert.equal(w.vault(["new", "plan", "second", `${w.root}/ideas/farm`]), "ideas/farm/second/second.md");
   w.put("ideas/farm/art/sketch.md", "Mine.\n");
   for (const kind of ["plan", "research"]) {
     const said = w.vault(["new", kind, "art", `${w.root}/ideas/farm/art`]);
