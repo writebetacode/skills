@@ -1,0 +1,155 @@
+import assert from "node:assert/strict";
+import { existsSync, realpathSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { cart, type PrSpec, snapshot, world } from "../world.ts";
+
+const gifts = (more: Partial<PrSpec> = {}) => cart({ id: "01-gifts", branch: "feat/gifts", ...more });
+const start = (name: string, ...more: string[]) => ["start", name, "--check", "true", ...more];
+
+test("starting a plan leaves the checkout you're in as it is, its uncommitted work too, and says so", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: [cart()] });
+  w.git(["switch", "-qc", "somewhere"]);
+  w.write("shop.py", "total = 2\n");
+  w.write("new.py", "");
+  const { status, stdout, stderr } = w.wbc(start("cart-extras"));
+  assert.equal(status, 0, stderr);
+  const main = realpathSync(w.repo);
+  assert.ok(
+    stdout.startsWith(`${main} stays as it was, on somewhere, its uncommitted work too: shop.py, new.py.\n`),
+    stdout,
+  );
+  assert.ok(stdout.includes(`Work in ${w.tree("cart-extras")}, not here.`), stdout);
+  assert.equal(w.git(["branch", "--show-current"]), "somewhere");
+  // The folder hides itself from git, with nothing of the repo's changed.
+  assert.equal(w.git(["status", "--porcelain"]), " M shop.py\n?? new.py");
+  assert.equal(w.git(["status", "--porcelain"], w.tree("cart-extras")), "");
+  assert.doesNotMatch(stdout, /carry it on/);
+});
+
+test("a plan whose branch is checked out already is built there, wherever that is", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: [cart()] });
+  const own = join(w.top, "a tree");
+  w.git(["worktree", "add", "-q", "-b", "feat/cart-extras", own]);
+  const { status, stdout, stderr } = w.wbc(start("cart-extras"));
+  assert.equal(status, 0, stderr);
+  assert.ok(stdout.includes(`Work in ${realpathSync(own)}, not here.`), stdout);
+  assert.equal(existsSync(w.tree("cart-extras")), false);
+});
+
+test("from a session's own clean worktree a plan is built there, not from one with work or another plan in it", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: [cart()] });
+  w.plan({ name: "gift-cards", prs: [gifts()] });
+  const own = join(w.top, "a tree");
+  w.git(["worktree", "add", "-q", "-b", "session", own]);
+  w.write("mine.py", "", own);
+  assert.equal(w.wbc(start("cart-extras"), own).status, 0);
+  assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras")), "feat/cart-extras");
+  assert.equal(w.git(["branch", "--show-current"], own), "session");
+  w.sh(`rm "${own}/mine.py"`);
+  assert.equal(w.wbc(start("gift-cards"), own).status, 0);
+  assert.equal(w.git(["branch", "--show-current"], own), "feat/gifts");
+  // Another plan's checkout is never taken over.
+  w.plan({ name: "loyalty", prs: [cart({ id: "01-loyalty", branch: "feat/loyalty" })] });
+  assert.equal(w.wbc(start("loyalty"), own).status, 0);
+  assert.equal(w.git(["branch", "--show-current"], own), "feat/gifts");
+  assert.equal(w.git(["branch", "--show-current"], w.tree("loyalty")), "feat/loyalty");
+});
+
+test("a plan's next PR goes on in the checkout it has", () => {
+  const w = world();
+  const prs = [cart({ state: "todo" }), cart({ id: "02-more", branch: "feat/more", base: "feat/cart-extras" })];
+  const folder = w.plan({ name: "cart-extras", prs });
+  w.wbc(start("cart-extras"));
+  w.sh(`sed -i.bak 's/01-cart-extras: building/01-cart-extras: committed/' '${folder}/status.md'`);
+  assert.equal(w.wbc(start("cart-extras")).status, 0);
+  assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras")), "feat/more");
+  assert.equal(w.git(["worktree", "list"]).split("\n").length, 2);
+});
+
+test("two plans started at the same moment both start, and each task is committed and ticked on its own plan", () => {
+  const w = world();
+  const a = w.plan({ name: "cart-extras", prs: [cart()] });
+  const b = w.plan({ name: "gift-cards", prs: [gifts()] });
+  const run = (names: string[], each: (name: string) => string) =>
+    w.sh(`${names.map((name) => `( ${each(name)} ) || echo "failed ${name}" &`).join("\n")}\nwait`);
+  const names = ["cart-extras", "gift-cards"];
+  const started = run(names, (name) => `"${w.bin}" start ${name} --check true >/dev/null`);
+  assert.equal(started.stdout + started.stderr, "");
+  for (const name of names) w.write(`${name}.py`, "x = 1\n", w.tree(name));
+  const finished = run(
+    names,
+    (name) =>
+      `cd "${w.tree(name)}" && "${w.bin}" done --plan ${name} --task 1 'feat: Build ${name}' --model m -- ${name}.py >/dev/null`,
+  );
+  assert.equal(finished.stdout + finished.stderr, "");
+  assert.equal(
+    w.git(["show", "--name-only", "--format=%s", "feat/cart-extras"]),
+    "feat: Build cart-extras\n\ncart-extras.py",
+  );
+  assert.equal(w.git(["show", "--name-only", "--format=%s", "feat/gifts"]), "feat: Build gift-cards\n\ngift-cards.py");
+  for (const path of [join(a, "tasks/01-cart-extras.md"), join(b, "tasks/01-gifts.md")]) {
+    assert.match(w.read(path), /- \[x\] An order of 50/);
+    assert.match(w.read(path), /- \[ \] The summary/);
+  }
+});
+
+test("a request started inside a plan's checkout is sent to the main one", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: [cart()] });
+  w.wbc(start("cart-extras"));
+  const { status, stderr } = w.wbc(["start", "fix/x", "--criterion", "x", "--check", "true"], w.tree("cart-extras"));
+  assert.equal(status, 1);
+  assert.ok(stderr.includes(`cd '${realpathSync(w.repo)}'`), stderr);
+  assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras")), "feat/cart-extras");
+});
+
+test("a plan's checkout, there or removed, answers with its main one", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: [cart()] });
+  w.wbc(start("cart-extras"));
+  const tree = w.tree("cart-extras");
+  const main = () => w.wbc(["repo", "main", tree]).stdout.trimEnd();
+  assert.equal(main(), realpathSync(w.repo));
+  w.git(["worktree", "remove", tree]);
+  // Asked afresh, since an answer is kept for as long as wbc runs.
+  assert.equal(w.sh(`"${w.bin}" repo main "${tree}"`).stdout.trimEnd(), realpathSync(w.repo));
+});
+
+test("finishing a task that isn't the one under way commits and ticks nothing, saying where the plan stands", () => {
+  const w = world();
+  const folder = w.plan({ name: "cart-extras", prs: [cart()] });
+  w.wbc(start("cart-extras"));
+  const tree = w.tree("cart-extras");
+  w.write("shop.py", "total = 2\n", tree);
+  const done = (cwd: string, ...more: string[]) =>
+    w.wbc(["done", "--plan", folder, ...more, "feat: Ship it", "--model", "m", "--", "shop.py"], cwd);
+  assert.equal(done(tree, "--task", "1").status, 0);
+  w.write("shop.py", "total = 3\n", tree);
+  const before = [w.git(["rev-parse", "HEAD"], tree), ...snapshot(folder)];
+  const late = done(tree, "--task", "1");
+  assert.equal(late.status, 1);
+  assert.match(late.stderr, /^Nothing committed or ticked: task 1 .*\n\n.*cart-extras, PR 1 of 1, task 2 of 2/s);
+  // From somewhere else it's sent to the right checkout.
+  const lost = done(w.repo, "--task", "2");
+  assert.equal(lost.status, 1);
+  assert.ok(lost.stderr.includes(`Work in ${tree}, not here.`), lost.stderr);
+  assert.deepEqual([w.git(["rev-parse", "HEAD"], tree), ...snapshot(folder)], before);
+  assert.equal(done(tree, "--task", "2").status, 0);
+});
+
+test("a repo whose git folder is kept elsewhere is built in the same way", () => {
+  const w = world();
+  w.git(["init", "-q", `--separate-git-dir=${join(w.top, "gits")}`, "."]);
+  w.plan({ name: "cart-extras", prs: [cart()] });
+  w.plan({ name: "gift-cards", prs: [gifts()] });
+  w.git(["switch", "-qc", "feat/gifts"]);
+  assert.equal(w.wbc(start("cart-extras")).status, 0);
+  assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras")), "feat/cart-extras");
+  const { status, stdout, stderr } = w.wbc(start("gift-cards"), w.tree("cart-extras"));
+  assert.equal(status, 0, stderr);
+  assert.ok(stdout.includes(`Work in ${realpathSync(w.repo)}, not here.`), stdout);
+});

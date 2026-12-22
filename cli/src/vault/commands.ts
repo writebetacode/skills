@@ -1,6 +1,6 @@
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { repoName } from "../repo.ts";
+import { repoName } from "../repo/repo.ts";
 import { Refused } from "../shell.ts";
 import { type Command, command, flag, many, text, UsageError } from "../usage.ts";
 import { checkNote, checkVault } from "./check.ts";

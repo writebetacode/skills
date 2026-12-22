@@ -226,7 +226,7 @@ def check_markdown():
         cfg = json.loads(re.sub(r"^\s*//.*$", "", (ROOT / ".markdownlint-cli2.jsonc").read_text(), flags=re.M))
         cfg["config"]["MD033"] = False
         Path(tmp, ".markdownlint-cli2.jsonc").write_text(json.dumps(cfg))
-        pin = re.search(r"markdownlint-cli2@[\d.]+", (ROOT / "cli/src/lint.ts").read_text())[0]
+        pin = re.search(r"markdownlint-cli2@[\d.]+", (ROOT / "cli/src/repo/lint.ts").read_text())[0]
         r = subprocess.run(["npx", "--yes", pin, *(f":{n}" for n in where)], cwd=tmp, capture_output=True, text=True,
                            timeout=120)
     hits = list(re.finditer(r"^(\d+\.md):(\d+)\S* (?:error )?(.*)$", r.stderr, re.M))

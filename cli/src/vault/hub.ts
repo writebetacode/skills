@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { mainCheckout, originOf, repoName } from "../repo.ts";
+import { mainCheckout, originOf, repoName } from "../repo/repo.ts";
 import { Refused, same } from "../shell.ts";
 import { notesIn, readNote } from "./files.ts";
 import { nameOf } from "./find.ts";

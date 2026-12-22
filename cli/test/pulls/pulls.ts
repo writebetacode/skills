@@ -1,0 +1,313 @@
+// What `wbc` does with a pull request, the same on each host.
+
+import assert from "node:assert/strict";
+import { readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { type Hosted, type HostName, hosted } from "../hosts/hosts.ts";
+
+const START = "<!-- pr-body:start -->";
+const END = "<!-- pr-body:end -->";
+const NAME = { github: "#7", gitlab: "!7" };
+/** What a call handed over, read back. */
+const handed = (call = "") => JSON.parse(call.slice(call.indexOf("\n")).trim());
+
+export function pullTests(host: HostName) {
+  const says = (w: Hosted, args: string[]) => {
+    const { status, stdout, stderr } = w.wbc(args);
+    assert.equal(status, 0, stderr);
+    return stdout.trimEnd();
+  };
+  const refuses = (w: Hosted, args: string[], why: RegExp, status = 1) => {
+    const said = w.wbc(args);
+    assert.equal(said.status, status, said.stdout);
+    assert.match(said.stderr, why);
+  };
+
+  test(`${host}: a pull request is shown the same way, by its number, link or branch, or the current one`, () => {
+    const w = hosted(host);
+    const issue = w.url.replace(/(pull|merge_requests)\/7$/, "issues/142");
+    const shown = `${NAME[host]} feat: Save carts for later
+url: ${w.url}
+state: open
+author: you (eval-user)
+branch: feat/saved-carts
+base: main
+head: ${w.head()}
+checks: pass
+review: approved
+conflicts: no
+tickets: ${issue}
+
+Saves a cart, for #142.`;
+    for (const given of [[], ["7"], [NAME[host]], [w.url], ["feat/saved-carts"]])
+      assert.equal(says(w, ["pr", "view", ...given]), shown);
+    w.pull({ state: "merged", mergedAs: "abc123", mine: false, checks: "fail" });
+    const merged = says(w, ["pr", "view"]);
+    assert.match(merged, /^state: merged as abc123$/m);
+    assert.match(merged, /^author: dana$/m);
+    assert.match(merged, /^checks: fail$/m);
+    w.pull({ draft: true, checks: "pending" });
+    const draft = says(w, ["pr", "view"]);
+    assert.match(draft, /^\S+ feat: Save carts for later\n/);
+    assert.match(draft, /^state: open, a draft$/m);
+    assert.match(draft, /^checks: pending$/m);
+    w.none();
+    assert.equal(says(w, ["pr", "view"]), "none");
+    assert.deepEqual(w.writes(), []);
+  });
+
+  test(`${host}: a pull request is opened for a pushed branch alone, its text marked as wbc's`, () => {
+    const w = hosted(host);
+    w.none();
+    const body = w.file("body.md", "## Summary\n\nKeeps carts.\n");
+    const open = ["pr", "open", "--title", "feat: Keep carts", "--body-file", body];
+    if (host === "github") w.answer("gh", "pr create *", `Creating pull request\n${w.url}\n`);
+    else w.answer("glab", "api --method POST */merge_requests *", { iid: 7, web_url: w.url });
+    assert.equal(says(w, open), w.url);
+    const marked = `${START}\n## Summary\n\nKeeps carts.\n${END}\n`;
+    const [made] = w.writes();
+    if (host === "github") {
+      assert.match(
+        made ?? "",
+        /^gh pr create --repo github\.com\/acme\/shop --title feat: Keep carts --body-file - --base main --head feat\/saved-carts --assignee @me\n/,
+      );
+      assert.equal(readFileSync(join(w.top, "sent/body"), "utf8"), marked);
+    } else
+      assert.deepEqual(handed(made), {
+        source_branch: "feat/saved-carts",
+        target_branch: "main",
+        title: "feat: Keep carts",
+        description: marked,
+        assignee_id: 1,
+      });
+    assert.equal(says(w, [...open, "--base", "next", "--draft"]), w.url);
+    const draft = w.writes()[1] ?? "";
+    assert.match(draft, host === "github" ? /--base next .*--draft\n/ : /"target_branch":"next","title":"Draft: feat/);
+
+    w.write("shop.py", "total = 3\n");
+    w.commit("feat: More");
+    refuses(
+      w,
+      open,
+      /1 commits here aren't on origin: push it first: git push -u origin feat\/saved-carts\n\w+ feat: More/,
+    );
+    w.git(["switch", "-q", "-c", "feat/new"]);
+    refuses(w, open, /feat\/new isn't on origin: push it first/);
+    w.git(["switch", "-q", "main"]);
+    refuses(w, open, /you're on main: a pull request needs a branch of its own/);
+    w.git(["switch", "-q", "feat/saved-carts"]);
+    w.git(["push", "-q"]);
+    w.pull();
+    refuses(w, open, /is open for feat\/saved-carts already: .*\n.*wbc pr edit/);
+    assert.equal(w.writes().length, 2);
+  });
+
+  test(`${host}: an update changes what it's given and only the marked part of a description`, () => {
+    const w = hosted(host);
+    const around = `Dana's own line\r\n\r\n${START}\r\nOld\r\n${END}\r\n\r\nA bot's table`;
+    w.pull({ body: around });
+    w.answer(
+      w.cli,
+      host === "github" ? "pr edit *" : "api --method PUT */merge_requests/7 *",
+      host === "github" ? "" : {},
+    );
+    w.answer("gh", "pr ready *", "");
+    const section = w.file("body.md", "New\nand more\n");
+    assert.equal(says(w, ["pr", "edit", "--section-file", section]), `${w.url}\nchanged: its description`);
+    const body = `Dana's own line\r\n\r\n${START}\r\nNew\r\nand more\r\n${END}\r\n\r\nA bot's table`;
+    if (host === "github") assert.equal(readFileSync(join(w.top, "sent/body"), "utf8"), body);
+    else assert.deepEqual(handed(w.writes()[0]), { description: body });
+
+    assert.match(
+      says(w, ["pr", "edit", "7", "--title", "feat: Carts", "--base", "next"]),
+      /its title, its base, now next/,
+    );
+    const [, titled] = w.writes();
+    if (host === "github") assert.match(titled ?? "", /^gh pr edit 7 --repo \S+ --title feat: Carts --base next$/);
+    else assert.deepEqual(handed(titled), { title: "feat: Carts", target_branch: "next" });
+    assert.match(says(w, ["pr", "edit", "7", "--title", "feat: Save carts for later"]), /nothing to change/);
+    assert.equal(w.writes().length, 2);
+  });
+
+  test(`${host}: a draft is made ready and back, and a new title keeps it a draft`, () => {
+    const w = hosted(host);
+    w.answer("gh", "pr ready *", "");
+    w.answer("gh", "pr edit *", "");
+    w.answer("glab", "api --method PUT */merge_requests/7 *", {});
+    assert.match(says(w, ["pr", "edit", "--draft"]), /changed: back to a draft/);
+    w.pull({ draft: true });
+    says(w, ["pr", "edit", "--title", "feat: Carts"]);
+    assert.match(says(w, ["pr", "edit", "--ready"]), /changed: ready for review/);
+    const sent = w.writes().map((call) => (host === "github" ? call : handed(call).title));
+    if (host === "gitlab")
+      assert.deepEqual(sent, ["Draft: feat: Save carts for later", "Draft: feat: Carts", "feat: Save carts for later"]);
+    else {
+      assert.match(sent[0] ?? "", /^gh pr ready 7 .*--undo$/);
+      assert.match(sent[1] ?? "", /^gh pr edit 7 .*--title feat: Carts$/);
+      assert.match(sent[2] ?? "", /^gh pr ready 7 --repo \S+$/);
+    }
+    refuses(w, ["pr", "edit", "--ready", "--draft"], /one or the other/, 2);
+  });
+
+  test(`${host}: checks are waited for, and a failed job's log is shown from its end, whole in a file`, () => {
+    const w = hosted(host);
+    w.pull({ checks: "fail" });
+    assert.match(says(w, ["pr", "checks", "7"]), /^checks: fail\n- test \(job 456789\): https:\/\/\S+456789$/);
+    w.pull({ checks: "none" });
+    assert.equal(says(w, ["pr", "checks", "7"]), "checks: none");
+    w.pull({ checks: "pass" });
+    for (const _ of [1, 2, 3, 4]) w.pull({ checks: "pending" }, true);
+    assert.equal(says(w, ["pr", "checks", "7", "--wait"]), "checks: pass");
+    assert.match(w.read(join(w.top, "sent/slept")), /^10\n/);
+    const lines = Array.from({ length: 150 }, (_, i) => `line ${i + 1}`).join("\n");
+    w.answer(
+      w.cli,
+      host === "github" ? "run view * --job 456789 --log-failed" : "ci trace 456789 *",
+      `\u001b[31m${lines}\u001b[0m\n`,
+    );
+    const log = says(w, ["pr", "log", "7", "456789"]);
+    assert.match(log, /^line 51\n[\s\S]*\nline 150\n\nall 150 lines: \/\S+\.txt$/);
+    assert.match(readFileSync(/lines: (.*)$/.exec(log)?.[1] ?? "", "utf8"), /^line 1\n/);
+  });
+
+  const merges = (w: Hosted) =>
+    w.answer(
+      w.cli,
+      host === "github" ? "pr merge *" : "api --method PUT */merge *",
+      host === "github" ? "" : { state: "merged" },
+    );
+  const why = ["--why", "2"];
+
+  test(`${host}: a merge squashes the commit that was checked, its message whole, and says what's next`, () => {
+    const w = hosted(host);
+    merges(w);
+    w.pull({ state: "merged", mergedAs: "abc123" });
+    w.pull({}, true);
+    const said = says(w, ["pr", "merge", ...why]);
+    assert.match(said, /^merged \S+ into main as abc123: feat: Save carts for later\nnext, its branch here: /);
+    // No cd to the main checkout: Claude Code stops one that leaves a session's own worktree, whatever is allowed.
+    assert.match(said, /: '?\/[^']*\/wbc'? branch prune feat\/saved-carts$/);
+    const body = "- Shoppers lose their cart when they leave\n\nCo-Authored-By: Claude Opus 4.5 (1M context)";
+    const [merge = "", ...more] = w.writes();
+    assert.deepEqual(more, []);
+    if (host === "github") {
+      assert.match(merge, new RegExp(`^gh pr merge 7 .*--squash .*--match-head-commit ${w.head()} --delete-branch\n`));
+      assert.equal(readFileSync(join(w.top, "sent/body"), "utf8"), body);
+    } else
+      assert.deepEqual(handed(merge), {
+        sha: w.head(),
+        auto_merge: false,
+        should_remove_source_branch: true,
+        squash: true,
+        squash_commit_message: `feat: Save carts for later\n\n${body}`,
+      });
+  });
+
+  test(`${host}: a merge commit keeps the commits, with no message of its own`, () => {
+    const w = hosted(host);
+    merges(w);
+    w.pull({ state: "merged", mergedAs: "abc123" });
+    w.pull({}, true);
+    assert.match(says(w, ["pr", "merge", "--merge-commit"]), /^merged \S+ into main as abc123\n/);
+    const [merge = ""] = w.writes();
+    if (host === "github") assert.match(merge, /^gh pr merge 7 --repo \S+ --merge --match-head-commit/);
+    else assert.equal(handed(merge).squash, false);
+  });
+
+  test(`${host}: nothing merges with checks failed or running, commits unpushed, or as a draft`, () => {
+    const w = hosted(host);
+    merges(w);
+    const merge = ["pr", "merge", ...why];
+    w.pull({ checks: "fail" });
+    refuses(w, merge, /not merged, its checks haven't passed\nchecks: fail\n- test /);
+    w.pull({ checks: "pending" });
+    refuses(w, merge, /checks: pending\n.*wbc pr checks 7 --wait/);
+    w.pull({ draft: true });
+    refuses(w, merge, /is a draft/);
+    w.pull({ state: "closed" });
+    refuses(w, merge, /is closed already/);
+    w.pull({ head: w.head() });
+    w.write("shop.py", "total = 3\n");
+    w.commit("feat: Never pushed");
+    refuses(w, merge, /has commits origin lacks[\s\S]*Never pushed/);
+    assert.deepEqual(w.writes(), []);
+  });
+
+  test(`${host}: a merge the host only queued is said to be queued`, () => {
+    const w = hosted(host);
+    merges(w);
+    refuses(w, ["pr", "merge", ...why], /isn't merged: the host took it, but only queued it/);
+    assert.equal(w.writes().length, 1);
+  });
+
+  test(`${host}: a merge that went in though the tool failed after it is said as merged, with what it said`, () => {
+    const w = hosted(host);
+    w.pull({ state: "merged", mergedAs: "abc123" });
+    w.pull({}, true);
+    const words = "failed to delete remote branch feat/saved-carts: HTTP 403\n";
+    w.answer(w.cli, host === "github" ? "pr merge *" : "api --method PUT */merge *", words, 1);
+    const said = says(w, ["pr", "merge", ...why]);
+    assert.match(said, /^merged \S+ into main as abc123[^\n]*\nbut \w+ [^\n]*HTTP 403[^\n]*\nnext, /);
+    w.pull();
+    refuses(w, ["pr", "merge", ...why], /HTTP 403[^\n]*\n$/);
+  });
+
+  test(`${host}: a merge that failed and can't be read after is said as unknown`, () => {
+    const w = hosted(host);
+    const read = host === "github" ? "pr view *" : "api *merge_requests/7 *";
+    w.answer(w.cli, read, "HTTP 502: try again\n", 1);
+    w.pull({}, true);
+    // GitLab is asked for its checks too.
+    if (host === "gitlab") w.pull({}, true);
+    w.answer(w.cli, host === "github" ? "pr merge *" : "api --method PUT */merge *", "HTTP 502: try again\n", 1);
+    refuses(w, ["pr", "merge", ...why], /HTTP 502[^\n]*\nwhether \S+ is merged is unknown/);
+  });
+
+  test(`${host}: a fork's branch is never taken for the one here of that name`, () => {
+    const w = hosted(host);
+    merges(w);
+    w.git(["switch", "-q", "main"]);
+    w.write("other.py", "x = 1\n");
+    w.commit("feat: Never pushed");
+    const fork = { branch: "main", fork: true };
+    w.pull({ ...fork, state: "merged", mergedAs: "abc123" });
+    w.pull(fork, true);
+    assert.match(says(w, ["pr", "merge", "7", ...why]), /^merged \S+ into main as abc123: [^\n]*$/);
+  });
+
+  test(`${host}: a squash asks for its whys, listing the commits' own`, () => {
+    const w = hosted(host);
+    const bullets = "1. A saved cart has to come back\n2. Shoppers lose their cart when they leave";
+    assert.equal(says(w, ["pr", "bullets"]), bullets);
+    refuses(w, ["pr", "merge"], /--why[\s\S]*1\. A saved cart has to come back/, 2);
+    refuses(w, ["pr", "merge", "--why", "3"], /--why 3: the commits give 2:\n1\. /, 2);
+    refuses(w, ["pr", "merge", ...Array(6).fill(why).flat()], /5 at most/, 2);
+    assert.deepEqual(w.writes(), []);
+  });
+
+  test(`${host}: a tool that's missing or logged out is said as that, with what fixes it`, () => {
+    const w = hosted(host);
+    const login = `${w.cli} auth login --hostname ${host}.com --web`;
+    const view = host === "github" ? "pr view *" : "api *merge_requests*";
+    w.answer(w.cli, view, "error connecting to the host\n", 1);
+    refuses(w, ["pr", "view"], /error connecting to the host\n.*a sandbox with no network/);
+    w.answer(w.cli, "auth status *", "You are not logged into any hosts\n", 1);
+    refuses(w, ["pr", "view"], new RegExp(`isn't logged in to ${host}\\.com: \`${login}\``));
+    w.answer(w.cli, "auth status *", "dial tcp: no such host\n", 1);
+    refuses(w, ["pr", "view"], /error connecting to the host/);
+    rmSync(join(w.tools, w.cli));
+    w.env.PATH = `${w.tools}:/usr/bin:/bin`;
+    refuses(w, ["pr", "view"], new RegExp(`${w.cli} isn't installed: https://\\S+ says how, then \`${login}\``));
+  });
+
+  test(`${host}: an answer that isn't JSON is said as that`, () => {
+    const w = hosted(host);
+    const view = host === "github" ? "pr view *" : "api *merge_requests*";
+    w.answer(w.cli, view, "<html>Sign in to acme</html>\n");
+    refuses(w, ["pr", "view"], /gave something that isn't JSON: <html>Sign in/);
+    w.pull();
+    w.answer(w.cli, host === "github" ? "pr checks *" : "api */merge_requests/7 *", "<html>\n");
+    refuses(w, ["pr", "checks", "7"], /isn't JSON: <html>/);
+  });
+}

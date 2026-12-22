@@ -1,4 +1,4 @@
-import { ticketsOf } from "../pull.ts";
+import { ticketsOf } from "../pulls/pull.ts";
 import { lastWords, once, onDay, tally } from "./feeds.ts";
 import { reviewOf } from "./github.ts";
 import { githubReader } from "./reader.ts";
