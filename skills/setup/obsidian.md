@@ -6,5 +6,5 @@ Check with `wbc vault root --app <vault>` (`wbc` as SKILL.md has it), never `obs
 
 Rerun:
 
-- It prints `daily-format` → tell them to set Obsidian's Daily notes date format to `YYYY/MM/YYYY-MM-DD`, else its button makes a second day note.
+- `wbc setup layout` prints `daily-format`, which it never fixes → tell them to set Obsidian's Daily notes date format to `YYYY/MM/YYYY-MM-DD`, else its button makes a second day note.
 - `Knowledge:` names the command-line tool → `wbc vault root --cli` exits 0 and `wbc vault root --app <vault>` prints `tool: yes`; else say which failed, and offer to turn it on again or drop it from the brackets.

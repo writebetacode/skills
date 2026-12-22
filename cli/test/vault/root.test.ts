@@ -21,7 +21,9 @@ test("the vault is the folder its line names, up to a trailing (…), from the h
 });
 
 test("no vault set sends you to setup, and one that can't be reached says which, so neither passes for the other", () => {
-  for (const text of ["", "## Vault\n", "## Other\n- Knowledge: ~/my vault\n"])
+  const example = "```md\n## Vault\n- Knowledge: ~/my vault\n```\n";
+  const later = "## Vault\n\n# Mine\n- Knowledge: ~/my vault\n";
+  for (const text of ["", "## Vault\n", "## Other\n- Knowledge: ~/my vault\n", example, later])
     assert.deepEqual([named(text).status, named(text).err], [1, "no knowledge vault set: /wbc:setup makes one"], text);
   const gone = named("## Vault\n- Knowledge: ~/unplugged (Obsidian)\n");
   assert.equal(gone.status, 1);

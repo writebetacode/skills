@@ -10,7 +10,7 @@ After a compaction, read again each file your current step names before going on
 
 Every `wbc` here: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, exit 1 → its words. Ask via `same-page`. Never install or log in yourself: give them the command to run with `!`. Write nothing before the user confirms step 9's changes, shown in full outside `same-page`.
 
-First, `wbc setup cli`: the AI tool you're in, the only one you set up; exit 1 → its words; stop. The instructions, below: its `instructions:` file. The lines it prints to add, from another tool's (`other:`), go among step 9's changes word for word, and what they cover is never asked about, Obsidian included.
+First, `wbc setup cli`: the AI tool you're in, the only one you set up; exit 1 → its words; stop. The instructions, below: its `instructions:` file. The lines it prints to add, from another tool's (`other:`), go among step 9's changes word for word; what it says is settled, never ask, whatever a step says.
 
 A repo's files go in its main checkout: `wbc repo main <path>`, failing → skip that path, saying why.
 
@@ -46,7 +46,7 @@ A repo's files go in its main checkout: `wbc repo main <path>`, failing → skip
 - `## Vault` without its plan line above → `wbc setup lines <instructions> Vault`, that line in a quoted heredoc, among step 9's changes.
 - `wbc setup layout <vault>`, never `--obsidian`.
 - Hubs.
-- `Knowledge:` says Obsidian → [obsidian.md](obsidian.md).
+- `Knowledge:` says Obsidian, or layout printed `daily-format` → [obsidian.md](obsidian.md).
 
 ## Hubs
 

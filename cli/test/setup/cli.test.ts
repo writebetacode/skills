@@ -34,7 +34,11 @@ test("setup is told the files of the tool it runs in, and what another's instruc
       "entry: ~/my vault/topics/Antigravity CLI.md",
       "other: claude ~/.claude/CLAUDE.md has ## Vault, ## Tools",
       "",
-      "They settled these there, so ask about none of what they cover. To add to ~/.gemini/config/AGENTS.md, word for word:",
+      "They settled these there, so never ask them:",
+      "- where their notes are kept, or whether they use Obsidian",
+      "- which other tools they use",
+      "",
+      "To add to ~/.gemini/config/AGENTS.md, word for word:",
       "",
       "## Vault",
       "- Knowledge: ~/my vault",
@@ -55,8 +59,25 @@ test("only the lines the tool's own instructions lack are to add, and never a se
     const other = "## Vault\n- Knowledge: ~/another\n- Look there first\n\n## Daily\n\n- GitHub\n- Slack: #shop\n";
     w.write(".gemini/config/AGENTS.md", other, w.home);
   });
-  assert.deepEqual(said.slice(-2), ["## Daily", "- Slack: #shop"]);
-  assert.ok(!said.includes("## Vault"), `${said}`);
+  assert.deepEqual(said.slice(-7), [
+    "They settled these there, so never ask them:",
+    "- what daily reads",
+    "",
+    "To add to ~/.claude/CLAUDE.md, word for word:",
+    "",
+    "## Daily",
+    "- Slack: #shop",
+  ]);
+});
+
+test("only a section's own lines are to add: not what's under the next heading of any size, nor an example in a code block", () => {
+  const said = told(["agy"], (w) => {
+    const code = "# Mine\n\n```md\n## Vault\n- Knowledge: ~/example\n```\n\n";
+    const rest = "## Daily\n- GitHub\n\n```sh\n# a comment\n```\n\n# House rules\n\n- Never use tabs\n";
+    w.write(".claude/CLAUDE.md", `${code}${rest}`, w.home);
+  });
+  assert.ok(said.includes("other: claude ~/.claude/CLAUDE.md has ## Daily"), `${said}`);
+  assert.deepEqual(said.slice(-5), ["## Daily", "- GitHub", "```sh", "# a comment", "```"]);
 });
 
 test("an instructions file that's a link says whose it is, from either side, with nothing to add", () => {

@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { claude } from "../ai/claude.ts";
 import { CLIS, runningIn } from "../ai/pick.ts";
 import { folderAt, onPath, Refused } from "../shell.ts";
+import { inCode } from "./edit.ts";
 
 /** What your global instructions say of the vault: `folder` is undefined when it names one that can't be reached. */
 type Named = { given: string; folder: string | undefined; tool: boolean; conf: string };
@@ -28,15 +29,20 @@ export function globalSection(heading: string): { conf: string; lines: string[] 
   return { conf, lines: sectionIn(conf, heading) };
 }
 
-/** The lines under a `##` heading of a file, or nothing when it has no such heading. */
+/**
+ * The lines under a `##` heading of a file, up to the next `#` or `##`, or nothing when it has no such heading. One in a
+ * code block is an example, not a heading.
+ */
 export function sectionIn(conf: string, heading: string): string[] | undefined {
-  const text = statSync(conf, { throwIfNoEntry: false }) ? readFileSync(conf, "utf8") : "";
+  const lines = statSync(conf, { throwIfNoEntry: false }) ? readFileSync(conf, "utf8").split("\n") : [];
+  const code = inCode(lines, lines.length);
   let found: string[] | undefined;
   let inside = false;
-  for (const line of text.split("\n")) {
-    if (line.startsWith("## ")) inside = line.slice(3).trim() === heading;
-    if (inside && line.startsWith("## ")) found ??= [];
-    else if (inside) found?.push(line);
+  for (const [i, line] of lines.entries()) {
+    if (!code[i] && /^##? /.test(line)) {
+      inside = line.startsWith("## ") && line.slice(3).trim() === heading;
+      if (inside) found ??= [];
+    } else if (inside) found?.push(line);
   }
   return found;
 }
