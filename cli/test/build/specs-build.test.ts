@@ -169,15 +169,16 @@ for (const old of ["# Cart\n\nOld.\n", undefined])
     w.commit("feat: Ship it", tree);
     const { status, stderr } = w.wbc(start());
     assert.equal(status, 0, stderr);
-    assert.equal(w.git(["branch", "--show-current"], tree), "feat/more");
-    assert.equal(w.read(join(tree, "docs/specs/cart.md")), `${CART}\nLinted.\n`);
-    w.write("shop.py", "total = 2\n", tree);
+    const next = w.tree("cart-extras", "02-more");
+    assert.equal(w.git(["branch", "--show-current"], next), "feat/more");
+    assert.equal(w.read(join(next, "docs/specs/cart.md")), `${CART}\nLinted.\n`);
+    w.write("shop.py", "total = 2\n", next);
     const done = w.wbc(
       ["done", "--plan", "cart-extras", "--task", "1", "feat: More", ...credit, "--", "shop.py"],
-      tree,
+      next,
     );
     assert.equal(done.status, 0, done.stderr);
-    assert.equal(w.git(["show", "--name-only", "--format=", "HEAD"], tree), "docs/specs/cart.md\nshop.py");
+    assert.equal(w.git(["show", "--name-only", "--format=", "HEAD"], next), "docs/specs/cart.md\nshop.py");
   });
 
 test("a begun plan from before stops when someone else changed its spec since", () => {

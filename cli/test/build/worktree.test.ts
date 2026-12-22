@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { cart, type PrSpec, snapshot, world } from "../world.ts";
 
-const gifts = (more: Partial<PrSpec> = {}) => cart({ id: "01-gifts", branch: "feat/gifts", ...more });
+const gifts = (more: Partial<PrSpec> = {}) => cart({ id: "01-gift-cards", branch: "feat/gifts", ...more });
 const start = (name: string, ...more: string[]) => ["start", name, "--check", "true", ...more];
 
 test("starting a plan leaves the checkout you're in as it is, its uncommitted work too, and says so", () => {
@@ -59,15 +59,15 @@ test("from a session's own clean worktree a plan is built there, not from one wi
   assert.equal(w.git(["branch", "--show-current"], w.tree("loyalty")), "feat/loyalty");
 });
 
-test("a plan's next PR goes on in the checkout it has", () => {
+test("a plan's next PR gets a checkout of its own, the one before it left as it is", () => {
   const w = world();
   const prs = [cart({ state: "todo" }), cart({ id: "02-more", branch: "feat/more", base: "feat/cart-extras" })];
   const folder = w.plan({ name: "cart-extras", prs });
   w.wbc(start("cart-extras"));
   w.sh(`sed -i.bak 's/01-cart-extras: building/01-cart-extras: committed/' '${folder}/status.md'`);
-  assert.equal(w.wbc(start("cart-extras")).status, 0);
-  assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras")), "feat/more");
-  assert.equal(w.git(["worktree", "list"]).split("\n").length, 2);
+  assert.equal(w.wbc(start("cart-extras"), w.tree("cart-extras")).status, 0);
+  assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras")), "feat/cart-extras");
+  assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras", "02-more")), "feat/more");
 });
 
 test("two plans started at the same moment both start, and each task is committed and ticked on its own plan", () => {
@@ -91,7 +91,7 @@ test("two plans started at the same moment both start, and each task is committe
     "feat: Build cart-extras\n\ncart-extras.py",
   );
   assert.equal(w.git(["show", "--name-only", "--format=%s", "feat/gifts"]), "feat: Build gift-cards\n\ngift-cards.py");
-  for (const path of [join(a, "tasks/01-cart-extras.md"), join(b, "tasks/01-gifts.md")]) {
+  for (const path of [join(a, "tasks/01-cart-extras.md"), join(b, "tasks/01-gift-cards.md")]) {
     assert.match(w.read(path), /- \[x\] An order of 50/);
     assert.match(w.read(path), /- \[ \] The summary/);
   }

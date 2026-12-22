@@ -52,7 +52,7 @@ export function openPlan(caller: Caller, given: string): string {
       if (!work.branch || !work.base) throw new Refused(`tasks/${pr.id}.md needs a \`branch:\` and a \`base:\``);
       if (pr.state === "todo") refuseTaken(caller, plan, pr);
       const base = baseOf(plan, pr);
-      const { top } = takeCheckout(caller.cwd, plan, work, base, baseRef(main, base));
+      const { top } = takeCheckout(caller.cwd, plan, pr, base, baseRef(main, base));
       const folders = specFolders(top);
       const where = `${basename(main)}: ${top}, on ${work.branch}; its specs in ${folders.join(", ") || "docs/specs"}`;
       if (pr.state !== "todo" || !isFirst(plan, work)) return where;

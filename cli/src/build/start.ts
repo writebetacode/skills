@@ -45,7 +45,7 @@ export function start(caller: Caller, { what, checks, setup, criteria }: Start):
 }
 
 /**
- * Starts a PR in a checkout that's the plan's own, leaving the one it's called from as it is. One already begun gets its
+ * Starts a PR in a checkout of its own, leaving the one it's called from as it is. One already begun gets its
  * checkout back when that's gone. What can't be set up, or fails a check, keeps the checkout, so a retry goes on from
  * there.
  */
@@ -59,7 +59,7 @@ function startPr(caller: Caller, plan: Plan, pr: Pr, checks: string[], given: st
   // Its branch was cut when it was planned, if it has specs.
   const isCut = !isOld(plan) && specsOf(plan, work).length > 0 && isFirst(plan, work);
   if (!isStarted && !isCut) refuseTaken(caller, plan, pr);
-  const { top, undo } = takeCheckout(caller.cwd, plan, work, base);
+  const { top, undo } = takeCheckout(caller.cwd, plan, pr, base);
   if (!isStarted)
     try {
       if (isFirst(plan, work)) bringUpToDate(plan, work, top, base);
@@ -92,7 +92,7 @@ function fill(main: string, top: string, setup: string[]): void {
   setUp(main, top, setup);
 }
 
-/** A PR's checkout, to open or land it from: a plan's PRs share one, and it goes with the first of them merged. */
+/** A PR's checkout, to open or land it from: the one it was built in, or one made again when that's gone. */
 export function checkOut(caller: Caller, named: string, id: string): string {
   const plan = findPlan(caller, named);
   const pr = plan.prs.find((each) => each.id === id);
@@ -102,7 +102,7 @@ export function checkOut(caller: Caller, named: string, id: string): string {
   const main = repoOf(work);
   if (!hasBranch(branch, main) && reach(["fetch", "-q", "origin", `${branch}:${branch}`], main).code)
     throw new Refused(`no branch ${branch} here or on origin`);
-  const { top } = takeCheckout(caller.cwd, plan, work, baseOf(plan, pr));
+  const { top } = takeCheckout(caller.cwd, plan, pr, baseOf(plan, pr));
   fill(main, top, setupOf(plan, work));
   return top;
 }

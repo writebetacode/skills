@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, rmSync } from "node:fs";
+import { existsSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { cart, type PrSpec, world } from "../world.ts";
@@ -27,7 +27,7 @@ test("a plan's next PR never takes the main checkout, though one of its branches
     assert.equal(w.wbc(start("cart-extras")).status, 0);
     setState(w, folder, id, "committed");
   }
-  const tree = w.tree("cart-extras");
+  w.git(["worktree", "remove", w.tree("cart-extras", "01-part")]);
   w.git(["switch", "-q", "feat/part-1"]);
   w.write("shop.py", "total = 2\n");
   w.write("mine.txt", "x\n");
@@ -36,25 +36,46 @@ test("a plan's next PR never takes the main checkout, though one of its branches
   assert.doesNotMatch(stdout, /carry it on/);
   assert.equal(w.git(["branch", "--show-current"]), "feat/part-1");
   assert.equal(w.git(["status", "--porcelain"]), " M shop.py\n?? mine.txt");
-  assert.equal(w.git(["branch", "--show-current"], tree), "feat/part-3");
+  assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras", "03-part")), "feat/part-3");
 });
 
-test("a plan's PRs take turns in its checkout, one with uncommitted work in it left alone", () => {
+test("two PRs of one plan are built at once, each task committed on its own branch and from its own files", () => {
   const w = world();
   const folder = w.plan({ name: "cart-extras", prs: stack("todo", "todo") });
-  w.wbc(start("cart-extras"));
+  assert.equal(w.wbc(start("cart-extras")).status, 0);
   setState(w, folder, "01-part", "committed");
-  const tree = w.tree("cart-extras");
-  w.write("shop.py", "total = 2\n", tree);
-  const { status, stdout, stderr } = w.wbc(start("cart-extras"));
-  assert.equal(status, 0, stderr);
-  assert.doesNotMatch(stdout, /carry it on/);
-  assert.equal(w.git(["status", "--porcelain"], tree), " M shop.py");
-  assert.equal(w.git(["branch", "--show-current"], tree), "feat/part-1");
-  assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras-feat-part-2")), "feat/part-2");
+  assert.equal(w.wbc(start("cart-extras")).status, 0);
+  setState(w, folder, "01-part", "building");
+  const ids = ["01-part", "02-part"];
+  const trees = ids.map((id) => w.tree("cart-extras", id));
+  for (const [i, tree] of trees.entries()) w.write(`part-${i + 1}.py`, "x = 1\n", tree);
+  const done = (i: number) =>
+    `cd "${trees[i]}" && "${w.bin}" done --plan '${folder}' --task 1 'feat: Build it' --model m -- part-${i + 1}.py >/dev/null`;
+  const { stdout, stderr } = w.sh(`${ids.map((_, i) => `( ${done(i)} ) || echo failed ${i} &`).join("\n")}\nwait`);
+  assert.equal(stdout + stderr, "");
+  for (const [i, tree] of trees.entries()) {
+    assert.equal(w.git(["branch", "--show-current"], tree), `feat/part-${i + 1}`);
+    assert.equal(w.git(["show", "--name-only", "--format=", "HEAD"], tree), `part-${i + 1}.py`);
+    assert.equal(w.git(["status", "--porcelain"], tree), "");
+    assert.match(w.read(join(folder, `tasks/${ids[i]}.md`)), /- \[x\] An order of 50/);
+  }
 });
 
-test("each PR of a plan is given its checkout when its turn to be opened or landed comes", () => {
+test("a worktree of your own is never switched while a PR of the same plan is being built there", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: stack("todo", "todo") });
+  const own = join(w.top, "a tree");
+  w.git(["worktree", "add", "-q", "-b", "session", own]);
+  assert.equal(w.wbc(start("cart-extras"), own).status, 0);
+  assert.equal(w.git(["branch", "--show-current"], own), "feat/part-1");
+  w.git(["branch", "feat/part-2", "feat/part-1"]);
+  // Clean, as it is between two tasks.
+  const { stdout, stderr } = w.wbc(["branch", "checkout", "cart-extras", "02-part"], own);
+  assert.equal(stdout, `${w.tree("cart-extras", "02-part")}\n`, stderr);
+  assert.equal(w.git(["branch", "--show-current"], own), "feat/part-1");
+});
+
+test("each PR of a plan is opened or landed from the checkout it was built in, made again when that's gone", () => {
   const w = world();
   w.write(".gitignore", ".env\ndeps\n");
   w.write(".worktreeinclude", ".env\n");
@@ -62,30 +83,42 @@ test("each PR of a plan is given its checkout when its turn to be opened or land
   w.git(["push", "-q", "origin", "main"]);
   w.write(".env", "KEY=1\n");
   const folder = w.plan({ name: "cart-extras", prs: stack("todo", "todo") });
-  const tree = w.tree("cart-extras");
   const setup = ["--setup", `echo ran >> "${w.top}/setups"; echo x > deps`, "--check", "test -f deps"];
   for (const id of ["01-part", "02-part"]) {
     assert.equal(w.wbc(["start", "cart-extras", ...setup]).status, 0);
     setState(w, folder, id, "committed");
   }
   const checkout = (id: string) => w.wbc(["branch", "checkout", "cart-extras", id]);
+  const [first, second] = ["01-part", "02-part"].map((id) => w.tree("cart-extras", id)) as [string, string];
   const { status, stdout, stderr } = checkout("01-part");
   assert.equal(status, 0, stderr);
-  assert.equal(stdout, `${tree}\n`);
-  assert.equal(w.git(["branch", "--show-current"], tree), "feat/part-1");
-  assert.equal(checkout("02-part").stdout, `${tree}\n`);
-  assert.equal(w.git(["branch", "--show-current"], tree), "feat/part-2");
-  assert.equal(w.read(join(w.top, "setups")), "ran\n");
-  // Gone with the first one merged, it's made again with all it needs.
-  w.git(["worktree", "remove", "--force", tree]);
+  assert.equal(stdout, `${first}\n`);
+  assert.equal(checkout("02-part").stdout, `${second}\n`);
+  assert.deepEqual(
+    [first, second].map((tree) => w.git(["branch", "--show-current"], tree)),
+    ["feat/part-1", "feat/part-2"],
+  );
+  assert.equal(w.read(join(w.top, "setups")), "ran\nran\n");
+  w.git(["worktree", "remove", "--force", second]);
   setState(w, folder, "02-part", "open https:\\/\\/example.com\\/2");
   setState(w, folder, "01-part", "merged");
   const listed = w.wbc(["next", "cart-extras"]).stdout;
   assert.match(listed, /02-part: open.*checked out nowhere: `'.*' branch checkout '.*' 02-part` gives it one/);
-  assert.equal(checkout("02-part").stdout, `${tree}\n`);
-  assert.deepEqual([existsSync(join(tree, ".env")), existsSync(join(tree, "deps"))], [true, true]);
-  assert.equal(w.read(join(w.top, "setups")), "ran\nran\n");
+  assert.equal(checkout("02-part").stdout, `${second}\n`);
+  assert.deepEqual([existsSync(join(second, ".env")), existsSync(join(second, "deps"))], [true, true]);
+  assert.equal(w.read(join(w.top, "setups")), "ran\nran\nran\n");
   assert.match(checkout("03-part").stderr, /no PR 03-part in cart-extras, only: 01-part, 02-part/);
+});
+
+test("a plan under way in a checkout by the old name, one for all its PRs, carries on there", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: stack("building", "todo") });
+  const old = join(realpathSync(w.repo), ".worktrees/cart-extras");
+  w.git(["worktree", "add", "-q", "-b", "feat/part-1", old]);
+  const { status, stdout, stderr } = w.wbc(start("cart-extras"));
+  assert.equal(status, 0, stderr);
+  assert.ok(stdout.includes(`Work in ${old}, not here.`), stdout);
+  assert.equal(existsSync(w.tree("cart-extras", "01-part")), false);
 });
 
 test("a PR's branch that's only on origin is fetched for its checkout, and one that's nowhere is refused", () => {
@@ -94,7 +127,7 @@ test("a PR's branch that's only on origin is fetched for its checkout, and one t
   w.git(["push", "-q", "origin", "main:feat/part-1"]);
   const { status, stderr } = w.wbc(["branch", "checkout", "cart-extras", "01-part"]);
   assert.equal(status, 0, stderr);
-  assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras")), "feat/part-1");
+  assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras", "01-part")), "feat/part-1");
   const none = w.wbc(["branch", "checkout", "cart-extras", "02-part"]);
   assert.equal(none.status, 1);
   assert.match(none.stderr, /no branch feat\/part-2 here or on origin/);
@@ -145,7 +178,7 @@ test("a plan's checkout deleted by hand is made again", () => {
   const w = world();
   const folder = w.plan({ name: "cart-extras", prs: stack("todo", "todo") });
   assert.equal(w.wbc(start("cart-extras")).status, 0);
-  const tree = w.tree("cart-extras");
+  const tree = w.tree("cart-extras", "01-part");
   rmSync(tree, { recursive: true });
   const { status, stderr } = w.wbc(start("cart-extras"));
   assert.equal(status, 0, stderr);
@@ -154,5 +187,5 @@ test("a plan's checkout deleted by hand is made again", () => {
   rmSync(tree, { recursive: true });
   const next = w.wbc(start("cart-extras"));
   assert.equal(next.status, 0, next.stderr);
-  assert.equal(w.git(["branch", "--show-current"], tree), "feat/part-2");
+  assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras", "02-part")), "feat/part-2");
 });
