@@ -4,7 +4,7 @@
 
 1. `bin/wbc` finds Node and starts `src/main.ts`, which hands the line to `src/wbc.ts`.
 2. `src/commands.ts` finds the command by its first one or two words, in the tables each folder's `commands.ts` holds.
-3. That table row reads the words and options, then calls the folder's own code: here `mergePull` in `src/pulls/pull.ts`, which has `squash.ts` write the message and `src/hosts/pick.ts` choose GitHub or GitLab.
+3. That table row reads the words and options, then calls the folder's own code: here `mergePull` in `src/pulls/pull.ts`, which has `src/pulls/squash.ts` write the message and `src/hosts/pick.ts` choose GitHub or GitLab.
 4. What it returns is printed. It says no by throwing: `Refused` (exit 1), `UsageError` (exit 2) or `Asks`, a question only the user can answer (exit 4).
 
 ## src
@@ -32,7 +32,7 @@ One folder per job. Only what every job shares sits loose.
 
 ## test
 
-The same folders, each test beside the others for the code it covers. A `.ts` file with no `.test` in its name is a helper: `world.ts` makes up a home, repo, plan and vault for any test, `hosts/hosts.ts` stands in for `gh` and `glab`, answering from `hosts/answers/`. `outside/` tests what isn't in `src`: `bin/wbc`, `scripts/check.py`, the evals' graders, the commands the skills name, this repo's own hook and skill script, and this map.
+The same folders, each test beside the others for the code it covers. A `.ts` file with no `.test` in its name is a helper: `test/world.ts` makes up a home, repo, plan and vault for any test, `test/hosts/hosts.ts` stands in for `gh` and `glab`, answering from `test/hosts/answers/`. `outside/` tests what isn't in `src`: `bin/wbc`, `scripts/check.py`, the evals' graders, the commands the skills name, this repo's own hook and skill script, and this map.
 
 From `cli/`: `node --test 'test/pulls/*.test.ts'` runs one folder's, `npm run fix` formats, `npm run types` checks types. All of it: `python3 scripts/check.py --cli` from the repo's root.
 
@@ -40,4 +40,4 @@ From `cli/`: `node --test 'test/pulls/*.test.ts'` runs one folder's, `npm run fi
 
 - A command: a row in its folder's `commands.ts`, its work in another file there, its test in the same folder of `test`.
 - Anything one host does its own way: in that host's files, never in the folder that asks for it.
-- A folder, or a file loose in `src`: a row above. `layout.test.ts` holds this map to what's there.
+- A folder, or a file loose in `src`: a row above. `test/outside/layout.test.ts` holds this map to what's there.

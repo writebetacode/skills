@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { existsSync, globSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { COMMANDS } from "../../src/commands.ts";
 
@@ -79,12 +79,27 @@ test("the tests sit in the folders of what they test, with outside/ for what isn
   );
 });
 
-test("each file name the map gives in passing is one that's there", () => {
-  const there = new Set(globSync("{src,test}/**/*.{ts,mts}", { cwd: cli }).map((path) => basename(path)));
-  const given = [...map.matchAll(/`(?:[\w-]+\/)*([\w-]+\.m?ts)`/g)].map(([, name = ""]) => name);
-  assert.ok(given.length > 0);
+test("each file the map names is where it says: from cli/, or in its row's own folder", () => {
+  const paths = [...map.matchAll(/`((?:src|test)\/[^`\s]*)`/g)].map(([, path = ""]) => path);
+  assert.ok(paths.length > 0);
   assert.deepEqual(
-    given.filter((name) => !there.has(name)),
+    paths.filter((path) => !existsSync(join(cli, path))),
+    [],
+  );
+  const bare = (text: string) => [...text.matchAll(/`([\w.-]+\.m?ts)`/g)].map(([, name = ""]) => name);
+  const inRows = map.split("\n").flatMap((line) => {
+    const [, folder, holds = ""] = /^\| `(\w+\/)` \|(.*)$/.exec(line) ?? [];
+    return folder ? bare(holds).map((name) => `src/${folder}${name}`) : [];
+  });
+  assert.ok(inRows.length > 0);
+  assert.deepEqual(
+    inRows.filter((path) => !existsSync(join(cli, path))),
+    [],
+  );
+  // Outside a row, a name with no folder says nothing of where it is, but for the table each folder has.
+  const prose = map.split("\n").filter((line) => !line.startsWith("|"));
+  assert.deepEqual(
+    prose.flatMap(bare).filter((name) => name !== "commands.ts"),
     [],
   );
 });
