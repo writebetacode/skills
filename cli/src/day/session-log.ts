@@ -3,7 +3,7 @@ import { isFolder } from "../ai/log.ts";
 import { CLIS, counted } from "../ai/pick.ts";
 import type { Cli, Places, Session } from "../ai/types.ts";
 import { mainCheckout } from "../repo/repo.ts";
-import { Refused } from "../shell.ts";
+import { Refused, triedTo } from "../shell.ts";
 import { vaultFolder } from "../vault/root.ts";
 
 // The user's coding sessions, whichever AI tool each was in.
@@ -32,12 +32,15 @@ export const places = (): Places => ({
 export type Logged = Session & { log: string };
 /**
  * Each session written to since a moment, one left alone since holding nothing newer, or its part at the moments `isIn`
- * says yes to; and the logs that couldn't be read: gone, or off limits.
+ * says yes to; and the logs that couldn't be read: gone, or off limits. With none to read, it says who else has some.
  */
 export function sessionsSince(since: Date, isIn?: (moment: string) => boolean): { found: Logged[]; unread: string[] } {
+  let tools: Cli[] = [];
+  const lost = triedTo(() => (tools = withSessions()));
+  if (lost) throw new Refused([lost.message, ...leftOutSaid()].join("\n"));
   const around = places();
   const unread: string[] = [];
-  const found = withSessions().flatMap((cli) =>
+  const found = tools.flatMap((cli) =>
     cli.logs().flatMap((log) => {
       if ((statSync(log, { throwIfNoEntry: false })?.mtime ?? 0) <= since) return [];
       try {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, realpathSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { localDay } from "../../src/vault/check.ts";
@@ -119,7 +119,7 @@ MODEL: Rounded.
   assert.match(said, /USER: later$/);
 });
 
-test("it reads the AI tools that are set up, and each with sessions before any is", () => {
+test("it reads the AI tools that are set up, naming one left out, and each with sessions before any is", () => {
   const w = told();
   w.claude("one", [w.typed("in Claude Code")]);
   w.agy("two", [{ type: "USER_INPUT", created_at: at, content: "in Antigravity" }]);
@@ -131,6 +131,11 @@ test("it reads the AI tools that are set up, and each with sessions before any i
   assert.deepEqual(asked(), ["in Antigravity", "in Claude Code"]);
   w.note("topics/Antigravity CLI.md", "topic", "cli: agy\n");
   assert.deepEqual(asked(), ["in Antigravity"]);
+  const leftOut =
+    "Claude Code has sessions here that aren't counted, since it isn't set up: run /wbc:setup in it to add it";
+  assert.equal(w.run("3").split("\nstderr: ")[1], leftOut);
+  rmSync(join(w.home, ".gemini/antigravity-cli/brain"), { recursive: true });
+  assert.equal(w.run("3"), `1: no sessions folder: ${w.home}/.gemini/antigravity-cli/brain\n${leftOut}`);
 });
 
 test("one no one typed in, in a temp folder, or older than asked is left out", () => {
