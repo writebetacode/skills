@@ -190,6 +190,12 @@ function catchUp(cwd: string, name: string, base: string, checks: string[] | und
   );
 }
 
+/** Tells whether a base has a commit's changes already, squashed or not: it merges in without changing the base's tree. */
+export function alreadyIn(cwd: string, onto: string): (commit: string) => boolean {
+  const tree = ask(["rev-parse", "--verify", `${onto}^{tree}`], cwd);
+  return (commit) => git(["merge-tree", "--write-tree", onto, commit], cwd).out.split("\n")[0] === tree;
+}
+
 /**
  * Rebases the checked out branch onto origin's base, fetched, only when it needs it: it holds commits whose changes the
  * base already has (one it was stacked on, merged since, squashed or not), which go, with everything older; or it
@@ -198,18 +204,17 @@ function catchUp(cwd: string, name: string, base: string, checks: string[] | und
 export function rebaseBranch(cwd: string, base: string): string {
   const onto = `origin/${base}`;
   tried(reach(["fetch", "-q", "origin", base], cwd), `couldn't fetch ${base} from origin`);
-  const tree = ask(["rev-parse", "--verify", `${onto}^{tree}`], cwd);
-  const merged = (commit: string) => git(["merge-tree", "--write-tree", onto, commit], cwd);
-  // Newest first. A commit whose changes the base already has merges into it without changing its tree.
+  const isIn = alreadyIn(cwd, onto);
+  // Newest first.
   for (const commit of ask(["rev-list", `${onto}..HEAD`], cwd)
     .split("\n")
     .filter(Boolean)) {
-    if (merged(commit).out.split("\n")[0] !== tree) continue;
+    if (!isIn(commit)) continue;
     rebase(cwd, onto, ["--onto", onto, commit]);
     const short = ask(["rev-parse", "--short", commit], cwd);
     return `rebased onto ${onto}, dropping ${short} and older: ${base} already has their changes`;
   }
-  const { code } = merged("HEAD");
+  const { code } = git(["merge-tree", "--write-tree", onto, "HEAD"], cwd);
   if (code > 1) throw new Refused("git merge-tree failed: needs git 2.38 or later");
   if (code === 0) return `no rebase needed: no merged work, and it merges cleanly into ${onto}`;
   rebase(cwd, onto, [onto]);

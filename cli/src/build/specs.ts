@@ -9,7 +9,7 @@ import { commit } from "./commit.ts";
 import { format } from "./message.ts";
 import { findPlan } from "./place.ts";
 import { baseOf, isOld, named, type Plan, type Pr, type SpecAt, specsIn, specsOf, type Work, workOf } from "./plan.ts";
-import { cutAt, lacked, picking, takeIn } from "./spec-commits.ts";
+import { carried, cutAt, lacked, picking, takeIn } from "./spec-commits.ts";
 import { editStatus, tick } from "./tick.ts";
 import { othersOf } from "./tools.ts";
 import { checkoutWith, refuseTaken, repoOf, takeCheckout } from "./worktree.ts";
@@ -69,8 +69,8 @@ export function openPlan(caller: Caller, given: string): string {
       const folders = specFolders(top);
       const where = `${basename(main)}: ${top}, on ${work.branch}; its specs in ${folders.join(", ") || "docs/specs"}`;
       if (pr.state === "todo" && isFirst(plan, work)) {
-        const { onto, isBehind, isOwn } = standing(plan, pr, work, top, base);
-        return isBehind && isOwn ? `${where}\n${onto} has moved on, so first ${rebasing(onto)} there.` : where;
+        const at = standing(plan, pr, work, top, base);
+        return at.isBehind && at.isOwn ? `${where}\n${at.onto} has moved on, so first ${rebasing(at)} there.` : where;
       }
       const other = pr.state === "building" ? othersOf(caller, pr) : undefined;
       const stop = `${other} is building ${pr.id} there, so before anything else have the user have it stop, through \`same-page\`.`;
@@ -82,17 +82,26 @@ export function openPlan(caller: Caller, given: string): string {
     .join("\n");
 }
 
-/** Where a PR's branch stands to what it goes on, fetched; `isOwn`: with nothing on it but the plan's specs. */
+/**
+ * Where a PR's branch stands to what it goes on, fetched; `past`: the commit up to which that has it all; `isOwn`: with
+ * nothing on it since but the plan's specs.
+ */
 function standing(plan: Plan, pr: Pr, work: Work, top: string, base: string) {
   const onto = cutAt(plan, pr, top, base) ?? baseRef(top, base, true);
   const point = ask(["merge-base", "HEAD", onto], top);
   const isBehind = point !== ask(["rev-parse", `${onto}^{commit}`], top);
   const specs = specsOf(plan, work);
-  const changed = ask(["diff", "--name-only", "-z", point, "HEAD"], top).split("\0").filter(Boolean);
-  return { onto, point, isBehind, isOwn: changed.every((path) => specs.includes(path)) };
+  const past = isBehind ? carried(plan, pr, top, onto) : undefined;
+  const changed = ask(["diff", "--name-only", "-z", past ?? point, "HEAD"], top)
+    .split("\0")
+    .filter(Boolean);
+  return { onto, point, past, isBehind, isOwn: changed.every((path) => specs.includes(path)) };
 }
 
-const rebasing = (onto: string) => `\`git rebase --autostash ${quote(onto)}\`, both sides' intent kept,`;
+type Standing = { onto: string; past: string | undefined };
+const upstream = ({ onto, past }: Standing) => (past ? ["--onto", onto, past] : [onto]);
+const rebasing = (at: Standing) =>
+  `\`git rebase --autostash ${upstream(at).map(quote).join(" ")}\`, both sides' intent kept,`;
 
 function refuseApproved({ wbc }: Caller, plan: Plan): void {
   if (plan.request) throw new Refused(`${plan.name} is a request with no plan, so it has no specs`);
@@ -306,8 +315,9 @@ export function refuseOld(plan: Plan, work: Work): void {
 /**
  * Brings a branch cut while the plan was written up to date with its base before its PR is built. Before a repo's first,
  * a spec of the plan's that someone else changed there meanwhile stops it with nothing moved: git would join two changes
- * to different paragraphs without a word, whatever they say. Later on the plan's own PRs change them there. A branch with
- * more on it than the plan's specs is a session's own, so it's left to be rebased when it lands.
+ * to different paragraphs without a word, whatever they say. Later on the plan's own PRs change them there. What came
+ * from another PR goes, since its base has that by now, maybe further on. A branch with more on it than that and the
+ * plan's specs is a session's own, so it's left to be rebased when it lands.
  */
 export function bringUpToDate(plan: Plan, pr: Pr, top: string, base: string): void {
   const work = workOf(plan, pr);
@@ -317,7 +327,8 @@ export function bringUpToDate(plan: Plan, pr: Pr, top: string, base: string): vo
     throw new Refused(
       `Not started: ${isOpen.map(({ path }) => path).join(", ")} in ${top} has a change nobody approved. The plan's → \`plan\` skill on ${plan.folder}, to revise it; else stop and ask whose it is.`,
     );
-  const { onto, point, isBehind, isOwn } = standing(plan, pr, work, top, base);
+  const at = standing(plan, pr, work, top, base);
+  const { onto, point, isBehind, isOwn } = at;
   const moved = specs.filter((path) => {
     if (!isFirst(plan, work)) return false;
     const now = blob(top, onto, path);
@@ -325,7 +336,7 @@ export function bringUpToDate(plan: Plan, pr: Pr, top: string, base: string): vo
   });
   if (moved.length)
     throw new Refused(
-      `Not started, nothing moved: ${base} changed ${moved.join(", ")} since ${plan.name} was agreed. \`plan\` skill on ${plan.folder}, to revise it: first ${rebasing(onto)} in ${top}, then each of these read whole. Then stop.`,
+      `Not started, nothing moved: ${base} changed ${moved.join(", ")} since ${plan.name} was agreed. \`plan\` skill on ${plan.folder}, to revise it: first ${rebasing(at)} in ${top}, then each of these read whole. Then stop.`,
     );
   if (!isBehind || !isOwn) return;
   const waiting = changes(top).map(({ path }) => path);
@@ -333,10 +344,10 @@ export function bringUpToDate(plan: Plan, pr: Pr, top: string, base: string): vo
     throw new Refused(
       `Not started: ${base} has moved on, and ${top} can't be brought up to date over uncommitted changes: ${waiting.join(", ")}. Stop, and ask what they are.`,
     );
-  const { code, out, err } = git(["rebase", "-q", onto], top);
+  const { code, out, err } = git(["rebase", "-q", ...upstream(at)], top);
   if (!code) return;
   git(["rebase", "--abort"], top);
   throw new Refused(
-    `Not started: ${work.branch} can't be rebased onto ${onto}, and is as it was:\n${`${out}${err}`.trim()}`,
+    `Not started: ${work.branch} can't be rebased onto ${onto}, and is as it was. \`plan\` skill on ${plan.folder}, to revise it: first ${rebasing(at)} in ${top}. Then stop.\n\n${`${out}${err}`.trim()}`,
   );
 }
