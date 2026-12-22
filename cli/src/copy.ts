@@ -55,7 +55,7 @@ export function addCopy(cwd: string, changes: boolean): string {
 }
 
 /** Copies a file or folder, a link as the link it is: `cpSync` fails on one that leads nowhere. */
-function copyAsIs(from: string, to: string): void {
+export function copyAsIs(from: string, to: string): void {
   if (lstatSync(from).isSymbolicLink()) {
     mkdirSync(dirname(to), { recursive: true });
     symlinkSync(readlinkSync(from), to);

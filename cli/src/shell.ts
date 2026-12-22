@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { realpathSync } from "node:fs";
-import { join } from "node:path";
+import { mkdtempSync, realpathSync, renameSync, rmdirSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 
 /** The plugin's folder. */
@@ -11,6 +11,9 @@ export type Caller = { wbc: string; cwd: string };
 
 /** Something wbc won't do, with why: exit 1. */
 export class Refused extends Error {}
+
+/** What only the user can answer, so nothing goes on until they have. */
+export class Asks extends Error {}
 
 export type Ran = { code: number; out: string; err: string };
 
@@ -60,6 +63,15 @@ export function same(a: string, b: string): boolean {
   } catch {
     return a === b;
   }
+}
+
+/** Writes a file through one beside it, so another session never reads half of it. */
+export function writeWhole(file: string, text: string): void {
+  const beside = mkdtempSync(join(dirname(file), ".wbc-"));
+  const whole = join(beside, basename(file));
+  writeFileSync(whole, text);
+  renameSync(whole, file);
+  rmdirSync(beside);
 }
 
 /** `gone`: the index has it as deleted already. */

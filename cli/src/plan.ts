@@ -1,8 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { mainCheckout } from "./repo.ts";
 import { NO_CHECKS, nameOf } from "./request.ts";
-import { git, Refused, same } from "./shell.ts";
+import { Refused } from "./shell.ts";
 import { findNotes } from "./vault/find.ts";
 import { specStarts } from "./vault/plan-specs.ts";
 import { vaultIfSet } from "./vault/root.ts";
@@ -20,6 +19,8 @@ export type Work = {
   /** Whether the repo's checks were found: a repo with none has `check: none`. */
   kept: boolean;
   checks: string[];
+  /** What makes a fresh checkout ready for them, an install say. */
+  setup: string[];
   tasks: Task[];
 };
 export type Pr = { id: string; state: State; work: Work | undefined };
@@ -48,7 +49,8 @@ function readWork(file: string): Work | undefined {
   if (!existsSync(file)) return undefined;
   const [head = "", ...sections] = readFileSync(file, "utf8").split(/^(?=## \d+\. )/m);
   const field = (name: string) => new RegExp(`^${name}: (.+)$`, "m").exec(head)?.[1]?.trim() ?? "";
-  const checks = [...head.matchAll(/^check: (.+)$/gm)].map((match) => match[1] ?? "");
+  const all = (name: string) => [...head.matchAll(new RegExp(`^${name}: (.+)$`, "gm"))].map((match) => match[1] ?? "");
+  const checks = all("check");
   return {
     title: /^# (?:\d+: )?(.+)$/m.exec(head)?.[1]?.trim() ?? "",
     // `repo: <name> <local path>`
@@ -57,6 +59,7 @@ function readWork(file: string): Work | undefined {
     base: field("base"),
     kept: checks.length > 0,
     checks: checks.filter((check) => check !== NO_CHECKS),
+    setup: all("setup"),
     tasks: sections.map((text) => {
       const [, number = "0", title = ""] = /^## (\d+)\. (.*)$/m.exec(text) ?? [];
       const left = [...text.matchAll(/^- \[ \] (.+)$/gm)].map((match) => match[1] ?? "");
@@ -79,16 +82,6 @@ export function baseOf(plan: Plan, pr: Pr): string {
     base = below.work.base;
   }
   return base;
-}
-
-/** Where a PR is worked on: this checkout when it's one of the PR's repo (a worktree too), else the repo's own path. */
-export function checkoutOf(work: Work, cwd: string): { top: string; here: boolean } {
-  const main = mainCheckout(cwd);
-  if (main && same(main, work.repo)) {
-    return { top: git(["rev-parse", "--show-toplevel"], cwd).out.trim(), here: true };
-  }
-  if (!existsSync(work.repo)) throw new Refused(`the PR's repo isn't at ${work.repo}`);
-  return { top: work.repo, here: false };
 }
 
 /** The plan's specs that belong in a repo, by their path there. */

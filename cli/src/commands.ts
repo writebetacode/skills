@@ -16,10 +16,10 @@ export const COMMANDS: Record<string, Command> = {
   next: command({ usage: "next [<plan>]", most: 1, run: (caller, { words: [plan] }) => next(caller, plan) }),
   start: command({
     usage: [
-      "start <plan> (--check '<command>'… | --no-checks)",
+      "start <plan> [--setup '<command>']… (--check '<command>'… | --no-checks)",
       "start <type>/[<ticket>-]<name> --criterion '<what's true once it's done>'… (--check '<command>'… | --no-checks)",
     ],
-    options: { check: many, criterion: many, "no-checks": flag },
+    options: { check: many, setup: many, criterion: many, "no-checks": flag },
     most: 1,
     run: (caller, { words: [what], flags }) => {
       if (!what) throw new UsageError("`wbc start` needs a plan, or a branch for a request with no plan");
@@ -28,27 +28,29 @@ export const COMMANDS: Record<string, Command> = {
         throw new UsageError(
           "`wbc start` needs a --check for each of the repo's checks, or --no-checks if it has none",
         );
-      return start(caller, { what, checks: flags.check, criteria: flags.criterion });
+      return start(caller, { what, checks: flags.check, setup: flags.setup, criteria: flags.criterion });
     },
   }),
   done: command({
     usage: [
-      "done '<type>[!]: <Summary>' [--why '<why>']… --model '<name>' [--effort <level>] -- <file>…",
-      "done --no-changes",
+      "done [--plan <plan>] [--task <n>] '<type>[!]: <Summary>' [--why '<why>']… --model '<name>' [--effort <level>] -- <file>…",
+      "done [--plan <plan>] --no-changes",
     ],
-    options: { why: many, model: text, effort: text, "no-changes": flag },
+    options: { plan: text, task: text, why: many, model: text, effort: text, "no-changes": flag },
     most: 1,
     files: true,
     run: (caller, { words: [message], flags, files }) => {
-      const { why, model, effort } = flags;
+      const { plan, why, model, effort } = flags;
+      if (flags.task !== undefined && !/^\d+$/.test(flags.task)) throw new UsageError("--task takes a task's number");
+      const task = flags.task === undefined ? undefined : Number(flags.task);
       if (flags["no-changes"]) {
         if (message || files.length) throw new UsageError("--no-changes goes with no message and no files");
-        return done(caller, { changes: false });
+        return done(caller, { plan, task, changes: false });
       }
       if (!message) throw new UsageError("`wbc done` needs the commit's subject");
       if (!model) throw new UsageError("`wbc done` needs --model, the name of the model doing the work");
       if (!files.length) throw new UsageError("`wbc done` needs the files to commit, after --");
-      return done(caller, { changes: true, message, why, model, files, ...(effort ? { effort } : {}) });
+      return done(caller, { plan, task, changes: true, message, why, model, files, ...(effort ? { effort } : {}) });
     },
   }),
   lint: command({

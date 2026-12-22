@@ -1,10 +1,11 @@
 import { find, usage } from "./commands.ts";
-import { type Caller, Refused } from "./shell.ts";
+import { Asks, type Caller, Refused } from "./shell.ts";
 import { UsageError } from "./usage.ts";
 
-export type Answer = { status: 0 | 1 | 2; stdout: string; stderr: string };
+/** 3 is bin/wbc's own, for a Node that's missing or too old. */
+export type Answer = { status: 0 | 1 | 2 | 4; stdout: string; stderr: string };
 
-/** What wbc answers a command line with: 0 done, 1 refused and why, 2 wrong usage. */
+/** What wbc answers a command line with: 0 done, 1 refused and why, 2 wrong usage, 4 a question for the user. */
 export function wbc(caller: Caller, args: string[]): Answer {
   try {
     const found = find(args);
@@ -14,6 +15,7 @@ export function wbc(caller: Caller, args: string[]): Answer {
     return { status: 0, stdout: said && `${said}\n`, stderr: "" };
   } catch (error) {
     if (error instanceof UsageError) return { status: 2, stdout: "", stderr: `${error.message}\n${usage(args)}\n` };
+    if (error instanceof Asks) return { status: 4, stdout: `${error.message}\n`, stderr: "" };
     if (error instanceof Refused) return { status: 1, stdout: "", stderr: `${error.message}\n` };
     throw error;
   }

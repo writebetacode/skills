@@ -1,5 +1,6 @@
-import { defaultBranch, hasBranch, originOf } from "./repo.ts";
-import { ask, git, type Ran, Refused } from "./shell.ts";
+import { dirname, join } from "node:path";
+import { defaultBranch, hasBranch, mainCheckout, originOf } from "./repo.ts";
+import { ask, changes, git, quote, type Ran, Refused, runCheck, same } from "./shell.ts";
 
 /**
  * git, for a command that reads the remote: two sessions fetching at once can trip over each other's lock on a branch's
@@ -15,11 +16,18 @@ export const worktrees = (cwd: string): { path: string; branch: string | undefin
   ask(["worktree", "list", "--porcelain", "-z"], cwd)
     .split("\0\0")
     .filter(Boolean)
-    .map((entry) => {
+    .map((entry, i) => {
       const [first = "", ...rest] = entry.split("\0");
       const on = rest.find((line) => line.startsWith("branch "));
-      return { path: first.replace(/^worktree /, ""), branch: on?.replace("branch refs/heads/", "") };
+      const path = first.replace(/^worktree /, "");
+      // Git gives the main one by its git folder when that's kept elsewhere.
+      return { path: i ? path : (mainCheckout(cwd) ?? path), branch: on?.replace("branch refs/heads/", "") };
     });
+
+/** Where each plan has a checkout of its own, inside the repo's main one. */
+export const PLAN_FOLDER = ".worktrees";
+/** Whether a folder is one of the checkouts made for plans. */
+export const isPlanFolder = (main: string, top: string): boolean => same(dirname(top), join(main, PLAN_FOLDER));
 
 const tried = (ran: Ran, instead?: string) => {
   if (ran.code) throw new Refused(instead ?? ran.err.trim());
@@ -31,10 +39,17 @@ const tried = (ran: Ran, instead?: string) => {
  * (stacking) as it is here, else origin's. With no origin, a local branch. Changes that clash stay put, never stashed.
  */
 export function newBranch(cwd: string, name: string, base?: string): string {
-  if (hasBranch(name, cwd)) throw new Refused(`branch ${name} already exists here`);
-  const from = originOf(cwd) ? fromOrigin(cwd, name, base) : (base ?? defaultBranch(cwd));
-  if (!originOf(cwd) && !hasBranch(from, cwd)) throw new Refused(`no branch ${from} here`);
+  const from = branchStart(cwd, name, base);
   tried(git(["switch", "-q", "--no-track", "-c", name, from], cwd));
+  return from;
+}
+
+/** What a new branch starts from, fetched, its name free here and on origin. */
+export function branchStart(cwd: string, name: string, base?: string): string {
+  if (hasBranch(name, cwd)) throw new Refused(`branch ${name} already exists here`);
+  if (originOf(cwd)) return fromOrigin(cwd, name, base);
+  const from = base ?? defaultBranch(cwd);
+  if (!hasBranch(from, cwd)) throw new Refused(`no branch ${from} here`);
   return from;
 }
 
@@ -51,33 +66,48 @@ function fromOrigin(cwd: string, name: string, given?: string): string {
 }
 
 /**
- * Cleans up after a merge: switches to the default branch and moves it up to origin's, where the checkout can, then
- * deletes each branch that's checked out nowhere and whose work is all in origin's default branch (the local one with no
- * origin): merging it would change nothing, so a squash merge counts. Says what it did with each, and why it kept one.
+ * Cleans up after a merge: fetches, leaves the branch checked out here for the default one if it's to go, then deletes
+ * each branch whose work is all in origin's default branch (the local one with no origin): merging it would change
+ * nothing, so a squash merge counts. A plan's own checkout goes with its branch, never one with uncommitted work, nor
+ * any other checkout. One on a branch that isn't to go is never switched: another session may be at work there. Says
+ * what it did with each, and why it kept one.
  */
 export function pruneBranches(cwd: string, branches: string[], base = defaultBranch(cwd)): string {
   const hasOrigin = originOf(cwd) !== undefined;
-  const stay = switchTo(cwd, base);
+  const current = () => ask(["branch", "--show-current"], cwd);
+  const stay = branches.includes(current()) ? switchTo(cwd, base) : undefined;
   const onto = hasOrigin ? `origin/${base}` : base;
   if (hasOrigin) {
     const kept = `kept ${branches.join(", ")}`;
     const { code, err } = reach(["fetch", "-q", "--prune", "origin"], cwd);
     if (code) throw new Refused(`${kept}: fetch failed: ${err.trim()}`);
     // Not a pull, which needs a branch that tracks origin's, and may rebase or merge.
-    const moved = stay ? undefined : git(["merge", "-q", "--ff-only", onto], cwd);
+    const moved = current() === base ? git(["merge", "-q", "--ff-only", onto], cwd) : undefined;
     if (moved?.code) throw new Refused(`${kept}: ${base} here can't move up to ${onto}: ${moved.err.trim()}`);
   }
-  const here = ask(["branch", "--show-current"], cwd);
-  const tree = ask(["rev-parse", `${onto}^{tree}`], cwd);
+  // From the main checkout, since the one this runs in may be one that goes.
+  const main = worktrees(cwd)[0]?.path ?? cwd;
+  const tree = ask(["rev-parse", `${onto}^{tree}`], main);
   const outcome = (name: string): string => {
-    if (!hasBranch(name, cwd)) return `${name}: no local branch`;
-    if (stay && name === here) return `kept ${name}: still checked out here (${stay})`;
-    if (worktrees(cwd).some(({ branch }) => branch === name)) return `kept ${name}: checked out in a worktree`;
+    if (!hasBranch(name, main)) return `${name}: no local branch`;
+    const at = worktrees(main).find(({ branch }) => branch === name)?.path;
+    const isPlans = at !== undefined && isPlanFolder(main, at);
+    if (at && !isPlans)
+      return stay && same(at, ask(["rev-parse", "--show-toplevel"], cwd))
+        ? `kept ${name}: still checked out here (${stay})`
+        : `kept ${name}: checked out in a worktree`;
     // Exit 1 is a conflict, so not merged; above 1, git couldn't run it.
-    const { code, out } = git(["merge-tree", "--write-tree", onto, name], cwd);
+    const { code, out } = git(["merge-tree", "--write-tree", onto, name], main);
     if (code > 1) return `kept ${name}: git merge-tree --write-tree failed: it needs git 2.38 or later`;
     if (out.trim() !== tree) return `kept ${name}: not fully merged into ${onto}`;
-    return git(["branch", "-q", "-D", name], cwd).code ? `kept ${name}: git branch -D failed` : `deleted ${name}`;
+    if (at) {
+      const waiting = changes(at).map(({ path }) => path);
+      if (waiting.length) return `kept ${name} and its checkout ${at}: uncommitted ${waiting.join(", ")}`;
+      const { code: failed, err } = git(["worktree", "remove", at], main);
+      if (failed) return `kept ${name} and its checkout ${at}: ${err.trim().split("\n")[0]}`;
+    }
+    if (git(["branch", "-q", "-D", name], main).code) return `kept ${name}: git branch -D failed`;
+    return `deleted ${name}${at ? ` and its checkout ${at}` : ""}`;
   };
   return branches.map(outcome).join("\n");
 }
@@ -93,21 +123,47 @@ function switchTo(cwd: string, branch: string): string | undefined {
 
 /**
  * Merges a finished branch in a repo with no origin, where there's no pull request to do it: moves the base it was cut
- * from up to it, fast-forward only, in whichever checkout holds the base, then prunes it. The base is given, never
- * guessed: with the branch checked out and no remote, nothing says which branch is the default one.
+ * from up to it, fast-forward only, in whichever checkout holds the base, then prunes it. A base that has moved on,
+ * another plan's work say, is taken in first and the repo's checks run again. The base is given, never guessed: with the
+ * branch checked out and no remote, nothing says which branch is the default one. `checks`: those kept for the branch.
  */
-export function mergeBranch(cwd: string, name: string, base: string): string {
+export function mergeBranch(cwd: string, name: string, base: string, checks: string[] | undefined): string {
   if (originOf(cwd)) throw new Refused(`this repo has an origin remote, so ${name} goes through a PR`);
   for (const each of [name, base]) if (!hasBranch(each, cwd)) throw new Refused(`no local branch ${each}`);
   if (name === base) throw new Refused(`${name} is its own base: nothing to merge`);
-  tried(
-    git(["merge-base", "--is-ancestor", base, name], cwd),
-    `${base} has commits ${name} lacks: rebase ${name} onto ${base}, run the tests again, then merge`,
-  );
+  const isBehind = git(["merge-base", "--is-ancestor", base, name], cwd).code !== 0;
+  const caught = isBehind ? `${catchUp(cwd, name, base, checks)}\n` : "";
   const at = worktrees(cwd).find(({ branch }) => branch === base);
   tried(at ? git(["merge", "-q", "--ff-only", name], at.path) : git(["fetch", "-q", ".", `${name}:${base}`], cwd));
   const now = ask(["rev-parse", "--short", base], cwd);
-  return `merged ${name} into ${base}, now at ${now}\n${pruneBranches(cwd, [name], base)}`;
+  return `${caught}merged ${name} into ${base}, now at ${now}\n${pruneBranches(cwd, [name], base)}`;
+}
+
+/** Rebases a branch onto its base where it's checked out and runs its checks, or leaves it as it was, saying why. */
+function catchUp(cwd: string, name: string, base: string, checks: string[] | undefined): string {
+  const top = worktrees(cwd).find(({ branch }) => branch === name)?.path;
+  if (!top || !checks)
+    throw new Refused(
+      `${base} has commits ${name} lacks: rebase ${name} onto ${base}, run the tests again, then merge`,
+    );
+  const waiting = changes(top).map(({ path }) => path);
+  if (waiting.length)
+    throw new Refused(`${base} has commits ${name} lacks, and ${top} has uncommitted changes: ${waiting.join(", ")}`);
+  const was = ask(["rev-parse", "HEAD"], top);
+  const { code, out, err } = git(["rebase", "-q", base], top);
+  if (code) {
+    git(["rebase", "--abort"], top);
+    throw new Refused(
+      `${base} has commits ${name} lacks, and they conflict, so ${name} is as it was. Where both sides' intent is clear: \`git rebase ${quote(base)}\` in ${top}, the tests again, then the same command; else stop.\n${`${out}${err}`.trim()}`,
+    );
+  }
+  const failed = checks.map((check) => ({ check, ...runCheck(check, top) })).filter((ran) => ran.code);
+  if (!failed.length) return `rebased ${name} onto ${base}, which had moved on; its checks pass`;
+  ask(["reset", "-q", "--hard", was], top);
+  const said = failed.map(({ check, code: exit, out: text }) => `${check}\nexit ${exit}\n${text}`).join("\n\n");
+  throw new Refused(
+    `${base} has commits ${name} lacks, and with them a check fails, so ${name} is as it was: the two need fitting together. \`git rebase ${quote(base)}\` in ${top}, fix what fails, commit it, then the same command.\n\n${said}`,
+  );
 }
 
 /**

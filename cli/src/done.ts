@@ -3,25 +3,56 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { format, type Message } from "./message.ts";
 import { stepOf } from "./next.ts";
-import { placeHere } from "./place.ts";
+import { findPlan, placeHere } from "./place.ts";
 import { type Plan, type Pr, readPlan, specsOf, type Task, workOf } from "./plan.ts";
-import { ask, type Caller, type Change, changes, git, Refused, run, runCheck, script } from "./shell.ts";
+import { mainCheckout } from "./repo.ts";
+import {
+  ask,
+  type Caller,
+  type Change,
+  changes,
+  git,
+  Refused,
+  run,
+  runCheck,
+  same,
+  script,
+  writeWhole,
+} from "./shell.ts";
 import { setState } from "./start.ts";
 import * as steps from "./steps.ts";
 
-export type Done = { changes: false } | ({ changes: true; files: string[] } & Message);
+/** `plan` and `task`: those the step was printed for. */
+export type Done = { plan: string | undefined; task: number | undefined } & (
+  | { changes: false }
+  | ({ changes: true; files: string[] } & Message)
+);
 
 /** Finishes the step under way: proves it with the repo's checks, commits it, records it, and gives the next one. */
 export function done(caller: Caller, request: Done): string {
   const { cwd } = caller;
   const branch = git(["branch", "--show-current"], cwd).out.trim();
-  const plan = placeHere(caller);
-  const pr = plan?.prs.find(({ work, state }) => work?.branch === branch && /^(building|committed)$/.test(state));
-  if (!plan || !pr)
-    throw new Refused(`nothing is being built on ${branch || "this commit, with no branch checked out"}`);
+  const plan = request.plan === undefined ? placeHere(caller) : findPlan(caller, request.plan);
+  const main = mainCheckout(cwd);
+  const pr = plan?.prs.find(
+    ({ work, state }) =>
+      work?.branch === branch && main && same(work.repo, main) && /^(building|committed)$/.test(state),
+  );
+  const nothing = "Nothing committed or ticked:";
+  if (!plan || !pr) {
+    if (!plan || request.plan === undefined)
+      throw new Refused(`nothing is being built on ${branch || "this commit, with no branch checked out"}`);
+    throw new Refused(
+      `${nothing} ${plan.name} isn't being built in ${cwd}, on ${branch || "no branch"}. Where it stands:\n\n${stepOf(caller, plan)}`,
+    );
+  }
   const work = workOf(plan, pr);
   if (!work.kept) throw new Refused(pr.state === "building" ? stepOf(caller, plan) : steps.noChecks(plan, pr));
   const task = pr.state === "building" ? work.tasks.find(({ left }) => left.length) : undefined;
+  if (request.task !== undefined && request.task !== task?.number)
+    throw new Refused(
+      `${nothing} task ${request.task} isn't the one to finish, here or in another session it's done already. Where ${plan.name} stands:\n\n${stepOf(caller, plan)}`,
+    );
   const after = () => stepOf(caller, readPlan(plan.folder));
 
   if (!request.changes) {
@@ -134,6 +165,6 @@ function tick(plan: Plan, pr: Pr, { left }: Task): void {
       const [, text] = /^- \[ \] (.+)$/.exec(line) ?? [];
       return text !== undefined && left.includes(text) ? `- [x] ${text}` : line;
     });
-    writeFileSync(file, ticked.join("\n"));
+    writeWhole(file, ticked.join("\n"));
   }
 }

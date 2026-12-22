@@ -21,7 +21,7 @@ test("a request with no plan, and no vault, gets the same steps", () => {
   assert.match(stdout, /- \[ \] An empty cart totals 0\n- \[ \] It doesn't crash/);
   assert.equal(w.wbc(["next"]).stdout, stdout);
   assert.equal(w.git(["status", "--porcelain"]), "", "nothing of it is in the repo");
-  assert.match(lastLine(stdout), /wbc' done '/);
+  assert.match(lastLine(stdout), /wbc' done --plan .* --task 1 '/);
 });
 
 test("a request whose check fails leaves no branch and no place", () => {

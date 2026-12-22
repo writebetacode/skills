@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { Plan, Pr, Task, Work } from "./plan.ts";
-import { type Caller, PLUGIN, quote } from "./shell.ts";
+import { type Caller, PLUGIN, quote, same } from "./shell.ts";
+import { toCheckOut } from "./worktree.ts";
 
 // What each step tells the model: text an agent reads (skills/prompt-writer/SKILL.md). One step at a time, naming the
 // files to read for it, its last line the command to run next, whole, so it works in any shell under any agent.
@@ -10,22 +11,33 @@ export type Where = {
   plan: Plan;
   pr: Pr;
   work: Work;
-  /** The checkout the PR is worked on in, and whether wbc was called from it. */
+  /** The checkout the PR is worked on in, or its start is run from, and whether wbc was called from it. */
   top: string;
   here: boolean;
+  /** Whether the PR's branch is checked out there. */
+  out: boolean;
   base: string;
   read: string[];
 };
 
 const wbc = (caller: Caller, rest: string) => `${quote(caller.wbc)} ${rest}`;
-/** A command run in the PR's checkout, wherever the shell is. */
-const inside = (at: Where, command: string) => (at.here ? command : `cd ${quote(at.top)} && ${command}`);
+/**
+ * A command run in the PR's checkout, wherever the shell is: always, since a subagent's shell starts afresh, and the
+ * plan it names would otherwise be built in whichever checkout that is.
+ */
+const inside = ({ top }: { top: string }, command: string) => `cd ${quote(top)} && ${command}`;
+/** The options that name a PR's checks, and what sets its checkout up. */
+const options = ({ checks, setup }: Work) =>
+  [
+    ...setup.map((command) => `--setup ${quote(command)}`),
+    ...(checks.length ? checks.map((check) => `--check ${quote(check)}`) : ["--no-checks"]),
+  ].join(" ");
 const step = (...lines: (string | false | undefined)[]) => lines.filter((line) => typeof line === "string").join("\n");
 
-function heading({ plan, pr, work, top, here }: Where, where: string): string {
+function heading({ plan, pr, work, top, here, out }: Where, where: string): string {
   const count = `PR ${plan.prs.indexOf(pr) + 1} of ${plan.prs.length}`;
   const line = `${plan.name}, ${count}, ${where}, on ${work.branch}`;
-  return here ? line : `${line}\nIn another repo: work in ${top}, not here.`;
+  return here || !out ? line : `${line}\nWork in ${top}, not here.`;
 }
 
 export const unapproved = (plan: Plan, caller: Caller) =>
@@ -34,7 +46,7 @@ export const unapproved = (plan: Plan, caller: Caller) =>
     "",
     `\`plan\` skill on ${plan.folder}, then stop. Once it's approved:`,
     "",
-    wbc(caller, `next ${quote(plan.folder)}`),
+    inside({ top: caller.cwd }, wbc(caller, `next ${quote(plan.folder)}`)),
   );
 
 export const switchTo = (at: Where) =>
@@ -43,16 +55,102 @@ export const switchTo = (at: Where) =>
     "",
     "Switch to its branch; git refuses → stop, with what it said:",
     "",
-    `${at.here ? "" : `cd ${quote(at.top)} && `}git switch ${quote(at.work.branch)} && ${wbc(at.caller, `next ${quote(at.plan.folder)}`)}`,
+    inside(at, `git switch ${quote(at.work.branch)} && ${wbc(at.caller, `next ${quote(at.plan.folder)}`)}`),
   );
+
+const FIND =
+  "Find the commands this repo runs its full test suite, its formatter and its linter with (README, CI, package files, hooks): one that changes files in the form that only checks. One it doesn't have → left out, and said in your reply; none of them → `--no-checks` instead.";
+const SETUP =
+  "The plan gets a checkout of its own, so also the command that installs what they need in a fresh one (`npm ci`, `uv sync`; CI shows it) → `--setup`; nothing to install → none.";
 
 export const start = (at: Where, why: string) =>
   step(
     heading(at, why),
     "",
-    "Find the commands this repo runs its full test suite, its formatter and its linter with (README, CI, package files, hooks): one that changes files in the form that only checks. One it doesn't have → left out, and said in your reply; none of them → `--no-checks` instead. Then, a `--check` each:",
+    at.work.kept
+      ? "Its checks are kept, so this gives it its checkout and goes on:"
+      : `${FIND} ${at.plan.request ? "" : `${SETUP} `}Then, a \`--check\` each:`,
     "",
-    inside(at, wbc(at.caller, `start ${quote(at.plan.folder)} --check '<command>'`)),
+    inside(
+      at,
+      wbc(
+        at.caller,
+        `start ${quote(at.plan.folder)} ${at.work.kept ? options(at.work) : `${at.plan.request ? "" : "--setup '<command>' "}--check '<command>'`}`,
+      ),
+    ),
+  );
+
+export type Progress = {
+  plan: Plan;
+  /** The PR it's at, or nothing once each is open or merged. */
+  pr: Pr | undefined;
+  /** How many PRs aren't merged yet. */
+  open: number;
+  done: number;
+  tasks: number;
+  uncommitted: boolean;
+  elsewhere: string | undefined;
+  /** Since it was last touched. */
+  minutes: number;
+};
+
+const STATES = { todo: "not started", building: "being built", committed: "reviewed, waiting for a go" } as const;
+/** Under this many minutes, a plan may be another session's work under way: nothing says so under every agent. */
+const RECENT = 30;
+
+function ago(minutes: number): string {
+  if (!minutes) return "just now";
+  const [count, unit] =
+    minutes < 60
+      ? [minutes, "minute"]
+      : minutes < 48 * 60
+        ? [Math.round(minutes / 60), "hour"]
+        : [Math.round(minutes / 1440), "day"];
+  return `${count} ${unit}${count === 1 ? "" : "s"} ago`;
+}
+
+function summary({ plan, pr, open, done, tasks, uncommitted, elsewhere, minutes }: Progress): string {
+  const state = pr && pr.state in STATES ? STATES[pr.state as keyof typeof STATES] : undefined;
+  const parts = [
+    elsewhere && `in ${elsewhere}`,
+    pr
+      ? `PR ${plan.prs.indexOf(pr) + 1} of ${plan.prs.length}`
+      : open
+        ? `every PR built, ${open} not merged`
+        : "every PR merged, to be closed",
+    state,
+    pr && `${done} of ${tasks} tasks done`,
+    uncommitted && "uncommitted work",
+    `touched ${ago(minutes)}${minutes < RECENT ? ", maybe by another session" : ""}`,
+  ];
+  return `- ${plan.name}${plan.request ? " (a request, no plan)" : ""}: ${parts.filter(Boolean).join(", ")}`;
+}
+
+/** Several plans could be built and none was named, so the user says which. */
+export const pick = (plans: Progress[], drafts: string[]) =>
+  step(
+    `Stop: ${plans.length} plans could be built, and only the user can say which. Nothing more runs until they have.`,
+    "",
+    ...plans.map(summary),
+    drafts.length > 0 && `Still being written, so not to pick: ${drafts.join(", ")}.`,
+    "",
+    "Your reply is the question, one question through the `same-page` skill, since it's one choice: each plan above on a line of its own, then your guess. Ask even when the branch checked out here is one of theirs, or you named a plan or branch yourself in calling a skill: only the user's own words count. Their answer → `wbc next` with that plan's name.",
+  );
+
+export const onlyDrafts = (folders: string[]) =>
+  step(
+    "Stop: every plan here is still being written, so there's nothing to build yet:",
+    "",
+    ...folders.map((folder) => `- ${folder}`),
+    "",
+    "Your reply asks the user which to finish first, through the `same-page` skill. Their answer → the `plan` skill on it, then, once it's approved, `wbc next` with its name.",
+  );
+
+/** What finishes a step, naming its plan and task, so a late or repeated one can't finish another's. */
+const done = (at: Where, rest: string, number?: number) =>
+  inside(
+    at,
+    wbc(at.caller, `done --plan ${quote(at.plan.folder)}${number === undefined ? "" : ` --task ${number}`} ${rest}`),
   );
 
 export const task = (at: Where, { number, text }: Task, leftover: string[]) =>
@@ -73,10 +171,10 @@ export const task = (at: Where, { number, text }: Task, leftover: string[]) =>
     "",
     MESSAGE,
     "",
-    inside(at, wbc(at.caller, DONE)),
+    done(at, DONE, number),
   );
 
-const DONE = `done '<type>: <Summary>' --why '<why>' --model '<your model>' --effort '<level>' -- '<file>'`;
+const DONE = `'<type>: <Summary>' --why '<why>' --model '<your model>' --effort '<level>' -- '<file>'`;
 const MESSAGE =
   "Type: feat, fix, docs…; a skill, agent or prompt `.md` is code, never docs. `!` only when it removes or renames something the last release tag has, a why saying what breaks. Subject ≤80 characters, its summary opening with a capital, no ticket (it's put in). Up to 5 `--why`, each ≤80: why, never what. No effort known → drop `--effort`.";
 
@@ -90,8 +188,8 @@ export const review = (at: Where, later: Pr[]) =>
     "",
     MESSAGE,
     "",
-    inside(at, wbc(at.caller, DONE)),
-    inside(at, wbc(at.caller, "done --no-changes")),
+    done(at, DONE),
+    done(at, "--no-changes"),
   );
 
 export function stop(
@@ -100,7 +198,7 @@ export function stop(
 ): string {
   const { caller, plan } = at;
   const say = mergeInto ? `merge it into \`${mergeInto}\`` : plan.request ? "open the PR" : "carry on";
-  const again = wbc(caller, `next ${quote(plan.folder)}`);
+  const again = inside(at, wbc(caller, `next ${quote(plan.folder)}`));
   const told = [
     heading(at, "reviewed"),
     "",
@@ -110,12 +208,14 @@ export function stop(
   ];
   if (next) {
     // The same repo has the same checks, found once already.
-    const known = next.top === at.top ? at.work.checks : [];
-    const checks = known.length ? known.map((check) => `--check ${quote(check)}`).join(" ") : "--check '<command>'";
-    const which = known.length ? "" : ", its repo's test, format and lint commands found first, a `--check` each";
+    const isKnown = same(next.work.repo, at.work.repo) && at.work.checks.length > 0;
+    const checks = isKnown ? options(at.work) : "--setup '<command>' --check '<command>'";
+    const which = isKnown
+      ? ""
+      : ", its repo's test, format and lint commands found first, a `--check` each, and what installs them in a fresh checkout, `--setup`";
     return step(
       ...told,
-      `On their go, the build skill's Go (${at.work.branch}, onto ${at.base}), then the next PR, ${next.pr.id}${which}:`,
+      `On their go, the build skill's Go (${at.work.branch}, onto ${at.base}, in ${at.top}), then the next PR, ${next.pr.id}${which}:`,
       "",
       inside(next, wbc(caller, `start ${quote(plan.folder)} ${checks}`)),
     );
@@ -123,7 +223,7 @@ export function stop(
   const leads = plan.request ? "" : `, then finishing the plan: ${join(PLUGIN, "skills/build/finish.md")}`;
   return step(
     ...told,
-    `On their go, the build skill's Go (${at.work.branch}, onto ${at.base})${leads}. This step again:`,
+    `On their go, the build skill's Go (${at.work.branch}, onto ${at.base}, in ${at.top})${leads}. This step again:`,
     "",
     again,
   );
@@ -133,13 +233,18 @@ export function stop(
 export const noChecks = (plan: Plan, pr: Pr) =>
   `Nothing committed: this PR's checks were never kept. Find the commands this repo runs its full test suite, its formatter and its linter with, each in the form that only checks, and add each as a line of its own, \`check: <command>\`, right under \`with:\` in ${join(plan.folder, "tasks", `${pr.id}.md`)} (it has none → \`check: none\`). Then the same command again.`;
 
-export const finish = (plan: Plan, caller: Caller) =>
+export const finish = (plan: Plan, caller: Caller, left: Where[]) =>
   step(
     `${plan.name}: no PR left to build.`,
     "",
-    `Read and follow ${join(PLUGIN, "skills/build/finish.md")}, for ${plan.folder}. Where it stands, any time:`,
+    ...left.map(
+      ({ caller, pr, work, top, out }) =>
+        `- ${pr.id}: ${pr.state}, ${work.branch}, ${out ? `in ${top}` : `checked out nowhere: \`${toCheckOut(caller.cwd, plan, work)}\` first`}`,
+    ),
+    left.length > 0 && "",
+    `Read and follow ${join(PLUGIN, "skills/build/finish.md")}, for ${plan.folder}, each PR in its own checkout. Where it stands, any time:`,
     "",
-    wbc(caller, `next ${quote(plan.folder)}`),
+    inside({ top: caller.cwd }, wbc(caller, `next ${quote(plan.folder)}`)),
   );
 
 const some = (paths: string[]) =>

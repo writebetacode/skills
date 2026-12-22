@@ -138,6 +138,8 @@ Plans go in your vault. Ask, and one goes in an idea's folder instead, beside th
 
 Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. It builds one task at a time, tests first, running your repo's checks before each commit, has `review` look over each finished pull request, stops for you to do the same, then gets it through CI and review.
 
+You can have several plans on the go. Each is built in a worktree of its own, under `.worktrees/` in your repo, so your own branch and changes stay as they are and two sessions can build two plans at once. Name the plan, or `build` shows you how far each has got and asks which. If your repo needs ignored files like `.env` in a new worktree, list them in a `.worktreeinclude` file and they're copied over.
+
 ### wbc:review
 
 Use it to review a pull request or merge request, or your own local changes, and hear only about problems worth raising. A fresh agent drafts the review from the change, its ticket and your specs, a second one tries to disprove each finding, and you go through what's left one at a time before anything posts.

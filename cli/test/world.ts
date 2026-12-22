@@ -175,7 +175,9 @@ exit $bad
     return callWbc({ wbc: bin, cwd: realpathSync(cwd) }, args);
   };
   const read = (path: string) => readFileSync(path, "utf8");
-  return { top, home, vault, repo, bin, env, sh, git, write, commit, plan, wbc, read };
+  /** A plan's own checkout, by the path git gives it. */
+  const tree = (name: string) => join(realpathSync(repo), ".worktrees", name);
+  return { tree, top, home, vault, repo, bin, env, sh, git, write, commit, plan, wbc, read };
 }
 
 /** Every path under a folder with its size, change time and text, so two of these tell whether anything was touched. */

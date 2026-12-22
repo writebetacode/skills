@@ -40,7 +40,7 @@ test("a plan stopped halfway through task 2 of 3 carries on with task 2", () => 
   assert.match(stdout, /carry it on, don't redo it: shop\.py, tests\/test shipping\.py\n/);
   assert.ok(stdout.includes(join(folder, "tickets/01-cart-extras.md")), stdout);
   assert.doesNotMatch(stdout, /Ten percent off|One-line summary|No items/);
-  assert.match(lastLine(stdout), /wbc' done '/);
+  assert.match(lastLine(stdout), /^cd .* && .*wbc' done --plan '.*\/plans\/cart-extras' --task 2 '/);
 });
 
 test("with nothing uncommitted it doesn't say there's work to carry on", () => {
@@ -73,7 +73,7 @@ test("with every task ticked it gives the review, then the stop", () => {
   assert.match(review, /from main\b/);
   assert.match(review, /feat: Sell gift cards/);
   assert.ok(review.includes(join(folder, "tickets/01-cart-extras.md")), review);
-  assert.match(lastLine(review), /wbc' done --no-changes$/);
+  assert.match(lastLine(review), /wbc' done --plan '.*' --no-changes$/);
   // A finding only the user can settle once ended the work here, with the review never closed.
   assert.match(review, /only the user can settle/);
   assert.match(review, /Findings kept or not, run a command below/);
@@ -114,26 +114,38 @@ test("a PR stacked on a merged one is reviewed from that one's own base", () => 
 
 test("a PR not started yet is started, once its repo's checks are found", () => {
   const w = world();
-  w.plan({ name: "cart-extras", prs: [cart({ state: "todo" })] });
+  w.plan({ name: "cart-extras", prs: [cart({ state: "todo", checks: [] })] });
   const { stdout } = w.wbc(["next"]);
   assert.match(stdout, /not started/);
   assert.match(stdout, /tests?.*formatter.*linter/s);
-  assert.match(lastLine(stdout), /wbc' start '.*cart-extras' --check '/);
+  assert.match(lastLine(stdout), /wbc' start '.*cart-extras' --setup '<command>' --check '/);
 });
 
 test("a PR begun before wbc kept its checks is asked for them", () => {
   const w = world();
   w.plan({ name: "cart-extras", prs: [cart({ checks: [] })] });
   w.git(["switch", "-qc", "feat/cart-extras"]);
-  assert.match(lastLine(w.wbc(["next"]).stdout), /wbc' start '.*cart-extras' --check '/);
+  assert.match(lastLine(w.wbc(["next"]).stdout), /wbc' start '.*cart-extras' --setup '<command>' --check '/);
 });
 
-test("with every PR open or merged it goes on to finishing the plan", () => {
+test("with every PR open or merged it goes on to finishing the plan, naming each open one's checkout or how to get it", () => {
   const w = world();
-  w.plan({ name: "cart-extras", prs: [ticked({ state: "open https://github.com/acme/shop/pull/7" })] });
+  const open = (id: string) =>
+    ticked({ id, branch: `feat/${id}`, state: `open https://github.com/acme/shop/pull/${id.slice(1, 2)}` });
+  w.plan({ name: "cart-extras", prs: [ticked({ id: "00-over", state: "merged" }), open("01-a"), open("02-b")] });
+  for (const branch of ["feat/01-a", "feat/02-b"]) w.git(["branch", branch]);
+  const line = (stdout: string, id: string) => stdout.split("\n").find((each) => each.startsWith(`- ${id}:`)) ?? "";
   const { status, stdout } = w.wbc(["next"]);
   assert.equal(status, 0);
   assert.match(stdout, /skills\/build\/finish\.md/);
+  assert.equal(line(stdout, "00-over"), "");
+  // Out nowhere: a checkout of the plan's own, which its next one then takes its turn in.
+  const get = /`(git .*)`/.exec(line(stdout, "01-a"))?.[1] ?? "";
+  assert.equal(w.sh(get).status, 0, get);
+  const then = w.wbc(["next"]).stdout;
+  assert.ok(line(then, "01-a").endsWith(`, feat/01-a, in ${w.tree("cart-extras")}`), then);
+  assert.match(line(then, "02-b"), /`git -C .*\.worktrees\/cart-extras' switch feat\/02-b`/);
+  assert.equal(w.git(["branch", "--show-current"]), "main");
 });
 
 test("asking changes nothing, however often", () => {

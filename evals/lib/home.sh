@@ -52,6 +52,13 @@ SH
   fi
 }
 
+# eval_worktrees: keeps the repo's git folder in .gitdir, hidden from git, so a skill can make a worktree: the eval sandbox
+# won't let git make .git/worktrees/.
+eval_worktrees() {
+  git init -q --separate-git-dir="$PWD/.gitdir" .
+  printf '.gitdir\n' >> .gitdir/info/exclude
+}
+
 # eval_push: pushes every local branch to origin and sets origin/HEAD, as a clone would have it.
 eval_push() {
   git push -q origin --all
