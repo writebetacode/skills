@@ -2,7 +2,7 @@
 
 `build` turns work that's already decided into pull requests (or GitLab merge requests) that are tested, reviewed and ready to merge. It takes three kinds of input: a plan from `plan` (agreed specs, a ticket for each pull request, and tasks, one per commit), a bug's findings from `research`, or a small request you give it directly with nothing left to decide. It also lands pull requests: given one that's open, or asked to get the current branch's through CI and review, it rebases it, fixes what CI caught and answers review threads, so it's ready for you to merge.
 
-It's for the developer who wants work done with discipline and still decides what goes out: it commits on its own, but never pushes, opens a PR or posts a reply until you say go, and never merges a PR. It sits between `plan`, which decides what to build, and you, who decide what ships. It keeps its place and commits its tasks through `wbc`, opens pull requests through `pr`, has `review` look over each one, and keeps its records in your knowledge vault through `vault`. It works the same on GitHub and GitLab.
+It's for the developer who wants work done with discipline and still decides what goes out: it commits on its own, but never pushes, opens a PR or posts a reply until you say go, and never merges a PR. It sits between `plan`, which decides what to build, and you, who decide what ships. It keeps its place and commits its tasks through `wbc`, opens pull requests through `pr`, has `review` look over each one, and keeps its records in your knowledge vault through `vault`. It works the same whichever host your repo is on.
 
 ## Why it exists
 
@@ -15,6 +15,8 @@ It also draws a line between planning and building. Once work reaches `build`, w
 `build` doesn't work out for itself which step comes next. It asks `wbc`, does the one step it gets, and says when that's done, until `wbc` says to stop. The order used to be prose the model followed, and in a long piece of work a step could drop out unseen: a task left unticked, a linter not run, a review never started.
 
 So an ended session costs nothing but the time to ask. Work it left uncommitted is carried on, never built again, and a PR whose tasks are all done but not yet reviewed goes straight to its review.
+
+Name a plan and it carries on with that one. Name none, with more than one ready to build, and it shows you the plans, each with how far it's got, and asks which, even when you're on one of their branches. It never picks for you: the one it would guess is often the one you've just left. Each plan is built in a worktree of its own, so you can have two sessions building two plans at once.
 
 `build` moved to this only because, on the same long piece of work, it then skipped fewer steps than when it kept its own place: none in 12 runs, against 2 in 12. That few runs can't rule out luck, so it shows `build` does at least as well this way, not that it does better.
 
@@ -44,21 +46,21 @@ Then it stops once for the PR, showing each task, the test that proves each crit
 
 Changes you ask for at a stop, within the ticket, are made test-first and committed with no new review, since you're the one reviewing them. Later tasks not yet built are reshaped to match (a rename means later tasks use the new name), while committed work stays as you saw it. A change to a ticket's what, why or criteria, or to a spec, or one that outgrows the PR, goes back to `plan`, whether you ask at a stop or a reviewer asks in a thread. `build` picks up again once the revision's approved. Tickets and specs are what you agreed and the checker read, so they don't change quietly mid-build.
 
-## Specs ship with the code
+## Specs are there first
 
-A plan's specs go into each repo with its first commit, at their path there; its tickets and tasks never do. Teammates, their agents, CI and `review` read the repo's copy, so it ships with the first change that relies on it, even when no task touches the spec itself. Specs only reworded once went unshipped, because no task carried them.
+A plan's specs are already on its branch when `build` starts, committed when the plan was approved, so teammates, their agents, CI and `review` read the same copy the code was built from. The tickets and tasks stay in your vault. There used to be a second copy of each spec with the plan, copied into the repo by the first commit, and keeping the two level cost real work: starting a build overwrote an edit nobody had committed, and follow-up work on a branch lost the spec changes already there.
 
-Before copying, `build` checks whether anyone changed one of those specs on the default branch since the plan copied it. If so, it writes nothing and hands the plan back to `plan`, since overwriting the spec would undo someone else's change. It doesn't try to tell this plan's own merged PRs apart from another person's edit: that's rare, and costs one revision. Once the repo's copy is in place, the plan's copy is made to match it, so the record of what was planned is what shipped.
-
-It reads which specs to copy from the same script `plan` records them with, so the two can't read that record differently.
+A plan can wait a while before it's built. So starting its first PR brings the branch up to date with the default branch, after checking whether anyone changed one of its specs there meanwhile. If so, nothing moves and the plan goes back to `plan`: git would happily merge two changes to different paragraphs that say opposite things. It doesn't try to tell this plan's own merged PRs apart from another person's edit: that's rare, and costs one revision.
 
 ## Branches, stacks and worktrees
 
-Each PR gets its own branch. One that doesn't stack is cut from the latest default branch on the remote, never a local copy that may be stale. When a plan's PRs stack, each branch is cut from the PR below it, or from that PR's own base once it has merged. A plan can span several repos, and each PR is built in its own repo. In a worktree session, `build` stays in that checkout: switching the main checkout's branch would switch it under another session.
+Each PR gets its own branch. One that doesn't stack is cut from the latest default branch on the remote, never a local copy that may be stale. When a plan's PRs stack, each branch is cut from the PR below it, or from that PR's own base once it has merged. A plan can span several repos, and each PR is built in its own repo.
+
+A plan is built in its worktree, one per repo, which its PRs take turns in. `build` never switches the branch of the checkout you're in: another session, or you, may be working there. A session that sits in a clean worktree of its own builds there, and a branch already checked out is built where it is. A direct request is built in the checkout you're in.
 
 ## A repo with no remote
 
-New local work often has no remote yet, so there's no PR to open and nowhere to push. `build` still stops once, after the review, for you to look the work over. On your go it moves the local default branch up to the finished branch and deletes that branch where that's safe, saying so when it's kept: a worktree keeps the branch it's on, and so does a checkout with uncommitted changes. A go given in a later session does the same. It does this only when the default branch hasn't moved on by itself, so nothing is ever merged over work you haven't seen, and otherwise it stops and says so. It tags the result only when you ask, since a version is yours to name. Before this, `build` had no ending in such a repo, and each one was finished by hand.
+New local work often has no remote yet, so there's no PR to open and nowhere to push. `build` still stops once, after the review, for you to look the work over. On your go it moves the local default branch up to the finished branch and deletes that branch where that's safe, saying so when it's kept: a worktree of your own keeps the branch it's on, and so does any checkout with uncommitted changes. A go given in a later session does the same. When the default branch has moved on by itself, as it does each time the first of two plans finishes, the branch is brought up to date first and the checks run again, so nothing is merged that wasn't tested together. A conflict stops it. It tags the result only when you ask, since a version is yours to name. Before this, `build` had no ending in such a repo, and each one was finished by hand.
 
 ## Opening and landing
 
@@ -76,9 +78,9 @@ It never resolves a thread, even a bot's. The person who opened it, or you, deci
 
 ## Closing a plan
 
-Once every PR has merged, `build` deletes their local branches where that's safe and offers to archive the plan. On your yes, it moves the plan in with the completed ones, dated, and marks its note completed. A plan you kept in an idea's folder stays there and is only marked.
+Once every PR has merged, `build` deletes their local branches and the plan's worktree where that's safe, and offers to archive the plan. On your yes, it moves the plan in with the completed ones, dated, and marks its note completed. A plan you kept in an idea's folder stays there and is only marked.
 
-Archiving moves the folder through the vault's own script, which refuses a target that's already there rather than nesting one folder inside another the way a plain move does.
+Archiving moves the folder through the vault's own command, which refuses a target that's already there rather than nesting one folder inside another the way a plain move does.
 
 ## The vault
 

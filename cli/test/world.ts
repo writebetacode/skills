@@ -33,6 +33,19 @@ export type PrSpec = {
 };
 export type PlanSpec = { name: string; spec?: string; prs: PrSpec[]; specs?: Record<string, string> };
 
+/** A plan's one PR, two tasks long and not started, or as given. */
+export const cart = (more: Partial<PrSpec> = {}): PrSpec => ({
+  id: "01-cart-extras",
+  title: "feat: Reward bigger orders",
+  state: "todo",
+  branch: "feat/cart-extras",
+  tasks: [
+    { title: "Shipping", criteria: [["An order of 50 or more ships free", false]] },
+    { title: "One-line summary", criteria: [["The summary of an empty order reads `No items`", false]] },
+  ],
+  ...more,
+});
+
 let made = "";
 /** The repo every world starts from, made once and copied, since git is most of a test's time. */
 function template(): string {

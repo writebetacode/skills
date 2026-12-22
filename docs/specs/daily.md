@@ -56,7 +56,7 @@ Blockers are your other open PRs waiting on someone's review, drafts aside, and 
 
 The standup is written straight away, with no questions first: settling Today one question at a time cost a round trip every morning, so you ask for changes after.
 
-Which day counts as the last one worked is a script's call, a week back at most, across weekends, month ends and last year's notes.
+Which day counts as the last one worked is a command's call, a week back at most, across weekends, month ends and last year's notes.
 
 ## Replies you owe
 
@@ -94,7 +94,7 @@ A few choices fit one source's quirks. GitHub PR status is fetched one PR at a t
 
 Each standup looks at the reviews still marked active in your active repos. One whose PR has merged or closed moves aside, its throwaway checkout and posting files go, and `vault` records the move. It reads only which PR the review is for, leaving findings to `review`. A checkout with uncommitted changes is never forced away; the reply says it stayed, and names each filed review with your threads still unresolved on its PR, so a conversation you started isn't forgotten.
 
-Filing stayed in `daily` when it stopped running reviews, since it needs only whether the PR is open. It logs no merge on the feature's note: your host keeps that history, and hubs that logged every PR grew without saying anything new. It uses the same script as `review`, so a file ends up in the same place whichever skill got there first.
+Filing stayed in `daily` when it stopped running reviews, since it needs only whether the PR is open. It logs no merge on the feature's note: your host keeps that history, and hubs that logged every PR grew without saying anything new. It uses the same command as `review`, so a file ends up in the same place whichever skill got there first.
 
 ## What it promises
 

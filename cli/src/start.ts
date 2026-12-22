@@ -3,8 +3,9 @@ import { join } from "node:path";
 import { stepOf } from "./next.ts";
 import { findPlan, isPlan } from "./place.ts";
 import { baseOf, checkoutOf, type Plan, type Pr, readPlan, type State, workOf } from "./plan.ts";
+import { defaultBranch, mainCheckout } from "./repo.ts";
 import { checkLines, clearGone, requestOn, writeRequest } from "./request.ts";
-import { ask, type Caller, changes, git, mainCheckout, quote, Refused, runCheck, script } from "./shell.ts";
+import { ask, type Caller, changes, git, quote, Refused, runCheck, script } from "./shell.ts";
 import * as steps from "./steps.ts";
 import { UsageError } from "./usage.ts";
 
@@ -67,7 +68,7 @@ function startRequest(caller: Caller, branch: string, criteria: string[], checks
  */
 function onBranch<T>(top: string, branch: string, base: string | undefined, work: (from: string) => T): T {
   const was = ask(["branch", "--show-current"], top);
-  if (was === branch) return work(base ?? script("default-branch.sh", [], top).out.trim());
+  if (was === branch) return work(base ?? defaultBranch(top));
   if (git(["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], top).code === 0) {
     const go = `git switch ${quote(branch)}`;
     throw new Refused(`branch ${branch} already exists here. Meant for this work → \`${go}\`, same command again.`);

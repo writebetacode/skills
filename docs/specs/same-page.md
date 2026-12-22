@@ -34,11 +34,11 @@ Not every question is about what a request means. A skill may need a choice made
 
 A go-ahead carries no guess. Asking for one already shows what Claude would do, so the "My guess: yes" that used to end every one said nothing. A guess stays where it saves you thinking: on a choice, or a fact.
 
-Several choices are several questions, however alike they look. Each gets its own reply that first says what that choice is, in words that need no list to look back at. Eleven proposals once came as "Which of 3 to 13 should go?", and nobody could answer it: the numbers stood for things the question never explained.
+Several choices are several questions, however alike they look. One choice between several things is still one question, and may name them all, as when `build` asks which plan you meant. Each gets its own reply that first says what that choice is, in words that need no list to look back at. Eleven proposals once came as "Which of 3 to 13 should go?", and nobody could answer it: the numbers stood for things the question never explained.
 
 What the skill already looked up stands. The no-lookups rule is about reading a request fresh, not about throwing away what a skill found before it needed to ask. This second shape exists because skills were already sending plain questions through `same-page`, and its only shape, a playback ending in an agreed-request block, didn't fit them.
 
 ## What it leaves out
 
 - Looking anything up, and the agreed work itself. It settles what to do; the calling skill, or the chat, does it.
-- A skill's own single plain question, like `build` asking whether to archive a finished plan. One plain question already meets the one-question rule, and loading another skill for it would cost something for nothing.
+- A skill's own single plain question, like `build` asking whether to archive a finished plan. One plain question already meets the one-question rule, and loading another skill for it would cost something for nothing. Which of several plans to build isn't one of those: you may not remember what each was, so it comes through here, each named with where it stands.

@@ -1,16 +1,22 @@
 # The wbc command
 
-`wbc` is a command that keeps track of where a skill's work stands, so the model doing the work doesn't have to. Asked what's next, it reads the work so far and gives one step. Told a step is done, it checks that it is, records it, and gives the next one. The model still does everything that takes judgment: it writes the tests and the code, decides which files belong together, and says why a change was made.
+`wbc` is the one command the skills run for everything that comes out the same every time. It keeps track of where a skill's work stands and gives the next step, so the model doesn't have to. It answers what a skill asks about a repo, does the filing in your knowledge vault, and is the only thing that talks to GitHub, GitLab and Jira. The model still does everything that takes judgment: it writes the tests and the code, decides what a finding means, and says why a change was made.
 
-It's for the skills, and you'd rarely run it yourself, though you can: asking what's next never changes anything, so it's also a quick way to see where a plan has got to. `build` is the only skill using it so far.
+It's for the skills, and you'd rarely run it yourself, though you can: asking it something never changes anything, so it's also a quick way to see where a plan has got to. This spec covers the command as a whole and how it keeps the place in a piece of work. What it does for a repo, a branch and the vault's files is the shared commands' spec to say, and code hosts and trackers have one of their own.
 
 ## Why it exists
 
-A skill used to be a program written in prose. It described the whole job, and the model worked out from that where it was: which task came next, whether the tests had run, whether it was time to stop. Models do that well most of the time, and then skip a step without saying so. The skills had gathered reminders against it, like the line telling a model to read its files again after a long session is compacted, and each reminder cost words in every run without closing the gap.
+A skill used to be a program written in prose. It described the whole job, and the model worked out from that where it was: which task came next, whether the tests had run, whether it was time to stop. Models do that well most of the time, and then skip a step without saying so. The skills had gathered reminders against it, and each one cost words in every run without closing the gap.
 
 The skills had also been trimmed several times, until there was little left to cut. What was left to change was who keeps the place. Order and stops are the same every time, so a command can hold them, and a model that only ever sees its current step has fewer to lose.
 
-Whether that works can't be argued, only counted. So `build` came first, as a trial: the old one and the new one ran the same long piece of work, and it moved to `wbc` because the new one skipped fewer steps: none in 12 runs, against 2 in 12, too few to rule out luck. Another skill moves over on the same terms.
+Whether that works can't be argued, only counted. So `build` came first, as a trial: the old one and the new one ran the same long piece of work, and it moved to `wbc` because the new one skipped fewer steps: none in 12 runs, against 2 in 12, too few to rule out luck. Another skill hands over its order of steps on the same terms.
+
+## One command, not a folder of scripts
+
+Beside `wbc` the plugin used to carry a few dozen small shell scripts, some shared and some a single skill's. They did the mechanical work well, but nothing tested them, each had to dodge the differences between macOS and Linux, and once `wbc` arrived there were two ways to do one thing. A bug in one could hide for months: the vault check told people a linked note had no hub, because another script had sorted it as something else.
+
+So they became part of `wbc`, each with tests, and the shell went. What stays in shell is the small launcher that finds Node, since nothing else can run before it, and the scaffolds of the eval cases, which never ship as part of a skill. The cost is that every skill now needs Node, where most could run without. It was taken because the Markdown the skills write already needed it for linting.
 
 ## Keeping the place
 
@@ -18,11 +24,21 @@ It works out where things stand from what's already there: the plan's own files,
 
 A small request with no plan has no files to read. It gets the same steps, with its place kept outside the repo and the vault, so it works for someone with no vault. Each checkout has places of its own, so two clones of one repo never touch each other's.
 
-Starting work cuts its branch, unless that branch is the one checked out. Follow-up work belongs on the branch its session is already on, so it starts there as it is, and so does a start that was cut off halfway. A branch that exists but isn't checked out stops the start, since it may be someone's other work.
-
-Only the plan being built matters to the work on its branch. Another one still being written, in the same vault, never gets in its way.
-
 It gives one step at a time, with the files to read for it named. Handing over the whole list would put the model back in charge of the order. Naming the files matters because a step that moved out of a model's hands once took with it the reading it used to force.
+
+Each command it prints names its plan, its task and the folder to work in. A model that had picked one of two plans could otherwise lose the pick by the next step, and two sessions on one plan once had the second finish a task nobody had done.
+
+## Several plans at once
+
+More than one plan can be under way, and you say which one is meant. Named, a plan is simply carried on. Not named, with more than one that could be built, `wbc` lists them, each with how far it's got, how long ago it was touched and whether it holds uncommitted work, and the choice is yours. That holds even when the branch checked out belongs to one of them: guessing from the branch would build the wrong plan just when you came to start another. A plan still being written is named under the list, never offered.
+
+Each plan is built in a checkout of its own, a git worktree, so two sessions can build two plans at the same moment without touching each other's files. Starting a second plan used to switch the branch under the first, and once carried one plan's uncommitted work into the other's commit. The worktrees sit in a folder inside the repo's main checkout that git ignores by itself. Outside it, an agent would have to ask before every edit, and in the folder Claude Code keeps for its own worktrees it might clear them away.
+
+A branch that's already checked out somewhere is built where it is. That covers follow-up work, which belongs on its session's branch, and a session that already sits in a worktree of its own. A small request gets no worktree: it's short, and it's usually about what's in front of you.
+
+A fresh worktree has only what git tracks. The files a repo says its worktrees need are copied in, never linked, since a link would let one session change another's. The command that installs the repo's dependencies is found once, kept with the plan, and run in each fresh worktree before the checks. A worktree goes when its branch has merged and nothing in it is uncommitted, and otherwise stays, with why.
+
+What worktrees can't separate is what the checks themselves share, like a port or a database. A check that fails for that reason shows it.
 
 ## What it won't let slide
 
@@ -32,21 +48,21 @@ It doesn't guess what a repo's checks are. Every repo runs them its own way, and
 
 A repo can have no checks yet, or only a placeholder where its tests will go. Work can still start there, but only when the model says outright that there are none. Each task is then told so, and asked to hand over the repo's first check once it has written one.
 
-A commit it makes follows the same format as `commit`'s, and holds only the files the model named, along with the plan's own specs when they haven't shipped yet. A message that breaks the format is refused, with what to fix. A commit hook is never bypassed: files a hook rewrites are taken in once, and a hook that still refuses stops the work with its own words.
+A commit it makes follows the same format as `commit`'s, and holds only the files the model named. A message that breaks the format is refused, with what to fix. A commit hook is never bypassed: files a hook rewrites are taken in once, and a hook that still refuses stops the work with its own words.
 
-It can't stop a model from going round it. Claude Code has hooks that could, and they were turned down: they work only there, and these skills have to work under any agent. So a promise like "nothing is pushed until you say so" is still kept by the skill, and `wbc` itself never pushes, posts or merges.
+It can't stop a model from going round it. Claude Code has hooks that could, and they were turned down: they work only there, and these skills have to work under any agent. So a promise like "nothing is pushed until you say so" is kept by the skill. What `wbc` does toward it is to make every step that others can see a command of its own, never a side effect of another one: finishing a task never pushes, and a merge is only ever a merge you can see in the command.
 
 ## Working anywhere
 
-It's a plain command with text in and text out, so any agent that can run a shell command can use it. Each reply ends with the exact command to run next, written so it works as it stands, whichever agent or helper runs it.
+It's a plain command with text in and text out, so any agent that can run a shell command can use it. When it can't do something, it says why and what to do about it, in words a skill can follow or pass on to you as they stand. A step ends with the exact command to run next, written so it works as it stands, whichever agent or helper runs it.
 
-It's written in TypeScript that Node runs as it is, with nothing to build and nothing to install beside it. The plugin installs as plain files, and a compiled program would have meant one for each kind of machine with every release. Node was already needed to lint Markdown. On a Node too old to run it, it says which version it needs and does nothing else.
+It's written in TypeScript that Node runs as it is, with nothing to build and nothing to install beside it. The plugin installs as plain files, and a compiled program would have meant one for each kind of machine with every release. On a Node too old to run it, it says which version it needs and does nothing else.
 
 It has its own tests, since a bug in it could stop work that a model would have found its way around when the steps were prose. The tools used to test and check it are held at exact versions, so they change only when someone means them to.
 
 ## What it leaves out
 
-- Judgment. It never decides what to build, whether a test is a good one, or which review findings to fix.
-- Anything on a code host or tracker. Opening, landing and merging pull requests stay with the skills for now. Talking to every host through `wbc`, so one can be swapped for another in one place, is the next thing agreed.
-- Writing plans and saving to the vault. Both are agreed directions that come later.
-- The other shared scripts. They stay as they are, and `wbc` runs the ones it needs.
+- Judgment. It never decides what to build, whether a test is a good one, which review findings to fix, or what's worth keeping in the vault.
+- Knowing whether you've said go. It can't hear you, so the skills' stops stay in the skills.
+- Seeing other sessions. No sign of one works under every agent, so the list says when a plan was last touched and leaves the rest to you.
+- A plan's independent tasks built side by side. That's an idea of its own, still to be decided.

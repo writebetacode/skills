@@ -10,12 +10,13 @@ It also carries the weight your approval used to. You agree the request with `pl
 
 ## What it reads and looks for
 
-It gets only paths: the plan folder, the rules for each kind of file the plan holds (specs, tickets and tasks), and, for each repo the plan touches, the repo itself, its spec folders and its related repos. It checks every file in the plan against its rules, so a spec carrying acceptance criteria or how it's built, or a ticket saying how, is flagged as not belonging.
+It gets only paths: the plan folder, the rules for each kind of file the plan holds (specs, tickets and tasks), and, for each repo the plan touches, the checkout holding the plan's specs, which specs those are, the branch they started from, its spec folders and its related repos. It checks every file in the plan against its rules, so a spec carrying acceptance criteria or how it's built, or a ticket saying how, is flagged as not belonging.
 
 Beyond those rules, it looks for:
 
 - a spec or task breaking one of the repo's own rules, in its `CLAUDE.md`, `AGENTS.md` or `CONTRIBUTING.md`, nested ones included;
-- a clash: a spec contradicting another spec or another of the plan's drafts, saying the same thing twice, or using a term differently, though a draft's own old version, the one it replaces, never counts;
+- a clash: a spec contradicting another spec, saying the same thing twice, or using a term differently;
+- a promise or a reason an area's spec held before this plan and lost without the request asking for it, which only a look at both versions shows;
 - something missing: an item in scope that nothing covers, a term never defined, or an open question that would block the build;
 - a ticket that says how (code, files, a fix), or a criterion that isn't an outcome someone could observe, since tickets carry the what and why and leave the how to tasks;
 - acceptance criteria that don't trace both ways: each part of the request should have one, and each should trace back to the request or the specs, apart from the fixed criteria for work no test can catch;
@@ -29,7 +30,7 @@ It sees none of the conversation and is never a copy of the planning session. A 
 
 It runs once, over the whole plan, after everything's written. It used to run on each spec alone, and later twice, on the specs and then on the tickets and tasks. But criteria trace to the request and the specs, and tasks trace to criteria, so one read across all of it catches what two did, for half the cost. It isn't rerun after `plan` fixes its findings: `plan` checks its own fixes, and a second pass mostly cost time.
 
-It searches past the paths the tasks name, by what a task does as well as by name, in the repo and its related repos, because what a task would duplicate lives outside the files it touches. To tell which of two ways the repo is moving toward, it reads git history, and that's all its shell is for.
+It searches past the paths the tasks name, by what a task does as well as by name, in the repo and its related repos, because what a task would duplicate lives outside the files it touches. To tell which of two ways the repo is moving toward, and what a spec said before, it reads git history, and that's all its shell is for.
 
 It flags only what it can cite, never style or wording. A finding you can't check costs more than it saves, and taste isn't a gap.
 

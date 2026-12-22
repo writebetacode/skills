@@ -62,16 +62,6 @@ export function same(a: string, b: string): boolean {
   }
 }
 
-const mains = new Map<string, string | undefined>();
-/** The main checkout a folder belongs to, or nothing outside a repo. */
-export function mainCheckout(cwd: string): string | undefined {
-  if (!mains.has(cwd)) {
-    const { code, out } = script("main-checkout.sh", [], cwd);
-    mains.set(cwd, code ? undefined : out.trim());
-  }
-  return mains.get(cwd);
-}
-
 /** `gone`: the index has it as deleted already. */
 export type Change = { path: string; staged: boolean; gone: boolean };
 

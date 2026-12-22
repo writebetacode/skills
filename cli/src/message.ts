@@ -1,4 +1,5 @@
-import { Refused, script } from "./shell.ts";
+import { branchTicket } from "./repo.ts";
+import { ask, Refused } from "./shell.ts";
 
 // The `commit` skill's format (skills/commit/SKILL.md), which every commit wbc makes follows.
 
@@ -12,7 +13,7 @@ export type Message = { message: string; why: string[]; model: string; effort?: 
 export function format({ message, why, model, effort }: Message, top: string): { subject: string; text: string } {
   const wrong: string[] = [];
   const [, type = "", scope, breaking = "", summary = ""] = /^([\w-]+)(?:\(([^)]*)\))?(!)?: (.+)$/.exec(message) ?? [];
-  const ticket = script("branch-ticket.sh", [], top).out.trim();
+  const ticket = branchTicket(ask(["branch", "--show-current"], top)) ?? "";
   const subject = `${type}${ticket && `(${ticket})`}${breaking}: ${summary}`;
   if (!type) wrong.push(`write the subject as '<type>: <Summary>', not '${message}'`);
   else {

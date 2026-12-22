@@ -6,7 +6,7 @@ The plugin ships the vault's starting kit: that guide, a template for each kind 
 
 ## Who keeps what there
 
-`vault` is how skills and plain sessions save and look things up, and it keeps the hubs, to-dos and ideas. `plan` writes its plan folders there, and `build` works from them and moves a finished one aside. `research` keeps a bug's folder there, and an answer worth keeping as a research note. `review` keeps one file per pull request there, filed by repo, and moves it aside once the PR merges or closes, as `daily` also does when it finds one done. `daily` writes the standup and EOD into the day's note. `setup` builds the vault and writes a hub for each repo and each tool you use. The shared scripts do the file work for all of them, and you read and write in it too.
+`vault` is how skills and plain sessions save and look things up, and it keeps the hubs, to-dos and ideas. `plan` writes its plan folders there, all but the specs, which go on the plan's branch in the repo, and `build` works from them and moves a finished one aside. `research` keeps a bug's folder there, and an answer worth keeping as a research note. `review` keeps one file per pull request there, filed by repo, and moves it aside once the PR merges or closes, as `daily` also does when it finds one done. `daily` writes the standup and EOD into the day's note. `setup` builds the vault and writes a hub for each repo and each tool you use. The vault commands do the file work for all of them, and you read and write in it too.
 
 ## Why it exists
 
@@ -16,9 +16,9 @@ The vault holds knowledge, never rules. A rule has to hold whether or not a sess
 
 ## Hubs and records
 
-The vault keeps two kinds of note apart. A hub says what's true now about one repo, feature, topic or person. A record says what happened (a plan, a research run, a review, a day) and stops changing once its work is done. An idea, a third kind, says what might be.
+The vault keeps two kinds of note apart. A hub says what's true now about one repo, feature, topic or person. A record says what happened (a plan, a research run, a review, a day) and stops changing once its work is done. An idea, a third kind, says what might be. Each hub can have a history beside it, a fourth kind: the lines that used to be on that hub, word for word, each under the day it left. It's made the first time a line leaves, it only ever gains lines, and it says what was believed, never what's true.
 
-A hub stays short: each claim is one line that links the record it came from, with its date, so what's true now traces back to how we know it, and the history stays in the records. Hubs don't log events. A line for each PR opened or merged repeated what your host already shows, and grew every hub without saying anything new. A claim about code names its repo, files and names, never line numbers, which drift as the code changes.
+A hub stays short: each claim is one line that links the record it came from, with its date, so what's true now traces back to how we know it. What happened stays in the records, and what the hub no longer says stays in its history. Keeping old lines at the foot of the hub itself was turned down, since the hub would be as long as before. Hubs don't log events. A line for each PR opened or merged repeated what your host already shows, and grew every hub without saying anything new. A claim about code names its repo, files and names, never line numbers, which drift as the code changes.
 
 A feature is one piece of work tracked by a ticket: that ticket's parent when it has one, else the ticket itself, and its hub is named for the ticket's key and title. Work with no ticket has no feature hub, and hangs on its repos' hubs instead. A topic is a part of the system, a service, an environment or a tool. A person's hub holds only work facts drawn from records: never an opinion, anything about performance, or anything personal. Dropping person hubs was considered, since one of the maintainer's vaults held none, and turned down: they're used at work.
 
@@ -64,7 +64,7 @@ The vault is plain Markdown, so any editor works; Obsidian adds the graph, the b
 
 - Every note an agent writes ends with a My notes section that's yours: agents never write there.
 - In a note you wrote, agents add a link or a line and never delete or reword yours.
-- Agents never delete a note. A finished review or plan moves aside, and research that newer research replaces says so and links to it. A vault usually has no git, so Obsidian's file recovery is the only undo. An idea is the one note you might delete yourself, once you've dropped it.
+- Agents never delete a note, or a line from a hub without keeping it in that hub's history. A finished review or plan moves aside, and research that newer research replaces says so and links to it. A vault usually has no git, so Obsidian's file recovery is the only undo. An idea is the one note you might delete yourself, once you've dropped it.
 - No secrets go in, ever: a token, password or key is named, with where it's kept, never its value.
 
 ## What it isn't

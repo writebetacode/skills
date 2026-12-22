@@ -130,7 +130,7 @@ def check_skills():
     for f in sorted(p for p in [*root.glob("skills/*/*"), *root.glob(".claude/skills/*/*"), *root.glob("bin/*")]
                     if p.is_file() and p.suffix != ".md"):
         check_runs(f, [f.parent / l for l in re.findall(r'\$\(dirname "\$0"\)/([\w./-]+\w)', f.read_text())], ran)
-    for f in sorted(root.glob("cli/src/*.ts")):  # wbc runs a shared script as script("name.sh")
+    for f in sorted(root.glob("cli/src/**/*.ts")):  # wbc runs a shared script as script("name.sh")
         check_runs(f, [root / "bin" / l for l in re.findall(r'\bscript\("([\w.-]+)"', f.read_text())], ran)
     for f in sorted(root.glob("bin/*")):
         if f.resolve() not in ran:
