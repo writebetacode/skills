@@ -1,14 +1,14 @@
 import { clip } from "../ai/log.ts";
 import { once, onDay } from "../hosts/feeds.ts";
 import { mainCheckout } from "../repo/repo.ts";
-import { git, triedTo } from "../shell.ts";
+import { git, Refused, triedTo } from "../shell.ts";
 import { localDay } from "../vault/check.ts";
 import { sectionAt } from "../vault/edit.ts";
 import { findNotes, nameOf } from "../vault/find.ts";
 import { linesOf } from "../vault/note.ts";
 import { vaultOrRefuse } from "../vault/root.ts";
 import { activeRepos } from "./repos.ts";
-import { type Logged, sessionsSince } from "./session-log.ts";
+import { type Logged, leftOutSaid, sessionsSince } from "./session-log.ts";
 
 // What the user did on a day, from what their coding sessions and commits say of it.
 
@@ -79,7 +79,10 @@ function commitsOn(day: string, folders: string[]): { repo: string; commits: str
 
 /** What the user's sessions asked for and came to on a day, then their commits, which count with no session too. */
 export function sessions(cwd: string, day: string): string {
-  const { sessions: found, unread } = sessionsOn(day);
+  let read: ReturnType<typeof sessionsOn> = { sessions: [], unread: [] };
+  const lost = triedTo(() => (read = sessionsOn(day)));
+  if (lost) throw new Refused([lost.message, ...leftOutSaid()].join("\n"));
+  const { sessions: found, unread } = read;
   const commits = commitsOn(day, [...found.flatMap(({ folders }) => folders), ...around(cwd)()]);
   return [
     ...(found.length ? found.map(({ text }) => text) : [`No sessions on ${day}.`]),
@@ -87,6 +90,7 @@ export function sessions(cwd: string, day: string): string {
     [`# Commits on ${day}`, ...commits.map(({ repo, commits: own }) => `## ${repo}\n${own.join("\n")}\n`)]
       .join("\n")
       .trimEnd(),
+    ...leftOutSaid(),
   ].join("\n\n");
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Prints every session of the past days in any of the AI tools wbc knows, oldest first, as a compact transcript for the
-// tune-skills audit: a heading (start, folder, branch or model, file), then each of the user's prompts as `USER: …`, each
-// reply as `CLAUDE: …` or `MODEL: …`, and under it what that turn ran as `TOOLS: …`, all cut short. Left out: subagents'
+// Prints every session of the past days in each AI tool set up, oldest first, as a compact transcript for the tune-skills
+// audit: a heading (start, folder, branch or model, file), then each of the user's prompts as `USER: …`, each reply as
+// `CLAUDE: …` or `MODEL: …`, and under it what that turn ran as `TOOLS: …`, all cut short. Left out: subagents'
 // transcripts, what a tool writes in the user's name, and sessions with no prompt of theirs or only in temp folders.
 // With no days given: 14, or since the last tune when that's longer (the newest <date>-tune-* of the completed plans).
 // Usage: transcripts.mts [<days>]. Exit 1: no sessions to read; 2: wrong usage.

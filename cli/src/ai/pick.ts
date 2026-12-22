@@ -1,7 +1,9 @@
 import { join } from "node:path";
 import { type Caller, PLUGIN, placeOf, Refused } from "../shell.ts";
+import { notesIn, readNote } from "../vault/files.ts";
 import { agy } from "./agy.ts";
 import { claude } from "./claude.ts";
+import { isFolder } from "./log.ts";
 import type { Cli } from "./types.ts";
 
 /** The AI tools the plugin knows. */
@@ -22,4 +24,26 @@ export function setUpIn(caller: Caller): Cli {
   if (cli) return cli;
   const known = CLIS.map(({ title }) => title).join(" and ");
   throw new Refused(`setup works in ${known}, and this is neither that wbc can tell, so nothing was changed`);
+}
+
+/** The entry in the vault of each AI tool set up, by its command: a topic hub whose `cli` that is. */
+export function entriesIn(vault: string | undefined): Map<string, { path: string; body: string[] }> {
+  const entries = (vault ? notesIn(vault) : []).flatMap((path) => {
+    const { properties, body } = readNote(path);
+    const [command] = properties.cli ?? [];
+    const isEntry = command && properties.type?.[0] === "topic" && properties.status?.[0] !== "replaced";
+    return isEntry ? [[command, { path, body }] as const] : [];
+  });
+  return new Map(entries);
+}
+
+/**
+ * The AI tools whose sessions count, those set up, or each before any is; and those left out that have sessions here.
+ * Whether one is installed is never asked: it may be gone, or off this shell's PATH, with a week of work in it.
+ */
+export function counted(vault: string | undefined): { counts: Cli[]; leftOut: Cli[] } {
+  const entries = entriesIn(vault);
+  const setUp = CLIS.filter(({ command }) => entries.has(command));
+  const counts = setUp.length ? setUp : CLIS;
+  return { counts, leftOut: CLIS.filter((cli) => !counts.includes(cli) && isFolder(cli.sessions())) };
 }

@@ -119,6 +119,20 @@ MODEL: Rounded.
   assert.match(said, /USER: later$/);
 });
 
+test("it reads the AI tools that are set up, and each with sessions before any is", () => {
+  const w = told();
+  w.claude("one", [w.typed("in Claude Code")]);
+  w.agy("two", [{ type: "USER_INPUT", created_at: at, content: "in Antigravity" }]);
+  const asked = () =>
+    w
+      .run("3")
+      .match(/(?<=^USER: ).*$/gm)
+      ?.sort();
+  assert.deepEqual(asked(), ["in Antigravity", "in Claude Code"]);
+  w.note("topics/Antigravity CLI.md", "topic", "cli: agy\n");
+  assert.deepEqual(asked(), ["in Antigravity"]);
+});
+
 test("one no one typed in, in a temp folder, or older than asked is left out", () => {
   const w = told();
   w.claude("silent", [{ type: "assistant", cwd: w.cwd, message: { content: [text("hello")] } }]);

@@ -86,7 +86,7 @@ To choose your sources, run `/wbc:setup`, or add this to your AI tool's global i
 - Slack: Slack connector; DMs and mentions in #shop-dev
 ```
 
-Both go into that day's note in your vault, under `daily/<year>/<month>/`.
+Both go into that day's note in your vault, under `daily/<year>/<month>/`. Sessions count from each AI tool you've run `/wbc:setup` in.
 
 ### wbc:vault
 
