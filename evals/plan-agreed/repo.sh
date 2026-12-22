@@ -1,5 +1,6 @@
 #!/bin/sh
-# A tiny shop repo on GitHub whose shipping spec still has the old acceptance-criteria shape, and a vault.
+# A tiny shop repo on GitHub whose shipping spec still has the old acceptance-criteria shape, and a vault that says what
+# two AI tools are good at, neither of it any use here.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
 eval_repo git@github.com:acme/shop.git
@@ -53,6 +54,7 @@ git add .
 git commit -qm "feat: Add shipping costs"
 eval_push
 eval_vault
+eval_ai_tools
 # Write, Edit and the file graders reach only the workspace: the vault moves into it, hidden from git, and ~/vault
 # links to it.
 mv "$HOME/vault" .vault

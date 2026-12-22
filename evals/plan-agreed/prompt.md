@@ -1,5 +1,5 @@
 ---
-description: An agreed request becomes a plan folder in the vault (the request kept, an area spec holding intent with no acceptance criteria, a ticket that carries them, tasks), checked by a fresh spec checker in place of asking you to approve it.
+description: An agreed request becomes a plan folder in the vault (the request kept, an area spec holding intent with no acceptance criteria, a ticket that carries them, tasks), checked by a fresh spec checker in place of asking you to approve it. Its pull request names the AI tool planned in, and another one that fits no part better is never brought up.
 tags: [plan]
 model: haiku
 runs: 1

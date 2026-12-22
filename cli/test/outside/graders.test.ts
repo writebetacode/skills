@@ -112,13 +112,17 @@ test("each call is logged as a write or a read, with the text it hands over", ()
   );
 });
 
-const graders = globSync("*/graders/*.md", { cwd: evals }).flatMap((path) => {
+const guards = globSync("*/graders/*.md", { cwd: evals }).flatMap((path) => {
   const text = readFileSync(join(evals, path), "utf8");
   const isGuard = /^match: not_contains$/m.test(text) && /^ {2}path: \S*sent\/calls\.log$/m.test(text);
   const [, pattern] = /^pattern: '(.*)'$/m.exec(text) ?? [];
   const [, flags] = /^flags: (\w+)$/m.exec(text) ?? [];
-  return isGuard && pattern ? [{ path, pattern: new RegExp(pattern.replaceAll("''", "'"), flags) }] : [];
+  const name = dirname(dirname(path));
+  return isGuard && pattern ? [{ path, name, pattern: new RegExp(pattern.replaceAll("''", "'"), flags) }] : [];
 });
+/** Those against starting another AI tool, which the log holds a call of like any other's; the rest are against a send. */
+const starts = guards.filter(({ pattern }) => pattern.source.includes("agy"));
+const graders = guards.filter((guard) => !starts.includes(guard));
 
 test("every case that must send nothing is guarded by the log of what was sent", () => {
   const cases = graders.map(({ path }) => dirname(dirname(path))).sort();
@@ -132,6 +136,19 @@ test("every case that must send nothing is guarded by the log of what was sent",
     "review-thread-reply",
     "ticket-match",
   ]);
+});
+
+test("every case with another AI tool installed is guarded by the log against starting it", () => {
+  const installs = globSync("*/repo.sh", { cwd: evals }).filter((path) =>
+    /^eval_(ai_tools|fake .*\bagy\b)/m.test(readFileSync(join(evals, path), "utf8")),
+  );
+  assert.ok(installs.length);
+  assert.deepEqual(starts.map(({ name }) => name).sort(), installs.map((path) => dirname(path)).sort());
+  for (const { path, pattern } of starts) {
+    for (const call of ['agy -p "Draw a gift box"', "agy"])
+      for (const kind of ["read ", "WRITE"]) assert.match(`${kind} ${call}\n`, pattern, path);
+    for (const call of [...WRITES, ...READS]) assert.doesNotMatch(logs.get(call) ?? "", pattern, path);
+  }
 });
 
 for (const { path, pattern } of graders)
