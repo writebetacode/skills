@@ -10,6 +10,7 @@ import { REVIEW } from "./review-commands.ts";
 import { PLUGIN, Refused } from "./shell.ts";
 import { approvePlan, openPlan, reopenPlan } from "./specs.ts";
 import { start } from "./start.ts";
+import { TICKET } from "./ticket-commands.ts";
 import { type Command, command, flag, many, text, UsageError } from "./usage.ts";
 import { VAULT } from "./vault/commands.ts";
 
@@ -93,6 +94,7 @@ export const COMMANDS: Record<string, Command> = {
   ...REPO,
   ...BRANCH,
   ...PULL,
+  ...TICKET,
   ...VAULT,
   ...REVIEW,
 };

@@ -112,6 +112,12 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
       gh
         .json<{ title: string }[]>(["pr", "list", ...here, "--state", "merged", "--limit", "20", "--json", "title"])
         .map(({ title }) => title),
+    release: (tag) => {
+      const ran = gh.tries(["release", "view", tag, ...here, "--json", "url"]);
+      if (ran.code && /release not found/i.test(ran.err)) return undefined;
+      if (ran.code) throw gh.failed(ran);
+      return gh.read<{ url: string }>(ran.out).url;
+    },
     checks: (pull): Checks => {
       const ran = gh.tries(["pr", "checks", `${pull.number}`, ...here, "--json", "name,bucket,link"]);
       if (/^no checks reported/m.test(ran.err)) return { standing: "none", failed: [] };
@@ -187,13 +193,6 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
       );
       return [...lines, ...general.sort((a, b) => ((a.notes[0]?.at ?? "") < (b.notes[0]?.at ?? "") ? -1 : 1))];
     },
-    ticket: (number) => {
-      const ran = gh.tries(["issue", "view", `${number}`, ...here, "--json", "number,title,url"]);
-      if (ran.code && /could not resolve to an? issue/i.test(ran.err)) return undefined;
-      if (ran.code) throw gh.failed(ran);
-      const { title, url } = gh.read<{ title: string; url: string }>(ran.out);
-      return { key: `#${number}`, title, url };
-    },
     blocked: () => undefined,
     ref: (number) => `refs/pull/${number}/head`,
     link: ({ url, head }, file, from, to) =>
@@ -248,6 +247,12 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
       if (!id) return comment(pull, body);
       return post<{ html_url: string }>(`pulls/${pull.number}/comments/${id}/replies`, { body }).html_url;
     },
+    publish: (tag, notes) => {
+      // Without --verify-tag it makes the tag itself, at whatever main is then.
+      const args = ["release", "create", tag, ...here, "--title", tag, "--notes-file", "-", "--verify-tag"];
+      const said = gh.asks(args, notes);
+      return urlIn(said) ?? said.trim();
+    },
     resolve: (_, { id }) => {
       gh.asks(["api", "graphql", "--hostname", site, "-f", `id=${id}`, "-f", `query=${RESOLVE}`]);
     },
@@ -271,7 +276,10 @@ function standingOf(checks?: Check[]): Standing {
 }
 
 /** GitHub's own decision, which it gives only where a review is required, else what the latest reviews say. */
-function reviewOf({ reviewDecision, latestReviews }: PullJson): Pull["review"] {
+export function reviewOf({
+  reviewDecision,
+  latestReviews,
+}: Pick<PullJson, "reviewDecision" | "latestReviews">): Pull["review"] {
   if (reviewDecision === undefined && !latestReviews) return "unknown";
   const states = (latestReviews ?? []).map(({ state }) => state);
   const says = (state: string) => reviewDecision === state || (!reviewDecision && states.includes(state));

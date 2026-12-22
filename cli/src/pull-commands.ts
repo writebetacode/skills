@@ -1,8 +1,6 @@
-import { linked } from "./hosts/pick.ts";
 import { editPull, mergePull, openPull, pullBullets, pullChecks, pullLog, titles, viewPull } from "./pull.ts";
 import { fetchReview } from "./review-file.ts";
 import { replyTo, resolveThread, showThreads } from "./thread.ts";
-import { viewTicket } from "./ticket.ts";
 import { type Command, command, flag, many, text, UsageError } from "./usage.ts";
 
 const PR = "<number, link or branch>";
@@ -15,6 +13,7 @@ export const PULL: Record<string, Command> = {
   }),
   "pr titles": command({ usage: "pr titles", run: ({ cwd }) => titles(cwd) }),
   "pr open": command({
+    sends: true,
     usage: "pr open --title '<title>' --body-file <file> [--base <branch>] [--draft]",
     options: { title: text, "body-file": text, base: text, draft: flag },
     run: ({ cwd }, { flags: { title, "body-file": file, base, draft } }) => {
@@ -23,6 +22,7 @@ export const PULL: Record<string, Command> = {
     },
   }),
   "pr edit": command({
+    sends: true,
     usage: `pr edit [${PR}] [--title '<title>'] [--section-file <file>] [--base <branch>] [--draft | --ready]`,
     options: { title: text, "section-file": text, base: text, draft: flag, ready: flag },
     most: 1,
@@ -51,6 +51,7 @@ export const PULL: Record<string, Command> = {
     run: ({ cwd }, { words: [given] }) => pullBullets(cwd, given),
   }),
   "pr merge": command({
+    sends: true,
     usage: `pr merge [${PR}] (--why <bullet's number>… | --merge-commit)`,
     options: { why: many, "merge-commit": flag },
     most: 1,
@@ -72,6 +73,7 @@ export const PULL: Record<string, Command> = {
     run: ({ cwd }, { words: [given], flags }) => showThreads(cwd, given, flags.unresolved),
   }),
   "thread reply": command({
+    sends: true,
     usage: "thread reply <thread's link> --body-file <file>",
     options: { "body-file": text },
     least: 1,
@@ -82,19 +84,10 @@ export const PULL: Record<string, Command> = {
     },
   }),
   "thread resolve": command({
+    sends: true,
     usage: "thread resolve <thread's link>",
     least: 1,
     most: 1,
     run: ({ cwd }, { words: [url = ""] }) => resolveThread(cwd, url),
-  }),
-  "ticket view": command({
-    usage: "ticket view <issue's number or link>",
-    least: 1,
-    most: 1,
-    run: ({ cwd }, { words: [given = ""] }) => {
-      if (!/^#?\d+$/.test(given) && linked(given)?.kind !== "issue")
-        throw new UsageError(`${given} is neither an issue's number nor its link`);
-      return viewTicket(cwd, given);
-    },
   }),
 };

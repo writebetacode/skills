@@ -16,6 +16,7 @@ export const REVIEW: Record<string, Command> = {
     run: ({ cwd }, { words: [file = ""] }) => listReview(cwd, file),
   }),
   "review post": command({
+    sends: true,
     usage: "review post <review's file> [--approve | --request-changes]",
     options: { approve: flag, "request-changes": flag },
     least: 1,

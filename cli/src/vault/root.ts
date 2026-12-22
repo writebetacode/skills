@@ -16,17 +16,28 @@ function reachable(path: string): string | undefined {
   }
 }
 
+/** The lines under a `##` heading of the user's global CLAUDE.md, or nothing when it has no such heading. */
+export function claudeSection(heading: string): { conf: string; lines: string[] | undefined } {
+  const conf = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "CLAUDE.md");
+  const text = statSync(conf, { throwIfNoEntry: false }) ? readFileSync(conf, "utf8") : "";
+  let found: string[] | undefined;
+  let inside = false;
+  for (const line of text.split("\n")) {
+    if (line.startsWith("## ")) inside = line.slice(3).trim() === heading;
+    if (inside && line.startsWith("## ")) found ??= [];
+    else if (inside) found?.push(line);
+  }
+  return { conf, lines: found };
+}
+
 /**
  * The "- Knowledge: <path>" line under "## Vault", its path up to a trailing "(…)", "~" or a relative path read from the
  * home folder; nothing when no vault is set. `tool`: the brackets say its command-line tool is on.
  */
 function named(): Named | undefined {
-  const conf = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "CLAUDE.md");
-  const text = statSync(conf, { throwIfNoEntry: false }) ? readFileSync(conf, "utf8") : "";
-  let inside = false;
-  for (const line of text.split("\n")) {
-    if (line.startsWith("## ")) inside = /^## Vault\s*$/.test(line);
-    const [, value] = (inside && /^- Knowledge:\s*(.*?)\s*$/.exec(line)) || [];
+  const { conf, lines } = claudeSection("Vault");
+  for (const line of lines ?? []) {
+    const [, value] = /^- Knowledge:\s*(.*?)\s*$/.exec(line) ?? [];
     if (!value) continue;
     const given = value.replace(/\s*\([^()]*\)$/, "");
     const path = resolve(homedir(), given.replace(/^~(?=\/|$)/, homedir()));

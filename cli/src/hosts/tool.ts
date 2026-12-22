@@ -44,6 +44,25 @@ export type Tool = {
   failed(ran: Ran): Refused;
 };
 
+/** What keeps the user from using a tool on a site, with the command that fixes it; nothing when they're logged in. */
+export function unready(name: Name, site: string, cwd: string): string | undefined {
+  const { home, status, login } = TOOLS[name];
+  const { code, out, err } = run(name, status(site), cwd, "", QUIET);
+  if (code === 0) return undefined;
+  if (code === 127) return `${name} isn't installed: ${home} says how, then \`${login(site)}\``;
+  const [why = ""] = (err + out).split("\n").filter((line) => NO_NETWORK.test(line));
+  return why ? `couldn't check: ${why.trim()}` : `not logged in: \`${login(site)}\``;
+}
+
+/** The sites the user is logged in to, by each tool's own list. */
+export function loggedIn(cwd: string): { github: string[]; gitlab: string[]; jira: boolean } {
+  // One site it can't get into fails the whole answer, so each is looked for by its own line.
+  const { out, err } = run("glab", ["auth", "status", "--all"], cwd, "", QUIET);
+  const gitlab = [...(out + err).matchAll(/logged in to (\S+)/gi)].map(([, site = ""]) => site);
+  const github = unready("gh", "github.com", cwd) ? [] : ["github.com"];
+  return { github, gitlab, jira: !unready("acli", "Jira", cwd) };
+}
+
 /** One of the hosts' tools, for one of its sites. */
 export function tool(name: Name, site: string, cwd: string): Tool {
   const { home, status, login } = TOOLS[name];

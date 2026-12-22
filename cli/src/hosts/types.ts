@@ -59,8 +59,6 @@ export type Thread = {
   more?: boolean;
 };
 
-export type Ticket = { key: string; url: string; title: string };
-
 /** A line of a diff, with where both sides stood at it: an added line has no old one, only the place it went in at. */
 export type Line = { kind: "added" | "removed" | "same"; old: number; new: number };
 /** Where a comment goes, on lines of the diff. `was`: the file's name before it was renamed, else the same. */
@@ -80,9 +78,10 @@ export interface CodeReads {
   threads(pull: Pull): Thread[];
   /** Why comments can't go out as a review now, if they can't: asked before any of a post is sent. */
   blocked(pull: Pull): string | undefined;
-  ticket(number: number): Ticket | undefined;
   /** The ref a pull request's commits can be fetched by, from a fork's too. */
   ref(number: number): string;
+  /** The page of the release under a tag; none → nothing. */
+  release(tag: string): string | undefined;
   /** A link to lines of a file at a pull request's head. */
   link(pull: Pull, path: string, from: number | string, to?: number | string): string;
 }
@@ -106,6 +105,112 @@ export interface CodeWrites {
   comment(pull: Pull, body: string): string;
   reply(pull: Pull, thread: Thread, body: string): string;
   resolve(pull: Pull, thread: Thread): void;
+  /** Publishes a release under a tag the host has already. Its URL. */
+  publish(tag: string, notes: string): string;
 }
 
 export type CodeHost = CodeReads & CodeWrites;
+
+/** What a list gave; `more`: it was cut short, so there may be others. */
+export type Listed<T> = { items: T[]; more: boolean };
+
+/** How one ticket stands to another: `parent`, the other is its parent; `blocks`, it blocks the other. */
+export type Kin = "parent" | "blocks" | "blocked by" | "related";
+/** Another ticket, as this one's tracker writes it from here. `id`: the tracker's own name for the link. */
+export type Link = { kin: Kin; key: string; url: string; id?: string };
+export type Ticket = {
+  /** As its tracker writes it: #42, or SHOP-42 in Jira. */
+  key: string;
+  /** The tracker's own name for it, for its file alone, where that's another. */
+  id?: string;
+  url: string;
+  title: string;
+  body: string;
+  open: boolean;
+  /** Its tracker's own word for where it stands. */
+  status: string;
+  type?: string;
+  priority?: string;
+  assignees: string[];
+  mine: boolean;
+  labels: string[];
+  links: Link[];
+};
+/** What a list asks for. */
+export type Wanted = { text?: string; state: "open" | "closed" | "all"; mine: boolean; label?: string; type?: string };
+export type Filing = { title: string; body: string; labels: string[]; type?: string; parent?: Ticket };
+/** `assign` and `unassign` hold logins, or `me`. */
+export type TicketEdit = {
+  title?: string;
+  body?: string;
+  type?: string;
+  labels: string[];
+  unlabels: string[];
+  assign: string[];
+  unassign: string[];
+};
+
+/** What a tracker answers of the tickets of one repo, or one Jira project. Nothing here changes anything there. */
+export interface TrackerReads {
+  /** What people call it: GitHub, GitLab or Jira. */
+  name: string;
+  /** A ticket by its key there; none → nothing. */
+  ticket(key: string): Ticket | undefined;
+  comments(ticket: Ticket): Note[];
+  /** The tickets touched last first, or those a search fits best. */
+  find(wanted: Wanted, most: number): Listed<Ticket>;
+  /** How it takes a link to a ticket of its own: as the new one is filed, on one that's there, or not at all. */
+  takes(kin: Kin, other: Ticket): "filing" | "after" | "never";
+  /** The statuses a ticket can be moved to by name, as far as it tells. */
+  statuses(): string;
+}
+
+/** What changes a ticket, one at a time. Nothing deletes one. */
+export interface TrackerWrites {
+  /** Files it, assigned to the user. What's wrong with what was asked is said before anything is filed. */
+  file(filing: Filing): { key: string; url: string };
+  edit(ticket: Ticket, edit: TicketEdit): void;
+  /** Adds a line at the end of its body, every other line as it was. */
+  addLine(ticket: Ticket, line: string): void;
+  /** Its URL. */
+  comment(ticket: Ticket, body: string): string;
+  /** `to`: close, reopen, or a status of its tracker's. Whether it moved is read back. */
+  move(ticket: Ticket, to: string, duplicateOf?: Ticket): void;
+  link(ticket: Ticket, kin: Kin, other: Ticket): void;
+  unlink(ticket: Ticket, link: Link): void;
+}
+
+export type Tracker = TrackerReads & TrackerWrites;
+
+/** A pull request someone else opened that waits on the user's review. */
+export type Review = { url: string; title: string; author: string; opened: string; why: "asked" | "changed since" };
+/** Something said to the user, or asked of them. */
+export type Owed = { url: string; title: string; why: string; at: string };
+/** One of the user's own open pull requests. */
+export type Own = Pick<Pull, "url" | "title" | "draft" | "checks" | "review" | "conflicts"> & {
+  /** Every ticket it may belong to, by link or key. */
+  tickets: string[];
+  /** What someone else said last, in each thread still open and on it as a whole. */
+  owed: Note[];
+};
+export type Assigned = Pick<Ticket, "key" | "url" | "title" | "status" | "labels" | "priority">;
+export type Update = { url: string; title: string };
+/** What the user did to one thing on a day: a pull request, a ticket, or a repo itself. */
+export type Did = { url: string; title: string; did: string[]; tickets: string[] };
+
+/**
+ * What waits on the user across a whole host or tracker, and what they did there. It has no way to change anything, so
+ * nothing `daily` runs can. A part it doesn't have is left out.
+ */
+export interface Feed {
+  /** As the user would say it: GitHub, GitLab with its site, or Jira. */
+  name: string;
+  reviews?(): Listed<Review>;
+  owed?(): Listed<Owed>;
+  pulls?(): Listed<Own>;
+  tickets?(): Listed<Assigned>;
+  /** The open pull requests Dependabot or Renovate opened in each repo given by its path, or why they can't be told. */
+  updates?(paths: string[]): { path: string; found: Listed<Update> | string }[];
+  /** A day in the user's own time zone, as YYYY-MM-DD. */
+  did(day: string): Listed<Did>;
+}

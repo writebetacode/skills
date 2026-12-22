@@ -2,7 +2,7 @@ Titles, bodies, comments: what's seen or wanted and why users care, never how: n
 
 Title: `<type>: <Summary>`; Jira: the summary, the type as `--type`. A plan's ticket file: `# <title>`, then the body.
 
-Filing, or a plan's tickets for a tracker its `ticket:` names: a shape the project's 3 latest tickets of the kind share (`ticket` skill) wins, with the templates' information. Jira: no checkboxes.
+Filing, or a plan's tickets for a tracker its `ticket:` names: a shape the project's 3 latest tickets of the kind share (`ticket` skill: `find --state all`, then `view`) wins, with the templates' information. Jira: no checkboxes.
 
 Feature (`feat`):
 

@@ -309,24 +309,4 @@ Saves a cart, for #142.`;
     w.answer(w.cli, host === "github" ? "pr checks *" : "api */merge_requests/7 *", "<html>\n");
     refuses(w, ["pr", "checks", "7"], /isn't JSON: <html>/);
   });
-
-  test(`${host}: an issue is looked up by its number or link`, () => {
-    const w = hosted(host);
-    const url = w.url.replace(/(pull|merge_requests)\/7$/, "issues/142");
-    if (host === "github") {
-      w.answer(
-        "gh",
-        "issue view *",
-        "GraphQL: Could not resolve to an issue or pull request with the number of 9.\n",
-        1,
-      );
-      w.answer("gh", "issue view 142 *", { number: 142, title: "Save a cart", url });
-    } else {
-      w.answer("glab", "api */issues/*", "glab: 404 Not found (HTTP 404)\n", 1);
-      w.answer("glab", "api */issues/142 *", { iid: 142, title: "Save a cart", web_url: url });
-    }
-    for (const given of ["#142", "142", url])
-      assert.equal(says(w, ["ticket", "view", given]), `#142 Save a cart\nurl: ${url}`);
-    refuses(w, ["ticket", "view", "9"], /no issue #9/);
-  });
 }

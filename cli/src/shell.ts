@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, realpathSync, renameSync, rmdirSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { mkdtempSync, readFileSync, realpathSync, renameSync, rmdirSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 
 /** The plugin's folder. */
@@ -62,6 +62,33 @@ export function same(a: string, b: string): boolean {
     return realpathSync(a) === realpathSync(b);
   } catch {
     return a === b;
+  }
+}
+
+/** The text of a file someone names, or why there's none. */
+export function textIn(cwd: string, file: string): string {
+  try {
+    return readFileSync(resolve(cwd, file), "utf8");
+  } catch {
+    throw new Refused(`no such file: ${file}`);
+  }
+}
+
+/** The same, for words to post, which have to be there. */
+export function wordsIn(cwd: string, file: string): string {
+  const words = textIn(cwd, file).trim();
+  if (!words) throw new Refused(`${file} is empty`);
+  return words;
+}
+
+/** Does it, or gives why it was refused. */
+export function triedTo(what: () => void): Refused | undefined {
+  try {
+    what();
+    return undefined;
+  } catch (error) {
+    if (error instanceof Refused) return error;
+    throw error;
   }
 }
 

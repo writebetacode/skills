@@ -48,7 +48,7 @@ Which tracker a ticket goes to starts from the branch's ticket, read by the same
 
 It writes straight away, with a draft first only when you ask for one. It asks only for what it can't work out and mustn't guess: on Jira, a project key, work item type or status it doesn't know, or one the tracker rejects. New tickets are assigned to you.
 
-Every write reaches only a ticket you named or the match its search found, one ticket at a time, never a batch through a query, which could reach tickets nobody meant to touch. An edit changes only what you named and leaves the rest as it was. It never deletes a ticket, and it closes one only when you ask: a merged PR doesn't make a ticket done, since tickets go through steps like QA or a release candidate first.
+Every write reaches only a ticket you named or the match its search found, one ticket at a time, never a batch through a query, which could reach tickets nobody meant to touch. An edit changes only what you named and leaves the rest as it was. Jira keeps a ticket's text in a format of its own, which can hold more than Markdown can say: panels, tables, mentions, attached files. A new body for a ticket holding one of those is refused, naming what it would lose, and you change that ticket in Jira. It never deletes a ticket, and it closes one only when you ask: a merged PR doesn't make a ticket done, since tickets go through steps like QA or a release candidate first.
 
 Links (parent, blocks, blocked by, related) use the tracker's own link where it has one, so the tracker shows the dependency. Where it has none, or refuses one, a line at the end of the body says it instead, like `Parent: #40`. It adds links and labels only when you ask, with two exceptions that need no asking: the related link to a match, and a new child's link to its parent.
 
@@ -60,4 +60,6 @@ When you keep a knowledge vault, each ticket it files or links goes onto its fea
 
 ## What it leaves out
 
-It gives no install or upgrade hint when a tracker's command-line tool is missing or too old. `setup` checks those tools and logins, and the README says how to install them, so the hint lives there.
+- Deleting tickets, and changing several at once through a query.
+- Moving a ticket because its work merged. You ask for that, or do it yourself.
+- Links between two trackers. Neither can show the other's, so the link is a line in the body.

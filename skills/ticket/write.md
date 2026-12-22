@@ -1,8 +1,16 @@
-Before each create, search for it in all states, skipping tickets this request names or files. Closest match open and the same → comment the new case there, changing nothing else; file nothing. Closed, or only related → file, linked as related. Comment refused → file with a `Related:` line; search failed → file, giving its error.
+With `<this skill's base directory>/../../bin/wbc`, each body in a temp file outside the repo:
 
-Links: native where the tracker's file has one, else (or refused) a line at the body's end like `Parent: #40`. Links and labels only when asked, plus links to the match and a new child's parent.
+- `wbc ticket create --title '<title>' --body-file <file> [--type <Jira type>] [--label <label>]… [--parent <key>] [--blocks <key>]… [--blocked-by <key>]… [--related <key>]…`: assigned to the user; `--in` as for `find`.
+- `wbc ticket edit <key | link> [--title '<title>'] [--body-file <the whole new body>] [--type <Jira type>] [--label <label>]… [--unlabel <label>]… [--assign <login | me>]… [--unassign <login | me>]…`
+- `wbc ticket comment <key | link> --body-file <file>`
+- `wbc ticket move <key | link> close|reopen|'<status>' [--duplicate-of <key>]`
+- `wbc ticket link <key | link> blocks|blocked-by|related|parent <key | link> [--remove]`
 
-Write only to a ticket named or matched, one per command; never delete. Edits change only what's named. No AI attribution. Reply: what you did, linking each ticket touched.
+Before each create, search for it (`wbc ticket find '<its 2–3 telling words>' --state all`, the create's `--in`), skipping tickets this request names or files. Closest match open and the same → comment the new case there, changing nothing else; file nothing. Closed, or only related → file with `--related <its key>`; so too when the comment is refused. Search failed → file, giving its error.
+
+Links and labels only when asked, plus the match's and a new child's parent. A link the tracker lacks or refuses, `wbc` writes as a line in the body and says so.
+
+Write only to a ticket named or matched, one per command; never delete. Edits change only what's named: a body → `view` it, change that part. No AI attribution. Reply: what you did, linking each ticket touched.
 
 Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says, then this skill's next step in the same turn. Its rules already in context → follow them, reading the file they name for that step; don't invoke it again.
 

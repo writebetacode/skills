@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import type { CodeHost, Pull, Thread } from "./hosts/types.ts";
 import { type Found, pullOf, whoIs } from "./pull.ts";
-import { Refused } from "./shell.ts";
+import { Refused, wordsIn } from "./shell.ts";
 
 /** Text as it reads, so a host's own line endings or trailing spaces don't make the same words new ones. */
 const plain = (text: string) => text.replaceAll(/[ \t]*\r?\n/g, "\n").trim();
@@ -51,13 +49,7 @@ function threadOf(cwd: string, url: string): Found & { thread: Thread; threads: 
 }
 
 export function replyTo(cwd: string, url: string, file: string): string {
-  let body = "";
-  try {
-    body = readFileSync(resolve(cwd, file), "utf8").trim();
-  } catch {
-    throw new Refused(`no such file: ${file}`);
-  }
-  if (!body) throw new Refused(`${file} is empty`);
+  const body = wordsIn(cwd, file);
   const { code, pull, thread } = threadOf(cwd, url);
   const there = alreadySaid([thread], body);
   if (there) throw new Refused(`you said that there already: ${there.url}`);

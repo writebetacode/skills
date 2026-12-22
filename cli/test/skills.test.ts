@@ -61,6 +61,5 @@ test("only the skills whose hosts aren't behind wbc yet name a host's own comman
     "daily",
     "release",
     "setup",
-    "ticket",
   ]);
 });

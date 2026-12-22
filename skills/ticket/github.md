@@ -1,1 +1,0 @@
-GitHub: `gh issue`; creates add `--assignee @me`. Links: `gh issue create --parent <n> --blocked-by <n,…> --blocking <n,…>`; `gh issue edit <n> --parent <n> --remove-parent --add-blocked-by <n> --remove-blocked-by <n> --add-blocking <n> --remove-blocking <n>`; `gh issue view <n> --json parent,blockedBy,blocking`. A duplicate: `gh issue close <n> --duplicate-of <original>`.
