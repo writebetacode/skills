@@ -1,8 +1,8 @@
 # Setup
 
-`setup` is how the wbc skills learn about your machine. You run `/wbc:setup` in each AI tool you use, when you install the plugin there, and again when you start on another repo or want things checked. It works through, one question at a time: the command-line tools and logins the skills need, which of your repos depend on each other, where each repo's logs, errors and databases are, which sources `daily` reads each morning, the knowledge vault where the skills keep their records, with a note for each tool you use on how agents reach it, what the AI tool it runs in is good at, and that tool's own settings. It shows you every change, and writes nothing until you confirm.
+`setup` is how the wbc skills learn your machine. Run `/wbc:setup` in each AI tool when you install the plugin, add a repo, or want things checked. One question at a time, it covers: needed CLIs and logins, related repos, each repo's debug tools, `daily`'s sources, your knowledge vault with a note per tool, what this AI tool is good at, and its settings. It shows every change first and writes nothing until you confirm.
 
-It mostly serves the other skills. `plan`, `research` and `review` follow a change into the related repos it records, `research` reads its debug tools, `daily` its sources, `plan` and `daily` the AI tools you've set up, and every skill that keeps records writes into the vault it builds.
+It mostly serves the other skills. `plan`, `research` and `review` follow a change into the related repos it records, `research` reads its debug tools, `daily` its sources, `plan` and `daily` the AI tools you've set up, and every skill that keeps records writes into the vault it builds. It asks its questions through `same-page`, and saves tool notes through `vault`.
 
 ## Why it exists
 
@@ -36,7 +36,7 @@ Secrets go in by name, never value: the name and where it's kept. These files ar
 
 ## The knowledge vault
 
-The skills that keep records (plans, research, reviews, day notes) need a vault, so with none set, `setup` builds one where you choose: a new or empty folder outside every repo, never a folder of notes you already keep. Outside, because work spans repos and a worktree session can write there directly. It asks whether you use Obsidian, and if so whether the skills should use its command-line tool, which keeps links right when a note moves. Plain Markdown works too.
+Skills that keep records need a vault, so with none set, `setup` builds one in a new or empty folder outside every repo, never over notes you keep. Outside, since work spans repos and worktrees write there directly. It asks if you use Obsidian and want its command-line tool, which keeps links right on moves; plain Markdown works too.
 
 A new vault gets the plugin's folders, guide, templates and bases, and a note for each repo in the run, carrying the repo's remote so two repos that share a name are told apart; on a clash it asks what to call the new one. For Obsidian, it walks you through turning on the command-line tool, and the Bases plugin that day notes and hubs use to list their notes. It sets Obsidian's own daily notes, templates and link settings to match the layout, so Obsidian's buttons put notes where the skills expect them, unless Obsidian's settings were there already, in which case it tells you which to check. It checks Obsidian through the plugin's own vault commands, never by running Obsidian's command-line tool itself, which can delete notes.
 
@@ -68,7 +68,7 @@ It asks, too, whether the skills' merges and releases can go ahead without the t
 
 Two more are for Claude Code alone. `plan`, `research` and `review` each hand part of their job to a helper, a fresh agent with no stake in the answer. While Claude Code's fork mode is on, as it is by default, an interactive session can't wait for one: the skill's turn ends when the helper starts, and the one its reply starts dropped the steps after it, like a review that never wrote its file. So `setup` turns fork mode off without asking: all it costs is Claude starting forks on its own, which no wbc skill uses. Turning off background tasks would take away background shell commands too. The Antigravity CLI has no such setting, so there a skill picks up when its helper replies.
 
-It also offers a status line: the folder and worktree you're in, the model and its effort, how full the context is, how much of your 5-hour limit is used and when it resets, and today's estimated spend. It asks, and only when none is set. On a yes, it copies the plugin's program into your Claude Code folder, since the plugin's own changes with each update, and the copy is yours. It reads what only Claude Code hands it, so no other tool is offered it.
+It also offers a status line: the folder and worktree you're in, the model and its effort, how full the context is, how much of your 5-hour limit is used and when it resets, and today's estimated spend. It asks, and only when none is set. On a yes, it copies the plugin's program into your Claude Code folder and points your settings at the copy. A plugin can't set a status line itself, and its own folder changes with each update, so only a copy stays put. Once copied, it's yours, and no update touches it. It reads what only Claude Code hands it, so no other tool is offered it.
 
 You see it all as one diff first, worked out again right before it's written, so a setting you changed meanwhile stays, as does any you'd set yourself. When the tool refuses the write, you get the lines to add by hand. Fork mode goes off from the next session you start.
 
@@ -90,6 +90,7 @@ A rerun also warns when Obsidian's daily notes use a date format other than the 
 
 - Start on its own. It writes into many repos, your git config, your AI tool's settings and your vault, so only you start it.
 - Set up an AI tool other than the one it runs in, or start one.
-- Edit a repo's committed `CLAUDE.md`, `AGENTS.md`, `.gitignore` or Claude Code settings, or remove or reword a line you wrote.
+- Edit a repo's committed `CLAUDE.md`, `AGENTS.md`, `.gitignore` or AI tool settings, or remove or reword a line you wrote.
+- Replace a status line or setting you already have.
 - Take on a second job. Learning repo rules from your corrections and drafting issues about the plugin are shelved for now: a skill of their own would add a description to every session.
 - Port a vault you already use into the plugin's layout, or turn the vault off, since every skill that keeps records needs one.

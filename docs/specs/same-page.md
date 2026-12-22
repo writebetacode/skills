@@ -18,7 +18,7 @@ Each reply is short, under 120 words, and reads like a person talking, not a for
 
 The examples are concrete cases that would expose a misreading, since a wrong example is quicker to spot than a wrong summary. The question is the single one whose answer would most change the reading, with Claude's guess, so you can often just say yes.
 
-It looks nothing up first: no code, no docs, no vault. Only you can say what you mean, and code read first tilts the playback toward what the code does today rather than what you asked for. Skipping lookups also keeps each round quick. They come after agreement, in the skill doing the work.
+It looks nothing up first: no code, no docs, no vault. Only you can say what you mean, and code read first tilts the playback toward what the code does today rather than what you asked for. Skipping lookups also keeps each round quick. They come after agreement, in the skill doing the work. One exception: `plan` reads the list of AI tools you've set up first, and asks in a round whether to give part of the work to another tool only where one fits that part clearly better, since asking every time would be noise.
 
 It keeps going, folding in each answer, until you confirm the latest playback outright. A correction isn't a confirmation: it changes the reading, so the new reading needs your yes too.
 
@@ -35,8 +35,6 @@ Not every question is about what a request means. A skill may need a choice made
 A go-ahead carries no guess. Asking for one already shows what Claude would do, so the "My guess: yes" that used to end every one said nothing. A guess stays where it saves you thinking: on a choice, or a fact.
 
 Several choices are several questions, however alike they look. One choice between several things is still one question, and may name them all, as when `build` asks which plan you meant. Each gets its own reply that first says what that choice is, in words that need no list to look back at. Eleven proposals once came as "Which of 3 to 13 should go?", and nobody could answer it: the numbers stood for things the question never explained.
-
-`plan` asks this way whether to give part of the work to another AI tool, and only where one you've set up fits that part better: asked every time, the question would be noise.
 
 What the skill already looked up stands. The no-lookups rule is about reading a request fresh, not about throwing away what a skill found before it needed to ask. This second shape exists because skills were already sending plain questions through `same-page`, and its only shape, a playback ending in an agreed-request block, didn't fit them.
 

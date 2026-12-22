@@ -2,7 +2,7 @@
 
 `build` turns work that's already decided into pull requests (or GitLab merge requests) that are tested, reviewed and ready to merge. It takes three kinds of input: a plan from `plan` (agreed specs, a ticket for each pull request, and tasks, one per commit), a bug's findings from `research`, or a small request you give it directly with nothing left to decide. It also lands pull requests: given one that's open, or asked to get the current branch's through CI and review, it rebases it, fixes what CI caught and answers review threads, so it's ready for you to merge.
 
-It's for the developer who wants work done with discipline and still decides what goes out: it commits on its own, but never pushes, opens a PR or posts a reply until you say go, and never merges a PR. It sits between `plan`, which decides what to build, and you, who decide what ships. It keeps its place and commits its tasks through `wbc`, opens pull requests through `pr`, has `review` look over each one, and keeps its records in your knowledge vault through `vault`. It works the same whichever host your repo is on.
+It's for the developer who wants disciplined work and still decides what goes out: it commits on its own, never pushes, opens a PR or posts until you say go, and never merges. It sits between `plan`, which decides what to build, and you, who decide what ships. It keeps its place and commits its tasks through `wbc`, opens pull requests through `pr`, has `review` look over each one, and keeps its records in your knowledge vault through `vault`. It works the same whichever host your repo is on.
 
 ## Why it exists
 
@@ -16,7 +16,7 @@ It also draws a line: once work reaches `build`, what to build is settled.
 
 Work an ended session left uncommitted is carried on, never built again, and a PR whose tasks are all done but not yet reviewed goes straight to its review.
 
-Name a plan and it carries on with that one. Name none, with more than one ready to build, and it shows you the plans, each with how far it's got, and asks which, even when you're on one of their branches. It never picks for you: the one it would guess is often the one you've just left. Each PR is built in a worktree of its own, so two sessions can build two plans at once, or two AI tools one plan.
+Name a plan and it carries on with that one. Name none, with more than one ready to build, and it shows you the plans, each with how far it's got, and asks which, even when you're on one of their branches. It never picks for you: the one it would guess is often the one you've just left. Each PR gets its own worktree, so two sessions can build two plans, or two AI tools one plan, at once.
 
 `build` moved to this only because, on the same long piece of work, it then skipped fewer steps: none in 12 runs, against 2 in 12, too few to rule out luck.
 
@@ -68,7 +68,7 @@ New local work often has no remote yet, so there's no PR to open and nowhere to 
 
 ## Opening and landing
 
-When a plan's last PR is built, whichever tool built it, or the rest wait for these to merge, `build` lists its PRs in merge order, with which ones ship together, and asks before opening them. It opens them through `pr` in that order, each on its base, then gives you their links in the same order: the PRs themselves don't carry it.
+When a plan's last PR is built, whichever tool built it, or the rest wait for these to merge, `build` lists the built PRs in merge order, with which ship together, and asks before opening them; once merged, it carries on with the rest. It opens them through `pr` in that order, each on its base, then lists their links the same way: the PRs don't carry it.
 
 Landing makes each open PR mergeable, and never merges it. A PR someone else wrote goes to `review` instead, since landing is for your own work. A PR in another repo is landed in that repo's checkout, which `build` finds among your related repos or asks you for.
 

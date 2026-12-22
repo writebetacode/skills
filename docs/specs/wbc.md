@@ -44,9 +44,9 @@ What worktrees can't separate is what the checks themselves share, like a port o
 
 Each PR in a plan can name the AI tool that builds it. `wbc` knows which one it's running in, and gives each only its own PRs. When the rest are another tool's, it says which tool to open and stops there. It never starts one: an agent that could would spend your plan with another company unasked, and you'd have two at work with only one in view. A PR you'd rather build here after all takes one changed line, which it names. A PR that names no tool, like those in older plans, is anyone's.
 
-A plan also says which PRs need another's code. One that needs none can start straight away, from the point where the plan's specs were agreed, with none of the first PR's half-built work in it. One that does need another waits until that's reviewed, or merged when it needs more than one, and says what it's waiting for. Nothing watches for that moment: you come back when the other tool is done.
+A plan also says which PRs need another's code. One that needs none can start straight away, from the point where the plan's specs were agreed, with none of the first PR's half-built work in it. One that does need another waits until the PR it stacks on is reviewed, and any other PR it needs is merged, and says what it's waiting for. Nothing watches for that moment: you come back when the other tool is done.
 
-Two tools finishing a step at the same second both have it recorded. When the plan changes while two PRs are being built, each takes in the new specs before its next task, so neither goes on building the old version.
+Two tools finishing a step at the same second both have it recorded. When the plan changes while two PRs are being built, each takes in the new specs before its next task or review, so neither goes on building or reviewing the old version.
 
 ## What it won't let slide
 
