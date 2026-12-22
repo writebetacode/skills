@@ -242,14 +242,16 @@ export const task = (at: Where, { number, text }: Task, leftover: string[]) =>
     "",
     "1. Each unticked criterion: a test failing for the reason it names; run it, see it fail; then the least code that passes. Never weaken a test.",
     `2. Grep the repo for each name and behavior changed; fix each doc, spec, docstring and comment made untrue, but not history (changelogs, migrations)${at.plan.request ? "" : " or this plan's specs, which the code must match"}.`,
-    "3. Run the command below, naming only this task's files: it runs the checks, commits, ticks the criteria and gives the next step. Never commit or tick by hand.",
+    "3. Run the command below, naming only this task's files: it runs this task's tests, commits, ticks the criteria and gives the next step. Never commit or tick by hand.",
     "",
+    "`--test`: the narrowest command that runs the tests this task added or changed, one each; every criterion says `no new test` → `--no-test` instead. The full suite, the formatter, the linter and anything slower wait for the PR's end: never run here.",
     MESSAGE,
     "",
-    done(at, DONE, number),
+    done(at, finishing("--test '<command>' "), number),
   );
 
-const DONE = `'<type>: <Summary>' --why '<why>' --model '<your model>' --effort '<level>' -- '<file>'`;
+const finishing = (proof = "") =>
+  `'<type>: <Summary>' --why '<why>' ${proof}--model '<your model>' --effort '<level>' -- '<file>'`;
 const MESSAGE =
   "Type: feat, fix, docs…; a skill, agent or prompt `.md` is code, never docs. `!` only when it removes or renames something the last release tag has, a why saying what breaks. Subject ≤80 characters, its summary opening with a capital, no ticket (it's put in). Up to 5 `--why`, each ≤80: why, never what. No effort known → drop `--effort`.";
 
@@ -260,11 +262,12 @@ export const review = (at: Where, others: Pr[]) =>
     "",
     `1. \`review\` skill, in this session, local, from ${at.base}, held to ${at.plan.request ? `the request, word for word, and its criteria in ${join(at.plan.folder, "tasks", `${at.pr.id}.md`)}` : [...at.read, join(at.plan.folder, "tasks", `${at.pr.id}.md`)].join(", ")}.${others.length ? ` Other PRs' work, not missing: ${others.map(({ id, work }) => work?.title ?? id).join("; ")}.` : ""}`,
     "2. Fix every finding, test first, but those marked `possibly withdraw:`, those you think wrong, and those only the user can settle (an approved spec or a criterion to change, a fact only they have): keep them for the stop's reply. No second review.",
-    "3. Findings kept or not, run a command below, since it closes the review and gives the stop, where the user hears of them: fixes made → the first, naming only their files; none → the second.",
+    "3. A slower run this repo's own rules ask for once a PR (evals, an end-to-end suite) → now, over the whole branch, fixing what it turns up, test first. They ask for none → on to 4.",
+    "4. Findings kept or not, run a command below, since it runs the repo's checks, closes the review and gives the stop, where the user hears of them: fixes made → the first, naming only their files; none → the second.",
     "",
     MESSAGE,
     "",
-    done(at, DONE),
+    done(at, finishing()),
     done(at, "--no-changes"),
   );
 

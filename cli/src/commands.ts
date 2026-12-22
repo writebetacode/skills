@@ -41,24 +41,36 @@ export const COMMANDS: Record<string, Command> = {
   }),
   done: command({
     usage: [
-      "done [--plan <plan>] [--task <n>] '<type>[!]: <Summary>' [--why '<why>']… --model '<name>' [--effort <level>] -- <file>…",
+      "done [--plan <plan>] [--task <n>] (--test '<command>'… | --no-test) '<type>[!]: <Summary>' [--why '<why>']… --model '<name>' [--effort <level>] -- <file>…",
+      "done [--plan <plan>] '<type>[!]: <Summary>' [--why '<why>']… --model '<name>' [--effort <level>] -- <file>…",
       "done [--plan <plan>] --no-changes",
     ],
-    options: { plan: text, task: text, why: many, model: text, effort: text, "no-changes": flag },
+    options: {
+      ...{ plan: text, task: text, why: many, model: text, effort: text },
+      ...{ test: many, "no-test": flag, "no-changes": flag },
+    },
     most: 1,
     files: true,
     run: (caller, { words: [message], flags, files }) => {
       const { plan, why, model, effort } = flags;
       if (flags.task !== undefined && !/^\d+$/.test(flags.task)) throw new UsageError("--task takes a task's number");
       const task = flags.task === undefined ? undefined : Number(flags.task);
+      const isUntested = flags["no-test"];
+      if (isUntested && flags.test.length) throw new UsageError("--no-test goes with no --test");
+      if (flags.test.some((test) => /[\r\n]/.test(test) || !test.trim())) throw new UsageError("a --test is one line");
       if (flags["no-changes"]) {
         if (message || files.length) throw new UsageError("--no-changes goes with no message and no files");
+        if (isUntested || flags.test.length) throw new UsageError("--no-changes goes with no --test or --no-test");
         return done(caller, { plan, task, changes: false });
       }
       if (!message) throw new UsageError("`wbc done` needs the commit's subject");
       if (!model) throw new UsageError("`wbc done` needs --model, the name of the model doing the work");
       if (!files.length) throw new UsageError("`wbc done` needs the files to commit, after --");
-      return done(caller, { plan, task, changes: true, message, why, model, files, ...(effort ? { effort } : {}) });
+      const tests = isUntested || flags.test.length ? flags.test : undefined;
+      return done(caller, {
+        ...{ plan, task, changes: true, tests, files },
+        ...{ message, why, model, ...(effort ? { effort } : {}) },
+      });
     },
   }),
   "plan open": command({

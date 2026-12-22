@@ -29,6 +29,9 @@ export function building(more: Partial<PrSpec> = {}) {
   w.write("shop.py", "total = 2\n");
   w.write("tests/test shipping.py", "");
   const today = w.sh("date +%Y-%m-%d").stdout.trim();
+  // A task needs its own tests named; past the last one there are none to name.
+  const proof = (options: string[]) =>
+    /^- \[ \]/m.test(tasks()) && !options.some((option) => /^--(no-)?test$/.test(option)) ? ["--test", "true"] : [];
   const done = (files: string[], message = "feat: Ship big orders free", ...options: string[]) =>
     w.wbc([
       "done",
@@ -37,6 +40,7 @@ export function building(more: Partial<PrSpec> = {}) {
       "Shipping put people off",
       "--model",
       "Claude Haiku 5.5",
+      ...proof(options),
       ...options,
       "--",
       ...files,

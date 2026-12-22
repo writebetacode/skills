@@ -37,7 +37,18 @@ test("files are named from the folder it's run in, and a deleted one counts", ()
   const w = building();
   w.git(["rm", "-q", "--cached", "README.md"]);
   w.sh("rm README.md");
-  const args = ["done", "feat: Ship", "--model", "Haiku", "--", "test shipping.py", "../shop.py", "../README.md"];
+  const args = [
+    "done",
+    "feat: Ship",
+    "--model",
+    "Haiku",
+    "--test",
+    "true",
+    "--",
+    "test shipping.py",
+    "../shop.py",
+    "../README.md",
+  ];
   const { status, stderr } = w.wbc(args, join(w.repo, "tests"));
   assert.equal(status, 0, stderr);
   assert.deepEqual(w.files(), ["README.md", ...both]);

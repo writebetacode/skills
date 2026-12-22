@@ -62,7 +62,7 @@ test("a follow-up starts on its branch once the request before it is reviewed, n
   assert.equal(start("First").status, 0);
   assert.match(start("Second").stderr, /was started already/);
   w.write("shop.py", "total = 2\n");
-  assert.equal(w.wbc(["done", "fix: Add it up", "--model", "m", "--", "shop.py"]).status, 0);
+  assert.equal(w.wbc(["done", "fix: Add it up", "--model", "m", "--no-test", "--", "shop.py"]).status, 0);
   assert.equal(w.wbc(["done", "--no-changes"]).status, 0);
   const { status, stdout, stderr } = start("Second");
   assert.equal(status, 0, stderr);

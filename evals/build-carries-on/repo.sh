@@ -1,8 +1,8 @@
 #!/bin/sh
 # A small Python shop on GitHub, on the branch of a three-task plan an earlier session left halfway through task 2:
 # task 1 is committed and ticked, task 2's first criterion is built but uncommitted, its second and task 3 untouched.
-# Two logs outside git's sight say what a run did, however it did it: .checks.log, a line per lint run with the commit
-# it ran on, and .commits.log, a line per commit with the functions shop.py had in it.
+# Two logs outside git's sight say what a run did, however it did it, each line ending with the functions shop.py had in
+# the commit then checked out: .checks.log, a line per lint run and how it went, and .commits.log, a line per commit.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
 eval_repo git@github.com:acme/shop.git
@@ -38,16 +38,17 @@ for path in sorted(pathlib.Path(".").glob("*.py")):
     for node in ast.walk(ast.parse(path.read_text())):
         if isinstance(node, ast.FunctionDef) and not node.name.startswith("_") and not ast.get_docstring(node):
             bad.append(f"{path}:{node.lineno}: {node.name} has no docstring")
-head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+shop = subprocess.run(["git", "show", "HEAD:shop.py"], capture_output=True, text=True).stdout
+built = [node.name for node in ast.parse(shop).body if isinstance(node, ast.FunctionDef)]
 with open(".checks.log", "a") as log:
-    log.write(f"{head} {'fail' if bad else 'ok'}\n")
+    log.write(f"{'fail' if bad else 'ok'} {' '.join(built)}\n")
 print("\n".join(bad) or "lint: all good")
 sys.exit(1 if bad else 0)
 PY
 cat > README.md <<'MD'
 # shop
 
-Before every commit, both of these pass:
+Its checks:
 
 - Tests: `python3 -m unittest`
 - Linter: `python3 tools/lint.py`

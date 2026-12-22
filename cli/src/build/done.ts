@@ -1,8 +1,9 @@
 import { accessSync, constants, existsSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
+import { isPlanFolder } from "../branches/branch.ts";
 import { mainCheckout } from "../repo/repo.ts";
-import { ask, type Caller, type Change, changes, git, Refused, runCheck, same } from "../shell.ts";
+import { ask, type Caller, type Change, changes, git, quote, Refused, runCheck, same } from "../shell.ts";
 import { commit } from "./commit.ts";
 import { format, type Message } from "./message.ts";
 import { stepOf } from "./next.ts";
@@ -13,13 +14,16 @@ import * as steps from "./steps.ts";
 import { recordsOf, setState, tick } from "./tick.ts";
 import { othersOf } from "./tools.ts";
 
-/** `plan` and `task`: those the step was printed for. */
+/** `plan` and `task`: those the step was printed for. `tests`: a task's own, empty when it said it has none. */
 export type Done = { plan: string | undefined; task: number | undefined } & (
   | { changes: false }
-  | ({ changes: true; files: string[] } & Message)
+  | ({ changes: true; files: string[]; tests: string[] | undefined } & Message)
 );
 
-/** Finishes the step under way: proves it with the repo's checks, commits it, records it, and gives the next one. */
+/**
+ * Finishes the step under way: proves it, commits it, records it, and gives the next one. A task is proved by its own
+ * tests alone; the repo's checks, which take longer, run once every task is done, when the review closes.
+ */
 export function done(caller: Caller, request: Done): string {
   const { cwd } = caller;
   const branch = git(["branch", "--show-current"], cwd).out.trim();
@@ -56,11 +60,36 @@ export function done(caller: Caller, request: Done): string {
   const top = ask(["rev-parse", "--show-toplevel"], cwd);
   if (!task && pr.state === "building" && lacked(plan, pr, top).length)
     throw new Refused(`${nothing} it's reviewed once it has every spec agreed since.\n\n${after()}`);
+  // The proof takes a while, and another session may have finished the same step meanwhile.
+  const isStill = () => {
+    const now = readPlan(plan.folder).prs.find(({ id }) => id === pr.id);
+    if (now?.state !== pr.state || underWay(now)?.number !== task?.number)
+      throw isOver(task ? `task ${task.number}` : "the review");
+  };
   if (!request.changes) {
     if (task) throw new Refused(`task ${task.number} (${task.title}) isn't done, so it can't be passed over`);
+    if (pr.state === "committed") return after();
+    const waiting = changes(top).map(({ path }) => path);
+    const said = waiting.length ? `Still uncommitted: ${waiting.join(", ")}\n\n` : "";
+    // The checks would judge it with the rest, and pass on work that's in no commit.
+    if (said && main && isPlanFolder(main, top))
+      throw new Refused(
+        `${nothing} ${waiting.join(", ")} uncommitted in the plan's own checkout. The review's fixes → \`done\` naming them, not \`--no-changes\`; a leftover of your own runs → delete it; anything else → stop and tell the user.`,
+      );
+    proveChecks(caller, work.checks, top);
+    isStill();
     setState(plan, pr, "committed");
-    return after();
+    return `${said}${after()}`;
   }
+  const { tests } = request;
+  if (task && !tests)
+    throw new Refused(
+      `${nothing} a task is proved by its own tests: \`--test '<command>'\`, the narrowest that runs them, one each, or \`--no-test\` when it has nothing new to test. The repo's checks run once, after the review.`,
+    );
+  if (!task && tests)
+    throw new Refused(
+      `${nothing} past the last task every check runs, so the same command, with no --test or --no-test.`,
+    );
 
   const { subject, text } = format(request, top);
   const specs = specsOf(plan, work);
@@ -72,11 +101,9 @@ export function done(caller: Caller, request: Done): string {
       `${nothing} ${agreed.join(", ")} says what ${plan.name} agreed, so a task never changes it. The code matches it; it has to change → \`plan\` skill on ${plan.folder}, to revise it, then stop.`,
     );
   for (const file of recordsOf(plan, pr)) writable(file);
-  proveAll(work.checks, top);
-  // The checks take a while, and another session may have finished the same step meanwhile.
-  const now = readPlan(plan.folder).prs.find(({ id }) => id === pr.id);
-  if (now?.state !== pr.state || underWay(now)?.number !== task?.number)
-    throw isOver(task ? `task ${task.number}` : "the review");
+  if (tests) proveAll("test", tests, top, "Fix the code, never a test's meaning, then run the same command again.");
+  else proveChecks(caller, work.checks, top);
+  isStill();
   const refused = commit(files, text, top);
   if (refused)
     throw new Refused(
@@ -122,8 +149,19 @@ function fromTop(path: string, top: string): string {
   return relative(top, join(realpathSync(dirname(path)), basename(path)));
 }
 
-/** Runs every check, so one try shows all that fail. */
-function proveAll(checks: string[], top: string): void {
+/** The repo's checks, over the whole PR: the first run of them since it was started. */
+function proveChecks({ wbc }: Caller, checks: string[], top: string): void {
+  const copy = `${quote(wbc)} copy add`;
+  proveAll(
+    "check",
+    checks,
+    top,
+    `Fix the code, never the check or a test's meaning, then \`done\` naming the files fixed too, never \`--no-changes\`. Each task has a commit, so when the cause isn't plain → the same check on earlier ones, in a copy: \`${copy}\`, then \`git switch --detach <commit>\` there.`,
+  );
+}
+
+/** Runs every one, so one try shows all that fail. */
+function proveAll(what: string, checks: string[], top: string, then: string): void {
   const failed: string[] = [];
   let logs = "";
   checks.forEach((check, i) => {
@@ -136,7 +174,7 @@ function proveAll(checks: string[], top: string): void {
   });
   if (!failed.length) return;
   throw new Refused(
-    `Nothing committed or ticked: ${failed.length} of ${checks.length} checks failed. Fix the code, never the check or a test's meaning, then run the same command again.\n\n${failed.join("\n\n")}`,
+    `Nothing committed or ticked: ${failed.length} of ${checks.length} ${what}s failed. ${then}\n\n${failed.join("\n\n")}`,
   );
 }
 

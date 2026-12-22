@@ -50,7 +50,7 @@ test("two PRs of one plan are built at once, each task committed on its own bran
   const trees = ids.map((id) => w.tree("cart-extras", id));
   for (const [i, tree] of trees.entries()) w.write(`part-${i + 1}.py`, "x = 1\n", tree);
   const done = (i: number) =>
-    `cd "${trees[i]}" && "${w.bin}" done --plan '${folder}' --task 1 'feat: Build it' --model m -- part-${i + 1}.py >/dev/null`;
+    `cd "${trees[i]}" && "${w.bin}" done --plan '${folder}' --task 1 'feat: Build it' --model m --no-test -- part-${i + 1}.py >/dev/null`;
   const { stdout, stderr } = w.sh(`${ids.map((_, i) => `( ${done(i)} ) || echo failed ${i} &`).join("\n")}\nwait`);
   assert.equal(stdout + stderr, "");
   for (const [i, tree] of trees.entries()) {
@@ -158,16 +158,16 @@ test("a branch there before its plan started is given a checkout by the command 
   assert.equal(w.read(join(w.top, "setups")), "ran\nran\n");
 });
 
-test("a task another session finishes while the checks run is neither committed nor ticked twice", () => {
+test("a task another session finishes while its tests run is neither committed nor ticked twice", () => {
   const w = world();
   const folder = w.plan({ name: "cart-extras", prs: [cart()] });
-  // The other session finishes it from inside the check, once asked to.
-  const check = `if [ -f "${w.top}/go" ]; then rm "${w.top}/go"; "${w.bin}" done --plan '${folder}' --task 1 'feat: First' --model m -- a.py; fi`;
-  assert.equal(w.wbc(["start", "cart-extras", "--check", check]).status, 0);
+  // The other session finishes it from inside the test.
+  const test = `"${w.bin}" done --plan '${folder}' --task 1 'feat: First' --model m --no-test -- a.py`;
+  assert.equal(w.wbc(["start", "cart-extras", "--check", "true"]).status, 0);
   const tree = w.tree("cart-extras");
   for (const file of ["a.py", "b.py"]) w.write(file, "x = 1\n", tree);
-  w.write("go", "", w.top);
-  const late = w.wbc(["done", "--plan", folder, "--task", "1", "feat: Second", "--model", "m", "--", "b.py"], tree);
+  const args = ["done", "--plan", folder, "--task", "1", "feat: Second", "--model", "m", "--test", test, "--", "b.py"];
+  const late = w.wbc(args, tree);
   assert.equal(late.status, 1, late.stdout);
   assert.match(late.stderr, /^Nothing committed or ticked: task 1 .*\n\n.*cart-extras, PR 1 of 1, task 2 of 2/s);
   assert.equal(w.git(["log", "--format=%s", "main..HEAD"], tree), "feat: First");

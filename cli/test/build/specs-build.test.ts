@@ -83,7 +83,18 @@ test("a spec the plan deleted is still its own: brought up to date, watched for 
   assert.doesNotMatch(stdout, /gone\.md/);
   assert.equal(existsSync(join(tree, "new.py")), true);
   w.write("docs/specs/gone.md", "# Back\n", tree);
-  const done = ["done", "--plan", "cart-extras", "--task", "1", "feat: Ship it", ...credit, "--", "docs/specs/gone.md"];
+  const done = [
+    "done",
+    "--plan",
+    "cart-extras",
+    "--task",
+    "1",
+    "feat: Ship it",
+    ...credit,
+    "--no-test",
+    "--",
+    "docs/specs/gone.md",
+  ];
   assert.match(w.wbc(done, tree).stderr, /gone\.md.*agreed/s);
 });
 
@@ -118,7 +129,10 @@ test("a task's commit can't change a spec the plan agreed", () => {
   w.write("docs/specs/cart.md", "# Cart\n\nEasier.\n", tree);
   w.write("shop.py", "total = 2\n", tree);
   const done = (...files: string[]) =>
-    w.wbc(["done", "--plan", "cart-extras", "--task", "1", "feat: Ship it", ...credit, "--", ...files], tree);
+    w.wbc(
+      ["done", "--plan", "cart-extras", "--task", "1", "feat: Ship it", ...credit, "--no-test", "--", ...files],
+      tree,
+    );
   assert.match(done("shop.py", "docs/specs/cart.md").stderr, /docs\/specs\/cart\.md.*agreed.*`plan` skill/s);
   assert.match(w.wbc(["next"]).stdout, /carry it on, don't redo it: docs\/specs\/cart\.md, shop\.py/);
   assert.equal(done("shop.py").status, 0);
@@ -184,7 +198,7 @@ for (const old of ["# Cart\n\nOld.\n", undefined])
     assert.equal(w.read(join(next, "docs/specs/cart.md")), `${CART}\nLinted.\n`);
     w.write("shop.py", "total = 2\n", next);
     const done = w.wbc(
-      ["done", "--plan", "cart-extras", "--task", "1", "feat: More", ...credit, "--", "shop.py"],
+      ["done", "--plan", "cart-extras", "--task", "1", "feat: More", ...credit, "--no-test", "--", "shop.py"],
       next,
     );
     assert.equal(done.status, 0, done.stderr);
@@ -213,7 +227,7 @@ test("a plan from before specs lived on its branch carries on once begun, and el
   w.git(["switch", "-qc", "feat/cart-extras"]);
   w.write("docs/specs/cart.md", CART);
   w.write("shop.py", "total = 2\n");
-  const { status, stderr } = w.wbc(["done", "feat: Ship it", ...credit, "--", "shop.py"]);
+  const { status, stderr } = w.wbc(["done", "feat: Ship it", ...credit, "--no-test", "--", "shop.py"]);
   assert.equal(status, 0, stderr);
   assert.equal(w.git(["show", "--name-only", "--format=", "HEAD"]), "docs/specs/cart.md\nshop.py");
   assert.match(w.read(join(begun, "status.md")), /@/);

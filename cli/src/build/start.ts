@@ -176,7 +176,7 @@ function onBranch<T>(top: string, branch: string, base: string | undefined, work
   }
 }
 
-/** Runs each check, refusing any that changes a file: it would do so again before every commit. */
+/** Runs each check, refusing any that changes a file: what it changed at the PR's end would be in no commit. */
 function tryChecks(top: string, checks: string[]): { check: string; code: number; out: string }[] {
   const before = ask(["diff", "HEAD"], top);
   const waiting = changes(top).map(({ path }) => path);
