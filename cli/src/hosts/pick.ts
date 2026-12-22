@@ -31,7 +31,8 @@ export function linked(url: string): { repo: Repo; kind: "pull" | "issue"; numbe
     const [, site, path, what, number] = LINKS[host].exec(url) ?? [];
     if (!site || !path) continue;
     const kind = what === "pull" || what === "merge_requests" ? "pull" : "issue";
-    return { repo: { host, site, path }, kind, number: Number(number) };
+    // Its host's tool knows a site by its name alone, whatever port its pages are on.
+    return { repo: { host, site: site.replace(/:\d+$/, ""), path }, kind, number: Number(number) };
   }
   return undefined;
 }

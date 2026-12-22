@@ -14,6 +14,8 @@ type PullJson = {
   baseRefName: string;
   headRefName: string;
   headRefOid: string;
+  baseRefOid?: string;
+  isCrossRepository?: boolean;
   mergeCommit?: { oid: string } | null;
   reviewDecision?: string;
   latestReviews?: { state: string }[];
@@ -22,7 +24,7 @@ type PullJson = {
   closingIssuesReferences?: { url: string }[];
 };
 const PULL =
-  "number,url,title,body,author,state,isDraft,baseRefName,headRefName,headRefOid,mergeCommit,reviewDecision,latestReviews,mergeable,statusCheckRollup,closingIssuesReferences";
+  "number,url,title,body,author,state,isDraft,baseRefName,headRefName,headRefOid,baseRefOid,isCrossRepository,mergeCommit,reviewDecision,latestReviews,mergeable,statusCheckRollup,closingIssuesReferences";
 const NO_PULL = /no pull requests found|could not resolve to a pullrequest/i;
 
 type Said = { author: Who; body: string; url: string; createdAt?: string; submittedAt?: string };
@@ -61,7 +63,6 @@ const PASSED = ["SUCCESS", "NEUTRAL", "SKIPPED"];
 /** GitHub, through gh. Every call names its site, so one on GitHub Enterprise goes there and not to github.com. */
 export function github({ site, path }: Repo, cwd: string): CodeHost {
   const gh = tool("gh", site, cwd);
-  const web = `https://${site}/${path}`;
   const here = ["--repo", `${site}/${path}`];
   const [owner = "", name = ""] = path.split("/");
   let login: string | undefined;
@@ -89,6 +90,8 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
     branch: json.headRefName,
     head: json.headRefOid,
     ...(json.mergeCommit ? { mergedAs: json.mergeCommit.oid } : {}),
+    ...(json.baseRefOid ? { onto: json.baseRefOid } : {}),
+    fork: json.isCrossRepository ?? false,
     checks: standingOf(json.statusCheckRollup),
     review: reviewOf(json),
     conflicts: json.mergeable === "CONFLICTING" ? "yes" : json.mergeable === "MERGEABLE" ? "no" : "unknown",
@@ -191,9 +194,10 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
       const { title, url } = gh.read<{ title: string; url: string }>(ran.out);
       return { key: `#${number}`, title, url };
     },
+    blocked: () => undefined,
     ref: (number) => `refs/pull/${number}/head`,
-    link: (commit, file, from, to) =>
-      `${web}/blob/${commit}/${file}#L${from}${to !== undefined && to !== from ? `-L${to}` : ""}`,
+    link: ({ url, head }, file, from, to) =>
+      `${url.replace(/\/pull\/\d+$/, "")}/blob/${head}/${file}#L${from}${to !== undefined && to !== from ? `-L${to}` : ""}`,
 
     open: ({ title, body, base, branch, draft }) => {
       const made = gh.asks(
@@ -217,22 +221,25 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
     // With --repo, --delete-branch leaves the local branch and its checkout be, which `wbc branch prune` checks first.
     merge: ({ number, head }, squash) => {
       const how = squash ? ["--squash", "--subject", squash.subject, "--body-file", "-"] : ["--merge"];
-      gh.asks(
-        ["pr", "merge", `${number}`, ...here, ...how, "--match-head-commit", head, "--delete-branch"],
-        squash?.body,
-      );
+      const args = ["pr", "merge", `${number}`, ...here, ...how, "--match-head-commit", head];
+      const ran = gh.tries([...args, "--delete-branch"], squash?.body);
+      // A base with a merge queue takes it only without that flag, and queues it.
+      if (ran.code && /merge queue/i.test(ran.err)) gh.asks(args, squash?.body);
+      else if (ran.code) throw gh.failed(ran);
     },
     review: (pull, comments, verdict, sent) => {
       const placed = comments.filter(({ place }) => place);
+      const general = comments.filter(({ place }) => !place);
       const event = { comment: "COMMENT", approve: "APPROVE", "request changes": "REQUEST_CHANGES" }[verdict];
-      // One call, which GitHub takes whole or not at all.
-      if (placed.length || verdict !== "comment") {
-        post(`pulls/${pull.number}/reviews`, { commit_id: pull.head, event, comments: placed.map(asComment) });
-        sent(placed);
-      }
-      for (const each of comments.filter(({ place }) => !place)) {
-        sent([each], comment(pull, each.body));
-      }
+      // GitHub takes no request for changes without a word: with none on a line, a general one is the review's own.
+      const own = verdict === "request changes" && !placed.length ? general.shift() : undefined;
+      for (const each of general) sent([each], comment(pull, each.body));
+      if (!placed.length && verdict === "comment") return;
+      // One call, which GitHub takes whole or not at all, and last, so a post tried again never repeats the verdict.
+      const said = { commit_id: pull.head, event, ...(own && { body: own.body }), comments: placed.map(asComment) };
+      const { html_url } = post<{ html_url?: string }>(`pulls/${pull.number}/reviews`, said);
+      if (own) sent([own], html_url);
+      else sent(placed);
     },
     comment,
     // A general comment has no thread to answer in.

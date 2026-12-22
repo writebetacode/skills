@@ -14,6 +14,8 @@ type PullJson = {
   draft?: boolean;
   target_branch: string;
   source_branch: string;
+  source_project_id?: number;
+  target_project_id?: number;
   sha: string;
   merge_commit_sha?: string | null;
   squash_commit_sha?: string | null;
@@ -34,6 +36,8 @@ type NoteJson = {
   resolved?: boolean;
   position?: { new_path?: string; old_path?: string; new_line?: number | null; old_line?: number | null };
 };
+
+const isFork = ({ source_project_id: from, target_project_id: to }: PullJson) => from !== to;
 
 /** GitLab keeps a draft in its title. */
 const DRAFT = /^\s*(?:\[draft\]|\(draft\)|draft:)\s*/i;
@@ -93,6 +97,8 @@ export function gitlab({ site, path }: Repo, cwd: string): CodeHost {
       branch: json.source_branch,
       head: json.sha,
       ...(json.state === "merged" ? { mergedAs } : {}),
+      ...(json.diff_refs ? { onto: json.diff_refs.base_sha } : {}),
+      fork: isFork(json),
       checks: standingOf(json.head_pipeline),
       review: reviewOf(json),
       conflicts: json.has_conflicts ? "yes" : isTold ? "no" : "unknown",
@@ -106,7 +112,8 @@ export function gitlab({ site, path }: Repo, cwd: string): CodeHost {
       let number = ref;
       if (typeof number === "string") {
         const query = `merge_requests?source_branch=${encodeURIComponent(number)}&order_by=created_at&sort=desc&per_page=20`;
-        const found = read<PullJson[]>(query);
+        // A fork's branch of that name isn't this repo's.
+        const found = read<PullJson[]>(query).filter((each) => !isFork(each));
         const first = found.find(({ state }) => state === "opened") ?? found[0];
         if (!first) return undefined;
         number = first.iid;
@@ -153,7 +160,7 @@ export function gitlab({ site, path }: Repo, cwd: string): CodeHost {
           {
             id,
             url: noteUrl(pull, first.id),
-            general: !position,
+            general: !position && !canResolve.length,
             resolved: canResolve.length > 0 && canResolve.every(({ resolved }) => resolved),
             ...(file ? { path: file } : {}),
             ...(line ? { line } : {}),
@@ -171,9 +178,16 @@ export function gitlab({ site, path }: Repo, cwd: string): CodeHost {
       const issue = find<{ title: string; web_url: string }>(`issues/${number}`);
       return issue && { key: `#${number}`, title: issue.title, url: issue.web_url };
     },
+    // Publishing a review sends every draft there is, one of the user's own too.
+    blocked: ({ number, url }) => {
+      const waiting = read<unknown[]>(`merge_requests/${number}/draft_notes?per_page=100`).length;
+      return waiting
+        ? `${waiting} comments of yours are drafts on ${url} already, and publishing sends every draft: publish or delete them there first`
+        : undefined;
+    },
     ref: (number) => `refs/merge-requests/${number}/head`,
-    link: (commit, file, from, to) =>
-      `${web}/-/blob/${commit}/${file}#L${from}${to !== undefined && to !== from ? `-${to}` : ""}`,
+    link: ({ url, head }, file, from, to) =>
+      `${url.replace(/\/merge_requests\/\d+$/, "")}/blob/${head}/${file}#L${from}${to !== undefined && to !== from ? `-${to}` : ""}`,
 
     open: ({ title, body, base, branch, draft }) => {
       const made = send("POST", "merge_requests", {
@@ -206,11 +220,6 @@ export function gitlab({ site, path }: Repo, cwd: string): CodeHost {
     review: (pull, comments, verdict, sent) => {
       const drafts = `merge_requests/${pull.number}/draft_notes`;
       if (comments.length) {
-        const waiting = read<unknown[]>(`${drafts}?per_page=100`).length;
-        if (waiting)
-          throw new Refused(
-            `${waiting} comments of yours are drafts on ${pull.url} already, and publishing sends every draft: publish or delete them there first`,
-          );
         const refs = single(pull.number)?.diff_refs;
         const made: number[] = [];
         try {

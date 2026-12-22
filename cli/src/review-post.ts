@@ -36,7 +36,7 @@ function read(cwd: string, given: string): Review {
     const place = placeOf(hunks, path, from, to);
     const lines = from === to ? `${from}` : `${from}-${to}`;
     // A host refuses a comment outside the diff, so there it goes on the pull request, linking its lines.
-    const link = `\n\nOn [${path}:${lines}](${code.link(pull.head, path, from, to)}).`;
+    const link = `\n\nOn [${path}:${lines}](${code.link(pull, path, from, to)}).`;
     comments.set(entry, place ? { place, body } : { body: body + link });
   }
   return { file, found, entries, comments, ...(seen === pull.head ? {} : { moved: at }) };
@@ -97,50 +97,56 @@ export function postReview(cwd: string, given: string, verdict: Verdict): string
     return `nothing to post on ${pull.url}${tidied(cwd, file)}`;
 
   let threads = code.threads(pull);
-  const done: string[] = [];
-  const waiting = new Set(entries);
+  const done = new Map<Entry, string>();
+  const isLeft = (entry: Entry) => !done.has(entry);
   const sent = (entry: Entry, url?: string) => {
     markSent(file, entry, url);
-    waiting.delete(entry);
-    done.push(`- ${entry.number}${url ? `: ${url}` : ""}`);
+    done.set(entry, `- ${entry.number}${url ? `: ${url}` : ""}`);
   };
-  const failed = (error: unknown): Refused => {
-    const why = error instanceof Error ? error.message : `${error}`;
-    const left = [...waiting].map(({ number }) => number);
-    const went = done.length ? `sent, and marked in the file:\n${done.join("\n")}` : "nothing was sent";
-    const rest = left.length ? `\nnot sent: ${left.join(", ")}. The same command again sends only those` : "";
-    return new Refused(`${why}\n\n${went}${rest}`);
-  };
+  const outcome = () => entries.flatMap((entry) => done.get(entry) ?? []);
+  for (const entry of entries) {
+    const there = alreadySaid(threads, comments.get(entry)?.body ?? entry.body);
+    if (there) sent(entry, there.url);
+  }
+  const fresh = new Map([...comments].filter(([entry]) => isLeft(entry)).map(([entry, it]) => [it, entry]));
+  // Comments there already took the request for changes with them.
+  const asks = verdict === "request changes";
+  if (asks && !comments.size)
+    throw new Refused("asking for changes takes a comment saying which: nothing here is left to post as one");
+  let isGiven = verdict === "comment" || (asks && !fresh.size);
 
   try {
-    for (const entry of entries) {
-      const there = alreadySaid(threads, comments.get(entry)?.body ?? entry.body);
-      if (there) sent(entry, there.url);
-    }
-    const fresh = new Map([...comments].filter(([entry]) => waiting.has(entry)).map(([entry, it]) => [it, entry]));
-    if (verdict === "request changes" && !fresh.size)
-      throw new Refused("asking for changes takes a comment saying which: nothing here is left to post as one");
-    if (fresh.size || verdict !== "comment")
-      code.review(pull, [...fresh.keys()], verdict, (out, url) => {
-        // Marked before anything else can fail, then again once the host says where each one is.
-        const went = out.flatMap((comment) => fresh.get(comment) ?? []);
-        for (const entry of went) markSent(file, entry, url);
-        if (!url) threads = tried(() => code.threads(pull)) ?? threads;
-        for (const entry of went) sent(entry, url ?? alreadySaid(threads, comments.get(entry)?.body ?? "")?.url);
-      });
-    for (const entry of [...waiting]) {
+    const why = fresh.size ? code.blocked(pull) : undefined;
+    if (why) throw new Refused(why);
+    // Replies first and the verdict last, so what a failure leaves is always what the same command would send.
+    for (const entry of entries.filter(isLeft)) {
       if (entry.kind !== "reply") continue;
       const thread = threadAt(threads, entry.thread);
       if (!thread) throw new Refused(`${entry.number}: no thread at ${entry.thread}`);
       sent(entry, code.reply(pull, thread, entry.body));
     }
+    if (fresh.size || !isGiven)
+      code.review(pull, [...fresh.keys()], verdict, (out, url) => {
+        // Marked before anything else can fail, then again once the host says where each one is.
+        const went = out.flatMap((comment) => fresh.get(comment) ?? []);
+        for (const entry of went) sent(entry, url);
+        if (!url) threads = tried(() => code.threads(pull)) ?? threads;
+        for (const entry of went) sent(entry, url ?? alreadySaid(threads, comments.get(entry)?.body ?? "")?.url);
+      });
+    isGiven = true;
   } catch (error) {
-    throw failed(error);
+    if (!(error instanceof Refused)) throw error;
+    const went = done.size ? `sent, and marked in the file:\n${outcome().join("\n")}` : "nothing was sent";
+    const numbers = entries.filter(isLeft).map(({ number }) => number);
+    const left = [...numbers, ...(isGiven ? [] : [asks ? "the request for changes" : "the approval"])].join(", ");
+    throw new Refused(
+      `${error.message}\n\n${went}${left && `\nnot sent: ${left}. The same command again sends only those`}`,
+    );
   }
 
   const verdicts = { comment: [], approve: ["approved"], "request changes": ["changes requested"] }[verdict];
   const settled = resolves.map((url) => settle(file, found, threads, url));
-  return [`posted on ${pull.url}`, ...done, ...verdicts, ...settled].join("\n") + tidied(cwd, file);
+  return [`posted on ${pull.url}`, ...outcome(), ...verdicts, ...settled].join("\n") + tidied(cwd, file);
 }
 
 function tried<T>(what: () => T): T | undefined {

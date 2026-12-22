@@ -215,14 +215,19 @@ export function pullLog(cwd: string, given: string, job: string): string {
   return `${lines.slice(-100).join("\n")}\n\nall ${lines.length} lines: ${file}`;
 }
 
-/** Fetches a pull request's base and its commits, a fork's too, and says where the two parted. */
+/**
+ * Fetches a pull request's base and its commits, a fork's too, and says where the two parted: once it's merged, from
+ * its base as it was, since the base now holds its commits.
+ */
 export function fetchPull(cwd: string, { code, pull }: Found): { base: string } {
   const { code: failed, err } = reach(["fetch", "-q", "origin", pull.base], cwd);
   if (failed) throw new Refused(`couldn't fetch ${pull.base} from origin: ${err.trim()}`);
   const isHere = () => git(["cat-file", "-e", `${pull.head}^{commit}`], cwd).code === 0;
   for (const ref of [pull.branch, code.ref(pull.number)]) if (!isHere()) reach(["fetch", "-q", "origin", ref], cwd);
   if (!isHere()) throw new Refused(`couldn't fetch ${pull.name}'s commit ${pull.head} from origin`);
-  const { code: none, out } = git(["merge-base", pull.head, `refs/remotes/origin/${pull.base}`], cwd);
+  const { state, onto } = pull;
+  const isThere = state === "merged" && onto && git(["cat-file", "-e", `${onto}^{commit}`], cwd).code === 0;
+  const { code: none, out } = git(["merge-base", pull.head, isThere ? onto : `refs/remotes/origin/${pull.base}`], cwd);
   if (none) throw new Refused(`${pull.name} and origin/${pull.base} share no history`);
   return { base: out.trim() };
 }
@@ -265,7 +270,8 @@ export function mergePull(
   if (pull.draft) throw new Refused(`${name} is a draft: mark it ready first (\`wbc pr edit ${pull.number} --ready\`)`);
   fetchPull(cwd, found);
   // Merging deletes the branch there, and pruning the one here.
-  const ahead = hasBranch(branch, cwd) ? unpushed(cwd, branch, head) : [];
+  const isHere = !pull.fork && hasBranch(branch, cwd);
+  const ahead = isHere ? unpushed(cwd, branch, head) : [];
   if (ahead.length)
     throw new Refused(
       `${name} not merged: ${branch} here has commits origin lacks. Push them, or drop them:\n${ahead.join("\n")}`,
@@ -276,19 +282,42 @@ export function mergePull(
     throw new Refused(`${name} not merged, its checks haven't passed\n${said(checks)}${wait}`);
   }
   const squash = keepsCommits ? undefined : squashOf(cwd, pull, whysOf(bulletsOf(cwd, rangeOf(pull)), why));
-  code.merge(pull, squash);
-
+  // One refused may have gone in all the same, as when deleting its branch is what failed.
+  const refused = triedTo(() => code.merge(pull, squash));
+  let after = refused ? undefined : code.pull(pull.number);
+  if (refused && triedTo(() => (after = code.pull(pull.number))))
+    throw new Refused(
+      `${refused.message}\nwhether ${name} is merged is unknown, since it couldn't be read after: ${url}`,
+    );
   // The host may only have queued it, and may take a moment to say either.
-  let after = code.pull(pull.number);
-  for (let i = 0; i < 3 && after?.state === "open"; i++) {
+  for (let i = 0; i < 3 && !refused && after?.state === "open"; i++) {
     run("sleep", ["2"], cwd);
     after = code.pull(pull.number);
   }
   if (after?.state !== "merged")
-    throw new Refused(
-      `${name} isn't merged: the host took it, but only queued it, to merge once what it waits for is done. Its branch stays. ${url}`,
+    throw (
+      refused ??
+      new Refused(
+        `${name} isn't merged: the host took it, but only queued it, to merge once what it waits for is done. Its branch stays. ${url}`,
+      )
     );
-  const prune = `cd ${quote(mainOf(cwd))} && ${quote(wbc)} branch prune ${quote(branch)}`;
   const as = after.mergedAs ? ` as ${after.mergedAs}` : "";
-  return `merged ${name} into ${base}${as}${squash ? `: ${squash.subject}` : ""}\nnext, its branch here: ${prune}`;
+  return [
+    `merged ${name} into ${base}${as}${squash ? `: ${squash.subject}` : ""}`,
+    ...(refused ? [`but ${refused.message.replaceAll("\n", " ")}`] : []),
+    ...(pull.fork
+      ? []
+      : [`next, its branch here: cd ${quote(mainOf(cwd))} && ${quote(wbc)} branch prune ${quote(branch)}`]),
+  ].join("\n");
+}
+
+/** Does it, or gives why it was refused. */
+function triedTo(what: () => void): Refused | undefined {
+  try {
+    what();
+    return undefined;
+  } catch (error) {
+    if (error instanceof Refused) return error;
+    throw error;
+  }
 }

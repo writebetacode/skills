@@ -8,6 +8,46 @@ import { reviewed, reviewTests } from "./reviews.ts";
 const handed = (call = "") => JSON.parse(call.slice(call.indexOf("\n")).trim());
 reviewTests("github");
 
+test("on GitHub, changes are asked for in the review's own words when no comment is on a line", () => {
+  const w = hosted("github");
+  w.answer("gh", "api --method POST *pulls/7/reviews *", { id: 1, html_url: `${w.url}#pullrequestreview-1` });
+  const file = reviewed(w);
+  w.write(
+    file,
+    readFileSync(file, "utf8")
+      .replace(/## 1\.[\s\S]*?(?=## 2\.)/, "")
+      .replace(/## 3\.[\s\S]*?(?=## 4\.)/, ""),
+    "/",
+  );
+  const { status, stdout, stderr } = w.wbc(["review", "post", file, "--request-changes"]);
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /- 2: \S+#pullrequestreview-1\nchanges requested/);
+  const [review, ...more] = w.writes();
+  assert.deepEqual(more, []);
+  const { event, body, comments } = handed(review);
+  assert.deepEqual([event, comments], ["REQUEST_CHANGES", []]);
+  assert.match(body, /^<!-- review:2 -->\nquestion/);
+});
+
+test("on GitLab, a thread that's on no line but can be resolved is one, not a general comment", () => {
+  const w = hosted("gitlab");
+  const note = {
+    id: 9500,
+    type: "DiscussionNote",
+    author: { username: "eval-user" },
+    created_at: "2026-12-15T10:00:00Z",
+  };
+  const said = { ...note, body: "Are carts in scope?", system: false, resolvable: true, resolved: false };
+  w.answer("glab", "api */discussions[?]*", [{ id: "d5", individual_note: false, notes: [said] }]);
+  w.answer("glab", "api --method PUT */discussions/d5 *", {});
+  const threads = w.wbc(["pr", "threads", "7"]).stdout;
+  assert.match(
+    threads,
+    /^!7: 1 unresolved threads, 0 general comments\n\nthread: \S+#note_9500\non the whole pull request, unresolved\n/,
+  );
+  assert.equal(w.wbc(["thread", "resolve", `${w.url}#note_9500`]).stdout, `resolved ${w.url}#note_9500\n`);
+});
+
 test("on GitLab, a post stops at drafts already waiting there, which publishing would send too", () => {
   const w = hosted("gitlab");
   w.answer("glab", "api */draft_notes[?]*", [{ id: 4, note: "Half a thought" }]);

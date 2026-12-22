@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { isSame, linked, repoOf } from "../src/hosts/pick.ts";
 import { splice } from "../src/pull.ts";
 import { hosted } from "./hosts.ts";
 import { pullTests } from "./pulls.ts";
@@ -28,6 +29,34 @@ test("a merge's subject takes the (#7) ending where the base's history has it", 
   w.pull({ state: "merged" });
   w.pull({}, true);
   assert.match(w.wbc(["pr", "merge", "7", "--why", "One"]).stdout, /feat: Save carts for later \(#7\)\n/);
+});
+
+test("a repo whose base has a merge queue takes it without the flag gh refuses there, and it's said as queued", () => {
+  const w = hosted("github");
+  w.answer("gh", "pr merge *", "");
+  w.answer("gh", "pr merge *--delete-branch*", "Cannot use `-d` or `--delete-branch` when merge queue enabled\n", 1);
+  const { status, stderr } = w.wbc(["pr", "merge", "--why", "1"]);
+  assert.equal(status, 1);
+  assert.match(stderr, /isn't merged: the host took it, but only queued it/);
+  assert.equal(w.writes().length, 2);
+});
+
+test("a branch a fork has too is looked up as this repo's own", () => {
+  const w = hosted("gitlab");
+  const own = { iid: 7, state: "opened", source_project_id: 1, target_project_id: 1 };
+  w.answer("glab", "api *merge_requests[?]source_branch=*", [{ ...own, iid: 9, source_project_id: 2 }, own]);
+  assert.match(w.wbc(["pr", "view"]).stdout, /^!7 /);
+  w.answer("glab", "api *merge_requests[?]source_branch=*", [{ ...own, iid: 9, source_project_id: 2 }]);
+  assert.equal(w.wbc(["pr", "view"]).stdout, "none\n");
+});
+
+test("a site on a port of its own is the one its links name", () => {
+  const w = hosted("gitlab");
+  w.git(["remote", "set-url", "origin", "https://gitlab.corp.test:8443/acme/shop.git"]);
+  const link = linked("https://gitlab.corp.test:8443/acme/shop/-/merge_requests/7");
+  assert.ok(link && isSame(link.repo, repoOf(w.repo)));
+  // glab knows a site by its name alone.
+  assert.equal(link.repo.site, "gitlab.corp.test");
 });
 
 test("another repo's pull request is read by its link, and merged only from its own checkout", () => {

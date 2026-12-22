@@ -47,18 +47,25 @@ export type Pulled = Partial<{
   head: string;
   checks: "pass" | "fail" | "pending" | "none";
   mergedAs: string;
+  branch: string;
+  /** The commit of its base the host last compared it with. */
+  onto: string;
+  fork: boolean;
 }>;
 
 const AS: Record<HostName, (json: Json, pulled: Pulled) => Json> = {
-  github: (json, { state = "open", draft = false, title, body, mine = true, head, checks = "pass", mergedAs }) => ({
+  github: (json, { state = "open", draft = false, title, body, mine = true, head, checks = "pass", ...more }) => ({
     ...json,
+    isCrossRepository: more.fork ?? false,
+    ...(more.branch ? { headRefName: more.branch } : {}),
+    ...(more.onto ? { baseRefOid: more.onto } : {}),
+    ...(more.mergedAs ? { mergeCommit: { oid: more.mergedAs } } : {}),
     state: state.toUpperCase(),
     isDraft: draft,
     ...(title === undefined ? {} : { title }),
     ...(body === undefined ? {} : { body }),
     ...(mine ? {} : { author: { login: "dana" } }),
     headRefOid: head,
-    ...(mergedAs ? { mergeCommit: { oid: mergedAs } } : {}),
     statusCheckRollup:
       checks === "none"
         ? []
@@ -70,15 +77,19 @@ const AS: Record<HostName, (json: Json, pulled: Pulled) => Json> = {
             },
           ],
   }),
-  gitlab: (json, { state = "open", draft = false, title, body, mine = true, head, checks = "pass", mergedAs }) => ({
+  gitlab: (json, { state = "open", draft = false, title, body, mine = true, head, checks = "pass", ...more }) => ({
     ...json,
+    source_project_id: more.fork ? 99 : json.project_id,
+    target_project_id: json.project_id,
+    ...(more.branch ? { source_branch: more.branch } : {}),
+    ...(more.onto ? { diff_refs: { base_sha: more.onto, start_sha: "bbb", head_sha: head } } : {}),
+    ...(more.mergedAs ? { merge_commit_sha: more.mergedAs } : {}),
     state: state === "open" ? "opened" : state,
     draft,
     title: `${draft ? "Draft: " : ""}${title ?? json.title}`,
     ...(body === undefined ? {} : { description: body }),
     ...(mine ? {} : { author: { id: 2, username: "dana" } }),
     sha: head,
-    ...(mergedAs ? { merge_commit_sha: mergedAs } : {}),
     head_pipeline:
       checks === "none"
         ? null

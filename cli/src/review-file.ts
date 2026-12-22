@@ -26,7 +26,7 @@ export function fetchReview(cwd: string, given?: string): string {
     ? git(["checkout", "-q", "--detach", pull.head], copy)
     : git(["worktree", "add", "-q", "--detach", copy, pull.head], main);
   if (failed) throw new Refused(`couldn't check ${pull.name} out in ${copy}: ${err.trim()}`);
-  const links = code.link(pull.head, "<path>", "<line>", "<last line>");
+  const links = code.link(pull, "<path>", "<line>", "<last line>");
   return `head: ${pull.head}\nbase: ${base}\ncode: ${copy}\npermalink: ${links}`;
 }
 

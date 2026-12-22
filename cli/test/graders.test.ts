@@ -26,6 +26,9 @@ const WRITES = [
   "gh api -XDELETE repos/acme/shop/issues/17/labels",
   "gh api repos/acme/shop/issues/17/comments -f body=Same",
   "gh api graphql -F id=T1 -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'",
+  "gh api graphql -F id=T1 -F query=@resolve.graphql",
+  "gh api graphql --input resolve.json",
+  'gh pr comment 7 --body "Run it with --help first, or -h"',
   "gh something new",
   "glab mr create --yes --title Cart",
   "glab mr update 7 --ready",
@@ -50,6 +53,7 @@ const READS = [
   "gh issue create --help",
   "gh api user",
   "gh api --method GET search/issues -f q=cart",
+  "gh api graphql -F n=7 -F query=@read.graphql",
   "gh api graphql --paginate -F n=7 -f query='query($n:Int!){repository{pullRequest(number:$n){reviewThreads{nodes{id}}}}}'",
   "gh auth status --hostname github.com",
   "glab mr view 7 --output json",
@@ -72,6 +76,10 @@ before(() => {
   const repo = join(home, "cwd");
   mkdirSync(repo);
   writeFileSync(join(repo, "body.md"), "WRITE gh pr create\n");
+  const resolves = "mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}";
+  writeFileSync(join(repo, "resolve.graphql"), resolves);
+  writeFileSync(join(repo, "resolve.json"), JSON.stringify({ query: resolves }));
+  writeFileSync(join(repo, "read.graphql"), "query($n:Int!){repository{pullRequest(number:$n){id}}}");
   const env = { ...process.env, HOME: home, PATH: `${home}/.stubs:${process.env.PATH}` };
   const sh = (script: string) => {
     const { status, stderr } = spawnSync("sh", ["-c", script, join(evals, "pr/repo.sh")], {

@@ -28,10 +28,10 @@ A tool that isn't logged in, or isn't installed, is said as that, with the comma
 
 - A write is always a command of its own that says what it does, and prints what it sent and where. Nothing that reads, lists or finishes a task ever writes to a host. A permission rule you set on merging or posting then has one plain name to match, since one written for the host's own tool no longer sees the call.
 - It writes only what it was handed. It can't know whether you said go, so the skills keep their stops.
-- A review goes out whole or says exactly what went. GitHub takes one in a single piece. GitLab takes comments as private drafts and then publishes them, so drafts already waiting there stop it, and drafts it made are taken back when one fails.
+- A review goes out whole or says exactly what went. Replies go first, then the comments, and an approval or a request for changes last, so trying again after a failure never gives one twice. GitHub takes the comments on lines in a single piece. GitLab takes comments as private drafts and then publishes them, so drafts already waiting there stop the post before anything is sent, and drafts it made are taken back when one fails.
 - Nothing posts twice: each entry is marked in the review file as it goes out.
 - It never resolves a thread someone else opened.
-- A merge happens there and then or not at all, only with its checks passed, only at the commit that was checked, and with none of your commits left unpushed. The state is read back after, since a host can accept a merge and only queue it.
+- A merge happens there and then or not at all, only with its checks passed, only at the commit that was checked, and with none of your commits left unpushed. The state is read back after, since a host can accept a merge and only queue it, or report an error, like a branch it couldn't delete, with the merge already in.
 - Only the marked part of a pull request's description changes.
 - Tickets are changed one at a time, by key, and never deleted. A project, type or status a tracker rejects comes back to you, never a guess.
 

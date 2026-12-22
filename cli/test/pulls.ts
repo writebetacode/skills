@@ -240,6 +240,41 @@ Saves a cart, for #142.`;
     assert.equal(w.writes().length, 1);
   });
 
+  test(`${host}: a merge that went in though the tool failed after it is said as merged, with what it said`, () => {
+    const w = hosted(host);
+    w.pull({ state: "merged", mergedAs: "abc123" });
+    w.pull({}, true);
+    const words = "failed to delete remote branch feat/saved-carts: HTTP 403\n";
+    w.answer(w.cli, host === "github" ? "pr merge *" : "api --method PUT */merge *", words, 1);
+    const said = says(w, ["pr", "merge", ...why]);
+    assert.match(said, /^merged \S+ into main as abc123[^\n]*\nbut \w+ [^\n]*HTTP 403[^\n]*\nnext, /);
+    w.pull();
+    refuses(w, ["pr", "merge", ...why], /HTTP 403[^\n]*\n$/);
+  });
+
+  test(`${host}: a merge that failed and can't be read after is said as unknown`, () => {
+    const w = hosted(host);
+    const read = host === "github" ? "pr view *" : "api *merge_requests/7 *";
+    w.answer(w.cli, read, "HTTP 502: try again\n", 1);
+    w.pull({}, true);
+    // GitLab is asked for its checks too.
+    if (host === "gitlab") w.pull({}, true);
+    w.answer(w.cli, host === "github" ? "pr merge *" : "api --method PUT */merge *", "HTTP 502: try again\n", 1);
+    refuses(w, ["pr", "merge", ...why], /HTTP 502[^\n]*\nwhether \S+ is merged is unknown/);
+  });
+
+  test(`${host}: a fork's branch is never taken for the one here of that name`, () => {
+    const w = hosted(host);
+    merges(w);
+    w.git(["switch", "-q", "main"]);
+    w.write("other.py", "x = 1\n");
+    w.commit("feat: Never pushed");
+    const fork = { branch: "main", fork: true };
+    w.pull({ ...fork, state: "merged", mergedAs: "abc123" });
+    w.pull(fork, true);
+    assert.match(says(w, ["pr", "merge", "7", ...why]), /^merged \S+ into main as abc123: [^\n]*$/);
+  });
+
   test(`${host}: a squash asks for its whys, listing the commits' own`, () => {
     const w = hosted(host);
     const bullets = "1. A saved cart has to come back\n2. Shoppers lose their cart when they leave";

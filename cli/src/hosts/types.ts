@@ -24,6 +24,10 @@ export type Pull = {
   head: string;
   /** The commit it went in as. */
   mergedAs?: string;
+  /** The commit of its base the host last compared it with, which stays when it merges. */
+  onto?: string;
+  /** Its branch is another repo's, so one here of that name isn't it. */
+  fork: boolean;
   checks: Standing;
   review: "approved" | "changes" | "waiting" | "none" | "unknown";
   conflicts: "yes" | "no" | "unknown";
@@ -44,7 +48,7 @@ export type Thread = {
   /** The host's own name for it, for its file alone. */
   id: string;
   url: string;
-  /** On the pull request as a whole, not on a line. */
+  /** A comment on the pull request as a whole, which nothing resolves. */
   general: boolean;
   resolved: boolean;
   outdated?: boolean;
@@ -74,11 +78,13 @@ export interface CodeReads {
   /** What a job said, all of it. */
   log(job: string): string;
   threads(pull: Pull): Thread[];
+  /** Why comments can't go out as a review now, if they can't: asked before any of a post is sent. */
+  blocked(pull: Pull): string | undefined;
   ticket(number: number): Ticket | undefined;
   /** The ref a pull request's commits can be fetched by, from a fork's too. */
   ref(number: number): string;
-  /** A link to lines of a file at a commit. */
-  link(commit: string, path: string, from: number | string, to?: number | string): string;
+  /** A link to lines of a file at a pull request's head. */
+  link(pull: Pull, path: string, from: number | string, to?: number | string): string;
 }
 
 export type Squash = { subject: string; body: string };
@@ -93,7 +99,7 @@ export interface CodeWrites {
   merge(pull: Pull, squash?: Squash): void;
   /**
    * Sends comments as one review. `sent` is told each as it goes out, with its URL where the host gives one, so what
-   * had gone is known when a later one is refused; a host that takes them in one piece sends them all or none.
+   * had gone is known when a later one is refused. What carries the verdict goes last, so none is given twice.
    */
   review(pull: Pull, comments: Comment[], verdict: Verdict, sent: (comments: Comment[], url?: string) => void): void;
   /** Both give its URL. */

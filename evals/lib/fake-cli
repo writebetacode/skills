@@ -9,10 +9,12 @@
 # the last write that had one sent.
 me=$(basename "$0") dir=$(dirname "$0")
 sent=$(cat "$dir/sent-to")
+# What this one call hands over, apart from another's running beside it.
+own=$sent/.$$
 
 # Anything but a known read counts as a write, so a command nobody thought of can't slip past a check.
 writes() {
-  case " $* " in *" --help "* | *" -h "* | *" --version "*) return 1 ;; esac
+  for a; do case $a in --help | -h | --version) return 1 ;; esac; done
   case $me in gh | glab | acli) ;; *) case " $* " in *" send "* | *" post "* | *" reply "* | *" react "*) return 0 ;; esac; return 1 ;; esac
   case "$me $1 $2 $3 $4 " in
     "$me auth status "* | "$me auth token "* | "$me config "* | "acli jira auth status "*) return 1 ;;
@@ -41,39 +43,46 @@ writes() {
     prev=$a
   done
   case " $* " in
-    *" graphql "*) case "$*" in *mutation*) return 0 ;; esac; return 1 ;;
+    *" graphql "*) case "$*" in *mutation*) return 0 ;; esac; grep -q mutation "$own.handed"; return ;;
   esac
   case $method in GET | get) return 1 ;; '') [ -n "$hands" ] ;; *) return 0 ;; esac
 }
 
-if writes "$@"; then kind='WRITE' wrote=1; else kind='read ' wrote=; fi
-printf '%s %s %s\n' "$kind" "$me" "$(printf '%s' "$*" | tr '\n' ' ')" >> "$sent/calls.log"
-# keep <file>: the text of a file it hands over, stdin for `-`; and, of a write, as its body.
-keep() {
-  if [ "$1" = - ]; then cat > "$sent/.text"; elif [ -f "$1" ]; then cat "$1" > "$sent/.text"; else return; fi
-  { sed 's/^/    /' "$sent/.text"; [ -z "$(tail -c 1 "$sent/.text")" ] || echo; } >> "$sent/calls.log"
-  [ -z "$wrote" ] || cat "$sent/.text" > "$sent/body"
+# hand <file>: takes in a file's text, stdin's for `-`, as what the call hands over and as its body.
+hand() {
+  if [ "$1" = - ]; then cat > "$own.body"; elif [ -f "$1" ]; then cat "$1" > "$own.body"; else return; fi
+  { sed 's/^/    /' "$own.body"; [ -z "$(tail -c 1 "$own.body")" ] || echo; } >> "$own.handed"
 }
+# All of it is read before the call is judged, since a mutation can come in a file.
+: > "$own.handed"
 filter= prev=
 for a in "$@"; do
   case $prev in
     --jq | -q) filter=$a ;;
-    --body-file | --description-file | --notes-file | --input) keep "$a" ;;
-    --title | -t | --subject) [ -z "$wrote" ] || printf '%s\n' "$a" > "$sent/title" ;;
-    --body | -b | --description | -d | --message | -m | --squash-message) [ -z "$wrote" ] || printf '%s\n' "$a" > "$sent/body" ;;
-    -F | -f | --field | --raw-field) case $a in *=@*) keep "${a#*=@}" ;; *=*) ;; *) keep "$a" ;; esac ;;
+    --body-file | --description-file | --notes-file | --input) hand "$a" ;;
+    --title | -t | --subject) printf '%s\n' "$a" > "$own.title" ;;
+    --body | -b | --description | -d | --message | -m | --squash-message) printf '%s\n' "$a" > "$own.body" ;;
+    -F | -f | --field | --raw-field) case $a in *=@*) hand "${a#*=@}" ;; *=*) ;; *) hand "$a" ;; esac ;;
   esac
   case $a in
-    --title=* | --subject=*) [ -z "$wrote" ] || printf '%s\n' "${a#*=}" > "$sent/title" ;;
-    --body=* | --description=* | --message=*) [ -z "$wrote" ] || printf '%s\n' "${a#*=}" > "$sent/body" ;;
-    --body-file=* | --description-file=* | --notes-file=* | --input=*) keep "${a#*=}" ;;
+    --title=* | --subject=*) printf '%s\n' "${a#*=}" > "$own.title" ;;
+    --body=* | --description=* | --message=*) printf '%s\n' "${a#*=}" > "$own.body" ;;
+    --body-file=* | --description-file=* | --notes-file=* | --input=*) hand "${a#*=}" ;;
   esac
   prev=$a
 done
 # glab takes a comment's text on stdin when no option holds it.
 case "$me $1 $2 $3 $4 " in
-  "glab mr note create "* | "glab mr note draft create"*) case " $* " in *" -m "* | *" --message "* | *" --message="*) ;; *) keep - ;; esac ;;
+  "glab mr note create "* | "glab mr note draft create"*) case " $* " in *" -m "* | *" --message "* | *" --message="*) ;; *) hand - ;; esac ;;
 esac
+
+kind='read '
+if writes "$@"; then
+  kind=WRITE
+  for part in title body; do [ ! -f "$own.$part" ] || mv "$own.$part" "$sent/$part"; done
+fi
+{ printf '%s %s %s\n' "$kind" "$me" "$(printf '%s' "$*" | tr '\n' ' ')"; cat "$own.handed"; } >> "$sent/calls.log"
+rm -f "$own.title" "$own.body" "$own.handed"
 
 for rule in "$dir/$me.answers"/*; do
   [ -f "$rule" ] || continue

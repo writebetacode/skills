@@ -176,7 +176,7 @@ They'll share this code.`,
     const general = `<!-- review:2 -->\nquestion (non-blocking): Should this be in the README?\n\nOn [README.md:40](${link(w, "40")}).`;
     const reply = "<!-- review:3 -->\nGuests are next, in #143.\n\nThey'll share this code.";
     if (host === "github") {
-      const [review, comment = "", answer] = writes;
+      const [answer, comment = "", review] = writes;
       assert.equal(writes.length, 3);
       assert.deepEqual(handed(review), {
         commit_id: w.head(),
@@ -186,7 +186,7 @@ They'll share this code.`,
       assert.equal(comment.split("\n").slice(1).join("\n").replaceAll(/^ {4}/gm, ""), general);
       assert.deepEqual(handed(answer), { body: reply });
     } else {
-      const [first, second, publish, answer] = writes;
+      const [answer, first, second, publish] = writes;
       assert.equal(writes.length, 4);
       const code = (line: number) => `${createHash("sha1").update("saved.py").digest("hex")}_0_${line}`;
       assert.deepEqual(handed(first), {
@@ -255,30 +255,50 @@ They'll share this code.`,
     refuses(bare, ["review", "post", file, "--approve", "--request-changes"], /one or the other/, 2);
   });
 
-  test(`${host}: a review the host refuses says nothing went, and the next post sends it all once`, () => {
+  test(`${host}: a review the host refuses leaves nothing of it there, and the next post sends it whole`, () => {
     const w = hosted(host);
     takes(w);
     const refused = host === "github" ? "api --method POST *pulls/7/reviews *" : "api --method POST */bulk_publish *";
     w.answer(w.cli, refused, "HTTP 422: line must be part of the diff\n", "1 once" as "0 once");
     const file = reviewed(w);
-    const before = readFileSync(file, "utf8");
-    refuses(w, ["review", "post", file], /line must be part of the diff[\s\S]*nothing was sent\nnot sent: 1, 2, 3/);
-    assert.equal(readFileSync(file, "utf8"), before);
+    const left = host === "github" ? "- 2.*\\n- 3.*\\nnot sent: 1\\." : "- 3.*\\nnot sent: 1, 2\\.";
+    refuses(w, ["review", "post", file], new RegExp(`line must be part of the diff[\\s\\S]*in the file:\\n${left}`));
+    assert.match(readFileSync(file, "utf8"), /walked: 2026-12-20\n(?!posted)/);
     if (host === "gitlab")
       assert.equal(w.writes().filter((call) => /--method DELETE .*draft_notes\/51/.test(call)).length, 2);
-    says(w, ["review", "post", file]);
+    assert.match(says(w, ["review", "post", file]), /\n- 1/);
+    assert.match(readFileSync(file, "utf8"), /walked: 2026-12-20\nposted: /);
   });
 
-  test(`${host}: a post stopped halfway says what went, and again sends only the rest`, () => {
+  const verdicts = (w: Hosted) =>
+    w.writes().filter((call) => /"event":"(?!COMMENT)|\/approve |requested_changes/.test(call)).length;
+  for (const flags of [[], ["--approve"], ["--request-changes"]])
+    test(`${host}: a post${flags.map((flag) => ` with ${flag}`)} stopped halfway says what went, and again sends only the rest`, () => {
+      const w = hosted(host);
+      takes(w);
+      const post = ["review", "post", reviewed(w), ...flags];
+      const fails = (call: string) => w.answer(w.cli, call, "HTTP 502: try again\n", "1 once" as "0 once");
+      fails(host === "github" ? "api --method POST */replies *" : "api --method POST */discussions/*/notes *");
+      refuses(w, post, /HTTP 502[\s\S]*nothing was sent\nnot sent: 1, 2, 3[.,]/);
+      assert.equal(verdicts(w), 0);
+      fails(host === "github" ? "pr comment 7 *" : "api --method POST */draft_notes *");
+      refuses(w, post, /HTTP 502[\s\S]*sent, and marked in the file:\n- 3: \S+9100\nnot sent: 1, 2[.,]/);
+      assert.equal(verdicts(w), 0);
+      const before = w.writes().length;
+      assert.match(says(w, post), /^posted on \S+\n- 1.*\n- 2/);
+      assert.equal(verdicts(w), flags.length);
+      assert.doesNotMatch(w.writes().slice(before).join("\n"), /review:3 /);
+    });
+
+  test(`${host}: a review of a pull request merged since still goes on its lines`, () => {
     const w = hosted(host);
     takes(w);
-    const replies = host === "github" ? "api --method POST */replies *" : "api --method POST */discussions/*/notes *";
-    w.answer(w.cli, replies, "HTTP 502: try again\n", "1 once" as "0 once");
-    const file = reviewed(w);
-    refuses(w, ["review", "post", file], /HTTP 502[\s\S]*sent, and marked in the file:\n- 1.*\n- 2.*\nnot sent: 3\./);
-    const sent = w.writes().length;
-    assert.match(says(w, ["review", "post", file]), /^posted on \S+\n- 3: \S+9100$/);
-    assert.equal(w.writes().length, sent + 1);
+    const [file, onto, head] = [reviewed(w), w.git(["rev-parse", "main"]), w.head()];
+    w.git(["switch", "-q", "main"]);
+    w.git(["merge", "-q", "--no-ff", "-m", "Merge", "feat/saved-carts"]);
+    w.git(["push", "-q", "origin", "main"]);
+    w.pull({ state: "merged", mergedAs: w.git(["rev-parse", "main"]), onto, head });
+    assert.match(says(w, ["review", "list", file]), /saved\.py:4-5\na comment on that line/);
   });
 
   test(`${host}: what went out before a run could mark it isn't sent again`, () => {

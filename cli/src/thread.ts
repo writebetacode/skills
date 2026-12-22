@@ -24,7 +24,7 @@ export function showThreads(cwd: string, given: string | undefined, onlyOpen: bo
 }
 
 function shownAs({ url, general, resolved, outdated, path, line, notes, more }: Thread): string {
-  const place = general ? "general" : `on ${path ?? "a file"}${line ? `:${line}` : ""}`;
+  const place = general ? "general" : `on ${path ?? "the whole pull request"}${line ? `:${line}` : ""}`;
   const state = general && !resolved ? "" : `, ${resolved ? "resolved" : "unresolved"}${outdated ? ", outdated" : ""}`;
   const said = notes.map(
     (note) =>
