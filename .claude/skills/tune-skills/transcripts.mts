@@ -8,7 +8,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { clip } from "../../../cli/src/ai/log.ts";
-import { type Logged, sessionsSince } from "../../../cli/src/day/session-log.ts";
+import { type Logged, leftOutSaid, sessionsSince } from "../../../cli/src/day/session-log.ts";
 import { Refused } from "../../../cli/src/shell.ts";
 import { localDay } from "../../../cli/src/vault/check.ts";
 import { recordsFolder } from "../../../cli/src/vault/hub.ts";
@@ -57,7 +57,8 @@ try {
   const { found, unread } = sessionsSince(new Date(Date.now() - days * DAY));
   found.sort((a, b) => (a.start < b.start ? -1 : 1));
   console.log([`# Sessions of the past ${days} days (${why})`, found.flatMap(told).join("\n\n")].join("\n"));
-  if (unread.length) console.error(unread.join("\n"));
+  const missing = [...unread, ...leftOutSaid()];
+  if (missing.length) console.error(missing.join("\n"));
 } catch (error) {
   if (!(error instanceof Refused)) throw error;
   console.error(error.message);
