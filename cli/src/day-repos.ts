@@ -8,8 +8,8 @@ import { vaultFolder } from "./vault/root.ts";
 // Where the user works: read from what their coding sessions leave behind, Claude Code's and Antigravity CLI's alike.
 
 const isFolder = (path: string) => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
-const isUnder = (path: string, folder: string) => path === folder || path.startsWith(`${folder}/`);
-const isTemp = (path: string) => /^(?:\/private)?\/(?:tmp|var\/folders)\//.test(path);
+export const isUnder = (path: string, folder: string) => path === folder || path.startsWith(`${folder}/`);
+export const isTemp = (path: string) => /^(?:\/private)?\/(?:tmp|var\/folders)\//.test(path);
 
 /** Where each tool keeps its own things, and its sessions among them. */
 export function sessionFolders() {

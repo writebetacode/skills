@@ -2,11 +2,12 @@
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { localDay } from "../src/vault/check.ts";
 import { type Hosted, type HostName, hosted, NOTE } from "./hosts.ts";
+import { ranIn } from "./world.ts";
 
 const TODAY = localDay();
 const handed = (call = "") => JSON.parse(call.slice(call.indexOf("\n")).trim());
@@ -474,5 +475,26 @@ general
     takes(w);
     says(w, ["review", "post", reviewed(w)]);
     assert.ok(!existsSync(copy));
+  });
+
+  test(`${host}: reviews whose pull request is done are filed, and the rest stay where they are`, () => {
+    const w = hosted(host);
+    const done = () => says(w, ["review", "file", "--done"]).replaceAll(`${realpathSync(w.vault)}/`, "");
+    ranIn(w, w.repo);
+    assert.equal(done(), "no reviews are filed as active");
+    const file = reviewed(w);
+    assert.equal(done(), "nothing to file: 1 review is of a pull request still open");
+    w.write("reviews/shop/active/shop-8.md", "---\ntype: review\n---\n\n# Notes, with no link\n", w.vault);
+    const lost = w.url.replace(/7$/, "9");
+    w.write("reviews/shop/active/shop-9.md", `---\ntype: review\n---\n\n# [PR #9](${lost}): x\n`, w.vault);
+    w.pull({ state: "merged" });
+    if (host === "github") w.answer("gh", "pr view 9 *", "GraphQL: Could not resolve to a PullRequest\n", 1);
+    assert.match(
+      done(),
+      /^filed reviews\/shop\/merged\/shop-7\.md\nnot checked: reviews\/shop\/active\/shop-8\.md: no link to its pull request on its title line\nnot checked: reviews\/shop\/active\/shop-9\.md: \S.*$/,
+    );
+    assert.ok(!existsSync(file));
+    refuses(w, ["review", "file", "--done", "x.md"], /--done files every one/, 2);
+    refuses(w, ["review", "file", "x.md"], /merged or closed/, 2);
   });
 }

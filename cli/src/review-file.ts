@@ -1,10 +1,13 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { fetchPull, pullHere } from "./pull.ts";
+import { activeRepos } from "./day-repos.ts";
+import type { Pull } from "./hosts/types.ts";
+import { fetchPull, pullHere, pullOf } from "./pull.ts";
 import { mainCheckout, mainOf, repoName } from "./repo.ts";
-import { git, Refused } from "./shell.ts";
-import { moveNote, setProperty } from "./vault/note.ts";
+import { git, Refused, triedTo } from "./shell.ts";
+import { recordsFolder } from "./vault/hub.ts";
+import { linesOf, moveNote, setProperty } from "./vault/note.ts";
 
 /** Where a review keeps its copy of the code, by its file's name: <repo>-<number>. */
 const copyOf = (name: string) => join(tmpdir(), `review-${name}`);
@@ -43,6 +46,34 @@ export function fileReview(cwd: string, given: string, state: "merged" | "closed
   const to = moveNote(cwd, file, join(dirname(dirname(file)), state));
   setProperty(cwd, to, "status", [state]);
   return [...kept, `filed ${to}`].join("\n");
+}
+
+/**
+ * Files away each active review whose pull request is merged or closed, across the repos the user is active in. One it
+ * can't check is said with why, and stays.
+ */
+export function fileDone(cwd: string): string {
+  const files = activeRepos().flatMap((checkout) => {
+    const active = join(recordsFolder(cwd, "reviews", false, checkout), "active");
+    const names = existsSync(active) ? readdirSync(active).filter((name) => name.endsWith(".md")) : [];
+    return names.sort().map((name) => ({ checkout, file: join(active, name) }));
+  });
+  if (!files.length) return "no reviews are filed as active";
+  let open = 0;
+  const said = files.flatMap(({ checkout, file }) => {
+    const title = linesOf(file).find((line) => line.startsWith("# [")) ?? "";
+    const [, url] = /\]\(([^)]*)\)/.exec(title) ?? [];
+    let state: Pull["state"] = "open";
+    const lost = url
+      ? triedTo(() => (state = pullOf(checkout, url).pull.state))?.message.split("\n")[0]
+      : "no link to its pull request on its title line";
+    if (lost) return `not checked: ${file}: ${lost}`;
+    if (state !== "open") return fileReview(cwd, file, state, checkout);
+    open++;
+    return [];
+  });
+  const still = `${open === 1 ? "1 review is of a pull request" : `${open} reviews are of pull requests`} still open`;
+  return said.length ? said.join("\n") : `nothing to file: ${still}`;
 }
 
 /** Removes a review's copy of the code, never by force; what it kept, and why. */

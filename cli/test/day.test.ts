@@ -1,18 +1,23 @@
 import assert from "node:assert/strict";
-import { mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { COMMANDS } from "../src/commands.ts";
 import { githubReader } from "../src/hosts/reader.ts";
+import { localDay } from "../src/vault/check.ts";
 import { type Hosted, hosted } from "./hosts.ts";
+import { ranIn } from "./world.ts";
 
 const GH = "https://github.com/acme";
 const GL = "https://gitlab.acme.test/acme";
+/** What a reply no standup has listed yet says. */
+const SINCE = `(since ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" })})`;
 
 /** A world whose user works in the repo, their sources as given. */
 function working(daily: string | undefined, host: "github" | "gitlab" = "github") {
   const w = hosted(host);
-  if (daily !== undefined) writeFileSync(join(w.home, ".claude/CLAUDE.md"), `## Daily\n${daily}\n`);
+  if (daily !== undefined)
+    writeFileSync(join(w.home, ".claude/CLAUDE.md"), `## Vault\n- Knowledge: ~/my vault\n\n## Daily\n${daily}\n`);
   ranIn(w, w.repo);
   const inbox = () => says(w, ["day", "inbox"]);
   return { ...w, inbox };
@@ -22,13 +27,6 @@ const says = (w: Hosted, args: string[]) => {
   assert.equal(status, 0, stderr);
   return stdout.trimEnd();
 };
-/** A session of Claude Code's in a folder, by a path that reads the same but isn't in a temp folder, which are left out. */
-function ranIn(w: Hosted, folder: string) {
-  const real = realpathSync(folder);
-  const cwd = real.startsWith("/private/") ? `/private/.${real.slice(8)}` : `/.${real}`;
-  mkdirSync(join(w.home, ".claude/projects/shop"), { recursive: true });
-  writeFileSync(join(w.home, ".claude/projects/shop/s1.jsonl"), `${JSON.stringify({ type: "user", cwd })}\n`);
-}
 
 type Json = Record<string, unknown>;
 const nodes = (list: unknown[]) => ({ nodes: list });
@@ -144,7 +142,7 @@ test("what waits on you on GitHub: reviews, replies, update PRs, your PRs under 
 
 ## Replies owed
 
-- [Refunds](${GH}/shop/issues/9): mention, 2026-12-16
+- [Refunds](${GH}/shop/issues/9): mention ${SINCE}
 
 # Mine
 
@@ -156,7 +154,7 @@ test("what waits on you on GitHub: reviews, replies, update PRs, your PRs under 
 
 - [#4 Faster checkout](${GH}/shop/issues/4): open, perf. \`/wbc:build ${GH}/shop/pull/7\`
   - [Speed up checkout](${GH}/shop/pull/7): checks fail, waiting on review
-  - reply owed, 2026-12-15: [dana's comment](${GH}/shop/pull/7#dana-2026-12-15T10:00:00Z): Is the cached total cleared?
+  - reply owed: [dana's comment](${GH}/shop/pull/7#dana-2026-12-15T10:00:00Z): Is the cached total cleared? ${SINCE}
 - [Approved one](${GH}/shop/pull/21): checks pass, approved. \`/wbc:build ${GH}/shop/pull/21\`
 - [A draft](${GH}/shop/pull/22): a draft, checks pass, waiting on review. \`/wbc:build ${GH}/shop/pull/22\`
 
@@ -197,7 +195,7 @@ test("a comment on your PR as a whole is owed an answer until you've said someth
   ];
   github(w, { own: found([own(7, "Speed up checkout", { comments: nodes(comments) })]) });
   const said = w.inbox();
-  assert.match(said, /\[sam's comment\]\(\S+\): Two$/m);
+  assert.match(said, /\[sam's comment\]\(\S+\): Two \(since /);
   assert.doesNotMatch(said, /First|One|80%/);
   // Someone waits on an answer, so it isn't only waiting on them.
   assert.match(said, /## Your PRs[\s\S]*Speed up checkout/);
@@ -293,7 +291,7 @@ test("GitLab: reviews never answered or pushed to since, to-dos, your merge requ
 
 ## Replies owed
 
-- [Refunds](${GL}/shop/-/issues/9): directly addressed, 2026-12-16
+- [Refunds](${GL}/shop/-/issues/9): directly addressed ${SINCE}
 
 # Mine
 
@@ -301,7 +299,7 @@ test("GitLab: reviews never answered or pushed to since, to-dos, your merge requ
 
 - [#4 Faster checkout](${GL}/shop/-/work_items/4): open. \`/wbc:build ${GL}/shop/-/merge_requests/7\`
   - [Speed up checkout](${GL}/shop/-/merge_requests/7): checks fail, waiting on review
-  - reply owed, 2026-12-16: [dana's comment](${GL}/shop/-/merge_requests/7#note_5): Why?`,
+  - reply owed: [dana's comment](${GL}/shop/-/merge_requests/7#note_5): Why? ${SINCE}`,
   );
   assert.deepEqual(w.writes(), []);
 });
@@ -335,10 +333,7 @@ test("a mention on your own merge request or ticket shows there alone, a comment
   ]);
   const said = w.inbox();
   assert.doesNotMatch(said, /# For others/);
-  assert.match(
-    said,
-    /\[#4 Faster\][^\n]*\n {2}- reply owed, 2026-12-16: \[there\]\(\S+\/issues\/4#note_77\), mentioned/,
-  );
+  assert.match(said, /\[#4 Faster\][^\n]*\n {2}- reply owed: \[there\]\(\S+\/issues\/4#note_77\), mentioned \(since /);
 });
 
 test("a repo named for what a reader never sends is read like any other", () => {
@@ -356,11 +351,41 @@ test("the days it gives are yours, not the host's", () => {
   const night = "2026-12-15T03:00:00Z";
   const asked = { url: `${GH}/web/pull/12`, title: "Saved carts", createdAt: night, author: { login: "dana" } };
   const said = own(7, "Speed up checkout", { isDraft: true, comments: nodes([by("dana", "Why?", night)]) });
-  github(w, { asked: found([asked]), own: found([said]) }, [notice("mention", "Refunds", "issues/9", night)]);
+  github(w, { asked: found([asked]), own: found([said]) }, [notice("assign", "Refunds", "issues/9", night)]);
   const there = inZone(w, "America/New_York", "day inbox");
-  for (const words of [/opened 2026-12-14/, /mention, 2026-12-14/, /reply owed, 2026-12-14/])
-    assert.match(there, words);
+  for (const words of [/opened 2026-12-14/, /assign, 2026-12-14/]) assert.match(there, words);
   assert.match(inZone(w, "Asia/Tokyo", "day inbox"), /opened 2026-12-15/);
+});
+
+test("a reply owed says since when, and once it's aged out is named a last time, then left out", () => {
+  const w = working("- GitHub");
+  const [asked, named, gone] = ["Asked", "Named", "Gone"].map((body, i) =>
+    by("dana", body, `2026-11-0${i + 2}T10:00:00Z`),
+  );
+  const thread = (note: unknown) => ({ isResolved: false, comments: nodes([note]) });
+  const mine = own(7, "Speed up checkout", { reviewThreads: nodes([asked, named, gone].map(thread)) });
+  github(w, { own: found([mine]) }, [
+    notice("mention", "Old mention", "issues/9", "2026-11-02T10:00:00Z"),
+    // An assignment is no conversation: it stays until it's dealt with.
+    notice("assign", "Old assignment", "issues/8", "2026-11-02T10:00:00Z"),
+  ]);
+  const standup = (back: number, ...urls: (string | undefined)[]) => {
+    const day = localDay(-back);
+    const lines = urls.map((url) => `- [x](${url}): why (since then)\n`).join("");
+    w.write(`daily/${day}.md`, `---\ntype: day\n---\n\n## Standup\n\n${lines}`, w.vault);
+  };
+  standup(40, named?.url, gone?.url, `${GH}/shop/issues/9`, `${GH}/shop/issues/8`);
+  standup(3, asked?.url);
+  standup(1, asked?.url, named?.url);
+  const said = w.inbox();
+  const listed = new Date(`${localDay(-3)}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  assert.match(said, new RegExp(`dana's comment\\]\\(\\S+\\): Asked \\(since ${listed}\\)`));
+  assert.match(said, /\[Old assignment\]\(\S+\): assign, 2026-11-02$/m);
+  assert.doesNotMatch(said, /: Named|: Gone|Old mention/);
+  assert.equal(
+    said.split("# Aged out: name each once in your reply, and list it nowhere\n\n")[1],
+    `- [dana's comment](${named?.url}), on [Speed up checkout](${GH}/shop/pull/7)`,
+  );
 });
 
 test("Jira's tickets come by priority, and one heads the PR that names its key, a word only shaped like a key passed over", () => {

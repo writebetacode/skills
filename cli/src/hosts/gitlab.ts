@@ -73,6 +73,8 @@ export function gitlabCalls({ site, path }: Repo, cwd: string) {
   return { glab, at, read, send, find, me };
 }
 
+const NO_RELEASES = "releases are published only on GitHub, and this repo is on GitLab";
+
 /** GitLab, through glab. */
 export function gitlab(repo: Repo, cwd: string): CodeHost {
   const { glab, at, read, send, find, me } = gitlabCalls(repo, cwd);
@@ -149,6 +151,7 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
       };
     },
     log: (job) => glab.asks(["ci", "trace", job, "--repo", web]),
+    unreleasable: () => NO_RELEASES,
     release: () => undefined,
     threads: (pull) =>
       read<{ id: string; notes: NoteJson[] }[]>(
@@ -255,7 +258,7 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
         glab.read<{ id: number }>(send("POST", `merge_requests/${pull.number}/discussions/${id}/notes`, { body })).id,
       ),
     publish: () => {
-      throw new Refused("releases are published only on GitHub, and this repo is on GitLab");
+      throw new Refused(NO_RELEASES);
     },
     resolve: ({ number }, { id }) => {
       send("PUT", `merge_requests/${number}/discussions/${id}`, { resolved: true });

@@ -1,17 +1,39 @@
 import { activity, inbox } from "./day.ts";
 import { activeRepos } from "./day-repos.ts";
-import { type Command, command, UsageError } from "./usage.ts";
+import { owedSince } from "./owed.ts";
+import { lastDay, sessions } from "./sessions.ts";
+import { type Command, command, text, UsageError } from "./usage.ts";
 import { localDay } from "./vault/check.ts";
+
+/** Today unless a day is given. */
+function dayGiven(day = localDay()): string {
+  if (!/^\d{4}-\d\d-\d\d$/.test(day) || Number.isNaN(Date.parse(day))) throw new UsageError("a day is YYYY-MM-DD");
+  return day;
+}
 
 export const DAY: Record<string, Command> = {
   "day inbox": command({ usage: "day inbox", run: ({ cwd }) => inbox(cwd) }),
   "day activity": command({
     usage: "day activity [<YYYY-MM-DD>]",
     most: 1,
-    run: ({ cwd }, { words: [day = localDay()] }) => {
-      if (!/^\d{4}-\d\d-\d\d$/.test(day) || Number.isNaN(Date.parse(day))) throw new UsageError("a day is YYYY-MM-DD");
-      return activity(cwd, day);
-    },
+    run: ({ cwd }, { words: [day] }) => activity(cwd, dayGiven(day)),
+  }),
+  "day sessions": command({
+    usage: "day sessions [<YYYY-MM-DD>]",
+    most: 1,
+    run: ({ cwd }, { words: [day] }) => sessions(cwd, dayGiven(day)),
+  }),
+  "day last": command({
+    usage: "day last [<YYYY-MM-DD>]",
+    most: 1,
+    run: ({ cwd }, { words: [before] }) => lastDay(cwd, dayGiven(before)),
+  }),
+  "day owed": command({
+    usage: "day owed [--on <YYYY-MM-DD>] <link>…",
+    options: { on: text },
+    least: 1,
+    most: Number.POSITIVE_INFINITY,
+    run: (_, { words, flags: { on } }) => owedSince(words, dayGiven(on)),
   }),
   "day repos": command({
     usage: "day repos [<days>]",

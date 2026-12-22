@@ -5,6 +5,7 @@ import { jiraFeed } from "./hosts/jira-feed.ts";
 import { repoOf, ticketAt, trackerFor } from "./hosts/pick.ts";
 import { loggedIn } from "./hosts/tool.ts";
 import type { Assigned, Feed, Listed, Note, Owed, Own, Repo, Review, TrackerReads, Update } from "./hosts/types.ts";
+import { sinceSaid, waitsOn } from "./owed.ts";
 import { originOf } from "./repo.ts";
 import { triedTo } from "./shell.ts";
 import { localDay } from "./vault/check.ts";
@@ -107,25 +108,31 @@ const standing = ({ draft, checks, review, conflicts }: Own) =>
   ].join(", ");
 
 const EXCERPT = 200;
-const owedOn = ({ author, url, body, at }: Note) => {
+/** Whether someone waits for an answer: an assignment, or an approval asked for, is no conversation, and never ages. */
+const isTalk = ({ why }: Owed) => /mention|addressed|comment|author|manual/.test(why);
+const owedOn = ({ author, url, body }: Note, since: string) => {
   const said = body
     .replaceAll(/<!--[\s\S]*?-->/g, "")
     .replaceAll(/\s+/g, " ")
     .trim();
-  return `  - reply owed, ${day(at)}: ${link(`${author}'s comment`, url)}: ${said.length > EXCERPT ? `${said.slice(0, EXCERPT)}…` : said}`;
+  return `  - reply owed: ${link(`${author}'s comment`, url)}: ${said.length > EXCERPT ? `${said.slice(0, EXCERPT)}…` : said} ${since}`;
 };
 
-function workSaid({ ticket, pulls, owed }: Work, withCommand: boolean): string[] {
+function workSaid({ ticket, pulls, owed }: Work, sinceOf: (url: string) => string, withCommand: boolean): string[] {
   const [first] = [...pulls].sort((a, b) => (rank(a) ?? 9) - (rank(b) ?? 9));
   const command = withCommand && first ? `. \`/wbc:build ${first.url}\`` : "";
-  const notes = pulls.flatMap((pull) => pull.owed.map(owedOn));
+  const notes = pulls.flatMap((pull) => pull.owed.map((note) => owedOn(note, sinceOf(note.url))));
   if (!ticket)
     return pulls.flatMap((pull) => [`- ${link(pull.title, pull.url)}: ${standing(pull)}${command}`, ...notes]);
   return [
     `- ${link(called(ticket), ticket.url)}: ${stateOf(ticket)}${command}`,
     ...pulls.map((pull) => `  - ${link(pull.title, pull.url)}: ${standing(pull)}`),
     ...notes,
-    ...owed.map(({ url, why, at }) => `  - reply owed, ${day(at)}: ${link("there", url)}, ${why}`),
+    ...owed.map((each) =>
+      isTalk(each)
+        ? `  - reply owed: ${link("there", each.url)}, ${each.why} ${sinceOf(each.url)}`
+        : `  - ${each.why}, ${day(each.at)}: ${link("there", each.url)}`,
+    ),
   ];
 }
 
@@ -138,18 +145,32 @@ export function inbox(cwd: string): string {
   const { part, unread, failed, cut } = asking();
   const reviews: Review[] = [];
   const owed: Owed[] = [];
-  const pulls: Own[] = [];
+  const all: Own[] = [];
   const tickets: Assigned[] = [];
   const missed: string[] = [];
   for (const { name, ...feed } of feeds) {
     reviews.push(...part(name, "reviews", feed.reviews));
     owed.push(...part(name, "replies owed", feed.owed));
-    pulls.push(...part(name, "your PRs", feed.pulls));
+    all.push(...part(name, "your PRs", feed.pulls));
     tickets.push(...part(name, "your tickets", feed.tickets));
     const asked = [feed.reviews, feed.owed, feed.pulls, feed.tickets].filter(Boolean).length;
     missed.push(...unread(name, asked));
   }
   const updates = updatePulls(cwd, cut, missed);
+  const waitOn = waitsOn(localDay());
+  const sinceOf = (url: string) => sinceSaid(waitOn(url));
+  const aged = new Set<string>();
+  /** Whether a reply is still one to give; what's aged out since the last standup is named one more time. */
+  const isDue = (url: string, name: string) => {
+    const what = waitOn(url).do;
+    if (what === "name") aged.add(`- ${name}`);
+    return what === "list";
+  };
+
+  const pulls = all.map((pull) => {
+    const on = `, on ${link(pull.title, pull.url)}`;
+    return { ...pull, owed: pull.owed.filter(({ url, author }) => isDue(url, link(`${author}'s comment`, url) + on)) };
+  });
 
   // Each thing shows once: a dependency update isn't a review too, nor a review a reply.
   const isIn = (list: { url: string }[]) => {
@@ -158,9 +179,9 @@ export function inbox(cwd: string): string {
   };
   const asked = reviews.filter((review) => !isIn(updates)(review)).sort((a, b) => (a.opened < b.opened ? -1 : 1));
   const couldReview = !failed.some(({ what }) => what === "reviews");
-  const replies = owed.filter(
-    (each) => !isIn(reviews)(each) && !isIn(pulls)(each) && !(couldReview && each.why === "review requested"),
-  );
+  const replies = owed
+    .filter((each) => !isIn(reviews)(each) && !isIn(pulls)(each) && !(couldReview && each.why === "review requested"))
+    .filter((each) => !isTalk(each) || isDue(each.url, link(each.title, each.url)));
   const isOwn = isIn(tickets);
   const works = worksOf(
     pulls,
@@ -186,9 +207,10 @@ export function inbox(cwd: string): string {
       ),
       ...section(
         "## Replies owed",
-        once(replies.filter((each) => !isOwn(each))).map(
-          ({ url, title, why, at }) => `- ${link(title, url)}: ${why}, ${day(at)}`,
-        ),
+        once(replies.filter((each) => !isOwn(each))).map((each) => {
+          const { url, title, why, at } = each;
+          return `- ${link(title, url)}: ${why}${isTalk(each) ? ` ${sinceOf(url)}` : `, ${day(at)}`}`;
+        }),
       ),
     ]),
     ...group("# Mine", [
@@ -198,12 +220,12 @@ export function inbox(cwd: string): string {
       ),
       ...section(
         "## Your PRs, closest to merging first",
-        mine.flatMap((work) => workSaid(work, true)),
+        mine.flatMap((work) => workSaid(work, sinceOf, true)),
       ),
       ...section(
         "## Your tickets, by priority",
         idle.flatMap((work) => {
-          const [first = "", ...rest] = workSaid(work, false);
+          const [first = "", ...rest] = workSaid(work, sinceOf, false);
           const ticket = work.ticket;
           return [`${first}. \`/wbc:plan ${ticket?.key.startsWith("#") ? ticket.url : ticket?.key}\``, ...rest];
         }),
@@ -211,11 +233,12 @@ export function inbox(cwd: string): string {
     ]),
     ...section(
       "# Blockers: your PRs waiting on someone's review",
-      waiting.flatMap((work) => workSaid(work, false)),
+      waiting.flatMap((work) => workSaid(work, sinceOf, false)),
     ),
   ];
   return [
     ...(waits.length ? waits : ["nothing is waiting on you there"]),
+    ...section("# Aged out: name each once in your reply, and list it nowhere", [...aged]),
     ...section(
       "# Read these yourself",
       others.map((each) => `- ${each}`),
