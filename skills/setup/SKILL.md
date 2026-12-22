@@ -13,7 +13,7 @@ Ask via `same-page`. Never install or log in yourself: give them the command to 
 A repo's files go in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh <path>`, failing → skip that path, saying why. `~/.claude/`: `$CLAUDE_CONFIG_DIR` if set.
 
 1. Repos: this one, paths the user names, or each repo up to two levels under a folder they name (`find <folder> -maxdepth 3 -name .git -type d`); rerun → also those `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh <repo>` prints.
-2. Tools: git 2.38+, jq, npx, and each host's CLI logged in, the host per repo from `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → none; exit 1 → ask) and its host name (`host.sh --name`, which sees through SSH aliases); Jira's if they use it (ask).
+2. Tools: git 2.38+, jq, npx, Node 22.18+ (`${CLAUDE_PLUGIN_ROOT}/bin/wbc --version`; exit 3 → its words, how to update included), and each host's CLI logged in, the host per repo from `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → none; exit 1 → ask) and its host name (`host.sh --name`, which sees through SSH aliases); Jira's if they use it (ask).
    - `gh auth status --hostname <host>`; `gh auth login --hostname <host> --web`
    - `glab auth status --hostname <host>`; `glab auth login --hostname <host> --web`
    - `acli jira auth status`; `acli jira auth login --web`; <https://developer.atlassian.com/cloud/acli/>
