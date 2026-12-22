@@ -1,6 +1,7 @@
 import {
   chmodSync,
   existsSync,
+  linkSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -152,17 +153,25 @@ export function newNote(cwd: string, kind: string, given: string, folder?: strin
   if (!existsSync(template)) throw new Refused(`no template for a ${kind} note`);
   mkdirSync(to, { recursive: true });
   const path = join(to, `${name}.md`);
+  // Another session can make it first: the same note, when it's a day's.
+  const theirs = () => {
+    if (kind === "day" && vault && lstatSync(path).isFile()) return path;
+    throw new Taken(path);
+  };
   // A link isn't among the vault's notes, and writing to it would write where it points.
-  if (lstatSync(path, { throwIfNoEntry: false })) throw new Taken(path);
-  if (vault && isOwn && usesObsidian() && fillsTemplates(vault) && knowsFolder(vault, to))
-    obsidian(vault, ["create", `path=${relative(vault, path)}`, `template=${kind}`]);
-  if (!statSync(path, { throwIfNoEntry: false })?.size) {
-    const filled: Record<string, string> = { title: name, date: localDay() };
-    write(
-      path,
-      readFileSync(template, "utf8").replaceAll(/\{\{(title|date)\}\}/g, (_, what: string) => filled[what] ?? ""),
-    );
-  }
+  if (lstatSync(path, { throwIfNoEntry: false })) return theirs();
+  const byObsidian = vault && isOwn && usesObsidian() && fillsTemplates(vault) && knowsFolder(vault, to);
+  if (byObsidian) obsidian(vault, ["create", `path=${relative(vault, path)}`, `template=${kind}`]);
+  const size = byObsidian ? statSync(path, { throwIfNoEntry: false })?.size : undefined;
+  if (size) return path;
+  const filled: Record<string, string> = { title: name, date: localDay() };
+  const text = readFileSync(template, "utf8").replaceAll(
+    /\{\{(title|date)\}\}/g,
+    (_, what: string) => filled[what] ?? "",
+  );
+  // Obsidian can make one with nothing in it.
+  if (size === 0) write(path, text);
+  else if (!writeNew(path, text)) return theirs();
   return path;
 }
 
@@ -441,10 +450,38 @@ export function write(note: string, text: string): void {
     writeFileSync(note, text);
     return;
   }
+  besideIt(note, text, (file) => {
+    if (stat) chmodSync(file, stat.mode);
+    renameSync(file, note);
+  });
+}
+
+/** Writes a note only where nothing is, whole too; false when another session put something there first. */
+function writeNew(note: string, text: string): boolean {
+  return besideIt(note, text, (file) => {
+    try {
+      // A rename would take the place of what's there; a link to the same file can't.
+      linkSync(file, note);
+    } catch (error) {
+      if (existsSync(note)) return false;
+      if (!(error instanceof Error && "code" in error && /^(?:EPERM|ENOTSUP|EOPNOTSUPP|ENOSYS)$/.test(`${error.code}`)))
+        throw error;
+      // A disk that has no such links.
+      renameSync(file, note);
+      return true;
+    }
+    rmSync(file);
+    return true;
+  });
+}
+
+function besideIt<T>(note: string, text: string, place: (file: string) => T): T {
   const beside = mkdtempSync(join(dirname(note), ".vault-note."));
-  const file = join(beside, basename(note));
-  writeFileSync(file, text);
-  if (stat) chmodSync(file, stat.mode);
-  renameSync(file, note);
-  rmdirSync(beside);
+  try {
+    const file = join(beside, basename(note));
+    writeFileSync(file, text);
+    return place(file);
+  } finally {
+    rmSync(beside, { recursive: true });
+  }
 }

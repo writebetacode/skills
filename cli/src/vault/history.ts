@@ -32,8 +32,9 @@ const historyName = (hub: string) => `${nameOf(hub)} history`;
 
 /** Refuses when a hub's history couldn't be made: another note has its name. */
 export function refuseTakenHistory(hub: string): void {
-  const taken = historyOf(hub) ? undefined : findName(vaultOrRefuse(), historyName(hub));
-  if (taken)
+  const taken = findName(vaultOrRefuse(), historyName(hub));
+  // Looked for in this order, since another session can make the hub's history between the two.
+  if (taken && !historyOf(hub))
     throw new Refused(
       `${taken} is another note, and the name is the one [[${nameOf(hub)}]]'s history would get: ask the user for a new name for it, then \`wbc vault rename\``,
     );

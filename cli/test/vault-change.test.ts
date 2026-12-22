@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { today, vaultWorld } from "./vault.ts";
@@ -110,6 +110,25 @@ test("two sessions changing one note at the same moment both land, and leave not
   for (let i = 0; i < 4; i++) assert.match(w.till(), new RegExp(`^ {2}- t${i}$`, "m"));
   assert.ok(w.till().endsWith(MINE));
   assert.equal(w.sh(`ls -A "${w.root}/topics"`).stdout, "till.md\n");
+});
+
+test("a day note another session makes meanwhile is the one given, and keeps what's on it", () => {
+  const w = changing();
+  const note = `${w.root}/daily/2026/11/2026-11-03.md`;
+  const template = `${w.root}/templates/day.md`;
+  // The call waits on its template, a pipe, until the other session has made the note and written in it.
+  const { stdout, stderr } = w.sh(`mkdir -p "${w.root}/templates" "${w.root}/daily/2026/11"
+rm -f "${template}" && mkfifo "${template}"
+"${w.bin}" vault new day 2026-11-03 &
+exec 3> "${template}"
+echo "- theirs" > "${note}"
+printf '## Standup\\n' >&3
+exec 3>&-
+wait`);
+  assert.equal(stderr, "");
+  assert.equal(stdout, `${note}\n`);
+  assert.equal(readFileSync(note, "utf8"), "- theirs\n");
+  assert.equal(w.sh(`ls -A "${w.root}/daily/2026/11"`).stdout, "2026-11-03.md\n");
 });
 
 test("a change half written by one session is never taken for a note by another", () => {
