@@ -181,7 +181,7 @@ Use it so you and Claude agree on what you mean before work starts. It plays you
 
 ## Evals
 
-`evals/` holds cases that test what each skill is for, run as real requests with `claude plugin eval`. Each guards one promise you'd notice if it broke, like a review posting nothing until you say so. Change what a skill says, run its cases on the old text and the new, and a cut that lost something shows up before it ships.
+`evals/` holds cases that test what each skill is for, run as real requests with `claude plugin eval`. Each guards one promise you'd notice if it broke, like a review posting nothing until you say so. Change what a skill says, run its cases on the old text and the new once the pull request is written, and a cut that lost something shows up before it ships.
 
 One skill's cases, three runs each, then the same on the default branch's text:
 

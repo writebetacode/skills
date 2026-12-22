@@ -8,12 +8,12 @@
 
 ## Adding, cutting or changing what a skill says
 
-Before its commit, its cases on the new text and the old: `evals/lib/suite.sh --tag <skill>`, then with `--old`.
+Once a PR, after its review's fixes, never in a task: the cases of every skill it touched, on the new text and the old: `evals/lib/suite.sh --tag <skill>…`, a `--tag` each in one call, then with `--old`.
 
 - A line goes only if its cases still pass without it, and comes back if one fails without it.
-- A cut or new behavior no case covers → its case first; one no local case can show → the user's call.
+- A cut or new behavior no case covers → its case first, in the same task; one no local case can show → the user's call.
 - A case written only to try a line, an edge case rather than intent, leaves the suite once the line is decided.
-- A case that passed before and fails now → find out why first.
+- A case that passed before and fails now → find out why first: its skill's commits on the branch are where to look.
 
 ## A case short of 3 of 3
 
