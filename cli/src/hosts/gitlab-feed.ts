@@ -1,4 +1,4 @@
-import { ticketsOf } from "../pull.ts";
+import { ticketsOf } from "../pulls/pull.ts";
 import { triedTo } from "../shell.ts";
 import { lastWords, once, onDay, tally } from "./feeds.ts";
 import { isUpdate } from "./github-feed.ts";

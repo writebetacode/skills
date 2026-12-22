@@ -7,7 +7,7 @@
 // Usage: transcripts.mts [<days>]. Exit 1: no sessions to read; 2: wrong usage.
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { isTemp, sessionFolders, stepsIn, unwrapped } from "../../../cli/src/day-repos.ts";
+import { isTemp, sessionFolders, stepsIn, unwrapped } from "../../../cli/src/day/repos.ts";
 import {
   type Call,
   clip,
@@ -22,7 +22,7 @@ import {
   type Step,
   textOf,
   workedIn,
-} from "../../../cli/src/session-log.ts";
+} from "../../../cli/src/day/session-log.ts";
 import { Refused } from "../../../cli/src/shell.ts";
 import { localDay } from "../../../cli/src/vault/check.ts";
 import { recordsFolder } from "../../../cli/src/vault/hub.ts";

@@ -1,4 +1,4 @@
-import { branchTicket, hostName, hostOf, originOf } from "../repo.ts";
+import { branchTicket, hostName, hostOf, originOf } from "../repo/repo.ts";
 import { Asks, git, Refused, triedTo } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { github } from "./github.ts";

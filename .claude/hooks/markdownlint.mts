@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { lintFiles } from "../../cli/src/lint.ts";
+import { lintFiles } from "../../cli/src/repo/lint.ts";
 import { git } from "../../cli/src/shell.ts";
 
 const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
