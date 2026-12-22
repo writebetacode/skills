@@ -51,6 +51,24 @@ test("planning gives the specs a branch and a checkout of the plan's own, your c
   assert.equal(w.read(join(tree, "docs/specs/cart.md")), CART);
 });
 
+test("a worktree of your own keeps its branch when you plan from it, unless it's fresh", () => {
+  const w = world();
+  const mine = join(realpathSync(w.top), "mine");
+  w.git(["worktree", "add", "-q", "-b", "my-work", mine]);
+  w.plan({ name: "cart-extras", spec: "draft", prs: [cart()] });
+  w.write("mine.py", "", mine);
+  w.commit("feat: Start on mine", mine);
+  const { stdout } = w.wbc(["plan", "open", "cart-extras"], mine);
+  assert.ok(stdout.startsWith(`shop: ${w.tree("cart-extras")}, on feat/cart-extras;`), stdout);
+  assert.equal(w.git(["branch", "--show-current"], mine), "my-work");
+
+  // A session given a worktree may not be let edit another, so one with nothing in it yet is the plan's.
+  const fresh = join(realpathSync(w.top), "fresh");
+  w.git(["worktree", "add", "-q", "--detach", fresh, "main"]);
+  w.plan({ name: "gift", spec: "draft", prs: [cart({ branch: "feat/gift" })] });
+  assert.ok(w.wbc(["plan", "open", "gift"], fresh).stdout.startsWith(`shop: ${fresh}, on feat/gift;`));
+});
+
 test("a plan following up on a branch's work edits the specs as that branch has them", () => {
   const w = world();
   w.git(["switch", "-qc", "feat/cart-extras"]);
@@ -220,6 +238,39 @@ test("a spec someone else changed meanwhile sends the plan back, though git coul
   assert.equal(again.status, 0, again.stderr);
 });
 
+test("a spec the plan deleted is still its own: brought up to date, watched for others' changes, never put back", () => {
+  const w = world();
+  w.write("docs/specs/gone.md", "# Gone\n");
+  w.commit("docs: Specify what goes");
+  w.git(["push", "-q", "origin", "main"]);
+  const { approve, tree, status } = drafted(w);
+  w.write("docs/specs/brief.md", "# Brief\n", tree);
+  w.sh(`rm "${tree}/docs/specs/gone.md"`);
+  assert.equal(approve("docs/specs/cart.md", "docs/specs/gone.md", "docs/specs/brief.md").status, 0);
+  assert.match(
+    status(),
+    /^spec: approved \S+: shop docs\/specs\/cart\.md, shop docs\/specs\/gone\.md \(deleted\), shop docs\/specs\/brief\.md$/m,
+  );
+  // One the plan wrote itself and then dropped was never anyone's, so it leaves no trace.
+  w.wbc(["plan", "approve", "--undo", "cart-extras"]);
+  w.sh(`rm "${tree}/docs/specs/brief.md"`);
+  w.git(["commit", "-qam", "docs: Drop it"], tree);
+  assert.equal(w.wbc(["plan", "approve", "cart-extras", ...credit], tree).status, 0);
+  assert.match(status(), /cart\.md, shop docs\/specs\/gone\.md \(deleted\)$/m);
+
+  elsewhere(w, "docs/specs/gone.md", "# Gone\n\nNot yet.\n");
+  assert.match(w.wbc(start()).stderr, /main changed docs\/specs\/gone\.md/);
+  elsewhere(w, "docs/specs/gone.md", "# Gone\n");
+  elsewhere(w, "new.py", "");
+  const { status: code, stdout, stderr } = w.wbc(start());
+  assert.equal(code, 0, stderr);
+  assert.doesNotMatch(stdout, /gone\.md/);
+  assert.equal(existsSync(join(tree, "new.py")), true);
+  w.write("docs/specs/gone.md", "# Back\n", tree);
+  const done = ["done", "--plan", "cart-extras", "--task", "1", "feat: Ship it", ...credit, "--", "docs/specs/gone.md"];
+  assert.match(w.wbc(done, tree).stderr, /gone\.md.*agreed/s);
+});
+
 test("the same change made there by someone else stops nothing", () => {
   const w = world();
   const { approve } = drafted(w);
@@ -270,6 +321,62 @@ test("a later PR is never built without the specs its plan agreed", () => {
   assert.equal(w.git(["branch", "--show-current"], tree), "feat/cart-extras");
   w.sh(`sed -i.bak 's/^base: main/base: feat\\/cart-extras/' '${folder}/tasks/02-more.md'`);
   assert.equal(w.wbc(start()).status, 0);
+});
+
+test("a later PR on the spec as it was before the plan is refused too", () => {
+  const w = world();
+  w.write("docs/specs/cart.md", "# Cart\n\nOld.\n");
+  w.commit("docs: Specify the cart");
+  w.git(["push", "-q", "origin", "main"]);
+  const { approve, folder } = drafted(w, [cart(), cart({ id: "02-more", branch: "feat/more" })]);
+  approve();
+  w.sh(`sed -i.bak 's/01-cart-extras: todo/01-cart-extras: committed/' '${folder}/status.md'`);
+  assert.match(w.wbc(start()).stderr, /docs\/specs\/cart\.md, which cart-extras agreed, isn't on feat\/more.*`base:`/s);
+  assert.equal(w.git(["branch", "--list", "feat/more"]), "");
+});
+
+for (const old of ["# Cart\n\nOld.\n", undefined])
+  test(`a begun plan from before gives each later PR its specs, ${old ? "changed" : "new"} ones alike`, () => {
+    const w = world();
+    if (old) {
+      w.write("docs/specs/cart.md", old);
+      w.commit("docs: Specify the cart");
+      w.git(["push", "-q", "origin", "main"]);
+    }
+    const prs = [cart({ state: "committed", checks: ["true"] }), cart({ id: "02-more", branch: "feat/more" })];
+    w.plan({ name: "cart-extras", prs, specs: { cart: CART }, old: true });
+    w.git(["branch", "feat/cart-extras", "main"]);
+    w.git(["worktree", "add", "-q", w.tree("cart-extras"), "feat/cart-extras"]);
+    const tree = w.tree("cart-extras");
+    // As its first PR committed it, a hook's wording fix included.
+    w.write("docs/specs/cart.md", `${CART}\nLinted.\n`, tree);
+    w.commit("feat: Ship it", tree);
+    const { status, stderr } = w.wbc(start());
+    assert.equal(status, 0, stderr);
+    assert.equal(w.git(["branch", "--show-current"], tree), "feat/more");
+    assert.equal(w.read(join(tree, "docs/specs/cart.md")), `${CART}\nLinted.\n`);
+    w.write("shop.py", "total = 2\n", tree);
+    const done = w.wbc(
+      ["done", "--plan", "cart-extras", "--task", "1", "feat: More", ...credit, "--", "shop.py"],
+      tree,
+    );
+    assert.equal(done.status, 0, done.stderr);
+    assert.equal(w.git(["show", "--name-only", "--format=", "HEAD"], tree), "docs/specs/cart.md\nshop.py");
+  });
+
+test("a begun plan from before stops when someone else changed its spec since", () => {
+  const w = world();
+  const prs = [cart({ state: "committed", checks: ["true"] }), cart({ id: "02-more", branch: "feat/more" })];
+  w.plan({ name: "cart-extras", prs, specs: { cart: CART }, old: true });
+  w.git(["branch", "feat/cart-extras", "main"]);
+  w.git(["worktree", "add", "-q", w.tree("cart-extras"), "feat/cart-extras"]);
+  w.write("docs/specs/cart.md", CART, w.tree("cart-extras"));
+  w.commit("feat: Ship it", w.tree("cart-extras"));
+  elsewhere(w, "docs/specs/cart.md", "# Cart\n\nTheirs.\n");
+  const { status, stderr } = w.wbc(start());
+  assert.equal(status, 1);
+  assert.match(stderr, /main changed docs\/specs\/cart\.md.*`plan` skill/s);
+  assert.equal(w.git(["branch", "--list", "feat/more"]), "");
 });
 
 test("a plan from before specs lived on its branch carries on once begun, and else has them moved first", () => {

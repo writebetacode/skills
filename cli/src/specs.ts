@@ -1,13 +1,13 @@
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { baseRef } from "./branch.ts";
 import { commit } from "./commit.ts";
 import { lintFiles } from "./lint.ts";
 import { format } from "./message.ts";
 import { findPlan } from "./place.ts";
-import { baseOf, named, type Plan, type Pr, type SpecAt, specsOf, type Work } from "./plan.ts";
+import { baseOf, isOld, named, type Plan, type Pr, type SpecAt, specsIn, specsOf, type Work } from "./plan.ts";
 import { specFolders } from "./repo.ts";
-import { ask, type Caller, type Change, changes, git, quote, Refused, same, writeWhole } from "./shell.ts";
+import { ask, type Caller, type Change, changes, git, quote, Refused, run, same, writeWhole } from "./shell.ts";
 import { tick } from "./tick.ts";
 import { localDay } from "./vault/check.ts";
 import { checkoutWith, refuseTaken, repoOf, takeCheckout } from "./worktree.ts";
@@ -51,11 +51,12 @@ export function openPlan(caller: Caller, given: string): string {
     .map(({ main, pr, work }) => {
       if (!work.branch || !work.base) throw new Refused(`tasks/${pr.id}.md needs a \`branch:\` and a \`base:\``);
       if (pr.state === "todo") refuseTaken(caller, plan, pr);
-      const { top } = takeCheckout(caller.cwd, plan, work, baseOf(plan, pr));
+      const base = baseOf(plan, pr);
+      const { top } = takeCheckout(caller.cwd, plan, work, base, baseRef(main, base));
       const folders = specFolders(top);
       const where = `${basename(main)}: ${top}, on ${work.branch}; its specs in ${folders.join(", ") || "docs/specs"}`;
       if (pr.state !== "todo" || !isFirst(plan, work)) return where;
-      const { onto, isBehind, isOwn } = standing(plan, work, top, baseOf(plan, pr));
+      const { onto, isBehind, isOwn } = standing(plan, work, top, base);
       return isBehind && isOwn ? `${where}\n${onto} has moved on, so first ${rebasing(onto)} there.` : where;
     })
     .join("\n");
@@ -141,12 +142,14 @@ export function approvePlan(caller: Caller, given: string, { files, ...credit }:
 
   const own = batches.flatMap(({ main, paths }) => paths.map((path): SpecAt => ({ repo: named(main), path })));
   const kept = plan.specs.filter((spec) => !own.some(({ repo, path }) => repo === spec.repo && path === spec.path));
-  // One this plan dropped, or moved, is no longer there to build from.
-  const entries = [...kept, ...own].filter(({ repo, path }) => {
+  const entries = [...kept, ...own].flatMap(({ repo, path, isGone }) => {
     const at = batches.find(({ main }) => named(main) === repo);
-    return !at || blob(at.top, "HEAD", path);
+    if (at && blob(at.top, "HEAD", path)) return `${repo} ${path}`;
+    // One it deleted stays its own to watch; one it wrote itself and then dropped is nobody's.
+    const isDropped = at && !isGone && !blob(at.top, branchPoint(plan, at), path);
+    return isDropped ? [] : `${repo} ${path}${at || isGone ? " (deleted)" : ""}`;
   });
-  const list = entries.map(({ repo, path }) => `${repo} ${path}`).join(", ");
+  const list = entries.join(", ");
   for (const { pr, paths } of batches) {
     const [only, ...more] = pr.work?.tasks ?? [];
     if (paths.length && only && !more.length && only.left.length === 1 && only.left[0] === SPECS_ONLY)
@@ -164,12 +167,16 @@ const isBegun = (plan: Plan, spec: SpecAt) =>
   plan.prs.some(({ work, state }) => work && named(repoOf(work)) === spec.repo && state !== "todo");
 const isAt = (main: string, paths: string[], { repo, path }: SpecAt) => named(main) === repo && paths.includes(path);
 
+/** Where a plan's branch left its base, as last fetched. */
+const branchPoint = (plan: Plan, { top, pr }: { top: string; pr: Pr }) =>
+  ask(["merge-base", "HEAD", baseRef(top, baseOf(plan, pr))], top);
+
 /** Lints the specs named and works out which are still to commit; one committed already, by a try cut off, is fine. */
 function prove(batch: Batch, plan: Plan): void {
-  const { top, paths, work, pr } = batch;
+  const { top, paths, work } = batch;
   if (!paths.length) return;
   const isChanged = (path: string) => changes(top).some((change) => change.path === path);
-  const point = ask(["merge-base", "HEAD", baseRef(top, baseOf(plan, pr))], top);
+  const point = branchPoint(plan, batch);
   const same = paths.filter((path) => !isChanged(path) && blob(top, point, path) === blob(top, "HEAD", path));
   if (same.length)
     throw new Refused(`${same.join(", ")}: ${work.branch} changes nothing there, so it isn't this plan's`);
@@ -208,13 +215,46 @@ function writeLine(plan: Plan, edit: (line: string) => string): void {
   writeWhole(file, text.replace(/^spec: .*$/m, edit));
 }
 
-/** Refuses a PR whose plan's specs aren't where it's built: nothing is ever built without them. */
-export function needSpecs(plan: Plan, work: Work, top: string): void {
-  const missing = specsOf(plan, work).filter((path) => !blob(top, "HEAD", path) && !existsSync(join(top, path)));
-  if (missing.length)
+/**
+ * Refuses a PR whose plan's specs aren't where it's built, as agreed: nothing is ever built without them. An older plan's
+ * later PRs didn't need the first one's branch for them, so those get them from there, for their first commit to take in.
+ */
+export function needSpecs(plan: Plan, work: Work, top: string, base: string): void {
+  const holder = holderOf(plan, work);
+  const missing = specsIn(plan, work).filter(({ path, isGone }) =>
+    holder ? !holds(top, holder, path) : !isGone && !blob(top, "HEAD", path),
+  );
+  if (!missing.length) return;
+  const said = missing.map(({ path }) => path).join(", ");
+  if (!holder || !isOld(plan))
     throw new Refused(
-      `Not started: ${missing.join(", ")}, which ${plan.name} agreed, isn't on ${work.branch} in ${top}. It's on another PR's branch → this one's \`base:\` is that branch. Else stop and tell the user.`,
+      `Not started: ${said}, which ${plan.name} agreed, isn't on ${work.branch} in ${top}${holder ? " as agreed" : ""}. It's on another PR's branch${holder ? `, ${holder}` : ""} → this one's \`base:\` is that branch. Else stop and tell the user.`,
     );
+  const moved = missing.filter(({ path, from = "" }) => blob(top, "HEAD", path) !== blob(top, from, path));
+  if (moved.length)
+    throw new Refused(
+      `Not started: ${base} changed ${moved.map(({ path }) => path).join(", ")} since ${plan.name} was agreed. \`plan\` skill on ${plan.folder}, to revise it, then stop.`,
+    );
+  for (const { path } of missing) {
+    mkdirSync(dirname(join(top, path)), { recursive: true });
+    writeFileSync(join(top, path), run("git", ["show", `${holder}:${path}`], top).out);
+  }
+}
+
+/** The branch a plan's specs are on until it merges: that of its last PR begun in the repo. */
+function holderOf(plan: Plan, { repo, branch }: Work): string | undefined {
+  const begun = plan.prs.findLast(
+    ({ work, state }) => work && same(work.repo, repo) && work.branch !== branch && /^(committed|open)$/.test(state),
+  )?.work?.branch;
+  const refs = begun ? [begun, `origin/${begun}`] : [];
+  return refs.find((ref) => git(["rev-parse", "-q", "--verify", `${ref}^{commit}`], repo).code === 0);
+}
+
+/** Whether a checkout has a spec as another branch does, or a later version of it. */
+function holds(top: string, branch: string, path: string): boolean {
+  if (blob(top, "HEAD", path) === blob(top, branch, path)) return true;
+  const last = ask(["rev-list", "-1", branch, "--", path], top);
+  return last !== "" && git(["merge-base", "--is-ancestor", last, "HEAD"], top).code === 0;
 }
 
 /** Whether a PR is the plan's first to be built in its repo. */

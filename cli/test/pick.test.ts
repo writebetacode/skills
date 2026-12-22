@@ -34,7 +34,10 @@ test("with several plans and none named, each is listed with how far it's got, a
     /^- cart-extras: PR 1 of 2, being built, 1 of 2 tasks done, uncommitted work, touched (just now|\d minutes? ago), maybe by another session$/m,
   );
   assert.match(stdout, /^- gift-cards: PR 1 of 1, not started, 0 of 2 tasks done, touched 3 days ago$/m);
-  assert.match(stdout, /^Stop: 2 plans .*`same-page`.*even when the branch.*the user's own words/s);
+  assert.match(
+    stdout,
+    /^Stop: 2 plans .*named by you, not by them.*the branch checked out here says nothing.*`same-page`/s,
+  );
   // No command to run beside it: one would invite a guess.
   assert.doesNotMatch(stdout, /^cd /m);
   assert.deepEqual([...snapshot(w.home), ...snapshot(w.repo)], before);

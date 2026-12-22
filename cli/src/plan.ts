@@ -23,8 +23,11 @@ export type Work = {
   tasks: Task[];
 };
 export type Pr = { id: string; state: State; work: Work | undefined };
-/** A spec a plan agreed: its repo's name and its path there. `copy`: its name in the plan's folder, for an older plan. */
-export type SpecAt = { repo: string; path: string; copy?: string };
+/**
+ * A spec a plan agreed: its repo's name and its path there. `isGone`: agreed to go. `copy` and `from`, for an older plan:
+ * its name in the plan's folder and the commit it was begun from.
+ */
+export type SpecAt = { repo: string; path: string; isGone?: boolean; copy?: string; from?: string };
 export type Plan = {
   name: string;
   folder: string;
@@ -54,14 +57,14 @@ export function readPlan(folder: string): Plan {
   return { name: request ? nameOf(branch) : basename(folder), folder, approved, request, specs, prs };
 }
 
-/** The specs on a `spec: <state>: <repo> <path>, …` line; an older plan's say `<area> <repo>@<commit> <path>`. */
+/** The specs on a `spec: <state>: <repo> <path>[ (deleted)], …` line; an older plan's: `<area> <repo>@<commit> <path>`. */
 function readSpecs(line: string): SpecAt[] {
   const [, list = ""] = /^spec: [^:]*: (.*)$/.exec(line) ?? [];
   return list.split(", ").flatMap((entry): SpecAt[] => {
-    const [, area, from, was] = /^(\S+) ([^\s@]+)@\S+ (\S+)$/.exec(entry) ?? [];
-    if (area && from && was) return [{ repo: from, path: was, copy: area }];
-    const [, repo, path] = /^(\S+) (.+)$/.exec(entry) ?? [];
-    return repo && path ? [{ repo, path }] : [];
+    const [, copy, home, from, was] = /^(\S+) ([^\s@]+)@(\S+) (\S+)$/.exec(entry) ?? [];
+    if (copy && home && from && was) return [{ repo: home, path: was, copy, from }];
+    const [, repo, path, gone] = /^(\S+) (.+?)( \(deleted\))?$/.exec(entry) ?? [];
+    return repo && path ? [{ repo, path, ...(gone ? { isGone: true } : {}) }] : [];
   });
 }
 
@@ -111,9 +114,9 @@ export function baseOf(plan: Plan, pr: Pr): string {
 }
 
 /** The plan's specs that belong in a repo, by their path there. */
-export function specsOf(plan: Plan, work: Work): string[] {
-  return plan.specs.filter(({ repo }) => repo === named(work.repo)).map(({ path }) => path);
-}
+export const specsOf = (plan: Plan, work: Work): string[] => specsIn(plan, work).map(({ path }) => path);
+
+export const specsIn = (plan: Plan, work: Work): SpecAt[] => plan.specs.filter(({ repo }) => repo === named(work.repo));
 
 /** The folders of the vault's active plans, newest first; none with no vault. */
 export function activePlans(): string[] {

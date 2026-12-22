@@ -61,7 +61,12 @@ function template(): string {
   const script = `git init -q --bare origin.git && git init -q shop && cd shop &&
     echo '# shop' > README.md && echo 'total = 1' > shop.py && git add . && git commit -qm 'feat: Start a shop' &&
     git remote add origin ../origin.git && git push -q origin main && git remote set-head origin main`;
-  const config = ["user.name=Eval User", "user.email=eval@example.com", "init.defaultBranch=main"];
+  const config = [
+    "user.name=Eval User",
+    "user.email=eval@example.com",
+    "init.defaultBranch=main",
+    "maintenance.auto=false",
+  ];
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     GIT_CONFIG_GLOBAL: "/dev/null",
@@ -91,7 +96,7 @@ export function world(options: { origin?: boolean; vault?: boolean } = {}) {
   if (options.vault !== false) writeFileSync(join(home, ".claude/CLAUDE.md"), "## Vault\n- Knowledge: ~/my vault\n");
   writeFileSync(
     join(home, ".gitconfig"),
-    "[user]\n\tname = Eval User\n\temail = eval@example.com\n[init]\n\tdefaultBranch = main\n",
+    "[user]\n\tname = Eval User\n\temail = eval@example.com\n[init]\n\tdefaultBranch = main\n[maintenance]\n\tauto = false\n",
   );
   // markdownlint comes through npx, from the network: a stand-in takes out each FIXABLE, reports each line saying BAD,
   // and keeps the folder it ran in with the names it was given.

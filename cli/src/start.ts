@@ -63,7 +63,7 @@ function startPr(caller: Caller, plan: Plan, pr: Pr, checks: string[], given: st
   if (!isStarted)
     try {
       if (isFirst(plan, work)) bringUpToDate(plan, work, top, base);
-      needSpecs(plan, work, top);
+      needSpecs(plan, work, top, base);
     } catch (error) {
       undo();
       throw error;
