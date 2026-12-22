@@ -7,13 +7,13 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-Host: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo host` (`none` → say there's no `origin` remote; stop; exit 1 → ask); remote commands only per [github.md](github.md) or [gitlab.md](gitlab.md). Base: the caller's (stacking), else an existing PR's own (`view`), else `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo default-branch`.
+The host, whichever it is, only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, below `wbc`, never its own tool. Exit 1 → say its words; stop.
 
-**Open** (the branch has an open one → update it). On the base branch → say it needs its own branch; stop.
+**Open** (`wbc pr view` shows the branch has an open one → update it). On the default branch → say it needs its own branch; stop.
 
 1. Push, never forced; rejected → say why; stop. Uncommitted changes → say they aren't in it.
-2. Title: the caller's, else the style of recent merged titles (`merged`); none clear → conventional, ticket from `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo ticket` (`none` → left out): ✓ `fix(#142): Stop double-charging empty carts`.
-3. Body, wrapped in `<!-- pr-body:start -->` and `<!-- pr-body:end -->`, in a temp file outside the repo: the repo's PR/MR template filled in, else:
+2. Title: the caller's, else the style of recent merged ones (`wbc pr titles`); none clear → conventional, ticket from `wbc repo ticket` (`none` → left out): ✓ `fix(#142): Stop double-charging empty carts`.
+3. Body, in a temp file outside the repo: the repo's PR/MR template filled in, else:
 
    ```
    ## Tickets
@@ -29,10 +29,10 @@ Host: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo host` (`none` → say there's no `orig
    - `<file>`: <one line>
    ```
 
-   ≤10 Changes bullets, grouped past that. Link an issue only once `issue` finds it.
-4. New → `create`, assigned to the user; give its URL. Existing → its description (`view`) through `<this skill's base directory>/body.sh <body file>` (exit 1 → its words; stop): `edit-body` with what it printed, plus `edit-title` if the title no longer fits.
+   ≤10 Changes bullets, grouped past that. Link an issue only once `wbc ticket view <its number>` finds it.
+4. New → `wbc pr open --title '<title>' --body-file <file>`, plus `--base <branch>` for a base the caller names (stacking) and `--draft` if asked; give its URL. Existing → `wbc pr edit --section-file <file>`, which leaves what others wrote around it, plus `--title '<title>'` if it no longer fits.
 
-**Draft/ready**: only when asked.
+**Draft/ready**: only when asked, `wbc pr edit --draft` or `--ready`.
 
 **Merge**: read [merge.md](merge.md).
 

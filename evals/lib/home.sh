@@ -112,3 +112,15 @@ eval_answer() {
   f=$(printf '%s/%03d' "$d" "$n")
   { printf '%s\n%s\n' "$2" "${3:-0}"; cat; } > "$f"
 }
+
+# eval_pull: for a case whose run opens or merges a pull request, after eval_fake gh. What the stand-in accepts happens
+# on origin too (fake-pull), and `pr view` follows it. A pull request open from the start: its JSON on stdin.
+eval_pull() {
+  mkdir -p "$HOME/.keep"
+  cp "$EVAL_LIB/fake-pull" "$HOME/.keep/gh"
+  origin=$(git remote get-url origin)
+  printf '%s\n' "$HOME/${origin#*:}" > "$HOME/.keep/origin"
+  [ -t 0 ] || cat > "$HOME/.keep/pull"
+  [ -s "$HOME/.keep/pull" ] || rm -f "$HOME/.keep/pull"
+  printf 'export PATH="$HOME/.keep:$PATH"\n' >> "$HOME/.zshenv"
+}

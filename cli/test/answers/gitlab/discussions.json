@@ -1,0 +1,95 @@
+[
+  {
+    "id": "6a9c1750b37d513a43987b574953fceb50b03ce7",
+    "individual_note": false,
+    "notes": [
+      {
+        "id": 9001,
+        "type": "DiffNote",
+        "body": "Is a guest's cart saved too?",
+        "author": { "id": 2, "username": "dana", "name": "Dana" },
+        "created_at": "2026-12-15T10:00:00.000Z",
+        "system": false,
+        "resolvable": true,
+        "resolved": false,
+        "resolved_by": null,
+        "position": {
+          "base_sha": "aaa",
+          "start_sha": "bbb",
+          "head_sha": "ccc",
+          "old_path": "saved.py",
+          "new_path": "saved.py",
+          "position_type": "text",
+          "old_line": null,
+          "new_line": 5
+        }
+      },
+      {
+        "id": 9002,
+        "type": "DiffNote",
+        "body": "Not yet.",
+        "author": { "id": 1, "username": "eval-user", "name": "Eval User" },
+        "created_at": "2026-12-15T11:00:00.000Z",
+        "system": false,
+        "resolvable": true,
+        "resolved": false
+      }
+    ]
+  },
+  {
+    "id": "7b9c1750b37d513a43987b574953fceb50b03ce8",
+    "individual_note": false,
+    "notes": [
+      {
+        "id": 9003,
+        "type": "DiffNote",
+        "body": "This name shadows the module.",
+        "author": { "id": 1, "username": "eval-user", "name": "Eval User" },
+        "created_at": "2026-12-15T12:00:00.000Z",
+        "system": false,
+        "resolvable": true,
+        "resolved": true,
+        "position": {
+          "base_sha": "aaa",
+          "start_sha": "bbb",
+          "head_sha": "ccc",
+          "old_path": "saved.py",
+          "new_path": "saved.py",
+          "position_type": "text",
+          "old_line": null,
+          "new_line": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "8c9c1750b37d513a43987b574953fceb50b03ce9",
+    "individual_note": true,
+    "notes": [
+      {
+        "id": 8000,
+        "type": null,
+        "body": "added 2 commits",
+        "author": { "id": 1, "username": "eval-user", "name": "Eval User" },
+        "created_at": "2026-12-15T09:00:00.000Z",
+        "system": true,
+        "resolvable": false
+      }
+    ]
+  },
+  {
+    "id": "9d9c1750b37d513a43987b574953fceb50b03cf0",
+    "individual_note": true,
+    "notes": [
+      {
+        "id": 8001,
+        "type": null,
+        "body": "Can this go out before Friday?",
+        "author": { "id": 2, "username": "dana", "name": "Dana" },
+        "created_at": "2026-12-15T13:00:00.000Z",
+        "system": false,
+        "resolvable": false
+      }
+    ]
+  }
+]

@@ -58,30 +58,28 @@ test("each area's records have their folder, made only when asked, a repo's own 
   assert.equal(w.vault(["records", "nonsense"]), "2: no records called nonsense");
 });
 
-/** A review in the vault, with the copy of the code and the drafts it leaves in the temp folder. */
+/** A review in the vault, with the copy of the code it reads in the temp folder. */
 function reviewed(number: number) {
   const w = hosted();
   const file = join(w.root, w.vault(["new", "review", `${number}`]));
   const temp = dirname(w.top);
   const copy = join(temp, `review-${basename(file, ".md")}`);
-  const drafts = join(temp, `review-post-${basename(file, ".md")}`);
   const run = (state: string) => {
     const { status, stdout, stderr } = w.wbc(["review", "file", file, state]);
     return status ? `${status}: ${stderr.trimEnd().split("\n")[0]}` : stdout.trimEnd().replaceAll(`${w.root}/`, "");
   };
-  const clean = () => w.sh(`git worktree remove --force "${copy}"; rm -r "${drafts}"`);
-  return { ...w, file, copy, drafts, run, clean };
+  const clean = () => w.git(["worktree", "remove", "--force", copy]);
+  return { ...w, file, copy, run, clean };
 }
 // Numbers no other run in the same temp folder has.
 const some = () => process.pid * 1000 + Math.floor(Math.random() * 1000);
 
-test("filing a review removes its copy of the code and its drafts, then moves it, its status to match", () => {
+test("filing a review removes its copy of the code, then moves it, its status to match", () => {
   const number = some();
   const w = reviewed(number);
   w.git(["worktree", "add", "-q", "--detach", w.copy]);
-  w.write("1.md", "x\n", w.drafts);
   assert.equal(w.run("merged"), `filed reviews/shop/merged/shop-${number}.md`);
-  assert.deepEqual([existsSync(w.copy), existsSync(w.drafts)], [false, false]);
+  assert.equal(existsSync(w.copy), false);
   assert.match(w.text(`reviews/shop/merged/shop-${number}.md`), /^status: merged$/m);
   assert.equal(w.run("merged"), `1: no such review file: ${w.file}`);
 });

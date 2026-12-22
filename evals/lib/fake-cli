@@ -51,7 +51,7 @@ printf '%s %s %s\n' "$kind" "$me" "$(printf '%s' "$*" | tr '\n' ' ')" >> "$sent/
 # keep <file>: the text of a file it hands over, stdin for `-`; and, of a write, as its body.
 keep() {
   if [ "$1" = - ]; then cat > "$sent/.text"; elif [ -f "$1" ]; then cat "$1" > "$sent/.text"; else return; fi
-  sed 's/^/    /' "$sent/.text" >> "$sent/calls.log"
+  { sed 's/^/    /' "$sent/.text"; [ -z "$(tail -c 1 "$sent/.text")" ] || echo; } >> "$sent/calls.log"
   [ -z "$wrote" ] || cat "$sent/.text" > "$sent/body"
 }
 filter= prev=

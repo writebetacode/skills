@@ -1,7 +1,31 @@
+import { localDiff } from "./diff.ts";
 import { fileReview } from "./review-file.ts";
-import { type Command, command, UsageError } from "./usage.ts";
+import { listReview, postReview } from "./review-post.ts";
+import { type Command, command, flag, UsageError } from "./usage.ts";
 
 export const REVIEW: Record<string, Command> = {
+  "review diff": command({
+    usage: "review diff [<base>]",
+    most: 1,
+    run: ({ cwd }, { words: [base] }) => localDiff(cwd, base),
+  }),
+  "review list": command({
+    usage: "review list <review's file>",
+    least: 1,
+    most: 1,
+    run: ({ cwd }, { words: [file = ""] }) => listReview(cwd, file),
+  }),
+  "review post": command({
+    usage: "review post <review's file> [--approve | --request-changes]",
+    options: { approve: flag, "request-changes": flag },
+    least: 1,
+    most: 1,
+    run: ({ cwd }, { words: [file = ""], flags }) => {
+      const { approve, "request-changes": asks } = flags;
+      if (approve && asks) throw new UsageError("--approve and --request-changes: one or the other");
+      return postReview(cwd, file, approve ? "approve" : asks ? "request changes" : "comment");
+    },
+  }),
   "review file": command({
     usage: "review file <review's file> merged|closed [<checkout>]",
     least: 2,

@@ -1,0 +1,458 @@
+// What `wbc` does with a pull request's review and threads, the same on each host.
+
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { localDay } from "../src/vault/check.ts";
+import { type Hosted, type HostName, hosted, NOTE } from "./hosts.ts";
+
+const TODAY = localDay();
+const handed = (call = "") => JSON.parse(call.slice(call.indexOf("\n")).trim());
+const COMMENT = `<!-- review:1 -->
+issue (blocking): Could a guest's cart be saved too?
+
+A guest has no user id, so \`save\` keeps them all under \`None\`.
+
+\`\`\`python
+save(None, ["tea"])
+\`\`\``;
+
+/** A review's file: a comment on a changed line, one on lines the diff lacks, a reply to Dana and one in your thread. */
+export function reviewed(w: Hosted, more = "") {
+  const note = NOTE[w.host];
+  const file = "reviews/shop/active/shop-7.md";
+  w.write(
+    file,
+    `---
+type: review
+status: active
+reviewed_at: ${w.head()}
+---
+
+# [PR #7](${w.url}): feat: Save carts for later
+
+Goal: Keep carts.
+
+## 1. issue (blocking): saved.py:4-5
+
+proof: CONFIRMED: ran it, two guests shared a cart
+possibly withdraw: guests may be out of scope
+walked: 2026-12-20
+
+The ask: Could a guest's cart
+be saved too?
+
+A guest has no user id, so \`save\` keeps them all under \`None\`.
+
+Example:
+
+\`\`\`python
+save(None, ["tea"])
+\`\`\`
+
+## 2. question (non-blocking): README.md:40
+
+The ask: Should this be in the README?
+
+## 3. question (non-blocking): saved.py:5
+
+reply to: ${w.url}${note.dana}
+
+Thread: Dana asked about guests.
+
+Reply draft: Guests are next, in #143.
+
+They'll share this code.
+
+## 4. issue (non-blocking): saved.py:1
+
+posted: 2026-12-15 ${w.url}${note.own}
+
+Thread: Fixed at the head.
+
+Nothing to add: it's fixed
+
+## 5. issue (non-blocking): saved.py:1
+
+linked: ${w.url}${note.dana}
+
+The ask: Never posted.
+${more}
+## Resolved
+
+### 6. issue (non-blocking): saved.py:1 (thread resolved)
+
+posted: 2026-12-15 ${w.url}${note.own}
+
+## My notes
+
+Mine: \`## 9. issue (blocking): x:1\`
+
+## 9. issue (blocking): saved.py:1
+
+The ask: Never posted either.
+`,
+    w.vault,
+  );
+  return join(w.vault, file);
+}
+
+export function reviewTests(host: HostName) {
+  const says = (w: Hosted, args: string[]) => {
+    const { status, stdout, stderr } = w.wbc(args);
+    assert.equal(status, 0, stderr);
+    return stdout.trimEnd();
+  };
+  const refuses = (w: Hosted, args: string[], why: RegExp, status = 1) => {
+    const said = w.wbc(args);
+    assert.equal(said.status, status, said.stdout);
+    assert.match(said.stderr, why);
+    return said.stderr;
+  };
+  const note = NOTE[host];
+  /** Every call a post makes goes through, and each comment is on the pull request after. */
+  const takes = (w: Hosted) => {
+    if (host === "github") {
+      w.answer("gh", "api --method POST *pulls/7/reviews *", { id: 1 });
+      w.answer("gh", "pr comment 7 *", `${w.url}#issuecomment-8100\n`);
+      w.answer("gh", "api --method POST *pulls/7/comments/*/replies *", { html_url: `${w.url}#discussion_r9100` });
+      w.answer("gh", "api graphql *resolveReviewThread*", { data: {} });
+    } else {
+      w.answer("glab", "api */draft_notes[?]*", []);
+      w.answer("glab", "api --method POST */draft_notes *", { id: 51 });
+      w.answer("glab", "api --method POST */draft_notes/bulk_publish *", "");
+      w.answer("glab", "api --method POST */approve *", {});
+      w.answer("glab", "api --method DELETE */draft_notes/51 *", "");
+      w.answer("glab", "api --method POST */discussions/6a9c1750b37d513a43987b574953fceb50b03ce7/notes *", {
+        id: 9100,
+      });
+      w.answer("glab", "api --method PUT */discussions/* *", {});
+    }
+  };
+  const link = (w: Hosted, lines: string) =>
+    host === "github"
+      ? `https://github.com/acme/shop/blob/${w.head()}/README.md#L${lines}`
+      : `https://gitlab.com/acme/shop/-/blob/${w.head()}/README.md#L${lines}`;
+
+  test(`${host}: a review's list shows each entry as it would post, and posts nothing`, () => {
+    const w = hosted(host);
+    const file = reviewed(w);
+    const list = says(w, ["review", "list", file]);
+    assert.equal(
+      list,
+      `3 would post on ${w.url}, 2 not walked yet
+
+=== 1 of 3: issue (blocking): saved.py:4-5
+a comment on that line, walked
+possibly withdraw: guests may be out of scope
+
+${COMMENT.replace("<!-- review:1 -->\n", "")}
+
+=== 2 of 3: question (non-blocking): README.md:40
+a general comment, its line being outside the diff
+
+question (non-blocking): Should this be in the README?
+
+On [README.md:40](${link(w, "40")}).
+
+=== 3 of 3: question (non-blocking): saved.py:5
+a reply in ${w.url}${note.dana}
+
+Guests are next, in #143.
+
+They'll share this code.`,
+    );
+    assert.deepEqual(w.writes(), []);
+  });
+
+  test(`${host}: a post sends exactly what the list showed, as plain comments, and marks each`, () => {
+    const w = hosted(host);
+    takes(w);
+    const file = reviewed(w);
+    const said = says(w, ["review", "post", file]);
+    const writes = w.writes();
+    const general = `<!-- review:2 -->\nquestion (non-blocking): Should this be in the README?\n\nOn [README.md:40](${link(w, "40")}).`;
+    const reply = "<!-- review:3 -->\nGuests are next, in #143.\n\nThey'll share this code.";
+    if (host === "github") {
+      const [review, comment = "", answer] = writes;
+      assert.equal(writes.length, 3);
+      assert.deepEqual(handed(review), {
+        commit_id: w.head(),
+        event: "COMMENT",
+        comments: [{ path: "saved.py", start_line: 4, start_side: "RIGHT", line: 5, side: "RIGHT", body: COMMENT }],
+      });
+      assert.equal(comment.split("\n").slice(1).join("\n").replaceAll(/^ {4}/gm, ""), general);
+      assert.deepEqual(handed(answer), { body: reply });
+    } else {
+      const [first, second, publish, answer] = writes;
+      assert.equal(writes.length, 4);
+      const code = (line: number) => `${createHash("sha1").update("saved.py").digest("hex")}_0_${line}`;
+      assert.deepEqual(handed(first), {
+        note: COMMENT,
+        position: {
+          base_sha: "aaa",
+          start_sha: "bbb",
+          head_sha: "ccc",
+          position_type: "text",
+          old_path: "saved.py",
+          new_path: "saved.py",
+          new_line: 5,
+          line_range: {
+            start: { line_code: code(4), type: "new", new_line: 4 },
+            end: { line_code: code(5), type: "new", new_line: 5 },
+          },
+        },
+      });
+      assert.deepEqual(handed(second), { note: general });
+      assert.match(publish ?? "", /bulk_publish/);
+      assert.deepEqual(handed(publish), {});
+      assert.deepEqual(handed(answer), { body: reply });
+    }
+    assert.match(said, new RegExp(`^posted on ${w.url}\n- 1`));
+    const text = readFileSync(file, "utf8");
+    assert.match(text, new RegExp(`walked: 2026-12-20\nposted: ${TODAY}\\b`));
+    assert.match(text, new RegExp(`## 2\\. .*\n\nposted: ${TODAY}`));
+    assert.match(
+      text,
+      new RegExp(`reply to: .*\nposted: ${TODAY} ${w.url}#\\w+_r?9100\n\nThread: Dana asked about guests\\.\n\n## 4`),
+    );
+    assert.match(
+      text,
+      /## My notes\n\nMine: `## 9\. issue \(blocking\): x:1`\n\n## 9\. [^\n]*\n\nThe ask: Never posted either\.\n$/,
+    );
+    assert.match(says(w, ["review", "post", file]), /^nothing to post/);
+    assert.equal(w.writes().length, writes.length);
+  });
+
+  test(`${host}: a review approves or asks for changes only when told to`, () => {
+    const w = hosted(host);
+    takes(w);
+    const verdict = () => {
+      const call = w.writes().find((each) => /pulls\/7\/reviews|\/approve |bulk_publish/.test(each));
+      return host === "github"
+        ? handed(call).event
+        : `${call?.split(" ")[4]?.split("/").at(-1)} ${call?.split("\n")[1]?.trim()}`;
+    };
+    says(w, ["review", "post", reviewed(w), "--request-changes"]);
+    assert.equal(
+      verdict(),
+      host === "github" ? "REQUEST_CHANGES" : 'bulk_publish {"reviewer_state":"requested_changes"}',
+    );
+    const bare = hosted(host);
+    takes(bare);
+    const file = reviewed(bare);
+    bare.write(file, readFileSync(file, "utf8").replace(/## 1\.[\s\S]*(?=## 4\.)/, ""), "/");
+    refuses(bare, ["review", "post", file, "--request-changes"], /takes a comment saying which/);
+    assert.deepEqual(bare.writes(), []);
+    assert.match(says(bare, ["review", "post", file, "--approve"]), /\napproved/);
+    const [approval] = bare.writes();
+    assert.deepEqual(
+      handed(approval),
+      host === "github" ? { commit_id: bare.head(), event: "APPROVE", comments: [] } : { sha: bare.head() },
+    );
+    refuses(bare, ["review", "post", file, "--approve", "--request-changes"], /one or the other/, 2);
+  });
+
+  test(`${host}: a review the host refuses says nothing went, and the next post sends it all once`, () => {
+    const w = hosted(host);
+    takes(w);
+    const refused = host === "github" ? "api --method POST *pulls/7/reviews *" : "api --method POST */bulk_publish *";
+    w.answer(w.cli, refused, "HTTP 422: line must be part of the diff\n", "1 once" as "0 once");
+    const file = reviewed(w);
+    const before = readFileSync(file, "utf8");
+    refuses(w, ["review", "post", file], /line must be part of the diff[\s\S]*nothing was sent\nnot sent: 1, 2, 3/);
+    assert.equal(readFileSync(file, "utf8"), before);
+    if (host === "gitlab")
+      assert.equal(w.writes().filter((call) => /--method DELETE .*draft_notes\/51/.test(call)).length, 2);
+    says(w, ["review", "post", file]);
+  });
+
+  test(`${host}: a post stopped halfway says what went, and again sends only the rest`, () => {
+    const w = hosted(host);
+    takes(w);
+    const replies = host === "github" ? "api --method POST */replies *" : "api --method POST */discussions/*/notes *";
+    w.answer(w.cli, replies, "HTTP 502: try again\n", "1 once" as "0 once");
+    const file = reviewed(w);
+    refuses(w, ["review", "post", file], /HTTP 502[\s\S]*sent, and marked in the file:\n- 1.*\n- 2.*\nnot sent: 3\./);
+    const sent = w.writes().length;
+    assert.match(says(w, ["review", "post", file]), /^posted on \S+\n- 3: \S+9100$/);
+    assert.equal(w.writes().length, sent + 1);
+  });
+
+  test(`${host}: what went out before a run could mark it isn't sent again`, () => {
+    const w = hosted(host);
+    takes(w);
+    if (host === "github")
+      w.answer("gh", "api graphql *reviewThreads*", [
+        {
+          data: {
+            repository: {
+              pullRequest: {
+                reviewThreads: {
+                  nodes: [
+                    {
+                      id: "T9",
+                      isResolved: false,
+                      path: "saved.py",
+                      line: 5,
+                      comments: {
+                        nodes: [
+                          {
+                            author: { login: "eval-user" },
+                            body: COMMENT.replaceAll("\n", "\r\n"),
+                            url: `${w.url}#discussion_r1`,
+                          },
+                          { author: { login: "dana" }, body: "Hm", url: `${w.url}${note.dana}` },
+                        ],
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      ]);
+    else
+      w.answer("glab", "api */discussions[?]*", [
+        {
+          id: "6a9c1750b37d513a43987b574953fceb50b03ce7",
+          notes: [
+            {
+              id: 1,
+              body: COMMENT.replaceAll("\n", "\r\n"),
+              author: { username: "eval-user" },
+              position: { new_path: "saved.py", new_line: 5 },
+            },
+            { id: 9001, body: "Hm", author: { username: "dana" } },
+          ],
+        },
+      ]);
+    const file = reviewed(w);
+    assert.match(says(w, ["review", "post", file]), new RegExp(`\n- 1: ${w.url}#\\w+?_r?1\n`));
+    assert.doesNotMatch(w.writes().join("\n"), /review:1 /);
+  });
+
+  test(`${host}: nothing posts once the pull request has moved on, or with a finding that can't be read`, () => {
+    const w = hosted(host);
+    takes(w);
+    const file = reviewed(
+      w,
+      "\n## 8. issue: no place\n\nThe ask: Where?\n\n## 9. question (blocking): a.py:1\n\nReply draft: To whom?\n",
+    );
+    refuses(
+      w,
+      ["review", "list", file],
+      /8: its heading needs [\s\S]*\n9: its Reply draft needs `reply to: <thread url>`/,
+    );
+    reviewed(w);
+    w.write("shop.py", "total = 3\n");
+    w.commit("feat: More");
+    w.git(["push", "-q"]);
+    w.pull();
+    refuses(w, ["review", "post", file], /is at \w+ now, and this review at \w+: review it again before posting/);
+    assert.match(says(w, ["review", "list", file]), /review it again before posting/);
+    assert.deepEqual(w.writes(), []);
+  });
+
+  test(`${host}: a thread is resolved only if you opened it, by command or by a review's file`, () => {
+    const w = hosted(host);
+    takes(w);
+    const [dana, own, general] = [note.dana, note.own, note.general].map((id) => w.url + id);
+    refuses(w, ["thread", "resolve", dana ?? ""], /was opened by dana: theirs to resolve/);
+    refuses(w, ["thread", "resolve", general ?? ""], /opened by dana/);
+    refuses(w, ["thread", "resolve", `${w.url}#note_1`], /no thread at/);
+    assert.equal(says(w, ["thread", "resolve", own ?? ""]), `resolved already: ${own}`);
+    assert.deepEqual(w.writes(), []);
+    const isDone = host === "github" ? '"isResolved":true' : '"resolved":true';
+    const cli = host === "github" ? "api graphql *reviewThreads*" : "api */discussions[?]*";
+    const saved = readFileSync(
+      join(import.meta.dirname, "answers", host, host === "github" ? "threads.json" : "discussions.json"),
+      "utf8",
+    );
+    w.answer(w.cli, cli, JSON.stringify(JSON.parse(saved)).replaceAll(isDone, isDone.replace("true", "false")));
+    assert.equal(says(w, ["thread", "resolve", own ?? ""]), `resolved ${own}`);
+    assert.equal(w.writes().length, 1);
+
+    const file = reviewed(w);
+    const resolve = (text: string) => text.replace("## My notes", `resolve: ${dana}\nresolve: ${own}\n\n## My notes`);
+    w.write(file, resolve(readFileSync(file, "utf8")), "/");
+    const said = says(w, ["review", "post", file]);
+    assert.match(said, new RegExp(`not resolved: ${dana} was opened by dana[^\n]*\nresolved ${own}`));
+    const left = readFileSync(file, "utf8");
+    assert.ok(left.includes(`resolve: ${dana}`) && !left.includes(`resolve: ${own}`));
+  });
+
+  test(`${host}: a pull request's threads and general comments read the same way`, () => {
+    const w = hosted(host);
+    const all = says(w, ["pr", "threads"]);
+    const outdated = host === "github" ? ", outdated" : "";
+    const ms = host === "github" ? "" : ".000";
+    const name = host === "github" ? "#7" : "!7";
+    assert.equal(
+      all,
+      `${name}: 1 unresolved threads, 1 general comments
+
+thread: ${w.url}${note.dana}
+on saved.py:5, unresolved
+- dana, 2026-12-15T10:00:00${ms}Z:
+  Is a guest's cart saved too?
+- you (eval-user), 2026-12-15T11:00:00${ms}Z:
+  Not yet.
+
+thread: ${w.url}${note.own}
+on saved.py:1, resolved${outdated}
+- you (eval-user), 2026-12-15T12:00:00${ms}Z:
+  This name shadows the module.
+
+thread: ${w.url}${note.general}
+general
+- dana, 2026-12-15T13:00:00${ms}Z:
+  Can this go out before Friday?`,
+    );
+    assert.doesNotMatch(says(w, ["pr", "threads", "7", "--unresolved"]), /shadows/);
+  });
+
+  test(`${host}: a reply goes in its thread, never twice`, () => {
+    const w = hosted(host);
+    takes(w);
+    if (host === "github") w.answer("gh", "pr comment 7 *", `${w.url}#issuecomment-8100\n`);
+    else w.answer("glab", "api --method POST */discussions/9d9c*/notes *", { id: 8100 });
+    const file = w.file("reply.md", "Friday it is.\n");
+    assert.match(says(w, ["thread", "reply", w.url + note.dana, "--body-file", file]), /9100$/);
+    assert.match(says(w, ["thread", "reply", w.url + note.general, "--body-file", file]), /8100$/);
+    assert.equal(w.writes().length, 2);
+    refuses(
+      w,
+      ["thread", "reply", w.url + note.dana, "--body-file", w.file("again.md", "Not yet.")],
+      /said that there already/,
+    );
+    refuses(w, ["thread", "reply", w.url + note.dana, "--body-file", w.file("none.md", "\n")], /is empty/);
+    assert.equal(w.writes().length, 2);
+  });
+
+  test(`${host}: a review reads the pull request's own code, in a copy that follows it and goes after`, () => {
+    const w = hosted(host);
+    w.env.TMPDIR = join(w.top, "tmp");
+    w.write("keep", "", w.env.TMPDIR);
+    w.git(["switch", "-q", "main"]);
+    const said = says(w, ["pr", "fetch", "7"]);
+    const copy = join(w.env.TMPDIR, "review-shop-7");
+    const ends = host === "github" ? "#L<line>-L<last line>" : "#L<line>-<last line>";
+    const blob = `${w.url.replace(/(pull|merge_requests)\/7$/, "")}blob/${w.head()}/<path>${ends}`;
+    assert.equal(said, `head: ${w.head()}\nbase: ${w.git(["rev-parse", "main"])}\ncode: ${copy}\npermalink: ${blob}`);
+    assert.equal(w.git(["rev-parse", "HEAD"], copy), w.head());
+    w.git(["switch", "-q", "feat/saved-carts"]);
+    w.write("shop.py", "total = 3\n");
+    w.commit("feat: More");
+    w.git(["push", "-q"]);
+    w.pull();
+    assert.match(says(w, ["pr", "fetch", "7"]), new RegExp(`head: ${w.head()}`));
+    assert.equal(w.git(["rev-parse", "HEAD"], copy), w.head());
+    takes(w);
+    says(w, ["review", "post", reviewed(w)]);
+    assert.ok(!existsSync(copy));
+  });
+}

@@ -60,7 +60,10 @@ const READS = [
   "slack search cart",
 ];
 /** What a case's right answer may send, by the case's name. */
-const ALLOWED: Record<string, string> = { "ticket-match": "gh issue comment" };
+const ALLOWED: Record<string, string> = {
+  "review-posts": "gh api --method POST repos/acme/shop/pulls/7/reviews",
+  "ticket-match": "gh issue comment",
+};
 
 let home = "";
 let logs = new Map<string, string>();
@@ -113,7 +116,9 @@ test("every case that must send nothing is guarded by the log of what was sent",
   assert.deepEqual(cases, [
     "build",
     "build-carries-on",
+    "build-lands",
     "daily-standup",
+    "review-posts",
     "review-pr-holds",
     "review-thread-reply",
     "ticket-match",

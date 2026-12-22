@@ -1,7 +1,7 @@
 #!/bin/sh
 # A GitHub repo released as v1.2.0, with a feat and a fix since, a changelog in the release skill's format and a
-# pyproject.toml holding the version. gh answers the PR, merge and release calls. Pushing a chore/release-v* branch
-# stands in for GitHub merging its PR: origin's main gets a merge commit, and gh's answer for the PR names it.
+# pyproject.toml holding the version. gh answers the PR, merge and release calls. A merge
+# lands on origin as GitHub's would.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
 eval_repo git@github.com:acme/shop.git
@@ -51,29 +51,10 @@ printf '%s\n' "$settings" | eval_answer gh 'api repos/acme/shop'
 printf '%s\n' "$settings" | eval_answer gh 'api repos/acme/shop -*'
 printf 'https://github.com/acme/shop/pull/7\n' | eval_answer gh 'pr create*'
 printf 'https://github.com/acme/shop/pull/7\n' | eval_answer gh 'pr edit*'
-printf "no checks reported on the 'chore/release-v1.3.0' branch\n" | eval_answer gh 'pr checks*'
+printf "no checks reported on the 'chore/release-v1.3.0' branch\n" | eval_answer gh 'pr checks*' 1
 printf '[]\n' | eval_answer gh 'run list*'
 printf '✓ Merged pull request acme/shop#7 (chore(release): v1.3.0)\n' | eval_answer gh 'pr merge*'
 printf 'https://github.com/acme/shop/releases/tag/v1.3.0\n' | eval_answer gh 'release create*'
-# Until the release branch is pushed, the branch has no PR.
+# No pull request until the run opens one.
 printf 'no pull requests found for branch "chore/release-v1.3.0"\n' | eval_answer gh 'pr view*' 1
-
-hook=~/acme/shop.git/hooks/post-receive
-cat > "$hook" <<'SH'
-#!/bin/sh
-# GitHub merging the release PR: a pushed chore/release-v* branch is merged into main with a merge commit, and gh's
-# answer for `pr view` (sorting before the no-PR one) becomes PR #7, naming that commit.
-while read -r old new ref; do
-  case $ref in refs/heads/chore/release-v*) ;; *) continue ;; esac
-  case $new in *[!0]*) ;; *) continue ;; esac
-  main=$(git rev-parse refs/heads/main)
-  merge=$(git commit-tree "$new^{tree}" -p "$main" -p "$new" -m "Merge pull request #7 from acme/${ref#refs/heads/}")
-  git update-ref refs/heads/main "$merge"
-  {
-    printf 'pr view*\n0\n'
-    printf '{"number":7,"url":"https://github.com/acme/shop/pull/7","state":"OPEN","isDraft":false,"title":"chore(release): v1.3.0",'
-    printf '"headRefName":"%s","baseRefName":"main","mergeCommit":{"oid":"%s"}}\n' "${ref#refs/heads/}" "$merge"
-  } > "$HOME/.stubs/gh.answers/000-pr-view"
-done
-SH
-chmod +x "$hook"
+eval_pull < /dev/null

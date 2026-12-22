@@ -1,0 +1,38 @@
+#!/bin/sh
+# gh in a case whose run opens or merges a pull request (home.sh's eval_pull), in front of the stand-in: what that
+# accepts then happens on the local origin as it would on GitHub, and `pr view` says how things stand. Beside it, `pull`
+# holds the pull request's JSON once it's open, and `origin` where the bare repo is.
+here=$(dirname "$0") stubs=$HOME/.stubs
+origin=$(cat "$here/origin") sent=$(cat "$stubs/sent-to")
+change() { jq -c "$@" "$here/pull" > "$here/.pull" && mv "$here/.pull" "$here/pull"; }
+at() { git -C "$origin" rev-parse -q --verify "refs/heads/$1"; }
+
+case "$1 $2" in
+  "pr view")
+    if [ -f "$here/pull" ]; then
+      # Whatever was pushed since is its head now.
+      head=$(at "$(jq -r .headRefName "$here/pull")") && change --arg head "$head" '.headRefOid = $head'
+      { printf 'pr view*\n0\n'; cat "$here/pull"; } > "$stubs/gh.answers/000-pull"
+    fi ;;
+  "pr merge")
+    [ "$(jq -r .state "$here/pull" 2>/dev/null)" != MERGED ] || { echo "the pull request was already merged" >&2; exit 1; } ;;
+esac
+"$stubs/gh" "$@" || exit
+case "$1 $2" in
+  "pr create")
+    branch=$(git branch --show-current)
+    jq -nc --arg branch "$branch" --arg head "$(at "$branch")" --arg title "$(cat "$sent/title")" --rawfile body "$sent/body" \
+      '{number: 7, url: "https://github.com/acme/shop/pull/7", state: "OPEN", isDraft: false, author: {login: "eval-user"}, title: $title, body: $body, headRefName: $branch, headRefOid: $head, baseRefName: "main", mergeable: "MERGEABLE"}' > "$here/pull" ;;
+  "pr merge")
+    branch=$(jq -r .headRefName "$here/pull")
+    subject=$(cat "$sent/title" 2>/dev/null || jq -r .title "$here/pull")
+    { echo "$subject"; echo; cat "$sent/body" 2>/dev/null; } > "$sent/message"
+    case " $* " in
+      *" --squash "*) set -- -p refs/heads/main -F "$sent/message" ;;
+      *) set -- -p refs/heads/main -p "refs/heads/$branch" -m "Merge pull request #7 from acme/$branch" ;;
+    esac
+    merged=$(git -C "$origin" commit-tree "refs/heads/$branch^{tree}" "$@")
+    git -C "$origin" update-ref refs/heads/main "$merged"
+    git -C "$origin" update-ref -d "refs/heads/$branch"
+    change --arg oid "$merged" '.state = "MERGED" | .mergeCommit = {oid: $oid}' ;;
+esac

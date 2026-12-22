@@ -1,0 +1,27 @@
+{
+  "number": 7,
+  "url": "https://github.com/acme/shop/pull/7",
+  "title": "feat: Save carts for later",
+  "body": "Saves a cart, for #142.",
+  "author": { "id": "MDQ6VXNlcjE=", "is_bot": false, "login": "eval-user", "name": "Eval User" },
+  "state": "OPEN",
+  "isDraft": false,
+  "baseRefName": "main",
+  "headRefName": "feat/saved-carts",
+  "headRefOid": "",
+  "mergeCommit": null,
+  "reviewDecision": "",
+  "latestReviews": [{ "id": "PRR_1", "author": { "login": "dana" }, "state": "APPROVED", "body": "" }],
+  "mergeable": "MERGEABLE",
+  "statusCheckRollup": [
+    {
+      "__typename": "CheckRun",
+      "name": "test",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/acme/shop/actions/runs/31/job/456789",
+      "workflowName": "CI"
+    }
+  ],
+  "closingIssuesReferences": []
+}
