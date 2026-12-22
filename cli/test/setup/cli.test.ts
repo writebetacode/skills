@@ -21,7 +21,7 @@ test("setup is told the files of the tool it runs in, and what another's instruc
     "settings: ~/.claude/settings.json",
     "entry: none",
   ]);
-  const more = "## Vault\n- Knowledge: ~/my vault\n\n## Mine\n\n## Tools\n- Logs\n";
+  const more = "## Vault\n- Knowledge: ~/my vault\n\n## Mine\n\n- Mine alone\n\n## Tools\n- Logs\n";
   assert.deepEqual(
     told(["agy"], (w) => {
       writeFileSync(join(w.home, ".claude/CLAUDE.md"), more);
@@ -33,11 +33,33 @@ test("setup is told the files of the tool it runs in, and what another's instruc
       "settings: ~/.gemini/antigravity-cli/settings.json",
       "entry: ~/my vault/topics/Antigravity CLI.md",
       "other: claude ~/.claude/CLAUDE.md has ## Vault, ## Tools",
+      "",
+      "They settled these there, so ask about none of what they cover. To add to ~/.gemini/config/AGENTS.md, word for word:",
+      "",
+      "## Vault",
+      "- Knowledge: ~/my vault",
+      "",
+      "## Tools",
+      "- Logs",
     ],
   );
 });
 
-test("an instructions file that's a link says whose it is, from either side", () => {
+test("only the lines the tool's own instructions lack are to add, and never a second vault", () => {
+  const said = told(["claude"], (w) => {
+    w.write(
+      ".claude/CLAUDE.md",
+      "## Vault\n- Knowledge: ~/my vault\n- Look there first\n\n## Daily\n- GitHub\n",
+      w.home,
+    );
+    const other = "## Vault\n- Knowledge: ~/another\n- Look there first\n\n## Daily\n\n- GitHub\n- Slack: #shop\n";
+    w.write(".gemini/config/AGENTS.md", other, w.home);
+  });
+  assert.deepEqual(said.slice(-2), ["## Daily", "- Slack: #shop"]);
+  assert.ok(!said.includes("## Vault"), `${said}`);
+});
+
+test("an instructions file that's a link says whose it is, from either side, with nothing to add", () => {
   const link = (w: ReturnType<typeof vaultWorld>) => {
     const file = join(w.home, ".gemini/config/AGENTS.md");
     mkdirSync(dirname(file), { recursive: true });
@@ -45,7 +67,7 @@ test("an instructions file that's a link says whose it is, from either side", ()
   };
   const shared = "~/.gemini/config/AGENTS.md -> ~/.claude/CLAUDE.md";
   assert.ok(told(["agy"], link).includes(`instructions: ${shared}`));
-  assert.ok(told(["claude"], link).includes(`other: agy ${shared} has ## Vault`));
+  assert.equal(told(["claude"], link).at(-1), `other: agy ${shared} has ## Vault`);
 });
 
 test("a vault that can't be reached doesn't stop it, since setup says so itself", () => {
