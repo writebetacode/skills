@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { next } from "./next.ts";
 import { type Caller, PLUGIN, Refused } from "./shell.ts";
+import { start } from "./start.ts";
 import { parse, USAGE, UsageError } from "./usage.ts";
 
 export type Answer = { status: 0 | 1 | 2; stdout: string; stderr: string };
@@ -26,6 +27,8 @@ function answer(caller: Caller, args: string[]): string {
     }
     case "next":
       return next(caller, request.plan);
+    case "start":
+      return start(caller, request);
     default:
       throw new Refused(`\`wbc ${request.command}\` isn't built yet`);
   }

@@ -1,0 +1,151 @@
+import { spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
+import { stepOf } from "./next.ts";
+import { findPlan, isPlan } from "./place.ts";
+import { baseOf, checkoutOf, type Plan, type Pr, readPlan, type State, workOf } from "./plan.ts";
+import { clearGone, requestOn, writeRequest } from "./request.ts";
+import { ask, type Caller, changes, git, mainCheckout, quote, Refused, script } from "./shell.ts";
+import * as steps from "./steps.ts";
+import { UsageError } from "./usage.ts";
+
+export type Start = { what: string; checks: string[]; criteria: string[] };
+
+const BRANCH = /^[a-z]+\/[\w.-]+(?:\/[\w.-]+)*$/;
+
+/** Starts a plan's next PR, or a request with no plan, and gives its first step. */
+export function start(caller: Caller, { what, checks, criteria }: Start): string {
+  if (checks.some((check) => /[\r\n]/.test(check) || !check.trim())) throw new UsageError("a --check is one line");
+  if (!isPlan(caller, what) && BRANCH.test(what)) {
+    if (!criteria.length)
+      throw new UsageError("a request needs a --criterion for each thing that's true once it's done");
+    return startRequest(caller, what, criteria, checks);
+  }
+  const plan = findPlan(caller, what);
+  if (criteria.length) throw new UsageError("a plan has its criteria already: no --criterion");
+  if (!plan.approved) throw new Refused(steps.unapproved(plan, caller));
+  const building = plan.prs.find((pr) => pr.state === "building");
+  if (building) return keepChecks(caller, plan, building, checks);
+  const todo = plan.prs.find((pr) => pr.state === "todo");
+  if (!todo) throw new Refused(`${plan.name}: no PR left to start`);
+  return startPr(caller, plan, todo, checks);
+}
+
+function startPr(caller: Caller, plan: Plan, pr: Pr, checks: string[]): string {
+  const work = workOf(plan, pr);
+  const { top } = checkoutOf(work, caller.cwd);
+  const lint = onNewBranch(top, work.branch, baseOf(plan, pr), () => {
+    proveChecks(top, checks);
+    return shipSpecs(plan, top);
+  });
+  setChecks(plan, pr, checks);
+  setState(plan, pr, "building");
+  const step = stepOf(caller, readPlan(plan.folder));
+  // The specs went in as agreed, so what lint can't fix is the model's to, before the first commit takes them.
+  return lint ? `Fix first, in the plan's specs, wording only:\n${lint}\n\n${step}` : step;
+}
+
+function startRequest(caller: Caller, branch: string, criteria: string[], checks: string[]): string {
+  const { cwd } = caller;
+  const main = mainCheckout(cwd);
+  if (!main) throw new Refused(`not in a repo: ${cwd}`);
+  const top = ask(["rev-parse", "--show-toplevel"], cwd);
+  clearGone(main);
+  const already = requestOn(main, branch);
+  if (already) throw new Refused(`${branch} was started already: ${quote(caller.wbc)} next ${quote(already)}`);
+  const folder = onNewBranch(top, branch, undefined, (from) => {
+    proveChecks(top, checks);
+    return writeRequest(main, { branch, base: from.replace(/^origin\//, ""), criteria, checks });
+  });
+  return stepOf(caller, readPlan(folder));
+}
+
+/** Runs `work` on a new branch; anything it refuses puts the checkout back as it was, uncommitted work untouched. */
+function onNewBranch<T>(top: string, branch: string, base: string | undefined, work: (from: string) => T): T {
+  const was = ask(["branch", "--show-current"], top);
+  const back = was ? ["switch", "-q", was] : ["switch", "-q", "--detach", ask(["rev-parse", "HEAD"], top)];
+  const made = script("new-branch.sh", base ? [branch, base] : [branch], top);
+  if (made.code) throw new Refused(made.err.trim());
+  try {
+    return work(made.out.trim().split(" from ").at(-1) ?? "");
+  } catch (error) {
+    const left = git(back, top).code === 0 && git(["branch", "-q", "-D", branch], top).code === 0;
+    if (!left && error instanceof Refused) error.message += `\n${branch} is still here: git wouldn't go back.`;
+    throw error;
+  }
+}
+
+/** Each check has to pass before anything has changed, or no later pass would mean anything. */
+function proveChecks(top: string, checks: string[]): void {
+  const before = ask(["diff", "HEAD"], top);
+  const waiting = changes(top).map(({ path }) => path);
+  const failed = checks.flatMap((check) => {
+    const { code, out } = runCheck(check, top);
+    return code ? [`${check}\nexit ${code}\n${out}`] : [];
+  });
+  if (ask(["diff", "HEAD"], top) !== before) {
+    const now = changes(top).flatMap(({ path }) => (waiting.includes(path) ? [] : path));
+    throw new Refused(
+      `A check changed ${now.join(", ") || "files already changed"}: give the form that only checks, and look over what it changed, which is still there.`,
+    );
+  }
+  if (!failed.length) return;
+  const why = waiting.length
+    ? `Uncommitted changes may be the cause: ${waiting.join(", ")}.`
+    : "Nothing has changed yet, so it could never pass later.";
+  throw new Refused(
+    `Not started: a check fails already. ${why}\nA wrong command → the right one. Else stop, and tell the user; never leave it out quietly.\n\n${failed.join("\n\n")}`,
+  );
+}
+
+/** A check's exit and the last 40 lines it said. */
+export function runCheck(check: string, top: string): { code: number; out: string; whole: string } {
+  const { status, stdout, stderr } = spawnSync("sh", ["-c", check], { cwd: top, encoding: "utf8", maxBuffer: 2 ** 28 });
+  const whole = stripVTControlCharacters(`${stdout}${stderr}`);
+  return { code: status ?? 1, out: whole.trimEnd().split("\n").slice(-40).join("\n"), whole };
+}
+
+/** Puts the plan's specs in the repo, linted, and its own copies level with them. What lint can't fix is returned. */
+function shipSpecs(plan: Plan, top: string): string {
+  const sync = script("sync-specs.sh", [plan.folder], top);
+  if (sync.code === 3) {
+    throw new Refused(`Not started: ${sync.err.trim()}\n\`plan\` skill on ${plan.folder}, to revise it, then stop.`);
+  }
+  if (sync.code) throw new Refused(sync.err.trim());
+  const files = sync.out.split("\n").filter(Boolean);
+  if (!files.length) return "";
+  const lint = script("lint-md.sh", files, top);
+  script("sync-specs.sh", ["--back", plan.folder], top);
+  return lint.code ? lint.err.trim() : "";
+}
+
+/** A PR begun already may hold leftover work that fails a check, so only that each command exists is judged. */
+function keepChecks(caller: Caller, plan: Plan, pr: Pr, checks: string[]): string {
+  const work = workOf(plan, pr);
+  const { top } = checkoutOf(work, caller.cwd);
+  if (ask(["branch", "--show-current"], top) !== work.branch) throw new Refused(stepOf(caller, plan));
+  for (const check of checks) {
+    const { code, out } = runCheck(check, top);
+    if (code === 126 || code === 127) throw new Refused(`${check}\ncan't run: ${out}`);
+  }
+  setChecks(plan, pr, checks);
+  return stepOf(caller, readPlan(plan.folder));
+}
+
+function setChecks(plan: Plan, pr: Pr, checks: string[]): void {
+  const file = join(plan.folder, "tasks", `${pr.id}.md`);
+  const text = readFileSync(file, "utf8").replaceAll(/^check: .*\n/gm, "");
+  const kept = checks.map((check) => `check: ${check}\n`).join("");
+  writeFileSync(
+    file,
+    text.replace(/^with: .*\n/m, (line) => line + kept),
+  );
+}
+
+export function setState(plan: Plan, pr: Pr, state: State): void {
+  const file = join(plan.folder, "status.md");
+  const lines = readFileSync(file, "utf8").split("\n");
+  const mine = (line: string) => line.startsWith(`- ${pr.id}: `) || line.startsWith(`- ${pr.id} (`);
+  writeFileSync(file, lines.map((line) => (mine(line) ? line.replace(/: \w+$/, `: ${state}`) : line)).join("\n"));
+}
