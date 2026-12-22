@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PostToolUse hook: fix Markdown Claude just changed in this repo with bin/lint-md.sh (AGENTS.md rule).
+# PostToolUse hook: fix Markdown Claude just changed in this repo with bin/wbc lint (AGENTS.md rule).
 # Edit/Write: the edited file. Bash: changed or new .md files (e.g. a CHANGELOG.md written by a shell
 # command) touched since this hook last ran. Errors it can't fix go back to Claude (exit 2).
 set -uo pipefail
@@ -25,6 +25,6 @@ else
   files=("$f")
 fi
 
-out=$(bin/lint-md.sh "${files[@]}" 2>&1) && exit 0
+out=$(bin/wbc lint "${files[@]}" 2>&1) && exit 0
 printf '%s\n' "$out" >&2
 exit 2

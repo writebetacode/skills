@@ -22,7 +22,7 @@ if real=$(node -p process.execPath 2>/dev/null); then
   printf '#!/bin/sh\nexec "%s" "$@"\n' "$real" > "$HOME/.stubs/node"
   chmod +x "$HOME/.stubs/node"
 fi
-# npx stands in for markdownlint, which needs the network, and finds nothing: without it, lint-md.sh fails on every
+# npx stands in for markdownlint, which needs the network, and finds nothing: without it, `wbc lint` fails on every
 # markdown file a skill writes, and a model takes that for a blocker and stops.
 cat > "$HOME/.stubs/npx" <<'SH'
 #!/bin/sh

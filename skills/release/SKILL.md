@@ -14,4 +14,4 @@ Host: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo host` (`none` → say a release needs 
 
 Version: the one the commits call for, unless the user names a version or a bump (`patch`, `minor`, `major`), in the arguments or their words: pass it to `next-version.sh`; never choose one yourself. Any other word (e.g. a leftover `go`) changes nothing.
 
-After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
+After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`; fix what it prints, rerun until clean.

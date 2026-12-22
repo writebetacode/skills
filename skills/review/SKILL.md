@@ -23,7 +23,7 @@ A fresh plain subagent at medium effort, however small the change, started befor
 
 ## Prove
 
-New or changed findings only go to a fresh `wbc:finding-checker` subagent at medium effort, never a fork, as paths: the findings (number, `path:line`, claim), the checkout, the base, a diff of uncommitted and untracked changes, a throwaway copy to run things in (`${CLAUDE_PLUGIN_ROOT}/bin/scratch-worktree.sh add --changes` in the checkout; `remove` it once the checker replies), and what the change was held to, threads included. None can start → do its job yourself, per `${CLAUDE_PLUGIN_ROOT}/agents/finding-checker.md`. Drop `disproven`, narrow `narrowed`, keep the rest with `proof:`, plus the checker's `possibly withdraw:` unless the finding is blocking, an unintended change or `unsure`. The wording stays the drafter's; no second pass.
+New or changed findings only go to a fresh `wbc:finding-checker` subagent at medium effort, never a fork, as paths: the findings (number, `path:line`, claim), the checkout, the base, a diff of uncommitted and untracked changes, a throwaway copy to run things in (`${CLAUDE_PLUGIN_ROOT}/bin/wbc copy add --changes` in the checkout; `wbc copy remove` it once the checker replies), and what the change was held to, threads included. None can start → do its job yourself, per `${CLAUDE_PLUGIN_ROOT}/agents/finding-checker.md`. Drop `disproven`, narrow `narrowed`, keep the rest with `proof:`, plus the checker's `possibly withdraw:` unless the finding is blocking, an unintended change or `unsure`. The wording stays the drafter's; no second pass.
 
 ## Local
 

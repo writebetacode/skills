@@ -7,4 +7,4 @@ No `tasks/`, or every MR `merged` → Close. Every MR `open` or `merged` → [la
 
 ## Close
 
-In each MR's repo: `<this skill's base directory>/../../bin/prune-merged.sh <its MRs' branch:>` (no `origin` → `--base <their base:>` first). Ask "Done? I'll archive `<folder>`." (one in an idea's folder stays: "I'll mark `<folder>` completed.") Yes → `<this skill's base directory>/../../bin/vault-note.sh archive <folder>` (exit 3, target taken → its words; stop); save its note, `<name>.md` in the path it printed, `status: completed`.
+In each MR's repo: `<this skill's base directory>/../../bin/wbc branch prune <its MRs' branch:>` (no `origin` → `--base <their base:>` first). Ask "Done? I'll archive `<folder>`." (one in an idea's folder stays: "I'll mark `<folder>` completed.") Yes → `<this skill's base directory>/../../bin/vault-note.sh archive <folder>` (exit 3, target taken → its words; stop); save its note, `<name>.md` in the path it printed, `status: completed`.

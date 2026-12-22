@@ -9,7 +9,7 @@ An existing plan, named or handed back by `build`: to change → [revise.md](rev
 
 Folder, made once the request is agreed: the one holding the note `${CLAUDE_PLUGIN_ROOT}/bin/vault-note.sh new plan <name>` prints, `<name>` 2–4 kebab-case words (exit 3: taken → another name; 2 → stop). In an idea's folder only when the user asks: `… new plan <name> <that folder>/<name>`.
 
-After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
+After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`; fix what it prints, rerun until clean.
 
 Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, before reading code or calling tools; `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says; after either, this skill's next step in the same turn. Its rules already in context → follow them, reading the file they name for that step; don't invoke it again.
 

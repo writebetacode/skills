@@ -82,7 +82,7 @@ function rootOf(cwd: string, path?: string): string {
   return realpathSync(folder);
 }
 
-const hasBranch = (branch: string, cwd: string) =>
+export const hasBranch = (branch: string, cwd: string) =>
   git(["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], cwd).code === 0;
 
 /** The URL of a repo's origin, or nothing when it has none. */

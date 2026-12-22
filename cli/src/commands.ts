@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { BRANCH } from "./branch-commands.ts";
 import { done } from "./done.ts";
+import { lintFiles } from "./lint.ts";
 import { next } from "./next.ts";
 import { REPO } from "./repo-commands.ts";
-import { PLUGIN } from "./shell.ts";
+import { PLUGIN, Refused } from "./shell.ts";
 import { start } from "./start.ts";
 import { type Command, command, flag, many, text, UsageError } from "./usage.ts";
 
@@ -47,6 +49,16 @@ export const COMMANDS: Record<string, Command> = {
       return done(caller, { changes: true, message, why, model, files, ...(effort ? { effort } : {}) });
     },
   }),
+  lint: command({
+    usage: "lint <file>…",
+    least: 1,
+    most: Number.POSITIVE_INFINITY,
+    run: ({ cwd }, { words }) => {
+      const left = lintFiles(cwd, words);
+      if (left.length) throw new Refused(left.join("\n"));
+      return "";
+    },
+  }),
   "--version": command({
     usage: "--version",
     run: () => {
@@ -55,6 +67,7 @@ export const COMMANDS: Record<string, Command> = {
     },
   }),
   ...REPO,
+  ...BRANCH,
 };
 
 /** The command that a line's first words name, and the rest of it. */

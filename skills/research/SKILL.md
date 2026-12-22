@@ -11,7 +11,7 @@ Called by `plan` or `prompt-writer`: no `same-page`. By `plan`: no vault lookup;
 
 Something broken → read [investigate.md](investigate.md), in a new folder, or one you're told to continue.
 
-After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
+After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`; fix what it prints, rerun until clean.
 
 Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, before reading code or calling tools; `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says; after either, this skill's next step in the same turn. Its rules already in context → follow them, reading the file they name for that step; don't invoke it again.
 
@@ -21,7 +21,7 @@ Each subagent you start: in the foreground (`run_in_background: false` where off
 
 Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo related`. Debug tools: `## Debug tools` in `CLAUDE.md` and `CLAUDE.local.md` of `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo main`'s checkout.
 
-Answer from the code, docs, web and connected tools. Only trying settles it → experiment only in a copy: `${CLAUDE_PLUGIN_ROOT}/bin/scratch-worktree.sh add`, plus `--changes` when the uncommitted work bears on it (it carries staged, unstaged and new files); then `scratch-worktree.sh remove <path>` and stop each process you started.
+Answer from the code, docs, web and connected tools. Only trying settles it → experiment only in a copy: `${CLAUDE_PLUGIN_ROOT}/bin/wbc copy add`, plus `--changes` when the uncommitted work bears on it (it carries staged, unstaged and new files); then `wbc copy remove <path>` and stop each process you started.
 
 ## Questions
 

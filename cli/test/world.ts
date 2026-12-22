@@ -88,12 +88,19 @@ export function world(options: { origin?: boolean; vault?: boolean } = {}) {
     join(home, ".gitconfig"),
     "[user]\n\tname = Eval User\n\temail = eval@example.com\n[init]\n\tdefaultBranch = main\n",
   );
-  // markdownlint comes through npx, from the network: a stand-in passes each file, but for a line saying BAD.
+  // markdownlint comes through npx, from the network: a stand-in takes out each FIXABLE, reports each line saying BAD,
+  // and keeps the folder it ran in with the names it was given.
   const tools = join(top, "tools");
   mkdirSync(tools);
   const npx = `#!/bin/sh
-case " $* " in *" --format "*) exec cat ;; esac
-awk '/BAD/ { print "stdin:" NR " " $0 > "/dev/stderr"; bad = 1 } END { exit bad }'
+bad=0
+for file; do
+  case $file in :*) file=\${file#:} ;; *) continue ;; esac
+  echo "$PWD $file" >> "$HOME/linted"
+  ! grep -q ' FIXABLE' "$file" || { sed 's/ FIXABLE//' "$file" > "$file.new" && cat "$file.new" > "$file" && rm "$file.new"; }
+  awk -v name="$file" '/BAD/ { print name ":" NR " " $0 > "/dev/stderr"; bad = 1 } END { exit bad }' "$file" || bad=1
+done
+exit $bad
 `;
   writeFileSync(join(tools, "npx"), npx, { mode: 0o755 });
   // What any login shell has, and nothing Claude Code sets.

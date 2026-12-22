@@ -2,7 +2,7 @@ A URL in another repo → work in its checkout, each command starting `cd <it> &
 
 - Host: `<this skill's base directory>/../../bin/wbc repo host` (`none` → say the repo has no `origin` remote; stop; exit 1 → ask) → [github.md](github.md) or [gitlab.md](gitlab.md); remote commands only from its table.
 - File: `<<this skill's base directory>/../../bin/record-dir.sh --write reviews>/active/<repo>-<number>.md` (exits 2 → stop), `<repo>` from `<this skill's base directory>/../../bin/wbc repo name`, made by `<this skill's base directory>/../../bin/vault-note.sh new review <repo>-<number> <that active/ folder's full path>`, per [file.md](file.md).
-- After writing or editing a `.md` file: `<this skill's base directory>/../../bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
+- After writing or editing a `.md` file: `<this skill's base directory>/../../bin/wbc lint <file>…`; fix what it prints, rerun until clean.
 - Code: `fetch-ref`, then `git worktree add --detach ${TMPDIR:-/tmp}/review-<repo>-<number> <head sha>` (exists → check out the head there); read code only there. Never `--force`.
 
 Each save hands `vault` the file, its repo, the ticket as a full link, and for `about` the research read and the plan whose note lists the PR's exact branch (several → the `active` one, else none), the branch in a quoted heredoc:

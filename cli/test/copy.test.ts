@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { existsSync, lstatSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { snapshot, world } from "./world.ts";
+
+type World = ReturnType<typeof world>;
+const copy = (w: World, args: string[], cwd = w.repo) => {
+  const { status, stdout, stderr } = w.wbc(["copy", ...args], cwd);
+  return status ? `${status}: ${stderr.trim()}` : stdout.trimEnd();
+};
+
+test("a copy is HEAD alone, and with the changes when asked: staged, unstaged and new, never ignored ones", () => {
+  const w = world();
+  w.write("old.py", "old = 1\n");
+  w.write(".gitignore", "secret.txt\n");
+  writeFileSync(join(w.repo, "latin.txt"), Buffer.from("caf\xe9\n", "latin1"));
+  w.commit("feat: Add files");
+  w.git(["rm", "-q", "old.py"]);
+  w.write("shop.py", "total = 2\n");
+  w.git(["add", "shop.py"]);
+  w.write("shop.py", "total = 3\n");
+  writeFileSync(join(w.repo, "latin.txt"), Buffer.from("caf\xe9s\n", "latin1"));
+  writeFileSync(join(w.repo, "new image.bin"), Buffer.from([0, 255, 1]));
+  symlinkSync("shop.py", join(w.repo, "link.py"));
+  w.write("deep/er/new.py", "new = 1\n");
+  w.write("secret.txt", "shh\n");
+  // A setting that changes what a diff looks like.
+  w.git(["config", "diff.noprefix", "true"]);
+  const before = [snapshot(w.repo).filter((line) => !line.startsWith(".git")), w.git(["status", "--porcelain"])];
+
+  const plain = copy(w, ["add"]);
+  assert.equal(readFileSync(join(plain, "shop.py"), "utf8"), "total = 1\n");
+  assert.ok(existsSync(join(plain, "old.py")) && !existsSync(join(plain, "link.py")));
+  assert.equal(w.git(["branch", "--show-current"], plain), "");
+
+  const whole = copy(w, ["add", "--changes"], join(w.repo, "deep"));
+  assert.equal(readFileSync(join(whole, "shop.py"), "utf8"), "total = 3\n");
+  assert.deepEqual(readFileSync(join(whole, "latin.txt")), Buffer.from("caf\xe9s\n", "latin1"));
+  assert.deepEqual(readFileSync(join(whole, "new image.bin")), Buffer.from([0, 255, 1]));
+  assert.ok(lstatSync(join(whole, "link.py")).isSymbolicLink());
+  assert.ok(existsSync(join(whole, "deep/er/new.py")));
+  assert.ok(!existsSync(join(whole, "old.py")) && !existsSync(join(whole, "secret.txt")));
+
+  assert.deepEqual(
+    [snapshot(w.repo).filter((line) => !line.startsWith(".git")), w.git(["status", "--porcelain"])],
+    before,
+  );
+  for (const each of [plain, whole]) assert.equal(copy(w, ["remove", each], w.home), "");
+  assert.ok(!existsSync(plain) && !existsSync(whole) && !existsSync(`${whole}.patch`));
+  assert.equal(w.git(["worktree", "list"]).split("\n").length, 1);
+});
+
+test("removing takes only a copy it made, changes and all", () => {
+  const w = world();
+  const own = join(w.top, "beside");
+  w.git(["worktree", "add", "-q", own]);
+  assert.equal(copy(w, ["remove", own]), `1: ${own} isn't a copy wbc made`);
+  const lookalike = join(w.top, "scratch.mine");
+  w.write("notes.md", "mine\n", lookalike);
+  assert.equal(copy(w, ["remove", lookalike]), `1: ${lookalike} isn't one of this repo's worktrees`);
+  assert.ok(existsSync(own) && existsSync(join(lookalike, "notes.md")));
+  const made = copy(w, ["add"]);
+  w.write("shop.py", "total = 9\n", made);
+  assert.equal(copy(w, ["remove", made]), "");
+  assert.ok(!existsSync(made));
+});
+
+test("a copy already gone is still cleared from its repo", () => {
+  const w = world();
+  const made = copy(w, ["add"]);
+  rmSync(made, { recursive: true });
+  assert.equal(copy(w, ["remove", made]), "");
+  assert.doesNotMatch(w.git(["worktree", "list"]), /scratch\./);
+  assert.match(copy(w, ["remove", made], w.vault), /^1: /);
+});
+
+test("there's no copy of a folder outside a repo", () => {
+  const w = world();
+  assert.match(copy(w, ["add"], w.vault), /^1: .*not a git repository/);
+});
