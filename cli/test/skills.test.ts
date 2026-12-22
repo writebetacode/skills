@@ -58,7 +58,6 @@ test("only the skills whose hosts aren't behind wbc yet name a host's own comman
   const files = globSync(["skills/**/*.{md,sh}", "agents/*.md"], { cwd: root });
   const naming = files.filter((file) => /\b(?:gh|glab|acli) [a-z]/.test(readFileSync(join(root, file), "utf8")));
   assert.deepEqual([...new Set(naming.map((file) => file.split("/")[1]))].sort(), [
-    "daily",
     "release",
     "setup",
   ]);

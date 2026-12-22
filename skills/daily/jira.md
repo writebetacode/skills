@@ -1,4 +1,0 @@
-- login: `acli jira auth status`
-- tickets: `acli jira workitem search --jql "assignee = currentUser() AND statusCategory != Done ORDER BY priority DESC" --limit 20 --fields key,summary,status,priority --json`; link `https://<site>/browse/<key>`, `<site>` from `login`, else unlinked
-- account id: `acli jira workitem search --jql "<who> = currentUser() ORDER BY updated DESC" --limit 1 --fields <who> --json`, reading `fields.<who>.accountId`: `<who>` `assignee`, empty → `reporter`
-- activity: `acli jira workitem search --jql "<jql>" --limit 50 --fields key,summary,status --json`, `<jql>`: `issuekey in updatedBy('<accountId>', '<day>', '<day>')`; no account id → `(assignee = currentUser() OR reporter = currentUser() OR status CHANGED BY currentUser()) AND updated >= '<day>' AND updated < '<day+1>'`

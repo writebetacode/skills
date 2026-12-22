@@ -12,13 +12,16 @@ After a compaction, read again each file your current step names before going on
 
 Groups, where the format shows them: `#### For others`, work for someone else (reviews, reviewed PRs with new pushes, replies owed but those on their own PRs), then `#### Mine`, their own (update PRs, their PRs, tickets, work with no PR or ticket).
 
-Nesting, one level deep, each sub-bullet `[<title>](<url>): <a few words>` with no command: a ticket of theirs heads its item, with each of their PRs whose ticket it is beneath, never an item of its own; any other PR heads its own item. A reply owed on their PR goes beneath that PR's item, its ticket's when one heads it. A PR's ticket: the first of the candidates `pr-state.sh`'s `ticket=` (GitHub) or `pr-ticket.sh` (GitLab) prints that's one of their listed tickets, by URL or key.
+Nesting, one level deep, each sub-bullet `[<title>](<url>): <a few words>` with no command: a ticket of theirs heads its item, with each of their PRs on it beneath, never an item of its own; any other PR heads its own item. A reply owed on their PR goes beneath that PR's item, its ticket's when one heads it.
 
-Sources: each line of `## Daily` in the loaded `~/.claude/CLAUDE.md`: `GitHub` → [github.md](github.md), `GitLab: <host>` → [gitlab.md](gitlab.md), `Jira` → [jira.md](jira.md), else the connected tool it names. A chat source (Slack) is also searched for each Today item's PR or ticket URL: each thread found goes beneath that item, after its PRs, `[<channel> thread](<link>)`, linked at its first message (a reply's link names it as `thread_ts`); one that's also a reply owed goes only there, keeping its `(since …)`. No section → GitHub, Jira and each GitLab host `glab auth status --all` shows, where logged in; end the reply suggesting `/wbc:setup`.
+Sources, both only reading:
 
-Remote commands: only those files', `${CLAUDE_PLUGIN_ROOT}/bin/wbc pr threads <PR's URL>` and a chat source's searches, adding no flag but `--repo` on `gh pr` and `glab mr` (GitLab: `https://<host>/<path>`), `{owner}`/`{repo}` filled in. A list at its limit may hold more: say so.
+- `${CLAUDE_PLUGIN_ROOT}/bin/wbc day inbox`: what waits on them on every host and tracker, already grouped, ordered and nested so, each item with its links and command.
+- `${CLAUDE_PLUGIN_ROOT}/bin/wbc day activity <YYYY-MM-DD>`: what they did there that day, nested so too.
 
-Change nothing but day notes and done reviews' filing; never review, post, reply, merge or move a ticket: each Today item's skill does, each review in a session of its own. Never read or add a chat reaction. A source unreachable or refused → `Not checked: <source>: <why>` in the reply; carry on.
+Keep each printed item, its links, order and command. What they print under `# Read these yourself` → the connected tool each line names. A chat source (Slack) is also searched for each Today item's PR or ticket URL: each thread found goes beneath that item, after its PRs, `[<channel> thread](<link>)`, linked at its first message (a reply's link names it as `thread_ts`); one that's also a reply owed goes only there, keeping its `(since …)`. Said in the reply: each line under `# Not checked` or a source of yours that failed, as `Not checked: <source>: <why>`; what may hold more; a last line about `/wbc:setup`.
+
+Change nothing but day notes and done reviews' filing; never review, post, reply, merge or move a ticket: each Today item's skill does, each review in a session of its own. Never read or add a chat reaction. Remote: only those two, `${CLAUDE_PLUGIN_ROOT}/bin/wbc pr threads <PR's URL>` and a chat source's searches.
 
 ## Notes
 

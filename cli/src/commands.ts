@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { BRANCH } from "./branch-commands.ts";
+import { DAY } from "./day-commands.ts";
 import { done } from "./done.ts";
 import { lintFiles } from "./lint.ts";
 import { next } from "./next.ts";
@@ -95,6 +96,7 @@ export const COMMANDS: Record<string, Command> = {
   ...BRANCH,
   ...PULL,
   ...TICKET,
+  ...DAY,
   ...VAULT,
   ...REVIEW,
 };

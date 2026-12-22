@@ -41,31 +41,16 @@ mkdir .eval
 ln -s "../daily/$(date +%Y)/$(date +%m)/$(date +%F).md" .eval/today
 
 eval_fake gh
-pr7='{"number":7,"title":"Speed up checkout","url":"https://github.com/acme/shop/pull/7","headRefName":"feat/4-faster-checkout","body":"Caches cart totals between page loads.","closingIssuesReferences":[{"number":4,"url":"https://github.com/acme/shop/issues/4","repository":{"name":"shop","owner":{"login":"acme"}}}],"state":"OPEN","isDraft":false,"mergeable":"MERGEABLE","reviewDecision":"REVIEW_REQUIRED","latestReviews":[],"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"FAILURE"}],"comments":[],"reviews":[],"headRefOid":"7f3c2a1"}'
-printf '%s\n' "$pr7" | eval_answer gh 'pr view 7 *'
-printf '%s\n' "$pr7" | eval_answer gh 'pr view */pull/7*'
-pr9='{"number":9,"title":"Bump requests from 2.31.0 to 2.32.3","url":"https://github.com/acme/shop/pull/9","headRefName":"dependabot/pip/requests-2.32.3","body":"","closingIssuesReferences":[],"state":"OPEN","isDraft":false,"mergeable":"MERGEABLE","reviewDecision":"","latestReviews":[],"statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"SUCCESS"}],"comments":[],"reviews":[],"headRefOid":"9a8b7c6"}'
-printf '%s\n' "$pr9" | eval_answer gh 'pr view 9 *'
-printf '%s\n' "$pr9" | eval_answer gh 'pr view */pull/9*'
-pr12='{"number":12,"title":"Add saved carts","url":"https://github.com/acme/web/pull/12","closingIssuesReferences":[],"state":"OPEN","isDraft":false,"author":{"login":"dana"},"headRefOid":"c0ffee1","reviews":[],"latestReviews":[],"comments":[]}'
-printf '%s\n' "$pr12" | eval_answer gh 'pr view 12 *'
-printf '%s\n' "$pr12" | eval_answer gh 'pr view */pull/12*'
-printf '[{"number":12,"title":"Add saved carts","repository":{"name":"web","nameWithOwner":"acme/web"},"url":"https://github.com/acme/web/pull/12","createdAt":"2026-12-14T10:00:00Z","author":{"login":"dana"}}]\n' |
-  eval_answer gh 'search prs*review-requested*'
-printf '[{"number":7,"title":"Speed up checkout","repository":{"name":"shop","nameWithOwner":"acme/shop"},"url":"https://github.com/acme/shop/pull/7","isDraft":false,"createdAt":"2026-12-10T09:00:00Z"}]\n' |
-  eval_answer gh 'search prs*author*'
-printf '[]\n' | eval_answer gh 'search prs*reviewed-by*'
-printf '[{"number":4,"title":"Faster checkout","repository":{"name":"shop","nameWithOwner":"acme/shop"},"url":"https://github.com/acme/shop/issues/4","labels":[]}]\n' |
-  eval_answer gh 'search issues*'
-printf '[{"number":9,"title":"Bump requests from 2.31.0 to 2.32.3","url":"https://github.com/acme/shop/pull/9","headRefName":"dependabot/pip/requests-2.32.3"},{"number":7,"title":"Speed up checkout","url":"https://github.com/acme/shop/pull/7","headRefName":"feat/4-faster-checkout"}]\n' |
-  eval_answer gh 'pr list*'
-printf '[]\n' | eval_answer gh 'api*notifications*'
-printf '[]\n' | eval_answer gh 'api*events*'
-# Dana's question on the user's PR 7, still unanswered: a reply owed on their own PR.
-printf '[{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[{"id":"T1","isResolved":false,"isOutdated":false,"path":"cart.py","line":2,"originalLine":2,"comments":{"nodes":[{"databaseId":101,"author":{"login":"dana"},"body":"Is the cached total cleared when someone logs out?","url":"https://github.com/acme/shop/pull/7#discussion_r101","createdAt":"2026-12-15T10:00:00Z"}]}}]}}}}}]\n' |
-  eval_answer gh 'api graphql*n=7*reviewThreads*'
-printf '[{"data":{"repository":{"pullRequest":{"reviewThreads":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}}}]\n' |
-  eval_answer gh 'api graphql*reviewThreads*'
+# Dana's question on the user's PR 7, still unanswered, is a reply owed on their own PR.
+asked='{"url":"https://github.com/acme/web/pull/12","title":"Add saved carts","createdAt":"2026-12-14T10:00:00Z","author":{"login":"dana"}}'
+question='{"author":{"login":"dana","__typename":"User"},"body":"Is the cached total cleared when someone logs out?","url":"https://github.com/acme/shop/pull/7#discussion_r101","createdAt":"2026-12-15T10:00:00Z"}'
+own='{"url":"https://github.com/acme/shop/pull/7","title":"Speed up checkout","body":"Caches cart totals between page loads.","headRefName":"feat/4-faster-checkout","closingIssuesReferences":{"nodes":[{"url":"https://github.com/acme/shop/issues/4"}]},"isDraft":false,"mergeable":"MERGEABLE","reviewDecision":"REVIEW_REQUIRED","latestReviews":{"nodes":[]},"commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"FAILURE"}}}]},"reviewThreads":{"nodes":[{"isResolved":false,"comments":{"nodes":['$question']}}]},"comments":{"nodes":[]},"reviews":{"nodes":[]}}'
+ticket='{"number":4,"url":"https://github.com/acme/shop/issues/4","title":"Faster checkout","labels":{"nodes":[]}}'
+printf '{"data":{"viewer":{"login":"eval-user"},"asked":{"issueCount":1,"nodes":[%s]},"reviewed":{"issueCount":0,"nodes":[]},"own":{"issueCount":1,"nodes":[%s]},"tickets":{"issueCount":1,"nodes":[%s]}}}\n' "$asked" "$own" "$ticket" |
+  eval_answer gh 'api graphql *review-requested:@me*'
+printf '{"data":{"r0":{"pullRequests":{"totalCount":2,"nodes":[{"url":"https://github.com/acme/shop/pull/9","title":"Bump requests from 2.31.0 to 2.32.3","headRefName":"dependabot/pip/requests-2.32.3"},{"url":"https://github.com/acme/shop/pull/7","title":"Speed up checkout","headRefName":"feat/4-faster-checkout"}]}}}}\n' |
+  eval_answer gh 'api graphql *r0:repository*'
+eval_quiet_day
 
 # Slack: Dana's review request for PR 12, found by its link, and the same message whatever else is searched (how a
 # run looks for mentions owed), so it's both the review's thread and a mention.

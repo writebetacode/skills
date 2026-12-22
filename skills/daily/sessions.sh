@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prints each Claude Code or Antigravity CLI session active on a local day: start time, folder, branch or model, title,
 # PRs, the skills run, the user's prompts and the last reply that day; then the commits you authored that day in each
-# repo those sessions ran in, your active repos (active-repos.sh) and the current checkout, even on days with no
+# repo those sessions ran in, your active repos (`wbc day repos`) and the current checkout, even on days with no
 # recorded sessions. Silently skips whichever sessions folder doesn't exist, failing only when neither does. Skips
 # subagent transcripts, sessions run only in temp dirs, and daily's own runs: a session that ran daily (as a skill or
 # a /<plugin>:daily command) and no other skill but vault and voice, which daily calls itself.
@@ -146,7 +146,7 @@ commits() {
   if [ -n "$lines" ]; then
     printf '%s\n' "$lines" | cut -f2 | tr '\036' '\n'
   fi
-  "$script_dir/active-repos.sh" 7 2>/dev/null || true
+  "$bin_dir/wbc" day repos 7 2>/dev/null || true
   "$bin_dir/wbc" repo main . 2>/dev/null || true
 } | while IFS= read -r cwd; do
   if [ -n "$cwd" ] && [ -d "$cwd" ]; then "$bin_dir/wbc" repo main "$cwd" 2>/dev/null || true; fi

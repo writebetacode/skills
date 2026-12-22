@@ -1,0 +1,565 @@
+import assert from "node:assert/strict";
+import { mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { COMMANDS } from "../src/commands.ts";
+import { type Hosted, hosted } from "./hosts.ts";
+
+const GH = "https://github.com/acme";
+const GL = "https://gitlab.acme.test/acme";
+
+/** A world whose user works in the repo, their sources as given. */
+function working(daily: string | undefined, host: "github" | "gitlab" = "github") {
+  const w = hosted(host);
+  if (daily !== undefined) writeFileSync(join(w.home, ".claude/CLAUDE.md"), `## Daily\n${daily}\n`);
+  ranIn(w, w.repo);
+  const inbox = () => says(w, ["day", "inbox"]);
+  return { ...w, inbox };
+}
+const says = (w: Hosted, args: string[]) => {
+  const { status, stdout, stderr } = w.wbc(args);
+  assert.equal(status, 0, stderr);
+  return stdout.trimEnd();
+};
+/** A session of Claude Code's in a folder, by a path that reads the same but isn't in a temp folder, which are left out. */
+function ranIn(w: Hosted, folder: string) {
+  const real = realpathSync(folder);
+  const cwd = real.startsWith("/private/") ? `/private/.${real.slice(8)}` : `/.${real}`;
+  mkdirSync(join(w.home, ".claude/projects/shop"), { recursive: true });
+  writeFileSync(join(w.home, ".claude/projects/shop/s1.jsonl"), `${JSON.stringify({ type: "user", cwd })}\n`);
+}
+
+type Json = Record<string, unknown>;
+const nodes = (list: unknown[]) => ({ nodes: list });
+const found = (list: unknown[], issueCount = list.length) => ({ issueCount, nodes: list });
+const own = (number: number, title: string, more: Json = {}) => ({
+  ...{
+    url: `${GH}/shop/pull/${number}`,
+    title,
+    body: "",
+    headRefName: `feat/${title.toLowerCase().replaceAll(" ", "-")}`,
+  },
+  ...{ closingIssuesReferences: nodes([]), isDraft: false, mergeable: "MERGEABLE", reviewDecision: "REVIEW_REQUIRED" },
+  latestReviews: nodes([]),
+  commits: nodes([{ commit: { statusCheckRollup: { state: "SUCCESS" } } }]),
+  ...{ reviewThreads: nodes([]), comments: nodes([]), reviews: nodes([]) },
+  ...more,
+});
+const by = (login: string, body: string, at: string, more: Json = {}) => ({
+  ...{ author: { login, __typename: "User" }, body, url: `${GH}/shop/pull/7#${login}-${at}`, createdAt: at },
+  ...more,
+});
+/** What GitHub says waits on the user; the rest of it, nothing. */
+function github(w: Hosted, waits: Json = {}, notices: Json[] = []) {
+  const none = {
+    viewer: { login: "eval-user" },
+    asked: found([]),
+    reviewed: found([]),
+    own: found([]),
+    tickets: found([]),
+  };
+  w.answer("gh", "api graphql *review-requested:@me*", { data: { ...none, ...waits } });
+  w.answer("gh", "api --method GET *notifications*", [notices]);
+  w.answer("gh", "api graphql *r0:repository*", { data: { r0: { pullRequests: { totalCount: 0, nodes: [] } } } });
+}
+
+test("what waits on you on GitHub: reviews, replies, update PRs, your PRs under their tickets, and your tickets", () => {
+  const w = working("- GitHub");
+  github(
+    w,
+    {
+      asked: found([
+        {
+          url: `${GH}/web/pull/12`,
+          title: "Add saved carts",
+          createdAt: "2026-12-14T10:00:00Z",
+          author: { login: "dana" },
+        },
+      ]),
+      reviewed: found([
+        {
+          ...{
+            url: `${GH}/web/pull/3`,
+            title: "Sort by price",
+            createdAt: "2026-12-01T10:00:00Z",
+            author: { login: "sam" },
+          },
+          ...{ headRefOid: "new", viewerLatestReview: { commit: { oid: "old" } } },
+        },
+        {
+          ...{
+            url: `${GH}/web/pull/4`,
+            title: "Same as I left it",
+            createdAt: "2026-12-01T10:00:00Z",
+            author: { login: "sam" },
+          },
+          ...{ headRefOid: "same", viewerLatestReview: { commit: { oid: "same" } } },
+        },
+      ]),
+      own: found([
+        own(20, "Waits"),
+        own(7, "Speed up checkout", {
+          commits: nodes([{ commit: { statusCheckRollup: { state: "FAILURE" } } }]),
+          closingIssuesReferences: nodes([{ url: `${GH}/shop/issues/4` }]),
+          reviewThreads: nodes([
+            {
+              isResolved: false,
+              comments: nodes([by("dana", "Is the cached total\ncleared?", "2026-12-15T10:00:00Z")]),
+            },
+            { isResolved: true, comments: nodes([by("dana", "Settled", "2026-12-15T10:00:00Z")]) },
+            { isResolved: false, comments: nodes([by("eval-user", "Fixed", "2026-12-15T11:00:00Z")]) },
+          ]),
+        }),
+        own(21, "Approved one", { reviewDecision: "APPROVED" }),
+        own(22, "A draft", { isDraft: true }),
+      ]),
+      tickets: found([
+        { number: 4, url: `${GH}/shop/issues/4`, title: "Faster checkout", labels: nodes([{ name: "perf" }]) },
+        { number: 5, url: `${GH}/shop/issues/5`, title: "Gift cards", labels: nodes([]) },
+      ]),
+    },
+    [
+      notice("mention", "Refunds", "issues/9", "2026-12-16T10:00:00Z"),
+      // Each is told already: a review asked for, one of their PRs, and one of their tickets assigned.
+      notice("review_requested", "Add saved carts", "pulls/12", "2026-12-16T10:00:00Z", "web"),
+      notice("author", "Speed up checkout", "pulls/7", "2026-12-16T10:00:00Z"),
+      notice("assign", "Gift cards", "issues/5", "2026-12-16T10:00:00Z"),
+      notice("subscribed", "Noise", "issues/8", "2026-12-16T10:00:00Z"),
+      notice("ci_activity", "CI ran", "issues/8", "2026-12-16T10:00:00Z"),
+    ],
+  );
+  const update = { url: `${GH}/shop/pull/9`, title: "Bump requests", headRefName: "dependabot/pip/requests" };
+  w.answer("gh", "api graphql *r0:repository*", {
+    data: { r0: { pullRequests: { totalCount: 2, nodes: [update, { ...update, headRefName: "feat/x" }] } } },
+  });
+  assert.equal(
+    w.inbox(),
+    `# For others
+
+## Reviews, oldest first
+
+- [Sort by price](${GH}/web/pull/3): sam's, opened 2026-12-01, pushed to since your review. \`/wbc:review ${GH}/web/pull/3\`
+- [Add saved carts](${GH}/web/pull/12): dana's, opened 2026-12-14, your review asked for. \`/wbc:review ${GH}/web/pull/12\`
+
+## Replies owed
+
+- [Refunds](${GH}/shop/issues/9): mention, 2026-12-16
+
+# Mine
+
+## Update PRs
+
+- [Bump requests](${GH}/shop/pull/9). \`/wbc:build ${GH}/shop/pull/9\`
+
+## Your PRs, closest to merging first
+
+- [#4 Faster checkout](${GH}/shop/issues/4): open, perf. \`/wbc:build ${GH}/shop/pull/7\`
+  - [Speed up checkout](${GH}/shop/pull/7): checks fail, waiting on review
+  - reply owed, 2026-12-15: [dana's comment](${GH}/shop/pull/7#dana-2026-12-15T10:00:00Z): Is the cached total cleared?
+- [Approved one](${GH}/shop/pull/21): checks pass, approved. \`/wbc:build ${GH}/shop/pull/21\`
+- [A draft](${GH}/shop/pull/22): a draft, checks pass, waiting on review. \`/wbc:build ${GH}/shop/pull/22\`
+
+## Your tickets, by priority
+
+- [#5 Gift cards](${GH}/shop/issues/5): open. \`/wbc:plan ${GH}/shop/issues/5\`
+
+# Blockers: your PRs waiting on someone's review
+
+- [Waits](${GH}/shop/pull/20): checks pass, waiting on review`,
+  );
+  assert.deepEqual(w.writes(), []);
+});
+
+const notice = (reason: string, title: string, path: string, at: string, repo = "shop") => ({
+  ...{ reason, updated_at: at, repository: { html_url: `${GH}/${repo}` } },
+  subject: { title, url: `https://api.github.com/repos/acme/${repo}/${path}` },
+});
+
+test("with nothing waiting it says so, and names what's only yours to read", () => {
+  const w = working("- GitHub\n- Slack: the `slack` command; review requests in #shop-dev");
+  github(w);
+  assert.equal(
+    w.inbox(),
+    "nothing is waiting on you there\n\n# Read these yourself\n\n- Slack: the `slack` command; review requests in #shop-dev",
+  );
+});
+
+test("a comment on your PR as a whole is owed an answer until you've said something after it, a bot's never", () => {
+  const w = working("- GitHub");
+  const bot = by("coverage", "80%", "2026-12-17T10:00:00Z", { author: { login: "coverage", __typename: "Bot" } });
+  const comments = [
+    by("dana", "First?", "2026-12-14T10:00:00Z"),
+    by("eval-user", "Answered", "2026-12-15T10:00:00Z"),
+    by("sam", "One", "2026-12-16T09:00:00Z"),
+    by("sam", "Two", "2026-12-16T10:00:00Z"),
+    bot,
+  ];
+  github(w, { own: found([own(7, "Speed up checkout", { comments: nodes(comments) })]) });
+  const said = w.inbox();
+  assert.match(said, /\[sam's comment\]\(\S+\): Two$/m);
+  assert.doesNotMatch(said, /First|One|80%/);
+  // Someone waits on an answer, so it isn't only waiting on them.
+  assert.match(said, /## Your PRs[\s\S]*Speed up checkout/);
+});
+
+test("GitLab: reviews never answered or pushed to since, to-dos, your merge requests and your tickets", () => {
+  const w = working("- GitLab: gitlab.acme.test");
+  // The repo itself is on a GitHub with no update PRs.
+  github(w);
+  const mr = (iid: number, title: string, author = "dana") => ({
+    ...{ iid, title, web_url: `${GL}/shop/-/merge_requests/${iid}`, source_branch: "feat/4-x", target_branch: "main" },
+    ...{ author: { username: author }, created_at: `2026-12-${10 + iid}T10:00:00.000Z`, state: "opened", sha: "abc" },
+    ...{ draft: false, has_conflicts: false, detailed_merge_status: "mergeable", reviewers: [{}], description: "" },
+    head_pipeline: { id: 1, status: "failed", web_url: "" },
+  });
+  const note = (author: string, body: string, at: string, system = false) => ({
+    author: { username: author },
+    body,
+    system,
+    created_at: at,
+  });
+  const get = (route: string, says: unknown) =>
+    w.answer("glab", `api --method GET ${route} --hostname gitlab.acme.test*`, says);
+  get("user", { username: "eval-user" });
+  w.answer("glab", "api user --hostname gitlab.acme.test", { username: "eval-user" });
+  get("todos[?]*", [
+    {
+      action_name: "review_requested",
+      target_type: "MergeRequest",
+      target_url: `${GL}/shop/-/merge_requests/1`,
+      target: {},
+      created_at: "2026-12-11T10:00:00.000Z",
+    },
+    {
+      action_name: "directly_addressed",
+      target_type: "Issue",
+      target_url: `${GL}/shop/-/issues/9`,
+      target: { title: "Refunds" },
+      created_at: "2026-12-16T10:00:00.000Z",
+    },
+    {
+      action_name: "build_failed",
+      target_type: "MergeRequest",
+      target_url: `${GL}/shop/-/merge_requests/7`,
+      target: { title: "x" },
+      created_at: "2026-12-16T10:00:00.000Z",
+    },
+  ]);
+  get("merge_requests[?]scope=all&reviewer_username=eval-user*", [
+    mr(1, "Never answered"),
+    mr(2, "Pushed since"),
+    mr(3, "Waits on them"),
+  ]);
+  get("projects/acme%2Fshop/merge_requests/1/notes[?]*", [note("sam", "Hm", "2026-12-12T10:00:00.000Z")]);
+  get("projects/acme%2Fshop/merge_requests/2/notes[?]*", [
+    note("dana", "added 2 commits\n\n<ul></ul>", "2026-12-15T10:00:00.000Z", true),
+    note("eval-user", "approved this merge request", "2026-12-14T10:00:00.000Z", true),
+  ]);
+  get("projects/acme%2Fshop/merge_requests/3/notes[?]*", [
+    note("eval-user", "Rename it?", "2026-12-15T10:00:00.000Z"),
+    note("dana", "added 1 commit", "2026-12-14T10:00:00.000Z", true),
+  ]);
+  get("merge_requests[?]scope=created_by_me*", [mr(7, "Speed up checkout", "eval-user")]);
+  w.answer("glab", "api projects/acme%2Fshop/merge_requests/7 *", mr(7, "Speed up checkout", "eval-user"));
+  w.answer("glab", "api projects/acme%2Fshop/merge_requests/7/approvals *", { approved_by: [], approvals_left: 1 });
+  w.answer("glab", "api projects/acme%2Fshop/merge_requests/7/discussions[?]*", [
+    {
+      id: "d",
+      notes: [
+        {
+          id: 5,
+          type: "DiffNote",
+          body: "Why?",
+          author: { username: "dana" },
+          created_at: "2026-12-16T10:00:00.000Z",
+          resolvable: true,
+          resolved: false,
+        },
+      ],
+    },
+  ]);
+  get("issues[?]scope=assigned_to_me*", [
+    { iid: 4, web_url: `${GL}/shop/-/work_items/4`, title: "Faster checkout", labels: [] },
+  ]);
+  assert.equal(
+    w.inbox(),
+    `# For others
+
+## Reviews, oldest first
+
+- [Never answered](${GL}/shop/-/merge_requests/1): dana's, opened 2026-12-11, your review asked for. \`/wbc:review ${GL}/shop/-/merge_requests/1\`
+- [Pushed since](${GL}/shop/-/merge_requests/2): dana's, opened 2026-12-12, pushed to since your review. \`/wbc:review ${GL}/shop/-/merge_requests/2\`
+
+## Replies owed
+
+- [Refunds](${GL}/shop/-/issues/9): directly addressed, 2026-12-16
+
+# Mine
+
+## Your PRs, closest to merging first
+
+- [#4 Faster checkout](${GL}/shop/-/work_items/4): open. \`/wbc:build ${GL}/shop/-/merge_requests/7\`
+  - [Speed up checkout](${GL}/shop/-/merge_requests/7): checks fail, waiting on review
+  - reply owed, 2026-12-16: [dana's comment](${GL}/shop/-/merge_requests/7#note_5): Why?`,
+  );
+  assert.deepEqual(w.writes(), []);
+});
+
+test("Jira's tickets come by priority, and one heads the PR that names its key, a word only shaped like a key passed over", () => {
+  const w = working("- GitHub\n- Jira");
+  github(w, { own: found([own(7, "Speed up UTF-8 checkout", { body: "For SHOP-4.", isDraft: true })]) });
+  w.answer("acli", "jira auth status*", "Site: acme.atlassian.net\n");
+  const issue = (key: string, summary: string, priority: string) => ({
+    key,
+    fields: { summary, status: { name: "To Do" }, priority: { name: priority }, labels: [] },
+  });
+  w.answer("acli", "jira workitem search *", [
+    issue("SHOP-5", "Gift cards", "High"),
+    issue("SHOP-4", "Faster checkout", "Low"),
+  ]);
+  const said = w.inbox();
+  assert.match(
+    said,
+    /- \[SHOP-4 Faster checkout\]\(https:\/\/acme\.atlassian\.net\/browse\/SHOP-4\): To Do, Low\. `\/wbc:build \S+\/pull\/7`\n {2}- \[Speed up UTF-8/,
+  );
+  assert.match(
+    said,
+    /## Your tickets, by priority\n\n- \[SHOP-5 Gift cards\]\(\S+\): To Do, High\. `\/wbc:plan SHOP-5`$/,
+  );
+  assert.match(w.log(), /--jql assignee = currentUser\(\) AND statusCategory != Done ORDER BY priority DESC/);
+});
+
+test("a source that can't be read is named with why, once, and the rest still shows", () => {
+  const w = working("- GitHub\n- GitLab: gitlab.acme.test\n- Jira");
+  github(w, {
+    asked: found([
+      { url: `${GH}/web/pull/12`, title: "Add saved carts", createdAt: "2026-12-14T10:00:00Z", author: null },
+    ]),
+  });
+  w.answer("gh", "api --method GET *notifications*", "gh: Resource not accessible by token (HTTP 403)\n", 1);
+  w.answer("glab", "auth status *", "x No token found\n", 1);
+  w.answer("acli", "jira workitem search *", "✗ Error: rate limited\n", 1);
+  w.answer("acli", "jira auth status*", "Site: acme.atlassian.net\n");
+  const said = w.inbox();
+  assert.match(said, /## Reviews, oldest first\n\n- \[Add saved carts\]/);
+  const [, unread = ""] = said.split("# Not checked\n\n");
+  assert.equal(
+    unread,
+    `- GitHub, replies owed: gh gh: Resource not accessible by token (HTTP 403)
+- GitLab gitlab.acme.test: glab isn't logged in to gitlab.acme.test: \`glab auth login --hostname gitlab.acme.test --web\`
+- Jira: acli ✗ Error: rate limited`,
+  );
+});
+
+test("a list the host cut short says there may be more", () => {
+  const w = working("- GitHub");
+  github(w, {
+    tickets: found([{ number: 5, url: `${GH}/shop/issues/5`, title: "Gift cards", labels: nodes([]) }], 140),
+  });
+  const many = { r0: { pullRequests: { totalCount: 101, nodes: [] } } };
+  w.answer("gh", "api graphql *r0:repository*", { data: many });
+  assert.match(w.inbox(), /# There may be more than shows here\n\n- GitHub, your tickets\n- acme\/shop, update PRs$/);
+});
+
+test("a repo whose update PRs can't be listed is named, one with no origin isn't, and each host is its own", () => {
+  const w = working("- GitHub");
+  github(w);
+  w.answer("gh", "api graphql *r0:repository*", '{"data":{"r0":null},"errors":[{"message":"Could not resolve"}]}\n');
+  assert.match(
+    w.inbox(),
+    /# Not checked\n\n- acme\/shop, update PRs: https:\/\/github\.com\/acme\/shop isn't there, or your login can't see it/,
+  );
+  w.git(["remote", "remove", "origin"]);
+  assert.equal(w.inbox(), "nothing is waiting on you there");
+  w.git(["remote", "add", "origin", "git@gitlab.acme.test:acme/shop.git"]);
+  w.answer("glab", "api --method GET projects/acme%2Fshop/merge_requests[?]state=opened*", [
+    { web_url: `${GL}/shop/-/merge_requests/9`, title: "Bump requests", source_branch: "renovate/requests" },
+  ]);
+  assert.match(
+    w.inbox(),
+    /## Update PRs\n\n- \[Bump requests\]\(https:\/\/gitlab\.acme\.test\/acme\/shop\/-\/merge_requests\/9\)/,
+  );
+});
+
+test("with no Daily section it looks where you're logged in, and says how to choose", () => {
+  const w = working(undefined);
+  github(w);
+  w.answer("glab", "auth status --all*", "gitlab.acme.test\n  x No token found\n", 1);
+  w.answer("acli", "jira auth status*", "✗ Error: unauthorized\n", 1);
+  assert.match(
+    w.inbox(),
+    /^nothing is waiting on you there\n\nno `## Daily` section says where to look, so this is where you're logged in: GitHub\. \/wbc:setup adds one$/,
+  );
+  assert.doesNotMatch(w.log(), /jira workitem|merge_requests/);
+});
+
+const event = (type: string, at: string, payload: Json, repo = "acme/shop") => ({
+  type,
+  created_at: at,
+  repo: { name: repo },
+  payload,
+});
+/** The real command, in a time zone. */
+const inZone = (w: Hosted, zone: string, args: string) => {
+  const { status, stdout, stderr } = w.sh(`TZ=${zone} '${w.bin}' ${args}`);
+  assert.equal(status, 0, stderr);
+  return stdout.trimEnd();
+};
+
+test("what you did on a day is that day where you are, on GitHub and GitLab alike, by pull request and ticket", () => {
+  const w = working("- GitHub\n- GitLab: gitlab.acme.test");
+  // Three in the morning in UTC: still the 14th in New York, the 15th in Tokyo.
+  const night = "2026-12-15T03:00:00Z";
+  w.answer("gh", "api --method GET * user", [[{ login: "eval-user" }]]);
+  w.answer("gh", "api --method GET * users/eval-user/events*", [
+    [
+      event("PullRequestEvent", night, { action: "closed", number: 7, pull_request: { number: 7 } }),
+      event("PullRequestEvent", night, { action: "assigned", number: 7, pull_request: { number: 7 } }),
+      event("PullRequestEvent", night, { action: "opened", number: 7, pull_request: { number: 7 } }),
+      event("PullRequestReviewEvent", night, { action: "created", pull_request: { number: 12 } }, "acme/web"),
+      event("IssueCommentEvent", night, { action: "created", issue: { number: 12 } }, "acme/web"),
+      event("PushEvent", night, { ref: "refs/heads/main" }),
+      event("WatchEvent", night, { action: "started" }),
+      event("PushEvent", "2026-12-14T23:00:00Z", { ref: "refs/heads/evening" }),
+    ],
+  ]);
+  const named = (number: number, title: string, repo: string, more: Json) => ({
+    issueOrPullRequest: {
+      url: `${GH}/${repo}/pull/${number}`,
+      title,
+      body: "",
+      headRefName: "feat/4-x",
+      closingIssuesReferences: nodes([]),
+      ...more,
+    },
+  });
+  w.answer("gh", "api graphql *issueOrPullRequest*", {
+    data: {
+      d1: named(12, "Saved carts", "web", { state: "OPEN" }),
+      d2: named(7, "Speed up checkout", "shop", { state: "MERGED", viewerDidAuthor: true }),
+    },
+  });
+  w.answer("gh", "issue view 4 *", {
+    number: 4,
+    title: "Faster checkout",
+    url: `${GH}/shop/issues/4`,
+    state: "CLOSED",
+    assignees: [{ login: "eval-user" }],
+  });
+  const get = (route: string, says: unknown) => w.answer("glab", `api --method GET ${route} --hostname *`, says);
+  get("events[?]*", [
+    {
+      project_id: 3,
+      action_name: "commented on",
+      target_type: "Note",
+      target_iid: 88,
+      target_title: "Refunds",
+      note: { noteable_type: "Issue", noteable_iid: 9 },
+      created_at: "2026-12-15T03:00:00.000Z",
+    },
+    {
+      project_id: 3,
+      action_name: "pushed to",
+      target_type: null,
+      push_data: { ref: "evening", ref_type: "branch" },
+      created_at: "2026-12-14T23:00:00.000Z",
+    },
+  ]);
+  get("projects/3", { web_url: `${GL}/shop`, path_with_namespace: "acme/shop" });
+  assert.equal(
+    inZone(w, "Asia/Tokyo", "day activity 2026-12-15"),
+    `# What you did on 2026-12-15
+
+## GitHub
+
+- [acme/shop](${GH}/shop): pushed to evening, pushed to main
+- [Saved carts](${GH}/web/pull/12): commented, reviewed
+- [#4 Faster checkout](${GH}/shop/issues/4)
+  - [Speed up checkout](${GH}/shop/pull/7): opened, merged
+
+## GitLab gitlab.acme.test
+
+- [acme/shop](${GL}/shop): pushed to evening
+- [Refunds](${GL}/shop/-/issues/9): commented`,
+  );
+  // In New York all of it was the day before.
+  assert.equal(
+    inZone(w, "America/New_York", "day activity 2026-12-15"),
+    "# What you did on 2026-12-15\n\nnothing there",
+  );
+  assert.match(
+    inZone(w, "America/New_York", "day activity 2026-12-14"),
+    /pushed to evening, pushed to main[\s\S]*opened, merged[\s\S]*commented/,
+  );
+  assert.match(w.log(), /events\?after=2026-12-13&before=2026-12-17/);
+  assert.deepEqual(w.writes(), []);
+});
+
+test("a project that's gone since doesn't hide the rest of the day", () => {
+  const w = working("- GitLab: gitlab.acme.test");
+  const at = "2026-12-15T12:00:00.000Z";
+  const get = (route: string, says: unknown, code = 0) =>
+    w.answer("glab", `api --method GET ${route} --hostname *`, says, code);
+  get("events[?]*", [
+    {
+      project_id: 3,
+      action_name: "opened",
+      target_type: "Issue",
+      target_iid: 9,
+      target_title: "Refunds",
+      created_at: at,
+    },
+    {
+      project_id: 4,
+      action_name: "pushed to",
+      target_type: null,
+      push_data: { ref: "main", ref_type: "branch" },
+      created_at: at,
+    },
+  ]);
+  get("projects/3", { web_url: `${GL}/shop`, path_with_namespace: "acme/shop" });
+  get("projects/4", "glab: 404 Project Not Found (HTTP 404)\n", 1);
+  w.answer("glab", "auth status *", "Logged in\n");
+  const said = says(w, ["day", "activity", "2026-12-15"]);
+  assert.match(said, /- \[project 4\]\(https:\/\/gitlab\.acme\.test\/projects\/4\): pushed to main/);
+  assert.match(said, /- \[Refunds\]\(\S+\/shop\/-\/issues\/9\): opened/);
+});
+
+test("Jira is asked by the day and by minutes ago, which no time zone moves, and by who touched it", () => {
+  const w = working("- Jira");
+  w.answer("acli", "jira auth status*", "Site: acme.atlassian.net\n");
+  w.answer("acli", "jira workitem search *updatedBy*", [
+    { key: "SHOP-42", fields: { summary: "Empty carts", status: { name: "Done" } } },
+  ]);
+  w.answer("acli", "jira workitem search --jql assignee = currentUser() ORDER*", [
+    { key: "SHOP-1", fields: { assignee: { accountId: "5b:10" } } },
+  ]);
+  assert.equal(
+    says(w, ["day", "activity", "2026-12-15"]),
+    "# What you did on 2026-12-15\n\n## Jira\n\n- [SHOP-42 Empty carts](https://acme.atlassian.net/browse/SHOP-42): updated, now Done",
+  );
+  assert.match(w.log(), /updatedBy\("5b:10", "2026-12-15", "2026-12-15"\) AND updated >= "-\d+m"/);
+  // With no id to go by, the tickets that are theirs.
+  w.answer("acli", "jira workitem search --jql * = currentUser() ORDER*", []);
+  says(w, ["day", "activity", "2026-12-15"]);
+  assert.match(w.log(), /status CHANGED BY currentUser\(\)\) AND updated >= "-\d+m" AND updated < "-\d+m"/);
+  assert.equal(w.wbc(["day", "activity", "yesterday"]).status, 2);
+});
+
+test("nothing daily runs can change anything on a host: no command that sends, and feeds that can't", () => {
+  const skill = join(import.meta.dirname, "../../skills/daily");
+  const text = readdirSync(skill)
+    .map((file) => readFileSync(join(skill, file), "utf8"))
+    .join("\n");
+  const run = Object.entries(COMMANDS).filter(([name]) => new RegExp(`wbc"?\\s+${name}\\b`).test(text));
+  assert.ok(run.some(([name]) => name === "day inbox"));
+  assert.deepEqual(
+    run.filter(([, { sends }]) => sends).map(([name]) => name),
+    [],
+  );
+  const source = (file: string) => readFileSync(join(import.meta.dirname, "../src", file), "utf8");
+  for (const file of ["github-feed", "gitlab-feed", "jira-feed"].map((name) => `hosts/${name}.ts`))
+    assert.doesNotMatch(source(file), /from "\.\/tool\.ts"|CodeHost|CodeWrites|TrackerWrites|\bacli\b/);
+  // The door they read through names GET, or asks a question with no mutation in it.
+  assert.doesNotMatch(source("hosts/reader.ts"), /POST|PUT|PATCH|DELETE|"--input"/);
+});

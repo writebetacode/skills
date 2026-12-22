@@ -113,6 +113,18 @@ eval_answer() {
   { printf '%s\n%s\n' "$2" "${3:-0}"; cat; } > "$f"
 }
 
+# eval_quiet_day: a GitHub with nothing waiting on the user and nothing they did, for `wbc day`. Call it after the case's
+# own answers, which win.
+eval_quiet_day() {
+  none='{"issueCount":0,"nodes":[]}'
+  printf '{"data":{"viewer":{"login":"eval-user"},"asked":%s,"reviewed":%s,"own":%s,"tickets":%s}}\n' "$none" "$none" "$none" "$none" |
+    eval_answer gh 'api graphql *review-requested:@me*'
+  printf '{"data":{"r0":{"pullRequests":{"totalCount":0,"nodes":[]}}}}\n' | eval_answer gh 'api graphql *r0:repository*'
+  printf '[[]]\n' | eval_answer gh 'api --method GET *notifications*'
+  printf '[[{"login":"eval-user"}]]\n' | eval_answer gh 'api --method GET * user'
+  printf '[[]]\n' | eval_answer gh 'api --method GET *events*'
+}
+
 # eval_pull: for a case whose run opens or merges a pull request, after eval_fake gh. What the stand-in accepts happens
 # on origin too (fake-pull), and `pr view` follows it. A pull request open from the start: its JSON on stdin.
 eval_pull() {
