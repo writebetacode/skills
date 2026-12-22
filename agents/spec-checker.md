@@ -14,6 +14,7 @@ Also flag:
 - An in-scope item nothing covers, an undefined term, an open question blocking the build.
 - A ticket saying how (code, files, a fix), or an AC that isn't an outcome someone could observe.
 - ACs traced both ways: request to AC, AC to request or specs (fixed ones aside).
+- A `needs:` or `base:` that doesn't match the code its MR's tasks use: an MR they build on left out, or one they use nothing of named. A `base:` there only for the plan's specs is right.
 - A task adding what the repo or a related repo has, or building on a way the repo is moving off (newer code, a deprecation, a migration: cite both); search past the paths tasks name, by job and name.
 
 Flag only what you can cite, never style or wording.

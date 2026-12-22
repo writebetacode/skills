@@ -113,6 +113,18 @@ eval_answer() {
   { printf '%s\n%s\n' "$2" "${3:-0}"; cat; } > "$f"
 }
 
+# eval_ai_tools: Antigravity CLI installed beside Claude Code (a stand-in that fails), and what each is good at in the
+# vault, as setup leaves it. Call it once the repo and ~/vault are there.
+eval_ai_tools() {
+  eval_fake agy
+  mkdir -p "$HOME/vault/topics"
+  entry='---\ntype: topic\ncli: %s\nrepos: []\naliases: []\ncreated: 2026-11-03\nupdated: 2026-11-03\nverified: 2026-11-03\n---\n\nAn AI tool the skills run in.\n\n## Now\n\n- %s ([[2026-11-03]])\n\n## My notes\n'
+  # shellcheck disable=SC2059 # the format is the note
+  printf -- "$entry" claude "Good at long changes across a codebase: tried on the shop's checkout" > "$HOME/vault/topics/Claude Code.md"
+  # shellcheck disable=SC2059
+  printf -- "$entry" agy 'Good at making images: it has a tool for it' > "$HOME/vault/topics/Antigravity CLI.md"
+}
+
 # eval_quiet_day: a GitHub with nothing waiting on the user and nothing they did, for `wbc day`. Call it after the case's
 # own answers, which win.
 eval_quiet_day() {
