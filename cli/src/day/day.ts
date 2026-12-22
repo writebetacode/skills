@@ -10,6 +10,7 @@ import { localDay } from "../vault/check.ts";
 import { globalSection } from "../vault/root.ts";
 import { sinceSaid, waitsOn } from "./owed.ts";
 import { activeRepos } from "./repos.ts";
+import { leftOutSaid } from "./session-log.ts";
 
 const FEEDS = { github: githubFeed, gitlab: gitlabFeed };
 
@@ -249,6 +250,7 @@ export function inbox(cwd: string): string {
       cut.map((each) => `- ${each}`),
     ),
     ...(note ? [note] : []),
+    ...leftOutSaid(),
   ].join("\n\n");
 }
 

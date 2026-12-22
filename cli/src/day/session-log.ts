@@ -1,6 +1,6 @@
 import { statSync } from "node:fs";
 import { isFolder } from "../ai/log.ts";
-import { CLIS } from "../ai/pick.ts";
+import { CLIS, counted } from "../ai/pick.ts";
 import type { Cli, Places, Session } from "../ai/types.ts";
 import { mainCheckout } from "../repo/repo.ts";
 import { Refused } from "../shell.ts";
@@ -8,12 +8,20 @@ import { vaultFolder } from "../vault/root.ts";
 
 // The user's coding sessions, whichever AI tool each was in.
 
-/** The AI tools with sessions here, refusing when none has any. */
+/** The AI tools whose sessions are read, refusing when none of them has any here. */
 export function withSessions(): Cli[] {
-  const found = CLIS.filter(({ sessions }) => isFolder(sessions()));
+  const { counts } = counted(vaultFolder());
+  const found = counts.filter(({ sessions }) => isFolder(sessions()));
   if (found.length) return found;
-  throw new Refused(`no sessions folder: ${CLIS.map(({ sessions }) => sessions()).join(" or ")}`);
+  throw new Refused(`no sessions folder: ${counts.map(({ sessions }) => sessions()).join(" or ")}`);
 }
+
+/** A line for each AI tool with sessions here that aren't read, so none goes missing quietly. */
+export const leftOutSaid = (): string[] =>
+  counted(vaultFolder()).leftOut.map(
+    ({ title }) =>
+      `${title} has sessions here that aren't counted, since it isn't set up: run /wbc:setup in it to add it`,
+  );
 
 export const places = (): Places => ({
   own: CLIS.flatMap(({ own }) => own()),
