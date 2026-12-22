@@ -1,7 +1,9 @@
 import { join } from "node:path";
+import { runningIn } from "../ai/pick.ts";
 import { type Caller, PLUGIN, quote, same } from "../shell.ts";
 import type { Waiting } from "./needs.ts";
 import type { Plan, Pr, Task, Work } from "./plan.ts";
+import type { Theirs } from "./tools.ts";
 
 // What each step tells the model: text an agent reads (skills/prompt-writer/SKILL.md). One step at a time, naming the
 // files to read for it, its last line the command to run next, whole, so it works in any shell under any agent.
@@ -92,6 +94,9 @@ export type Progress = {
   open: number;
   /** How many wait for another to merge, once nothing else is left to do. */
   waiting: number;
+  /** What other tools have to build, once there's nothing here to do, and the tool this is. */
+  theirs: Theirs[];
+  tool: string | undefined;
   done: number;
   tasks: number;
   uncommitted: boolean;
@@ -117,15 +122,38 @@ const waitLines = (left: Waiting[]) =>
     return `- ${pr.id} waits for ${new Intl.ListFormat("en-GB").format(each)}`;
   });
 
-export const noneToStart = (plan: Plan, caller: Caller, left: Waiting[]) =>
-  step(
-    `${plan.name}: ${left.length ? "no PR can start yet:" : "no PR left to start."}`,
+/** The names of the tools some PRs are for, each once. */
+const toolsOf = (theirs: Theirs[]) => new Intl.ListFormat("en-GB").format([...new Set(theirs.map(({ tool }) => tool))]);
+
+/** Each PR another tool has to build, whose it is, what here waits for them, and what to tell the user. */
+function forOthers(plan: Plan, caller: Caller, theirs: Theirs[], left: Waiting[]): string[] {
+  const here = runningIn(caller);
+  const change = here ? `changed to \`cli: ${here.command}\`` : "take its `cli:` line out";
+  const line = here ? `its \`cli:\` line ${change}` : change;
+  return [
+    ...theirs.map(({ pr, tool }) => `- ${pr.id}: ${tool}'s, ${STATES[pr.state]}, in ${pr.work?.repo}`),
     ...waitLines(left),
     "",
-    "Where it stands, with what comes next:",
+    `In your reply, ask the user to open ${toolsOf(theirs)} in that repo and have it build ${plan.name}. Never start it yourself, or build its PR. One they'd rather have built here → ${line}, in ${join(plan.folder, "tasks")}/<its id>.md, with Edit; then the command below.`,
+  ];
+}
+
+export const elsewhere = (plan: Plan, caller: Caller, theirs: Theirs[], left: Waiting[]) => {
+  const tool = runningIn(caller)?.title;
+  const said = tool
+    ? `nothing for ${tool} to build now.`
+    : "no AI tool wbc knows was detected here, so nothing to build: each PR left is for one.";
+  return step(
+    `${plan.name}: ${said}`,
+    "",
+    ...forOthers(plan, caller, theirs, left),
+    "",
+    "Then stop. Where it stands, any time:",
     "",
     inside({ top: caller.cwd }, wbc(caller, `next ${quote(plan.folder)}`)),
   );
+};
+
 /** Under this many minutes, a plan may be another session's work under way: nothing says so under every agent. */
 const RECENT = 30;
 
@@ -140,17 +168,31 @@ function ago(minutes: number): string {
   return `${count} ${unit}${count === 1 ? "" : "s"} ago`;
 }
 
-function summary({ plan, pr, open, waiting, done, tasks, uncommitted, elsewhere, minutes }: Progress): string {
+function summary({
+  plan,
+  pr,
+  open,
+  waiting,
+  theirs,
+  tool,
+  done,
+  tasks,
+  uncommitted,
+  elsewhere,
+  minutes,
+}: Progress): string {
   const state = pr && STATES[pr.state];
   const parts = [
     elsewhere && `in ${elsewhere}`,
     pr
       ? `PR ${plan.prs.indexOf(pr) + 1} of ${plan.prs.length}`
-      : waiting
-        ? `${plan.prs.length - waiting} of ${plan.prs.length} PRs built, the rest waiting for a merge`
-        : open
-          ? `every PR built, ${open} not merged`
-          : "every PR merged, to be closed",
+      : theirs.length
+        ? `nothing for ${tool ?? "this tool"} to build now, ${theirs.length} PR${theirs.length === 1 ? "" : "s"} left for ${toolsOf(theirs)}`
+        : waiting
+          ? `${plan.prs.length - waiting} of ${plan.prs.length} PRs built, the rest waiting for a merge`
+          : open
+            ? `every PR built, ${open} not merged`
+            : "every PR merged, to be closed",
     state,
     pr && `${done} of ${tasks} tasks done`,
     uncommitted && "uncommitted work",
@@ -226,10 +268,10 @@ export const review = (at: Where, others: Pr[]) =>
     done(at, "--no-changes"),
   );
 
-export function stop(
-  at: Where,
-  { next, left, mergeInto }: { next: Where | undefined; left: Waiting[]; mergeInto: string | undefined },
-): string {
+/** What comes after a PR's stop: this tool's `next`, else other tools' PRs, else opening what's built. */
+export type Then = { next: Where | undefined; others: Theirs[]; left: Waiting[]; mergeInto: string | undefined };
+
+export function stop(at: Where, { next, others, left, mergeInto }: Then): string {
   const { caller, plan } = at;
   const say = mergeInto ? `merge it into \`${mergeInto}\`` : plan.request ? "open the PR" : "carry on";
   // The checkout made for a plan's PR goes in the merge, so what comes after it can't start there.
@@ -241,7 +283,9 @@ export function stop(
     heading(at, "reviewed"),
     "",
     "Stop here, for the user to look it over: push, open and merge nothing. Reply: each task, each criterion's test as `path:line`; files changed; the review's fixes; each finding left (`possibly withdraw:`, one you think wrong, or one for the user to settle), with why; a check this repo doesn't have.",
-    `End with: "Look it over; say go to ${say}."`,
+    others.length && !mergeInto
+      ? `End with: "Look it over, then open ${toolsOf(others)} for the rest."`
+      : `End with: "Look it over; say go to ${say}."`,
     "",
   ];
   const go = `On their go, the build skill's Go (${at.work.branch}, onto ${mergeInto ?? at.base}, in ${at.top})`;
@@ -258,6 +302,10 @@ export function stop(
       "",
       inside(next, wbc(caller, `start ${quote(plan.folder)} ${checks}`)),
     );
+  }
+  if (others.length) {
+    const then = mergeInto ? `${go}, then the rest is for ${toolsOf(others)}. This step again:` : "This step again:";
+    return step(...told, ...forOthers(plan, caller, others, left), "", then, "", again);
   }
   const what = left.length
     ? "opening and landing what's built, since the rest waits for a merge"

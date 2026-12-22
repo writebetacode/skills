@@ -1,6 +1,5 @@
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { CLIS, runningIn } from "../ai/pick.ts";
 import { baseRef } from "../branches/branch.ts";
 import { lintFiles } from "../repo/lint.ts";
 import { specFolders } from "../repo/repo.ts";
@@ -12,6 +11,7 @@ import { findPlan } from "./place.ts";
 import { baseOf, isOld, named, type Plan, type Pr, type SpecAt, specsIn, specsOf, type Work, workOf } from "./plan.ts";
 import { cutAt, lacked, picking, takeIn } from "./spec-commits.ts";
 import { editStatus, tick } from "./tick.ts";
+import { othersOf } from "./tools.ts";
 import { checkoutWith, refuseTaken, repoOf, takeCheckout } from "./worktree.ts";
 
 // A plan's specs live on its own branch, in one copy: written in its checkout while it's planned, committed when it's
@@ -43,18 +43,12 @@ function homesOf(caller: Caller, plan: Plan): Home[] {
 function homeIn(caller: Caller, plan: Plan, { repo }: Work): Pr | undefined {
   const left = plan.prs.filter(({ work, state }) => work && same(work.repo, repo) && state !== "merged");
   return (
-    left.find((pr) => pr.state === "building" && !othersAt(caller, pr)) ??
+    left.find((pr) => pr.state === "building" && !othersOf(caller, pr)) ??
     left.findLast(({ state }) => state === "committed") ??
     left.find(({ state }) => state === "todo") ??
     left.find(({ state }) => state === "building") ??
     left.at(-1)
   );
-}
-
-/** The other AI tool a PR is being built in, by its name. */
-function othersAt(caller: Caller, { state, work }: Pr): string | undefined {
-  if (state !== "building" || !work?.cli || work.cli === runningIn(caller)?.command) return undefined;
-  return CLIS.find(({ command }) => command === work.cli)?.title ?? work.cli;
 }
 
 /** Gives a plan being written its branch and a checkout in each repo it touches, where its specs are written. */
@@ -78,7 +72,7 @@ export function openPlan(caller: Caller, given: string): string {
         const { onto, isBehind, isOwn } = standing(plan, pr, work, top, base);
         return isBehind && isOwn ? `${where}\n${onto} has moved on, so first ${rebasing(onto)} there.` : where;
       }
-      const other = othersAt(caller, pr);
+      const other = pr.state === "building" ? othersOf(caller, pr) : undefined;
       const stop = `${other} is building ${pr.id} there, so before anything else have the user have it stop, through \`same-page\`.`;
       // Never under another tool's hands.
       const left = other ? lacked(plan, pr, top) : (takeIn(plan, pr, top)?.commits ?? []);
