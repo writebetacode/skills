@@ -4,12 +4,12 @@ import { withLine, withOpening, withProperty } from "./edit.ts";
 import { readNote } from "./files.ts";
 import { nameOf } from "./find.ts";
 import { changeHub, historyOf } from "./history.ts";
-import { isSameClaim, lostLines, nowLines } from "./lines.ts";
+import { isBareEvent, isSameClaim, lostLines, nowLines } from "./lines.ts";
 import { change, isHub, linesOf, noteAt } from "./note.ts";
 import { linkTo, withLists } from "./save.ts";
 
 /**
- * Joins two hubs for one thing: the lines agents wrote on one go to the hub that stays, one it says already to that hub's
+ * Joins two hubs for one thing: the lines agents wrote on one go to the hub that stays, one it says already, or an event, to that hub's
  * history, and only once each is found there do they leave the other, which stays as a pointer. The user's own lines and
  * everything else on it stay where they are.
  */
@@ -24,7 +24,7 @@ export function joinHubs(cwd: string, stays: string, goes: string): string {
   const { added, moved } = changeHub(cwd, hub, (lines) => {
     const now = nowLines(lines).map(({ text }) => text);
     const news = theirs.filter((line) => !now.includes(line));
-    const said = news.filter((line) => now.some((there) => isSameClaim(there, line)));
+    const said = news.filter((line) => isBareEvent(line) || now.some((there) => isSameClaim(there, line)));
     const added = news.filter((line) => !said.includes(line));
     return { lines: added.reduce((all, line) => withLine(all, "Now", line), lines), moved: said, added: added.length };
   });
@@ -62,7 +62,7 @@ export function joinHubs(cwd: string, stays: string, goes: string): string {
   });
   const lines = (count: number) => `${count} ${count === 1 ? "line" : "lines"}`;
   return [
-    `${linkTo(other)} now points to ${own}: ${lines(added)} moved there${moved.length ? `, ${lines(moved.length)} it said already to ${history ? linkTo(history) : "its history"}` : ""}.`,
+    `${linkTo(other)} now points to ${own}: ${lines(added)} moved there${moved.length ? `, ${lines(moved.length)} to ${history ? linkTo(history) : "its history"}` : ""}.`,
     ...(mine ? [`${lines(mine)} of the user's own stayed on ${linkTo(other)}.`] : []),
   ].join("\n");
 }

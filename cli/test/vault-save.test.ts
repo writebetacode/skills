@@ -61,6 +61,17 @@ test("one step saves a record: its links and dates, its hubs' lines, a finished 
   assert.match(again.stdout, /there already/);
 });
 
+test("a save that names a checkout or a hub for a record is told a fact alone takes none", () => {
+  const w = savingWorld(shop([]));
+  const text = "## shop\n- Totals round half-up\n";
+  for (const args of [["."], ["shop"], ["--about", "shop"]]) {
+    const { status, stderr } = w.save(args, text);
+    assert.notEqual(status, 0);
+    assert.match(stderr, /no record.*`wbc vault save --repo <path> -`/s);
+  }
+  assert.equal(w.save(["--repo", "."], text).status, 0);
+});
+
 test("a fact with no record links the day, and research that's replaced says so and links what replaced it", () => {
   const w = savingWorld(shop([]));
   assert.equal(w.save([], "## shop\n- Totals round half-up in `cart.py` => never down\n").status, 0);
@@ -150,6 +161,88 @@ test("a decision leaves a hub only when the save names the newer line on that hu
   assert.equal(status, 0, stderr);
   assert.ok(!w.text("repos/shop.md").includes(DECISION));
   assert.ok(w.text("history/shop history.md").includes(`\n${DECISION}\n`));
+});
+
+test("a claim that differs only in the date or link it ends in is a new one", () => {
+  const w = savingWorld(
+    shop(["- Support for v1 ends 2026-12-31, [[x]], 2026-11-02", "- The owner is [[Lee]], [[x]], 2026-11-02"]),
+  );
+  assert.equal(
+    w.save([], "## shop\n~ Support for v1 => Support for v1 ends 2027-06-30\n~ The owner is => The owner is [[Dana]]\n")
+      .status,
+    0,
+  );
+  assert.deepEqual(w.now(), [
+    `- Support for v1 ends 2027-06-30, [[${today}]]`,
+    `- The owner is [[Dana]], [[${today}]]`,
+  ]);
+  w.save([], "## shop\n- The till opens at [[nine]]\n- The till opens at [[ten]]\n");
+  assert.equal(w.now().length, 4);
+  // Said again from another day or record, it's still the same one.
+  w.save([], "## shop\n- The till opens at [[ten]], [[y]], 2026-11-09\n");
+  assert.equal(w.now().length, 4);
+});
+
+test("an event's claim isn't kept by another line that only shares a word with it", () => {
+  const event =
+    '- "feat: Tills" merged, https://github.com/acme/shop/pull/3: a till holds two drawers since one jams, [[2026-11-03]]';
+  const w = savingWorld(shop([event]));
+  assert.match(w.save([], '## shop\n- The till screen is blue\n> "feat: Tills" => event\n').stderr, /also says/);
+  const kept = w.save([], '## shop\n- Tills hold two drawers, as one jams\n> "feat: Tills" => event\n');
+  assert.equal(kept.status, 0, kept.stderr);
+});
+
+test("only planned work leaves with a finished plan, once every plan it's about is finished", () => {
+  const pricing = "- Plans are billed per seat, since usage billing confused people, [[gift-cards]], 2026-11-02";
+  const both = "- Planned [[gift-cards]], then [[refunds]], 2026-11-02";
+  const w = savingWorld(shop([pricing, both]));
+  plan(w);
+  plan(w, "plans/refunds", "refunds");
+  w.vault(["set", "gift-cards", "status", "completed"]);
+  const { status, stderr } = w.save([], "## shop\n> Plans are => done\n> Planned => done\n");
+  assert.equal(status, 1);
+  assert.match(stderr, /Plans are.*isn't a plan's line/);
+  assert.match(stderr, /\[\[refunds\]\].*isn't completed/);
+});
+
+test("a save cut off between two hubs is finished by the same call", () => {
+  const w = savingWorld(shop([DECISION]));
+  const text =
+    "## shop\n> Prices are whole => Prices are whole cents and\n- Prices are whole cents and hold a currency\n\n## tills (topic): Where cash goes.\n- A till holds two drawers\n";
+  w.sh(`mkdir -p "${w.root}/topics" && chmod 500 "${w.root}/topics"`);
+  assert.equal(w.save([], text).status, 1);
+  w.sh(`chmod 700 "${w.root}/topics"`);
+  for (const _ of [1, 2]) {
+    const { status, stderr } = w.save([], text);
+    assert.equal(status, 0, stderr);
+  }
+  assert.equal(w.now().length, 1);
+  assert.deepEqual(w.now("topics/tills.md"), [`- A till holds two drawers, [[${today}]]`]);
+  assert.equal(w.text("history/shop history.md").split(DECISION).length, 2);
+});
+
+test("a new hub named twice in one save is made once, whatever its name can't hold", () => {
+  const w = savingWorld(shop([]));
+  const { status, stderr } = w.save(
+    [],
+    "## AB-1: Pay/refund (feature): Paying.\n- One\n\n## AB-1: Pay/refund (feature): Paying.\n- Two\n",
+  );
+  assert.equal(status, 0, stderr);
+  assert.equal(w.now("features/AB-1 Pay refund.md").length, 2);
+});
+
+test("a repo whose hub was joined to another leads to the one that stayed, its events left behind", () => {
+  const w = savingWorld(shop(["- v2.4.0 released, [[x]], 2026-11-02", "- Totals round, [[x]], 2026-11-02"]));
+  w.note("repos/store.md", "repo", "origin:\naliases: []\n", "The store.\n\n## Now\n\n## My notes\n");
+  w.vault(["join", "store", "shop"]);
+  assert.deepEqual(w.now("repos/store.md"), ["- Totals round, [[x]], 2026-11-02"]);
+  assert.match(w.text("history/store history.md"), /v2\.4\.0 released/);
+  assert.equal(w.vault(["repo", "."]), "repos/store.md");
+  w.save(["--repo", "."], "## store\n- It opens at nine\n");
+  assert.equal(w.now("repos/store.md").length, 2);
+  w.note("research/r/r.md", "research", "status: current\nrepos: []\n", "Found.\n\n## Files\n\n## My notes\n");
+  w.save(["r", "--repo", "."]);
+  assert.match(w.text("research/r/r.md"), /repos:\n {2}- "\[\[store\]\]"/);
 });
 
 test("one line is changed one way in a save", () => {
@@ -324,10 +417,7 @@ test("two hubs for one thing are joined, every line of both still on the hub tha
   );
   const till = `One till.\n\n## Now\n\n${both}\n${again}\n${theirs}\n${MINE}\n\n## My notes\n\nMine.\n`;
   w.note("topics/till.md", "topic", 'repos: ["[[shop]]"]\naliases: [drawer]\n', till);
-  assert.match(
-    w.vault(["join", "tills", "till"]),
-    /1 line moved there, 1 line it said already to \[\[tills history\]\]/,
-  );
+  assert.match(w.vault(["join", "tills", "till"]), /1 line moved there, 1 line to \[\[tills history\]\]/);
   const joined = () => {
     assert.deepEqual(w.now("topics/tills.md"), [both, theirs]);
     assert.match(w.text("topics/tills.md"), /repos:\n {2}- "\[\[shop\]\]"[\s\S]*aliases:\n {2}- till\n {2}- drawer/);

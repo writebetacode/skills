@@ -5,6 +5,7 @@ import {
   claimIn,
   claimOf,
   daysIn,
+  isAbout,
   isBareEvent,
   isSameClaim,
   linksIn,
@@ -13,7 +14,6 @@ import {
   openingOf,
   opensLikeEvent,
   opensWith,
-  sharedWords,
 } from "./lines.ts";
 
 // What a save asks of one hub, worked out on its lines: which are added, corrected and leaving, or why not.
@@ -113,6 +113,8 @@ export function planHub(before: string[], past: string[], marks: Mark[], facts: 
     if (mark.kind !== "leave") continue;
     const found = lineAt(mark.words, () => hasLeft(mark.words));
     if (!found.length) continue;
+    // Said again: what the words find is the newer line, the older one gone already.
+    if (opensWith(found[0]?.text ?? "", mark.why) && hasLeft(mark.words)) continue;
     if (found.some(({ at }) => swaps.has(at))) {
       problems.push(twice(mark.words));
       continue;
@@ -158,16 +160,15 @@ function whyNot(
 ): string | undefined {
   if (why === "event") {
     if (!opensLikeEvent(text)) return "doesn't open like an event, so it leaves only for a newer line that replaces it";
-    if (isBareEvent(text) || claims.some((claim) => sharedWords(claim, claimIn(text)))) return undefined;
+    if (isBareEvent(text) || claims.some((claim) => isAbout(claim, claimIn(text)))) return undefined;
     return `also says "${claimIn(text)}": still true → that on a \`- \` line of its own in this save; on the hub already → \`=> <how that line opens>\``;
   }
   if (why === "done") {
     if (!isPlans(text)) return "isn't a plan's line, so it leaves only for a newer line that replaces it";
-    const plans = linksIn(text).filter((name) => isFinished(name) !== undefined);
-    if (plans.some(isFinished)) return undefined;
-    return plans.length
-      ? `is about ${plans.map((name) => `[[${name}]]`).join(", ")}, which isn't completed`
-      : "links no plan";
+    const plans = plansOf(text, isFinished);
+    const open = plans.filter((name) => !isFinished(name));
+    if (open.length) return `is about ${open.map((name) => `[[${name}]]`).join(", ")}, which isn't completed`;
+    return plans.length ? undefined : "links no plan";
   }
   if (opensWith(text, why)) return "can't be replaced by itself: how the newer line opens";
   const found = [...new Set(staying.filter((line) => opensWith(line, why)))];
@@ -180,18 +181,20 @@ function whyNot(
   return undefined;
 }
 
-const isPlans = (text: string) => /^plan(?:ned|ning|s)?\b/i.test(claimOf(text));
+const isPlans = (text: string) => /^(?:planned|planning)\b/i.test(claimOf(text));
+const plansOf = (text: string, isFinished: Facts["isFinished"]) =>
+  linksIn(text).filter((name) => isFinished(name) !== undefined);
 
 /** The lines a command could tell are ready to leave, each as the mark that sends it: events, and finished plans. */
 export function readyToLeave(lines: string[], { isFinished }: Pick<Facts, "isFinished">): string[] {
   const now = nowLines(lines).filter(({ isAgents }) => isAgents);
   const texts = nowLines(lines).map(({ text }) => text);
+  const isDone = (text: string) => {
+    const plans = plansOf(text, isFinished);
+    return isPlans(text) && plans.length > 0 && plans.every(isFinished);
+  };
   return now.flatMap(({ text }) => {
-    const why = opensLikeEvent(text)
-      ? "event"
-      : isPlans(text) && linksIn(text).some((name) => isFinished(name))
-        ? "done"
-        : undefined;
+    const why = opensLikeEvent(text) ? "event" : isDone(text) ? "done" : undefined;
     return why ? `> ${openingOf(text, texts)} => ${why}` : [];
   });
 }

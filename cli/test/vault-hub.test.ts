@@ -125,6 +125,38 @@ test("a history cut off as it was made is taken up again", () => {
   assert.match(w.text("history/shop history.md"), /about:\n {2}- "\[\[shop\]\]"\n[\s\S]*- Totals round down/);
 });
 
+test("a bullet the user wrote under is theirs whole, however what they wrote hangs on it", () => {
+  const event = "- v1.2.3 released, [[x]], 2026-11-02";
+  for (const more of [
+    "\n  Dana says wait a week.",
+    "and we roll back on Friday",
+    "\n  - only in the EU",
+    "  so there",
+  ]) {
+    const w = savingWorld(shop([event, more, "", EVENT]));
+    assert.match(w.save([], "## shop\n~ v1.2.3 released => v1.2.3 is out\n").stderr, /the user's/);
+    w.save([], "## shop\n- New fact\n");
+    assert.deepEqual(w.now(), [event, ...more.split("\n"), `- New fact, [[${today}]]`]);
+  }
+});
+
+test("a heading in a code block is code, so a new line goes below the block and those after it still count", () => {
+  const code = ["```sh", "# install", "npm i", "## Records", "```"];
+  const w = savingWorld(shop([OLD, ...code, "- After it, [[2026-11-03]]"]));
+  const { status, stderr } = w.save([], "## shop\n- New fact\n~ After it => Later\n");
+  assert.equal(status, 0, stderr);
+  const text = `${[OLD, ...code, `- Later, [[${today}]]`, `- New fact, [[${today}]]`].join("\n")}\n\n## Records\n\n![[Hub.base]]`;
+  assert.ok(w.text("repos/shop.md").includes(text), w.text("repos/shop.md"));
+});
+
+test("in a hub with no My notes section every line is the user's, and a save only adds to it", () => {
+  const w = savingWorld(shop([OLD, EVENT]).replace(/\n## My notes[\s\S]*/, ""));
+  assert.match(w.save([], "## shop\n~ Totals round => Totals round up\n").stderr, /the user's/);
+  assert.equal(w.save([], "## shop\n- New fact\n").status, 0);
+  assert.deepEqual(w.now(), [OLD, EVENT, `- New fact, [[${today}]]`]);
+  assert.equal(w.has("history"), false);
+});
+
 test("a history that can't be written leaves the hub as it was", () => {
   const w = savingWorld(shop([OLD]));
   w.note("history/shop history.md", "history", 'about: ["[[shop]]"]\n', "Before.\n\n## Lines\n");
@@ -158,6 +190,7 @@ test("a bare event is told from an event with a claim in it, and from a claim", 
     `"fix: Round up" merged (${pr}) and released in v0.17.1 (${pr}), [[2026-11-03]]`,
     `PR #12 merged, ${pr}, [[2026-11-03]]`,
     "v2.4.0 released, [[2026-11-03]]",
+    `<${pr}> merged, [[2026-11-03]]`,
   ])
     assert.equal(isBareEvent(line), true, line);
   for (const line of [
@@ -171,6 +204,8 @@ test("a bare event is told from an event with a claim in it, and from a claim", 
     `Checkout retries a declined card once since "feat: Retry" merged, ${pr}, [[2026-11-03]]`,
     "Two branches merged at once lose a line, [[2026-11-03]]",
     "Merged carts keep the older price, [[2026-11-03]]",
+    "[[legacy-checkout]] is closed, [[x]], 2026-11-03",
+    "[[legacy-checkout]] closed in v2.0.0, [[x]], 2026-11-03",
   ]) {
     assert.equal(isBareEvent(line), false, line);
     assert.equal(opensLikeEvent(line), false, line);

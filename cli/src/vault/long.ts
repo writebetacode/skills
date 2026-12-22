@@ -51,6 +51,6 @@ export function longSaid(path: string, plans: Plans): string[] {
           ...shared,
         ]
       : []),
-    `A decision, cause or gotcha stays unless a newer line replaces it. Nothing left to move → \`wbc vault set '${nameOf(path)}' condensed ${localDay()}\`.`,
+    `Leave out a line that's still true and said nowhere else: a decision, cause or gotcha stays unless a newer line replaces it. Nothing left to move → \`wbc vault set '${nameOf(path)}' condensed ${localDay()}\`.`,
   ];
 }

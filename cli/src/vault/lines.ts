@@ -1,4 +1,4 @@
-import { sectionAt } from "./edit.ts";
+import { inCode, sectionAt } from "./edit.ts";
 import { frontEnd } from "./text.ts";
 
 // What each line of a hub's "## Now" is, and whether a change to one loses any.
@@ -10,29 +10,37 @@ const TITLE = /"[a-z]+(?:\([^()"]*\))?!?: .+?"(?=[\s,.:;(]|$)/;
 const VERSION = /\bv?\d+\.\d+\.\d+(?:-[\w.]+)?\b/;
 const HAPPENED = /\b(?:opened|merged|closed|released)\b/i;
 const PR = /\b(?:pr|mr|pull request|merge request)\b\s*[#!]?\d*/i;
+const PR_LINK = /<?https?:\/\/[^\s<>)\]]+\/(?:pull|merge_requests|releases\/tag)\/[^\s<>)\],]+>?/;
 const SMALL = /\b(?:was|were|got|is|are|and|in|on|as|by|then|with|today|it)\b/gi;
 const all = (pattern: RegExp) => new RegExp(pattern.source, `${pattern.flags.replace("g", "")}g`);
 const isBlank = (line = "") => !line.trim();
 
-/** A line of `## Now`; `isAgents`: a one-line bullet with a link and a date, as agents write one. Else it's the user's. */
+/**
+ * A line of `## Now`; `isAgents`: a one-line bullet with a link and a date, as agents write one. Anything else is the
+ * user's, and so is every line of a note with no `## My notes`, which no agent made.
+ */
 export type NowLine = { at: number; text: string; isAgents: boolean };
 
 export function nowLines(lines: string[]): NowLine[] {
   const { at, end } = sectionAt(lines, "Now") ?? { at: 0, end: 0 };
-  let code = false;
+  const code = inCode(lines);
+  const hasMine = lines.includes("## My notes");
   const found: NowLine[] = [];
   for (let i = at + 1; i < end; i++) {
     const text = lines[i] ?? "";
-    const isFence = /^[ \t]*(```|~~~)/.test(text);
-    if (isFence) code = !code;
-    if (isBlank(text) || /^#/.test(text)) continue;
-    // What's indented below a bullet belongs to it, and no agent writes that.
-    const goesOn = i + 1 < end && /^[ \t]+\S/.test(lines[i + 1] ?? "");
-    const isAgents =
-      /^- \S/.test(text) && !code && !isFence && !goesOn && daysIn(text).length > 0 && linksIn(text).length > 0;
+    if (isBlank(text) || (!code[i] && /^#/.test(text))) continue;
+    const isOne = /^- \S/.test(text) && !code[i] && !goesOn(lines.slice(i + 1, end));
+    const isAgents = hasMine && isOne && daysIn(text).length > 0 && linksIn(text).length > 0;
     found.push({ at: i, text, isAgents });
   }
   return found;
+}
+
+/** Whether what's below a bullet is still part of it, as Markdown reads it, which no agent writes. */
+function goesOn(below: string[]): boolean {
+  const [next = ""] = below;
+  if (!isBlank(next)) return !/^(?:[-*+] |#)/.test(next);
+  return /^[ \t]/.test(below.find((line) => !isBlank(line)) ?? "");
 }
 
 export const daysIn = (text: string): string[] => text.match(DAY) ?? [];
@@ -44,15 +52,15 @@ export const claimOf = (line: string): string => line.replace(/^- /, "").trim();
 
 /** Whether a claim says nothing but that a pull request opened, merged or closed, or a version came out. */
 export function isBareEvent(line: string): boolean {
+  if (!opensLikeEvent(line)) return false;
   const claim = claimOf(line).replaceAll(LINK, " ").replaceAll(all(TITLE), " ").replaceAll(DAY, " ");
   const rest = claim.replaceAll(all(VERSION), " ").replaceAll(all(PR), " ");
-  if (!HAPPENED.test(rest)) return false;
   return !/[\p{L}\p{N}]/u.test(rest.replaceAll(all(HAPPENED), " ").replaceAll(SMALL, " "));
 }
 
 /** Whether a line opens by saying one of those happened, whatever it goes on to say. */
 export function opensLikeEvent(line: string): boolean {
-  const what = `(?:${TITLE.source}|${VERSION.source}|${PR.source})`;
+  const what = `(?:${TITLE.source}|${VERSION.source}|${PR.source}|${PR_LINK.source})`;
   const aside = String.raw`\s*(?:\([^)]*\)\s*)?(?:was |were |got |is )?`;
   return (
     new RegExp(`^${what}${aside}${HAPPENED.source}`, "i").test(claimOf(line)) ||
@@ -92,17 +100,17 @@ export function openingOf(line: string, others: string[]): string {
   return claimOf(line);
 }
 
-const ENDING = /(?:,?\s*\[\[[^\]\n]+\]\]|,?\s*\d{4}-\d{2}-\d{2})+\.?$/;
+/** What a save ends a line in: the record it came from and the day, or the day's link. */
+const ENDING = /,\s*(?:\[\[[^\]\n]+\]\],\s*\d{4}-\d{2}-\d{2}|\[\[\d{4}-\d{2}-\d{2}\]\])\.?$/;
 /** A claim as a hub's line: ending in the record it came from and the day, or the day's link when there's no record. */
 export function asLine(claim: string, record: string | undefined, today: string): string {
   const text = claimOf(claim);
-  const [ending = ""] = ENDING.exec(text) ?? [];
-  if (daysIn(ending).length && ending.includes("[[")) return `- ${text}`;
+  if (ENDING.test(text)) return `- ${text}`;
   const own = text.replace(/(?<!\.)\.$/, "");
   return record ? `- ${own}, [[${record}]], ${today}` : `- ${own}, [[${today}]]`;
 }
 
-/** Whether two lines make one claim, whatever record and day each ends in. */
+/** Whether two lines make one claim, whatever record and day a save ended each in. */
 export const isSameClaim = (a: string, b: string): boolean => bare(a) === bare(b);
 const bare = (line: string) =>
   plain(
@@ -122,6 +130,11 @@ export function wordsOf(text: string): Set<string> {
   const stems = words.filter((word) => !COMMON_WORDS.has(word)).map((word) => word.replace(/ies$/, "y"));
   return new Set(stems.map((word) => (word.length > 3 ? word.replace(/(?:ing|ed|es|s|e)$/, "") : word)));
 }
+/** Whether a line says what an event's does: half the words or more of whichever says less are the other's too. */
+export const isAbout = (claim: string, event: string): boolean => {
+  const least = Math.min(wordsOf(claim).size, wordsOf(event).size);
+  return least > 0 && sharedWords(claim, event) / least >= 0.5;
+};
 export const sharedWords = (a: string, b: string): number =>
   [...wordsOf(a)].filter((word) => wordsOf(b).has(word)).length;
 

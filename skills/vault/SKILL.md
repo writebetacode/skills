@@ -29,7 +29,7 @@ A to-do or an idea, to add, change or list → [todos-ideas.md](todos-ideas.md).
 One call files it all: the day, properties, links, hubs, history and checks. What's yours: which facts, on which hub, in what words, and which line each overturns.
 
 ```sh
-${CLAUDE_PLUGIN_ROOT}/bin/wbc vault save <record's folder or note> --repo <a checkout's path> --ticket <full link> --about <hub, idea or record> - <<'EOF'
+${CLAUDE_PLUGIN_ROOT}/bin/wbc vault save --repo <a checkout's path> - <<'EOF'
 ## <hub>
 - <what's true now, in one line; its link and date are put in>
 ~ <how a line there opens> => <that line, corrected>
@@ -40,12 +40,10 @@ ${CLAUDE_PLUGIN_ROOT}/bin/wbc vault save <record's folder or note> --repo <a che
 EOF
 ```
 
-Everything but one hub's line or a record is optional, `--repo`, `--ticket` and `--about` repeatable.
-
-- Record: a plan, research or review, with no hub lines when it changes none. Its status changed → `--status <it>`; a finished plan → `--finished`, which archives it; it replaces an earlier one → `--replaces <that>`. Not yet a note → `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault new <kind> <name>` first. Anything else worth keeping gets no note: its facts, on their hubs, are the save.
+- Record: a plan, research or review a skill wrote, its folder or note named first: `save <it> --repo <path> --ticket <full link> --about <hub, idea or record>`, each option repeatable, or left out; no `-` when it changes no hub. Its status changed → `--status <it>`; a finished plan → `--finished`, which archives it; it replaces an earlier one → `--replaces <that>`. Not yet a note → `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault new <kind> <name>` first. Anything else worth keeping has no record: its facts, on their hubs, are the save.
 - `--repo`: the checkout of each repo it touches, `.` for this one: its hub is found or made, and goes by the repo's name.
 - Hubs: `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault find <name>`, then read the one found, so a line this overturns is corrected, not contradicted. A feature's is named for its ticket's key and title; unknown → `ticket` skill, view.
 - Facts: only what changes what a hub says, each on the hub it's about; never an event (a PR opened or merged, a release: git and the host keep those) but what's true since.
 - `~` and `>` keep the old line in the hub's history. `>`: `event` for a line that only says something happened, `done` for a finished plan's; any other leaves only for a newer line on that hub that makes it untrue or says it all.
 
-Exit 1 → nothing was saved: fix what it says and call again. Else do what its reply asks, with no go from the user.
+Exit 1 → nothing was saved: fix what it says and call again. Else do all its reply asks before you reply, without asking: condensing a hub grown long is part of this save, whatever the user asked to keep.

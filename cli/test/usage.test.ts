@@ -72,6 +72,12 @@ test("a wrong line shows how that kind of command is used, not all of them", () 
   assert.equal(told(["repo", "nope"]).stderr, `there's no \`wbc repo nope\`\n${repo}\n`);
 });
 
+test("a command given wrongly shows how it alone is used", () => {
+  const save = usage(["vault", "save", "--nope"]);
+  assert.match(save, /wbc vault save /);
+  assert.doesNotMatch(save, /wbc vault find/);
+});
+
 test("with no such kind, every command is shown", () => {
   const all = usage(["go"]);
   assert.match(all, /wbc start /);

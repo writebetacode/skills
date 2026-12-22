@@ -1,13 +1,13 @@
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { Refused } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { checkNotes, localDay } from "./check.ts";
 import { withListed, withOpening, withProperty } from "./edit.ts";
-import { kindOf, notesIn, readNote, undated } from "./files.ts";
+import { kindOf, readNote, undated } from "./files.ts";
 import { HUBS, nameOf } from "./find.ts";
 import { changeHub, historyOf, refuseTakenHistory } from "./history.ts";
-import { hubOfRepo, repoHub } from "./hub.ts";
+import { hubNamed, hubOfRepo, repoHub } from "./hub.ts";
 import { nowLines, relatedTo } from "./lines.ts";
 import { longSaid, plansIn } from "./long.ts";
 import {
@@ -42,6 +42,9 @@ export type Asked = {
   text?: string | undefined;
 };
 
+/** What a model that names a record for a plain fact is told. */
+const ALONE = "Facts alone have no record: `wbc vault save --repo <path> -`, each under its `## <hub>` on stdin";
+
 type Block = { name: string; kind?: string; opening?: string; marks: Mark[] };
 /** A hub a save touches: there already, or to be made as its kind, a repo's from its checkout. */
 type Hub = { name: string; path?: string; kind?: string; opening?: string; repo?: string; marks: Mark[] };
@@ -51,7 +54,9 @@ export function save(cwd: string, asked: Asked): string {
   const { record, repos, tickets, about, status, finished, replaces, text } = asked;
   const blocks = text === undefined ? [] : blocksIn(text);
   if (record === undefined && (status !== undefined || finished || replaces !== undefined || about.length))
-    throw new UsageError("--about, --status, --finished and --replaces are about a record: name its note or folder");
+    throw new UsageError(
+      `--about, --status, --finished and --replaces are about a record: name its note or folder. ${ALONE}`,
+    );
   if (finished && status !== undefined) throw new UsageError("--finished sets the status: no --status with it");
   if (record === undefined && !blocks.some(({ marks, opening }) => marks.length || opening))
     throw new UsageError("nothing to save: a record's note or folder, or facts on stdin with a `-`");
@@ -226,26 +231,10 @@ function markOf(sign: string, rest: string): Mark {
   return sign === "~" ? { kind: "correct", words, claim: to } : { kind: "leave", words, why: to };
 }
 
-/** The hub a name leads to, by its own or another it goes by; one a tidy found a repeat leads to the one that stayed. */
-export function hubNamed(vault: string, given: string): string | undefined {
-  const name = cleanName(given.replace(/\.md$/, "")).toLowerCase();
-  const hubs = notesIn(vault).filter(isHub);
-  const byName = (wanted: string) =>
-    hubs.find((path) => nameOf(path).toLowerCase() === wanted) ??
-    hubs.find((path) => readNote(path).properties.aliases?.some((alias) => alias.toLowerCase() === wanted));
-  let path = byName(name);
-  for (let hops = 0; path && hops < 5; hops++) {
-    const { properties, body } = readNote(path);
-    if (properties.status?.[0] !== "replaced") return path;
-    const [, stayed] = /\[\[([^\]|#]+)/.exec(body.find((line) => line.trim()) ?? "") ?? [];
-    path = stayed ? byName(stayed.toLowerCase()) : undefined;
-  }
-  return path;
-}
-
 const KINDS = HUBS.filter((kind) => kind !== "repo");
 
-function addTo(hubs: Hub[], vault: string, { name, kind, opening, marks }: Block): void {
+function addTo(hubs: Hub[], vault: string, { name: given, kind, opening, marks }: Block): void {
+  const name = cleanName(given);
   const path = hubNamed(vault, name);
   const already = hubs.find((hub) => (path ? hub.path === path : hub.name.toLowerCase() === name.toLowerCase()));
   if (already) {
@@ -257,13 +246,13 @@ function addTo(hubs: Hub[], vault: string, { name, kind, opening, marks }: Block
     hubs.push({ name: nameOf(path), path, marks });
     return;
   }
-  const taken = findName(vault, cleanName(name));
+  const taken = findName(vault, name);
   if (taken) throw new Refused(`${taken} isn't a hub, so no facts go on it`);
   if (!kind || !opening || !KINDS.includes(kind))
     throw new Refused(
       `there's no hub ${name}: under another name (\`wbc vault find\`) → that one; a repo's → \`--repo <its checkout>\`, which makes it; else \`## ${name} (${KINDS.join("|")}): <what it is, in a sentence>\``,
     );
-  hubs.push({ name: cleanName(name), kind, opening, marks });
+  hubs.push({ name, kind, opening, marks });
 }
 
 function makeHub(cwd: string, { name, kind, opening, repo }: Hub): string {
@@ -284,6 +273,8 @@ function recordAt(cwd: string, vault: string, given: string): string {
   const [there] = [resolve(cwd, given), join(vault, given)].filter((path) => existsSync(path));
   let note: string;
   if (there && isFolder(there)) {
+    if (!`${realpathSync(there)}/`.startsWith(`${vault}/`))
+      throw new Refused(`${given} isn't a record in the vault. ${ALONE}`);
     note = join(there, `${undated(basename(there))}.md`);
     if (!existsSync(note))
       throw new Refused(
@@ -294,8 +285,7 @@ function recordAt(cwd: string, vault: string, given: string): string {
   const type = readNote(note).properties.type?.[0] ?? "";
   if (kindOf(vault, note)?.kind !== "note")
     throw new Refused(`${given} isn't a record's own note: name its folder, or its note`);
-  if (isHub(note))
-    throw new Refused(`[[${nameOf(note)}]] is a hub, not a record: its facts go under \`## ${nameOf(note)}\` on stdin`);
+  if (isHub(note)) throw new Refused(`[[${nameOf(note)}]] is a hub, not a record. ${ALONE}`);
   if (/^(?:day|history)$/.test(type)) throw new Refused(`${note} is a ${type} note, not a record`);
   return note;
 }
