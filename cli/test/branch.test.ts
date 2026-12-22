@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { world } from "./world.ts";
@@ -139,18 +139,54 @@ test("pruning leaves a worktree and a checkout with changes where they are, and 
   work(w, "feat/a", "a.py");
   land(w, "feat/a", "--squash");
   w.write("shop.py", "total = 2\n");
-  assert.equal(branch(w, ["prune", "feat/a"]), "kept feat/a: still checked out here (uncommitted changes)");
+  assert.equal(
+    branch(w, ["prune", "feat/a"]),
+    `kept feat/a: still checked out in ${realpathSync(w.repo)} (uncommitted changes)`,
+  );
   assert.equal(on(w), "feat/a");
   w.git(["checkout", "-q", "shop.py"]);
   w.git(["switch", "-q", "main"]);
   const own = join(w.top, "beside");
   w.git(["worktree", "add", "-q", own, "feat/a"]);
-  assert.equal(
-    branch(w, ["prune", "feat/a"], own),
-    "kept feat/a: still checked out here (a linked worktree keeps its branch)",
-  );
-  assert.equal(branch(w, ["prune", "feat/a"]), "kept feat/a: checked out in a worktree");
+  for (const from of [own, w.repo])
+    assert.equal(branch(w, ["prune", "feat/a"], from), "kept feat/a: checked out in a worktree");
   assert.ok(has(w, "feat/a"));
+});
+
+test("pruning from a worktree does what it does from the main checkout, so a session in one needs no cd", () => {
+  const w = world();
+  work(w, "feat/a", "a.py");
+  land(w, "feat/a", "--squash");
+  const own = join(w.top, "beside");
+  w.git(["worktree", "add", "-q", "-b", "feat/theirs", own, "main"]);
+  assert.equal(branch(w, ["prune", "feat/a"], own), "deleted feat/a");
+  assert.equal(on(w), "main");
+  assert.ok(existsSync(join(w.repo, "a.py")));
+  assert.equal(w.git(["branch", "--show-current"], own), "feat/theirs");
+});
+
+test("in a bare repo, which has no main checkout, pruning works from the worktree it's run in", () => {
+  const w = world();
+  work(w, "feat/a", "a.py");
+  land(w, "feat/a", "--squash");
+  const hub = join(w.top, "hub/.bare");
+  w.git(["clone", "-q", "--bare", w.repo, hub], w.top);
+  w.git(["remote", "set-url", "origin", join(w.top, "origin.git")], hub);
+  w.git(["config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*"], hub);
+  const [main, own] = ["main", "feat/a"].map((name) => {
+    const at = join(w.top, "hub", name.replace("/", "-"));
+    w.git(["worktree", "add", "-q", at, name], hub);
+    return at;
+  }) as [string, string];
+  const prune = (from: string) => branch(w, ["prune", "--base", "main", "feat/a"], from);
+  assert.equal(
+    prune(own),
+    `kept feat/a: still checked out in ${realpathSync(own)} (a linked worktree keeps its branch)`,
+  );
+  assert.equal(prune(main), "kept feat/a: checked out in a worktree");
+  assert.ok(existsSync(join(main, "a.py")));
+  w.git(["worktree", "remove", own], hub);
+  assert.equal(prune(main), "deleted feat/a");
 });
 
 test("pruning on the default branch with uncommitted changes only fetches, and still deletes what's merged", () => {
@@ -203,7 +239,7 @@ test("merging works from a linked worktree, whichever checkout holds the base", 
   w.commit("feat: Add a", own);
   assert.match(
     branch(w, ["merge", "feat/a", "main"], own),
-    /^merged feat\/a into main, .*\nkept feat\/a: still checked out here \(a linked worktree keeps its branch\)$/,
+    /^merged feat\/a into main, .*\nkept feat\/a: checked out in a worktree$/,
   );
   assert.ok(existsSync(join(w.repo, "a.py")));
 });

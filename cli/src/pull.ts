@@ -5,7 +5,7 @@ import { stripVTControlCharacters } from "node:util";
 import { reach } from "./branch.ts";
 import { hostFor, isSame, linked, repoOf } from "./hosts/pick.ts";
 import type { Checks, CodeHost, Edit, Pull } from "./hosts/types.ts";
-import { branchTicket, defaultBranch, hasBranch, mainOf } from "./repo.ts";
+import { branchTicket, defaultBranch, hasBranch } from "./repo.ts";
 import { ask, type Caller, git, quote, Refused, run, textIn, triedTo } from "./shell.ts";
 import { bulletsOf, rangeOf, squashOf } from "./squash.ts";
 import { UsageError } from "./usage.ts";
@@ -306,8 +306,6 @@ export function mergePull(
   return [
     `merged ${name} into ${base}${as}${squash ? `: ${squash.subject}` : ""}`,
     ...(refused ? [`but ${refused.message.replaceAll("\n", " ")}`] : []),
-    ...(pull.fork
-      ? []
-      : [`next, its branch here: cd ${quote(mainOf(cwd))} && ${quote(wbc)} branch prune ${quote(branch)}`]),
+    ...(pull.fork ? [] : [`next, its branch here: ${quote(wbc)} branch prune ${quote(branch)}`]),
   ].join("\n");
 }

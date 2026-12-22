@@ -72,13 +72,17 @@ function fromOrigin(cwd: string, name: string, given?: string): string {
 }
 
 /**
- * Cleans up after a merge: fetches, leaves the branch checked out here for the default one if it's to go, then deletes
- * each branch whose work is all in origin's default branch (the local one with no origin): merging it would change
- * nothing, so a squash merge counts. A plan's own checkout goes with its branch, never one with uncommitted work, nor
- * any other checkout. One on a branch that isn't to go is never switched: another session may be at work there; nor is
- * the default branch moved up under uncommitted changes. Says what it did with each, and why it kept one.
+ * Cleans up after a merge, in the main checkout wherever it's run: Claude Code stops a session in a worktree from going
+ * there itself, and that worktree may be one that goes. Fetches, leaves the branch checked out there for the default
+ * one if it's to go, then deletes each branch whose work is all in origin's default branch (the local one with no
+ * origin): merging it would change nothing, so a squash merge counts. A plan's own checkout goes with its branch, never
+ * one with uncommitted work, nor any other checkout. One on a branch that isn't to go is never switched: another session
+ * may be at work there; nor is the default branch moved up under uncommitted changes. Says what it did with each, and
+ * why it kept one.
  */
-export function pruneBranches(cwd: string, branches: string[], base = defaultBranch(cwd)): string {
+export function pruneBranches(from: string, branches: string[], base = defaultBranch(from)): string {
+  // A bare repo has no main checkout, so there it's the one this runs in.
+  const cwd = mainCheckout(from) ?? from;
   const hasOrigin = originOf(cwd) !== undefined;
   const current = () => ask(["branch", "--show-current"], cwd);
   const stay = branches.includes(current()) ? switchTo(cwd, base) : undefined;
@@ -91,7 +95,7 @@ export function pruneBranches(cwd: string, branches: string[], base = defaultBra
     const moved = current() === base && !hasEdits(cwd) ? git(["merge", "-q", "--ff-only", onto], cwd) : undefined;
     if (moved?.code) throw new Refused(`${kept}: ${base} here can't move up to ${onto}: ${moved.err.trim()}`);
   }
-  // From the main checkout, since the one this runs in may be one that goes.
+  // Never the one this runs in, which may go.
   const main = worktrees(cwd)[0]?.path ?? cwd;
   const tree = ask(["rev-parse", `${onto}^{tree}`], main);
   const outcome = (name: string): string => {
@@ -100,7 +104,7 @@ export function pruneBranches(cwd: string, branches: string[], base = defaultBra
     const isPlans = at !== undefined && isPlanFolder(main, at);
     if (at && !isPlans)
       return stay && same(at, ask(["rev-parse", "--show-toplevel"], cwd))
-        ? `kept ${name}: still checked out here (${stay})`
+        ? `kept ${name}: still checked out in ${at} (${stay})`
         : `kept ${name}: checked out in a worktree`;
     // Exit 1 is a conflict, so not merged; above 1, git couldn't run it.
     const { code, out } = git(["merge-tree", "--write-tree", onto, name], main);
