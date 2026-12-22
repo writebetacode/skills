@@ -74,7 +74,7 @@ add_row() {
 }
 
 adds=
-for d in daily templates bases repos features topics people todos plans plans/completed research ideas reviews; do
+for d in daily templates bases repos features topics people todos plans plans/completed research ideas reviews history; do
   [ -d "$vault/$d" ] || adds=$adds$d/$nl
 done
 [ -f "$guide" ] || adds="${adds}Vault guide.md$nl"

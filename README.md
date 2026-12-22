@@ -52,7 +52,7 @@ Nothing is pushed, posted or merged until you say so:
 - `setup` shows you every change first, and writes only once you confirm.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `daily` only reads, apart from the day's note in your vault and filing away reviews whose pull requests have merged or closed.
-- `vault` saves without asking, since it never deletes a note or changes your words. `/wbc:vault tidy` runs only when you ask, and asks before it changes a note you wrote.
+- `vault` saves without asking, since it never deletes a note, loses a line or changes your words. `/wbc:vault tidy` runs only when you ask, and asks before it changes a note you wrote.
 
 `ticket`, `commit`, `pr` and `release` act as soon as you ask, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
 
@@ -87,7 +87,7 @@ Both go into that day's note in your vault, under `daily/<year>/<month>/`.
 
 Use it to keep what a session works out, so the next one starts from it instead of finding it all again. Claude saves causes, decisions and how things work there without being asked, in short notes per repo, feature, topic or person, along with your to-dos and ideas, and looks there first; `/wbc:vault tidy` finds broken links, duplicates and notes that have gone stale.
 
-The vault is a folder of Markdown notes, built for Obsidian but fine without it. `/wbc:setup` makes it.
+The vault is a folder of Markdown notes, built for Obsidian but fine without it. `/wbc:setup` makes it. Its notes per repo and topic stay short enough to read: a line that's out of date moves, word for word, to a history note beside them.
 
 ---
 

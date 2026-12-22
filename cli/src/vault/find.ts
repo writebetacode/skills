@@ -16,7 +16,8 @@ const MOST_BY_TEXT = 20;
 /**
  * The vault's notes for the names asked about, case aside: those whose own name or aliases hold one, then those whose
  * repos, tickets or about do, then some whose text does, a folder record counting its files' names and text as its own.
- * Hubs come first, then the rest, each in that order and newest first within it. With no name, every note that fits.
+ * Hubs come first, then the rest, each in that order and newest first within it. With no name, every note that fits. A
+ * hub's history only when its type is asked for.
  */
 export function findNotes(vault: string, { names, type, status, day }: Wanted): Found[] {
   const wanted = names.map((name) => name.toLowerCase());
@@ -35,7 +36,8 @@ export function findNotes(vault: string, { names, type, status, day }: Wanted): 
     if (kind !== "note") return [];
     const { properties, body } = readNote(path);
     const value = (name: string) => properties[name]?.join("|") ?? "";
-    if (type !== undefined && value("type") !== type) return [];
+    // What a hub used to say would pass for what's true.
+    if (value("type") !== type && (type !== undefined || value("type") === "history")) return [];
     if (status !== undefined && value("status") !== status) return [];
     if (day !== undefined && !value("day").includes(day)) return [];
     const rank = () => {

@@ -34,11 +34,11 @@ A hub is read at the start of most work, so it has to stay short enough to read 
 
 What worried the maintainer about cutting one down was losing something pivotal in the process. So nothing is ever cut. A line that leaves a hub moves word for word to that hub's history, a note of its own that the hub links to and that only ever gains lines. Before the hub changes, every line of both notes is compared, and if one would be lost the save is refused and nothing moves. The history stays out of ordinary lookups, so old claims don't pass for current ones, and turns up when it's asked for.
 
-What may leave is narrow. A bare event goes by itself: a PR opened or merged, a version released. An event with a claim inside goes once the claim has a line of its own. A line about a planned piece of work can go once that plan is finished, and any line can go when a newer one on the hub replaces it, and then the save names which. A decision, a cause or a gotcha has no other way out, so it stays until something newer overturns it, however old it is. Whether the newer line really does replace the old one is the model's judgment, and a wrong call costs a look in the history, never the fact.
+What may leave is narrow. A bare event goes by itself: a PR opened or merged, a version released. An event with a claim inside goes once the claim has a line of its own. A line about planned work can go once every plan it links is finished, and any line can go when a newer one on the hub replaces it, and then the save names which. A decision, a cause or a gotcha has no other way out, so it stays until something newer overturns it, however old it is. Whether the newer line really does replace the old one is the model's judgment, and a wrong call costs a look in the history, never the fact.
 
 Bare events leave whenever a save touches their hub. When a hub has grown long, the save says so and lists the lines that look ready to go, and the fact being saved goes in either way.
 
-A line of yours is never moved or reworded. Nothing marks who wrote a line, so it's told by its shape: a bullet with a link and a date is how agents write one, and anything else counts as yours. Text under My notes always is.
+A line of yours is never moved or reworded. Nothing marks who wrote a line, so it's told by its shape: a bullet with a link and a date is how agents write one, and anything else counts as yours, along with a bullet you wrote something under. Text under My notes always is yours, and so is every line of a note with no My notes section, since agents never make one.
 
 ## Looking things up
 

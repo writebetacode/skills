@@ -105,13 +105,20 @@ export function find(args: string[]): { command: Command; rest: string[] } | und
   return undefined;
 }
 
-/** How the commands that share a first word are used, or all of them when it names none. */
-export function usage([first = ""]: string[]): string {
+/** How a two-word command is used, else those that share the first word, or all of them when it names none. */
+export function usage([first = "", second = ""]: string[]): string {
   const names = Object.keys(COMMANDS);
+  const own = names.filter((name) => name === `${first} ${second}`);
   const pair = (name: string) => name.includes(" ");
   const group = names.filter((name) => name.split(" ")[0] === first);
   // Those that keep a place go together, sharing no word.
-  const shown = !group.length ? names : group.some(pair) ? group : names.filter((name) => !pair(name));
+  const shown = own.length
+    ? own
+    : !group.length
+      ? names
+      : group.some(pair)
+        ? group
+        : names.filter((name) => !pair(name));
   const lines = shown.flatMap((name) => COMMANDS[name]?.usage ?? []);
   return lines.map((line, i) => `${i ? "      " : "usage:"} wbc ${line}`).join("\n");
 }

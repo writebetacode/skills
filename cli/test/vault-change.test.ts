@@ -36,13 +36,13 @@ test("pushing adds a value to a list once", () => {
 });
 
 test("a line goes at the end of its heading's section, or under a new heading above the user's own", () => {
-  const w = changing("type: topic\n", "One.\n\n## Now\n\n- a\n\n### Sub\n\n- b\n\n## Later\n");
-  w.vault(["add", "till", "Now", "- c"]);
+  const w = changing("type: topic\n", "One.\n\n## Soon\n\n- a\n\n### Sub\n\n- b\n\n## Later\n");
+  w.vault(["add", "till", "Soon", "- c"]);
   w.vault(["add", "till", "## Later", "- d"]);
   w.vault(["add", "till", "New", "- `e` $(f)"]);
   assert.equal(
     w.till(),
-    hub("type: topic\n", "One.\n\n## Now\n\n- a\n\n### Sub\n\n- b\n- c\n\n## Later\n\n- d\n\n## New\n\n- `e` $(f)\n"),
+    hub("type: topic\n", "One.\n\n## Soon\n\n- a\n\n### Sub\n\n- b\n- c\n\n## Later\n\n- d\n\n## New\n\n- `e` $(f)\n"),
   );
 });
 
@@ -90,12 +90,23 @@ test("touching a record dates it, links today's note and lists its files, keepin
 });
 
 test("two sessions changing one note at the same moment both land, and leave nothing behind", () => {
-  const w = changing();
-  const adds = Array.from({ length: 8 }, (_, i) => `"${w.bin}" vault add till Now "- line ${i}" &`).join("\n");
+  const old = Array.from({ length: 4 }, (_, i) => `- Till old${i} is shut, [[2026-11-02]]\n`).join("");
+  const w = changing("type: topic\n", `One.\n\n## Now\n\n${old}`);
+  const adds = Array.from({ length: 4 }, (_, i) => `"${w.bin}" vault add till Log "- line ${i}" &`).join("\n");
+  const saves = Array.from({ length: 4 }, (_, i) => [
+    `printf '## till\\n- Till ${i} is open\\n~ Till old${i} => Till new${i} is shut\\n'`,
+    `"${w.bin}" vault save - > /dev/null &`,
+  ]).map((parts) => parts.join(" | "));
   const pushes = Array.from({ length: 4 }, (_, i) => `"${w.bin}" vault push till tags t${i} &`).join("\n");
-  const { stderr } = w.sh(`${adds}\n${pushes}\nwait`);
+  const { stderr } = w.sh(`${adds}\n${saves.join("\n")}\n${pushes}\nwait`);
   assert.equal(stderr, "");
-  for (let i = 0; i < 8; i++) assert.match(w.till(), new RegExp(`^- line ${i}$`, "m"));
+  const history = w.text("history/till history.md");
+  for (let i = 0; i < 4; i++) {
+    assert.match(w.till(), new RegExp(`^- line ${i}$`, "m"));
+    assert.match(w.till(), new RegExp(`^- Till ${i} is open, `, "m"));
+    assert.match(w.till(), new RegExp(`^- Till new${i} is shut, `, "m"));
+    assert.match(history, new RegExp(`^- Till old${i} is shut, `, "m"));
+  }
   for (let i = 0; i < 4; i++) assert.match(w.till(), new RegExp(`^ {2}- t${i}$`, "m"));
   assert.ok(w.till().endsWith(MINE));
   assert.equal(w.sh(`ls -A "${w.root}/topics"`).stdout, "till.md\n");
@@ -126,7 +137,7 @@ test("a note keeps its mode, and one that's a link is written where it points", 
   const w = changing();
   const path = join(w.root, "topics/till.md");
   w.sh(`chmod 600 "${path}" && ln -s "${path}" "${w.root}/topics/linked.md"`);
-  w.vault(["add", "topics/linked.md", "Now", "- x"]);
+  w.vault(["add", "topics/linked.md", "Log", "- x"]);
   w.vault(["set", "till", "status", "live"]);
   assert.equal(statSync(path).mode & 0o777, 0o600);
   assert.match(w.till(), /^- x$/m);

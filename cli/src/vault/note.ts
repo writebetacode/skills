@@ -18,7 +18,7 @@ import { PLUGIN, Refused } from "../shell.ts";
 import { localDay } from "./check.ts";
 import { blocksOf, holdsList, relinked, withBlocks, withFiles, withLine, withListed, withProperty } from "./edit.ts";
 import { kindOf, notesIn, readNote, undated, vaultFiles } from "./files.ts";
-import { nameOf } from "./find.ts";
+import { HUBS, nameOf } from "./find.ts";
 import { fillsTemplates, fixesLinks, knowsFolder, obsidian } from "./obsidian.ts";
 import { usesObsidian, vaultIfSet, vaultOrRefuse } from "./root.ts";
 
@@ -37,7 +37,7 @@ export class Taken extends Refused {
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}/;
-const isFolder = (path: string) => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
+export const isFolder = (path: string) => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
 
 /** A name without the characters a note's name or a link can't hold. */
 export const cleanName = (name: string): string =>
@@ -101,11 +101,11 @@ export function noteNamed(given: string): string {
   return note;
 }
 
-const findName = (vault: string, name: string): string | undefined =>
+export const findName = (vault: string, name: string): string | undefined =>
   notesIn(vault).find((path) => nameOf(path).toLowerCase() === name.toLowerCase());
 
 /** The folder of the plan, research run or idea whose own note this is. */
-const recordOf = (note: string): string | undefined => {
+export const recordOf = (note: string): string | undefined => {
   const vault = vaultIfSet();
   const file = vault && note.startsWith(`${vault}/`) ? kindOf(vault, note) : undefined;
   return file?.kind === "note" ? file.folder : undefined;
@@ -175,6 +175,7 @@ function ownFolder(kind: string, name: string): string {
     topic: "topics",
     person: "people",
     todo: "todos",
+    history: "history",
     plan: `plans/${name}`,
     research: `research/${name}`,
     idea: `ideas/${name}`,
@@ -221,12 +222,20 @@ export function archive(cwd: string, given: string): string {
   const own = join(folder, `${basename(folder)}.md`);
   if (!existsSync(own) || (vault && recordOf(own) !== folder))
     throw new Refused(`${folder} isn't a plan, research or idea folder holding its own note`);
-  if (vault && /^ideas\/[^/]+\//.test(relative(vault, folder))) return folder;
-  const path = join(beside, "completed", `${localDay()}-${basename(folder)}`);
+  const path = archivedAt(folder);
+  if (path === folder) return folder;
   if (existsSync(path)) throw new Taken(path);
   mkdirSync(dirname(path), { recursive: true });
   renameSync(folder, path);
   return path;
+}
+
+/** Where archiving puts a record's folder: its own place when it's there already, or kept in an idea's folder. */
+export function archivedAt(folder: string): string {
+  const vault = vaultIfSet();
+  const beside = dirname(folder);
+  if (basename(beside) === "completed" || (vault && /^ideas\/[^/]+\//.test(relative(vault, folder)))) return folder;
+  return join(beside, "completed", `${localDay()}-${basename(folder)}`);
 }
 
 /** Gives a note another name, its record's folder too, each link to it fixed. */
@@ -290,14 +299,28 @@ function headingOf(given: string): string {
   return heading;
 }
 
+/** A hub's lines change only through a save, so none leaves it unrecorded. */
+function refuseHubLine(note: string, heading: string): void {
+  if (heading === "Now" && isHub(note))
+    throw new Refused(
+      `${note} is a hub, and its ## Now changes only through \`wbc vault save\`, which keeps what leaves it: \`wbc vault save - <<'EOF'\`, then \`## ${nameOf(note)}\` and a \`- <claim>\` line`,
+    );
+}
+
+/** Whether a note gathers what's known of one thing. */
+export const isHub = (note: string): boolean => HUBS.includes(readNote(note).properties.type?.[0] ?? "");
+
 export function addLine(cwd: string, given: string, heading: string, line: string): string {
   const under = headingOf(heading);
-  return change(noteAt(cwd, given), (lines) => withLine(lines, under, line));
+  const note = noteAt(cwd, given);
+  refuseHubLine(note, under);
+  return change(note, (lines) => withLine(lines, under, line));
 }
 
 export function putBlocks(cwd: string, given: string, heading: string, text: string): string {
   const note = noteAt(cwd, given);
   const under = headingOf(heading);
+  refuseHubLine(note, under);
   const blocks = blocksOf(text);
   if (!blocks) throw new Refused("put takes ### blocks on stdin, starting with one, and no # or ## heading");
   return change(note, (lines) => withBlocks(lines, under, blocks));
@@ -363,13 +386,14 @@ function removeEmpty(folder: string, keep: string[]): void {
   removeEmpty(dirname(folder), keep);
 }
 
-function linesOf(note: string): string[] {
+export function linesOf(note: string): string[] {
   const lines = readFileSync(note, "utf8").split("\n");
   if (lines.at(-1) === "") lines.pop();
   return lines;
 }
 
-const change = (note: string, edit: (lines: string[]) => string[]): string => locked(note, () => rewrite(note, edit));
+export const change = (note: string, edit: (lines: string[]) => string[]): string =>
+  locked(note, () => rewrite(note, edit));
 const changeText = (note: string, edit: (text: string) => string): string =>
   locked(note, () => {
     write(note, edit(readFileSync(note, "utf8")));
@@ -388,7 +412,7 @@ const finishFirst = () => {};
  * Holds a lock beside a note while it's read and written, so two calls at once both land. A call told to stop finishes
  * the change first: ended there, it would leave its lock, and every later call would wait on it and give up.
  */
-function locked<T>(note: string, work: () => T): T {
+export function locked<T>(note: string, work: () => T): T {
   const lock = join(dirname(note), `.${basename(note)}.lock`);
   for (let tries = 0; ; tries++) {
     try {
@@ -411,7 +435,7 @@ function locked<T>(note: string, work: () => T): T {
 }
 
 /** Writes a note through a file beside it, so a reader never sees half of one, its mode kept, and a link still a link. */
-function write(note: string, text: string): void {
+export function write(note: string, text: string): void {
   const stat = lstatSync(note, { throwIfNoEntry: false });
   if (stat?.isSymbolicLink()) {
     writeFileSync(note, text);
