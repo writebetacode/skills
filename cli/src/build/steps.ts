@@ -72,7 +72,7 @@ export const start = (at: Where, why: string) =>
     heading(at, why),
     "",
     at.work.kept
-      ? "Its checks are kept, so this gives it its checkout and goes on:"
+      ? "Its checks are kept, so this gets its checkout ready and goes on:"
       : `${FIND} ${at.plan.request ? "" : `${SETUP} `}Then, a \`--check\` each:`,
     "",
     inside(

@@ -17,6 +17,8 @@ export type Work = {
   base: string;
   /** The PRs it needs, by number: none, or no line at all in an older plan, which goes by its base alone. */
   needs: string[] | undefined;
+  /** The AI tool to build it, by its command: any, with none named. */
+  cli: string | undefined;
   /** Whether the repo's checks were found: a repo with none has `check: none`. */
   kept: boolean;
   checks: string[];
@@ -92,6 +94,7 @@ function readWork(file: string): Work | undefined {
     branch: field("branch"),
     base: field("base"),
     needs: needs ? needs.split(/[,\s]+/).filter((name) => name && name !== "none") : undefined,
+    cli: field("cli") || undefined,
     kept: checks.length > 0,
     checks: checks.filter((check) => check !== NO_CHECKS),
     setup: all("setup"),

@@ -7,9 +7,9 @@ import { UsageError } from "../usage.ts";
 import { proveNeeds, toStart, waiting } from "./needs.ts";
 import { stepOf } from "./next.ts";
 import { findPlan, isPlan } from "./place.ts";
-import { baseOf, type Plan, type Pr, prOf, readPlan, specsOf, type Work, workOf } from "./plan.ts";
+import { baseOf, isOld, type Plan, type Pr, prOf, readPlan, specsOf, type Work, workOf } from "./plan.ts";
 import { checkLines, clearGone, requestOn, writeRequest } from "./request.ts";
-import { bringUpToDate, freshen, holding, isFirst, needSpecs, refuseOld } from "./specs.ts";
+import { bringUpToDate, freshen, holding, isFirst, needSpecs, refuseOld, takeSpecs } from "./specs.ts";
 import * as steps from "./steps.ts";
 import { setState } from "./tick.ts";
 import {
@@ -63,15 +63,19 @@ function startPr(caller: Caller, plan: Plan, pr: Pr, checks: string[], given: st
   const isCut = holding(plan, work) === pr && specsOf(plan, work).length > 0;
   if (!isStarted && !isCut) refuseTaken(caller, plan, pr);
   if (!isStarted) freshen(caller, plan, pr, work);
+  // Cut while the plan was written, or by a try that got no further. An older plan's holds its specs uncommitted then.
+  const wasThere = hasBranch(work.branch, main) && !isOld(plan);
   const { top, undo } = takeCheckout(caller.cwd, plan, pr, base);
   if (!isStarted)
     try {
-      if (isFirst(plan, work)) bringUpToDate(plan, work, top, base);
+      if (isFirst(plan, work) || wasThere) bringUpToDate(plan, pr, top, base);
+      takeSpecs(plan, pr, top);
       needSpecs(plan, work, top, base);
     } catch (error) {
       undo();
       throw error;
     }
+  else takeSpecs(plan, pr, top);
   const setup = given.length ? given : setupOf(plan, work);
   fill(main, top, setup);
   if (isStarted) proveRuns(top, checks);

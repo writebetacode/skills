@@ -125,29 +125,38 @@ test("a task's commit can't change a spec the plan agreed", () => {
   assert.equal(w.git(["show", "--name-only", "--format=", "HEAD"], tree), "shop.py");
 });
 
-test("a later PR is never built without the specs its plan agreed", () => {
+test("a later PR whose base hasn't the plan's specs takes them in, with none of the other PR's code", () => {
+  for (const old of ["", "# Cart\n\nOld.\n"]) {
+    const w = world();
+    if (old) {
+      w.write("docs/specs/cart.md", old);
+      w.commit("docs: Specify the cart");
+      w.git(["push", "-q", "origin", "main"]);
+    }
+    const { approve, folder, tree } = drafted(w, [cart(), cart({ id: "02-more", branch: "feat/more" })]);
+    assert.equal(approve().status, 0);
+    w.write("shop.py", "total = 2\n", tree);
+    w.commit("feat: Ship it", tree);
+    w.sh(`sed -i.bak 's/01-cart-extras: todo/01-cart-extras: committed/' '${folder}/status.md'`);
+    const { status, stderr } = w.wbc(start());
+    assert.equal(status, 0, stderr);
+    const more = w.tree("cart-extras", "02-more");
+    assert.equal(w.read(join(more, "docs/specs/cart.md")), CART);
+    assert.equal(w.git(["log", "--format=%s", "origin/main..HEAD"], more), "docs: Specify cart");
+    assert.equal(w.git(["branch", "--show-current"], tree), "feat/cart-extras");
+  }
+});
+
+test("a later PR is never built without the specs its plan agreed, where git has them nowhere", () => {
   const w = world();
-  const second = cart({ id: "02-more", branch: "feat/more" });
-  const { approve, folder, tree } = drafted(w, [cart(), second]);
+  const { approve, folder, tree } = drafted(w, [cart(), cart({ id: "02-more", branch: "feat/more" })]);
   approve();
   w.sh(`sed -i.bak 's/01-cart-extras: todo/01-cart-extras: committed/' '${folder}/status.md'`);
+  w.git(["worktree", "remove", tree]);
+  w.git(["branch", "-qD", "feat/cart-extras"]);
   const { status, stderr } = w.wbc(start());
   assert.equal(status, 1);
   assert.match(stderr, /docs\/specs\/cart\.md, which cart-extras agreed, isn't on feat\/more.*`base:`/s);
-  assert.equal(w.git(["branch", "--show-current"], tree), "feat/cart-extras");
-  w.sh(`sed -i.bak 's/^base: main/base: feat\\/cart-extras/' '${folder}/tasks/02-more.md'`);
-  assert.equal(w.wbc(start()).status, 0);
-});
-
-test("a later PR on the spec as it was before the plan is refused too", () => {
-  const w = world();
-  w.write("docs/specs/cart.md", "# Cart\n\nOld.\n");
-  w.commit("docs: Specify the cart");
-  w.git(["push", "-q", "origin", "main"]);
-  const { approve, folder } = drafted(w, [cart(), cart({ id: "02-more", branch: "feat/more" })]);
-  approve();
-  w.sh(`sed -i.bak 's/01-cart-extras: todo/01-cart-extras: committed/' '${folder}/status.md'`);
-  assert.match(w.wbc(start()).stderr, /docs\/specs\/cart\.md, which cart-extras agreed, isn't on feat\/more.*`base:`/s);
   assert.equal(w.git(["branch", "--list", "feat/more"]), "");
 });
 
@@ -167,6 +176,7 @@ for (const old of ["# Cart\n\nOld.\n", undefined])
     // As its first PR committed it, a hook's wording fix included.
     w.write("docs/specs/cart.md", `${CART}\nLinted.\n`, tree);
     w.commit("feat: Ship it", tree);
+    assert.match(w.wbc(["start", "cart-extras", "--check", "false"]).stderr, /a check fails already/);
     const { status, stderr } = w.wbc(start());
     assert.equal(status, 0, stderr);
     const next = w.tree("cart-extras", "02-more");
