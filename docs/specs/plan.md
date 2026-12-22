@@ -1,8 +1,8 @@
 # Plan
 
-`plan` turns a request you've agreed on into everything `build` needs before any code exists: a spec for each area the change touches, a ticket for each pull request, and the tasks that make up each one. It's for anyone about to build something bigger than a quick fix, and for whoever picks the work up later.
+`plan` turns a request you've agreed on into everything `build` needs before any code exists: a spec for each area the change touches, a ticket for each pull request, and the tasks that make up each one. It's for anyone building something bigger than a quick fix, and whoever picks it up later.
 
-Asking for a plan, in any words, means this skill, even where the tool it runs in has a plan mode. Where an app tells its sessions to keep plans in a place of its own, that takes a line `setup` offers for your global `CLAUDE.md`: no skill description held against it. Those plans skip the agreed request, the specs and the check, and `build` can't build from them.
+Asking for a plan, in any words, means this skill, even where the tool it runs in has a plan mode. Where an app tells its sessions to keep plans in a place of its own, that takes a line `setup` offers for your global instructions: no skill description held against it. Those plans skip the agreed request, the specs and the check, and `build` can't build from them.
 
 It works with `research`, which finds out what the plan needs to know; the spec checker, which reads the finished plan in your place; `build`, which builds it and hands it back when something changes; `ticket`, when you want the tickets filed; and your knowledge vault, where the plan lives.
 
@@ -10,7 +10,7 @@ It works with `research`, which finds out what the plan needs to know; the spec 
 
 Code written before you agree on what to build gets rewritten. A request read one way and built another costs a whole round of work, and a misunderstanding found in review costs more than one found in conversation. Planning first moves the disagreement to where it's cheap.
 
-The second need is memory. The next person to change an area needs to know what it's for and why it's shaped the way it is, and by then the conversation where that was decided is gone. Without one place that holds the intent, a later change undoes a choice nobody remembered making. `plan` keeps that intent in one living spec per area, updated by every change, and keeps the checkable detail of each change in its tickets.
+The second need is memory. The next person to change an area needs to know what it's for and why it's shaped the way it is, and by then the conversation where that was decided is gone. `plan` keeps that intent in one living spec per area, updated by every change, and keeps the checkable detail of each change in its tickets.
 
 ## How a plan comes together
 
@@ -24,17 +24,23 @@ The specs used to sit in the plan folder too, copied into the repo when building
 
 When it's done, it tells you where everything is, the tickets in merge order, and that `build` comes next, by the plan's name. The plan's vault note lists each pull request's branch, so a later review of that pull request can find the plan behind it, and links the findings a bug's plan rests on.
 
+## Sharing the work between AI tools
+
+Each AI tool is better at some things. So before agreeing the request, `plan` reads what the ones you've set up on this machine are good at. Where another fits a part clearly better, like one that can make a page's icons, it asks through `same-page` whether to give that part away. Where none does, it doesn't bring it up. You can also just say which tool takes what.
+
+A part given away is a pull request of its own, since tasks in one share a branch and two tools on it would collide. Every pull request names its tool, the one you're planning in unless you said otherwise, and which others it needs built first, so the rest can go side by side. You open the other tool and have it build the plan; no agent does.
+
 ## What a spec is
 
 A spec is the context behind an area's intent, written for people in plain words. An area is a domain the code serves, like a skill here or payments in a shop, and its spec is named for it, never for the plan or change that last touched it. Someone new to the area, months later, with none of the conversation, research or tickets, should be able to read it and change the area without undoing what it's for.
 
-So a spec says what the area is and does, for whom, and which areas and people it works with. It says why the area exists: the need, who has it, and what it costs without it. It gives the choices that shape the area, each with its reason and what it was chosen over, so a later change doesn't undo one without knowing. When a bug's cause was proven, that cause is the reason for whatever choice it shaped. And it states the promises the area keeps whatever the implementation, like "nothing posts until you say so", along with what it deliberately leaves out and why. The writer picks the headings, writes in prose, and takes as long as the intent needs, up to a five-to-ten-minute read.
+So a spec says what the area is and does, for whom, and which areas and people it works with. It says why the area exists: the need, who has it, and what it costs without it. It gives the choices that shape the area, each with its reason and what it was chosen over, so none is undone unknowingly. When a bug's cause was proven, that cause is the reason for whatever choice it shaped. And it states the promises the area keeps whatever the implementation, like "nothing posts until you say so", along with what it deliberately leaves out and why. It's prose under headings the writer picks, up to a five-to-ten-minute read.
 
-A spec holds no acceptance criteria, no account of how it's built, and no links or ticket keys. Criteria belong to one change: they live in its ticket, where they're checked, and in a spec they repeated what tickets, tests and pull requests already carried. How it's built changes with every refactor and buries the intent a reader came for, so it goes in tasks and the code. Links and ticket keys rot, and a spec has to stand on its own. A spec says "a locked-out user sees when they can try again, so they stop guessing and calling support", never which service stores the lock time where.
+A spec holds no acceptance criteria, no account of how it's built, and no links or ticket keys. Criteria belong to one change: they live in its ticket, where they're checked, and in a spec they repeated what tickets, tests and pull requests already carried. How it's built changes with every refactor and buries the intent a reader came for, so it goes in tasks and the code. Links and ticket keys rot, and a spec has to stand on its own.
 
-Earlier shapes fell short: scenarios with a design section drifted into implementation, lists of behaviours read as tests, and fixed sections under about 600 words left no room for why. This one keeps a readable length and spends it on reasons.
+Earlier shapes fell short: scenarios with a design section drifted into implementation, lists of behaviours read as tests, and short fixed sections left no room for why.
 
-There's one spec per area, in the folder the repo already keeps its specs in, named the way its specs are, since a second home beside the repo's own would split an area in two. A plan writes a spec for each area the change touches, and for any other area whose spec the change would make untrue. It finds the file that specifies an area even when the repo dates its specs or writes one per change, updating the newest and reading the older ones as sources; assuming one undated file per area would leave a stray file beside the one that matters.
+There's one spec per area, in the folder the repo already keeps its specs in, named the way its specs are, since a second home beside the repo's own would split an area in two. A plan writes a spec for each area the change touches, and any other whose spec it would make untrue. When a repo dates its specs or writes one per change, it updates the newest and reads the older ones as sources; assuming one undated file per area would leave a stray one beside it.
 
 Each spec is edited in place, from the version on the branch the plan starts from. When someone changes the same spec on the base branch before building starts, `build` hands the plan back instead of merging the two unseen. All of a repo's specs go on its first pull request's branch, and the later ones build on that. An existing spec in an older shape is rewritten into this one when its area next changes, keeping its intent and dropping the rest. A choice the change overturns is replaced by the new one, with its reason. One it keeps whose reason nobody wrote down stays as written, never asked about. A new area's spec covers only what this change defines.
 
@@ -44,15 +50,15 @@ Asked to keep the specs out of the repo, it leaves them in the plan folder and c
 
 ## Tickets and tasks
 
-Each pull request gets one ticket and one tasks file, numbered in merge order. A pull request here is one branch in one repo that works and ships alone; a change that spans repos, specs included, gets one per repo, each naming the others it ships with. A repo with no remote gets one branch, however many tasks: nobody reviews a PR there, so splitting the work, which once made a stack of six, only adds merges. The ticket says what the pull request adds or fixes and why users care, never how, in the shape your tracker's recent tickets share or else the standard templates, so filing it needs no rewrite. With its own what, why and criteria, each can be reviewed commit by commit.
+Each pull request gets one ticket and one tasks file, numbered in merge order. A pull request here is one branch in one repo that works and ships alone; a change that spans repos, specs included, gets one per repo, each naming the others it ships with. A repo with no remote gets one branch per tool, however many tasks: nobody reviews a PR there, so splitting the work, which once made a stack of six, only adds merges. The ticket says what the pull request adds or fixes and why users care, never how, in the shape your tracker's recent tickets share or else the standard templates, so filing it needs no rewrite.
 
-Acceptance criteria live in tickets, drawn from the agreed request: one for each behaviour the change adds, alters or removes, each in exactly one ticket. They're held to the specs' intent and promises, so a criterion that would meet the request by breaking something a spec promises is a clash to settle before anything's built. Drawing criteria from the request keeps what you asked for as the measure of done, and the specs as the measure of what must still hold.
+Acceptance criteria live in tickets, drawn from the agreed request: one for each behaviour the change adds, alters or removes, each in exactly one ticket. They're held to the specs' intent and promises, so a criterion that would meet the request by breaking something a spec promises is a clash to settle before anything's built.
 
 Where nothing can fail first, a ticket uses one of a few fixed criteria word for word: for a pull request that ships only specs, for a change with no behaviour change, and for a dependency bump. `build` writes a failing test before each criterion's code, and the fixed wording tells it no such test is possible. When one pull request has several no-behaviour tasks, each fixed criterion starts with what it covers, since a criterion sits under exactly one task; a lone one keeps the plain wording, so tickets already written stay valid.
 
-Tasks are the how, kept short, reusing what the repo already has and following the way it does things now. Each task is one commit. Each of the ticket's criteria sits under exactly one task, and every task holds at least one. There's never a tests-only or code-only task, because `build` writes each criterion's test and its code together in one commit. A pull request stacks on an earlier one only when it needs that code or the specs on it.
+Tasks are the how, kept short, reusing what the repo already has and following the way it does things now. Each task is one commit, holding at least one of the ticket's criteria, and each criterion sits under one task. There's never a tests-only or code-only task, because `build` writes each criterion's test and its code together in one commit. A pull request stacks on an earlier one only when it needs that code or the specs on it.
 
-A dependency the change needs newer becomes its own task, first in the pull request that needs it, with the fixed bump criterion plus a tested one for each breaking change. One whose breaking changes reach code the change doesn't touch gets its own pull request, merged first. Unrelated bumps never ride along. Features used to get built on old versions when a newer one already had what they needed, which is why research checks for this. Upgrades never appear in a spec, which describes an area whatever versions you pick.
+A dependency the change needs newer becomes its own task, first in the pull request that needs it, with the fixed bump criterion plus a tested one for each breaking change. One whose breaking changes reach code the change doesn't touch gets its own pull request, merged first. Unrelated bumps never ride along. Features used to get built on old versions when a newer one had what they needed, so research checks for this. Upgrades never appear in a spec.
 
 ## The checker stands in for your approval
 
@@ -77,4 +83,4 @@ A plan left unfinished carries on at its first step not done. A change to a fini
 
 ## What it leaves out
 
-It doesn't track down causes or try things out: that's `research`'s job. When you bring a bug's findings, the plan builds on them; a bug with none goes to `research` first, so the fix is planned at the proven cause rather than wherever the symptom shows. It doesn't spec an area as it stands with no change to it, or plan an upgrade on its own; both were paths nobody took, and an upgrade too big for one pull request is one you'd rather work out yourself. It doesn't group plans into epics, since a plan per feature does the same with one less layer to track.
+It doesn't track down causes or try things out: that's `research`'s job. When you bring a bug's findings, the plan builds on them; a bug with none goes to `research` first, so the fix is planned at the proven cause rather than wherever the symptom shows. It doesn't spec an area as it stands with no change to it, or plan an upgrade on its own; both were paths nobody took, and an upgrade too big for one pull request is one you'd rather work out yourself. It doesn't group plans into epics: a plan per feature does the same.

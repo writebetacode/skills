@@ -80,21 +80,21 @@ To find the day's work it reads the records your vault links to that day (to-dos
 
 ## Where it looks
 
-Its sources are the lines of a Daily section in your global Claude Code instructions, `~/.claude/CLAUDE.md`, which `setup` writes: GitHub, each GitLab host, Jira, and any connected tool such as Slack, with the channels or DMs to watch. They live there rather than in each repo because `daily` spans all your repos. With no such section it reads whichever of GitHub, GitLab and Jira you're logged into, and suggests `/wbc:setup`.
+Its sources are the lines of a Daily section in your global instructions, which `setup` writes: GitHub, each GitLab host, Jira, and any connected tool such as Slack, with the channels or DMs to watch. They live there rather than in each repo because `daily` spans all your repos. With no such section it reads whichever of GitHub, GitLab and Jira you're logged into, and suggests `/wbc:setup`.
 
-GitHub, GitLab and Jira are read through one command, which hands back what's waiting on you already sorted, grouped and nested this way. A model used to run a dozen commands and sort the answers itself, which was slow and now and then put something in the wrong place. What's left to it is judgment, like what a chat message asks of you. Chat and docs tools go through the connected tool, since they have no usable command line. A chat source is also searched for threads linking each item's PR or ticket; with none, items have no threads. It reads only the hosts you named, except when looking for update PRs, where each active repo's own host counts. GitLab, Jira and update PRs stay even on a machine whose sessions never touch them: they're used at work and in personal repos.
+GitHub, GitLab and Jira are read through one command, which hands back what's waiting on you already sorted, grouped and nested this way. A model used to run a dozen commands and sort the answers itself, slowly and sometimes wrongly. What's left to it is judgment, like what a chat message asks of you. Chat and docs tools go through the connected tool, since they have no usable command line. A chat source is also searched for threads linking each item's PR or ticket; with none, items have no threads. It reads only the hosts you named, except when looking for update PRs, where each active repo's own host counts. GitLab, Jira and update PRs stay even on a machine whose sessions never touch them: they're used at work and in personal repos.
 
-Your active repos are the ones your Claude Code or Antigravity CLI sessions ran in over the past week, temp folders aside, plus the repos those list as related: where you work and what your work touches, rather than every repo on disk. Both tools count because reading only Claude Code once dropped a whole week of repos and commits.
+Your active repos are the ones your sessions ran in over the past week, temp folders aside, plus the repos those list as related: where you work and what your work touches, rather than every repo on disk. Sessions count from each AI tool you've run `setup` in, since reading only Claude Code's dropped a week's work. With none set up, it's each with sessions; one with sessions that isn't set up is named, so nothing's missed quietly.
 
 Commits count even on days with no sessions, since work from a terminal or an IDE belongs in the EOD too, and they count on the day you wrote them, not the day a rebase recommitted them.
 
-A repo with no remote is skipped quietly for update PRs: it can't have any, and naming it every morning was noise.
+A repo with no remote is skipped quietly for update PRs: it can't have any, and naming it daily was noise.
 
 ## Filing away finished reviews
 
 Each standup looks at the reviews still marked active in your active repos. One whose PR has merged or closed moves aside, its throwaway checkout and posting files go, and `vault` records the move. It reads only which PR the review is for, leaving findings to `review`. A checkout with uncommitted changes is never forced away; the reply says it stayed, and names each filed review with your threads still unresolved on its PR, so a conversation you started isn't forgotten.
 
-Filing stayed in `daily` when it stopped running reviews, since it needs only whether the PR is open. It logs no merge on the feature's note: your host keeps that history, and hubs that logged every PR grew without saying anything new. It uses the same command as `review`, so a file ends up in the same place whichever skill got there first.
+Filing stayed in `daily` when it stopped running reviews, since it needs only whether the PR is open. It logs no merge on the feature's note: your host keeps that history, and hubs that logged every PR grew without saying anything new. It uses `review`'s own command, so a file ends up in the same place either way.
 
 ## What it promises
 

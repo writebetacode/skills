@@ -36,6 +36,8 @@ A go-ahead carries no guess. Asking for one already shows what Claude would do, 
 
 Several choices are several questions, however alike they look. One choice between several things is still one question, and may name them all, as when `build` asks which plan you meant. Each gets its own reply that first says what that choice is, in words that need no list to look back at. Eleven proposals once came as "Which of 3 to 13 should go?", and nobody could answer it: the numbers stood for things the question never explained.
 
+`plan` asks this way whether to give part of the work to another AI tool, and only where one you've set up fits that part better: asked every time, the question would be noise.
+
 What the skill already looked up stands. The no-lookups rule is about reading a request fresh, not about throwing away what a skill found before it needed to ask. This second shape exists because skills were already sending plain questions through `same-page`, and its only shape, a playback ending in an agreed-request block, didn't fit them.
 
 ## What it leaves out
