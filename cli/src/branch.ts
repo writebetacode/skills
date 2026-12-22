@@ -11,18 +11,24 @@ export function reach(args: string[], cwd: string): Ran {
   return ran.code && /cannot lock ref|unable to create '[^']*\.lock'/i.test(ran.err) ? git(args, cwd) : ran;
 }
 
-/** A repo's worktrees, the main checkout first: each one's folder and the branch it's on. */
-export const worktrees = (cwd: string): { path: string; branch: string | undefined }[] =>
-  ask(["worktree", "list", "--porcelain", "-z"], cwd)
+type Tree = { path: string; branch: string | undefined };
+
+/** A repo's worktrees, the main checkout first, or a bare repo's folder: each one's folder and the branch it's on. */
+export function worktrees(cwd: string): Tree[] {
+  const [first, ...linked] = ask(["worktree", "list", "--porcelain", "-z"], cwd)
     .split("\0\0")
     .filter(Boolean)
-    .map((entry, i) => {
-      const [first = "", ...rest] = entry.split("\0");
+    .map((entry): Tree => {
+      const [path = "", ...rest] = entry.split("\0");
       const on = rest.find((line) => line.startsWith("branch "));
-      const path = first.replace(/^worktree /, "");
-      // Git gives the main one by its git folder when that's kept elsewhere.
-      return { path: i ? path : (mainCheckout(cwd) ?? path), branch: on?.replace("branch refs/heads/", "") };
+      return { path: path.replace(/^worktree /, ""), branch: on?.replace("branch refs/heads/", "") };
     });
+  if (!first) return [];
+  // Git gives the main one by its git folder when that's kept elsewhere. Asked from a linked one, nothing says where the
+  // main one is then, nor is there one in a bare repo: the git folder stands for it, there whatever is removed.
+  const main = mainCheckout(cwd);
+  return [main && !linked.some(({ path }) => same(path, main)) ? { ...first, path: main } : first, ...linked];
+}
 
 /** Where each plan has a checkout of its own, inside the repo's main one. */
 export const PLAN_FOLDER = ".worktrees";
@@ -69,8 +75,8 @@ function fromOrigin(cwd: string, name: string, given?: string): string {
  * Cleans up after a merge: fetches, leaves the branch checked out here for the default one if it's to go, then deletes
  * each branch whose work is all in origin's default branch (the local one with no origin): merging it would change
  * nothing, so a squash merge counts. A plan's own checkout goes with its branch, never one with uncommitted work, nor
- * any other checkout. One on a branch that isn't to go is never switched: another session may be at work there. Says
- * what it did with each, and why it kept one.
+ * any other checkout. One on a branch that isn't to go is never switched: another session may be at work there; nor is
+ * the default branch moved up under uncommitted changes. Says what it did with each, and why it kept one.
  */
 export function pruneBranches(cwd: string, branches: string[], base = defaultBranch(cwd)): string {
   const hasOrigin = originOf(cwd) !== undefined;
@@ -81,8 +87,8 @@ export function pruneBranches(cwd: string, branches: string[], base = defaultBra
     const kept = `kept ${branches.join(", ")}`;
     const { code, err } = reach(["fetch", "-q", "--prune", "origin"], cwd);
     if (code) throw new Refused(`${kept}: fetch failed: ${err.trim()}`);
-    // Not a pull, which needs a branch that tracks origin's, and may rebase or merge.
-    const moved = current() === base ? git(["merge", "-q", "--ff-only", onto], cwd) : undefined;
+    // Not a pull, which needs a branch that tracks origin's, and may rebase or merge; nor under uncommitted changes.
+    const moved = current() === base && !hasEdits(cwd) ? git(["merge", "-q", "--ff-only", onto], cwd) : undefined;
     if (moved?.code) throw new Refused(`${kept}: ${base} here can't move up to ${onto}: ${moved.err.trim()}`);
   }
   // From the main checkout, since the one this runs in may be one that goes.
@@ -112,11 +118,14 @@ export function pruneBranches(cwd: string, branches: string[], base = defaultBra
   return branches.map(outcome).join("\n");
 }
 
+/** Whether a file git tracks has changes that aren't committed. */
+const hasEdits = (cwd: string) => ask(["status", "--porcelain", "--untracked-files=no"], cwd) !== "";
+
 /** Switches a checkout to a branch, or says why it stays where it is. */
 function switchTo(cwd: string, branch: string): string | undefined {
   const [own, shared] = ask(["rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir"], cwd).split("\n");
   if (own !== shared) return "a linked worktree keeps its branch";
-  if (ask(["status", "--porcelain", "--untracked-files=no"], cwd)) return "uncommitted changes";
+  if (hasEdits(cwd)) return "uncommitted changes";
   const { code, err } = git(["switch", "-q", branch], cwd);
   return code ? `couldn't switch to ${branch}: ${err.split("\n")[0]}` : undefined;
 }

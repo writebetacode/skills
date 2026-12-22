@@ -2,6 +2,7 @@ import { mergeBranch, newBranch, pruneBranches, rebaseBranch } from "./branch.ts
 import { addCopy, removeCopy } from "./copy.ts";
 import { placeOn } from "./place.ts";
 import { mainCheckout } from "./repo.ts";
+import { checkOut } from "./start.ts";
 import { type Command, command, flag, text } from "./usage.ts";
 
 export const BRANCH: Record<string, Command> = {
@@ -17,6 +18,12 @@ export const BRANCH: Record<string, Command> = {
     least: 1,
     most: Number.POSITIVE_INFINITY,
     run: ({ cwd }, { words, flags }) => pruneBranches(cwd, words, flags.base),
+  }),
+  "branch checkout": command({
+    usage: "branch checkout <plan> <PR's id>",
+    least: 2,
+    most: 2,
+    run: (caller, { words: [plan = "", id = ""] }) => checkOut(caller, plan, id),
   }),
   "branch merge": command({
     usage: "branch merge <branch> <base>",

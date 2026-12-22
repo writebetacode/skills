@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { isPlanFolder, newBranch } from "./branch.ts";
+import { isPlanFolder, newBranch, reach } from "./branch.ts";
 import { lintFiles } from "./lint.ts";
 import { stepOf } from "./next.ts";
 import { findPlan, isPlan } from "./place.ts";
@@ -10,7 +10,18 @@ import { checkLines, clearGone, requestOn, writeRequest } from "./request.ts";
 import { ask, type Caller, changes, git, quote, Refused, runCheck, same, script, writeWhole } from "./shell.ts";
 import * as steps from "./steps.ts";
 import { UsageError } from "./usage.ts";
-import { copyIncluded, hooksMissing, isPlansBranch, lacking, repoOf, setUp, takeCheckout, topOf } from "./worktree.ts";
+import {
+  type Checkout,
+  checkoutWith,
+  copyIncluded,
+  hooksMissing,
+  isPlansBranch,
+  lacking,
+  repoOf,
+  setUp,
+  takeCheckout,
+  topOf,
+} from "./worktree.ts";
 
 export type Start = { what: string; checks: string[]; setup: string[]; criteria: string[] };
 
@@ -44,13 +55,12 @@ function startPr(caller: Caller, plan: Plan, pr: Pr, checks: string[], given: st
   const isStarted = pr.state === "building";
   const main = repoOf(work);
   const from = topOf(caller.cwd);
-  const { top, undo } = takeCheckout(caller.cwd, plan, work, baseOf(plan, pr), isStarted);
-  // One the user already works in is set up already.
+  if (!isStarted && hasBranch(work.branch, main) && !checkoutWith(work))
+    throw new Refused(
+      `branch ${work.branch} already exists here. Meant for this work → \`${steps.checkOut(caller, plan, pr)}\`, same command again.`,
+    );
   const setup = given.length ? given : setupOf(plan, work);
-  if (!same(main, top)) {
-    copyIncluded(main, top);
-    setUp(main, top, setup);
-  }
+  const { top, undo } = readied(caller, plan, pr, setup);
   if (isStarted) proveRuns(top, checks);
   else proveChecks({ main, top, checks, isSetUp: setup.length > 0 || same(main, top) });
   let lint = "";
@@ -73,6 +83,31 @@ function startPr(caller: Caller, plan: Plan, pr: Pr, checks: string[], given: st
     lint && `Fix first, in the plan's specs, wording only:\n${lint}`,
   ].filter(Boolean);
   return [...notes, step].join("\n\n");
+}
+
+/** A PR's checkout with what it needs in it, the main one aside: that's the user's, and set up already. */
+function readied(caller: Caller, plan: Plan, pr: Pr, setup: string[]): Checkout {
+  const work = workOf(plan, pr);
+  const main = repoOf(work);
+  const checkout = takeCheckout(caller.cwd, plan, work, baseOf(plan, pr));
+  if (!same(main, checkout.top)) {
+    copyIncluded(main, checkout.top);
+    setUp(main, checkout.top, setup);
+  }
+  return checkout;
+}
+
+/** A PR's checkout, to open or land it from: a plan's PRs share one, and it goes with the first of them merged. */
+export function checkOut(caller: Caller, named: string, id: string): string {
+  const plan = findPlan(caller, named);
+  const pr = plan.prs.find((each) => each.id === id);
+  if (!pr) throw new Refused(`no PR ${id} in ${plan.name}, only: ${plan.prs.map((each) => each.id).join(", ")}`);
+  const work = workOf(plan, pr);
+  const { branch } = work;
+  const main = repoOf(work);
+  if (!hasBranch(branch, main) && reach(["fetch", "-q", "origin", `${branch}:${branch}`], main).code)
+    throw new Refused(`no branch ${branch} here or on origin`);
+  return readied(caller, plan, pr, setupOf(plan, work)).top;
 }
 
 function leftAlone(top: string): string {

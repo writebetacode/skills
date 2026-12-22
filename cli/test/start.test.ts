@@ -61,12 +61,12 @@ test("a stacked PR is cut from the one below it, or from its base once that merg
     w.commit("feat: Go below");
     const { status, stderr } = w.wbc(["start", "cart-extras", "--check", "true"]);
     assert.equal(status, 0, stderr);
-    assert.equal(w.git(["branch", "--show-current"]), "feat/above");
-    assert.equal(w.git(["rev-parse", "HEAD"]), w.git(["rev-parse", from]));
+    assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras")), "feat/above");
+    assert.equal(w.git(["rev-parse", "feat/above"]), w.git(["rev-parse", from]));
   }
 });
 
-test("a branch already there but not checked out stops the start, saying how to use it", () => {
+test("a branch already there but not checked out stops the start", () => {
   const w = world();
   w.plan({ name: "cart-extras", prs: [cart()] });
   w.git(["branch", "feat/cart-extras"]);
@@ -74,10 +74,7 @@ test("a branch already there but not checked out stops the start, saying how to 
   assert.equal(status, 1);
   assert.match(stderr, /feat\/cart-extras already exists/);
   assert.equal(w.git(["branch", "--list", "feat/*"]).trim(), "feat/cart-extras");
-  const [, command = ""] = /`(git -C .*?)`/.exec(stderr) ?? [];
-  assert.equal(w.sh(command).status, 0, command);
-  assert.equal(w.wbc(["start", "cart-extras", "--check", "true"]).status, 0);
-  assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras")), "feat/cart-extras");
+  assert.equal(existsSync(w.tree("cart-extras")), false);
 });
 
 test("work meant for the branch checked out starts on it, its commits and changes kept", () => {

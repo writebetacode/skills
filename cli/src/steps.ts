@@ -1,7 +1,6 @@
 import { join } from "node:path";
 import type { Plan, Pr, Task, Work } from "./plan.ts";
 import { type Caller, PLUGIN, quote, same } from "./shell.ts";
-import { toCheckOut } from "./worktree.ts";
 
 // What each step tells the model: text an agent reads (skills/prompt-writer/SKILL.md). One step at a time, naming the
 // files to read for it, its last line the command to run next, whole, so it works in any shell under any agent.
@@ -62,6 +61,10 @@ const FIND =
   "Find the commands this repo runs its full test suite, its formatter and its linter with (README, CI, package files, hooks): one that changes files in the form that only checks. One it doesn't have → left out, and said in your reply; none of them → `--no-checks` instead.";
 const SETUP =
   "The plan gets a checkout of its own, so also the command that installs what they need in a fresh one (`npm ci`, `uv sync`; CI shows it) → `--setup`; nothing to install → none.";
+
+/** What gives a PR its checkout, whichever of its plan's was out there before. */
+export const checkOut = (caller: Caller, plan: Plan, pr: Pr) =>
+  wbc(caller, `branch checkout ${quote(plan.folder)} ${quote(pr.id)}`);
 
 export const start = (at: Where, why: string) =>
   step(
@@ -198,7 +201,11 @@ export function stop(
 ): string {
   const { caller, plan } = at;
   const say = mergeInto ? `merge it into \`${mergeInto}\`` : plan.request ? "open the PR" : "carry on";
-  const again = inside(at, wbc(caller, `next ${quote(plan.folder)}`));
+  // A plan's own checkout goes in the merge, so what comes after it can't start there.
+  const again = inside(
+    mergeInto && !plan.request ? { top: at.work.repo } : at,
+    wbc(caller, `next ${quote(plan.folder)}`),
+  );
   const told = [
     heading(at, "reviewed"),
     "",
@@ -239,7 +246,7 @@ export const finish = (plan: Plan, caller: Caller, left: Where[]) =>
     "",
     ...left.map(
       ({ caller, pr, work, top, out }) =>
-        `- ${pr.id}: ${pr.state}, ${work.branch}, ${out ? `in ${top}` : `checked out nowhere: \`${toCheckOut(caller.cwd, plan, work)}\` first`}`,
+        `- ${pr.id}: ${pr.state}, ${work.branch}, ${out ? `in ${top}` : `checked out nowhere: \`${checkOut(caller, plan, pr)}\` gives it one`}`,
     ),
     left.length > 0 && "",
     `Read and follow ${join(PLUGIN, "skills/build/finish.md")}, for ${plan.folder}, each PR in its own checkout. Where it stands, any time:`,

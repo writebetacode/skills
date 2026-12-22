@@ -48,12 +48,13 @@ export function done(caller: Caller, request: Done): string {
   }
   const work = workOf(plan, pr);
   if (!work.kept) throw new Refused(pr.state === "building" ? stepOf(caller, plan) : steps.noChecks(plan, pr));
-  const task = pr.state === "building" ? work.tasks.find(({ left }) => left.length) : undefined;
-  if (request.task !== undefined && request.task !== task?.number)
-    throw new Refused(
-      `${nothing} task ${request.task} isn't the one to finish, here or in another session it's done already. Where ${plan.name} stands:\n\n${stepOf(caller, plan)}`,
-    );
+  const task = underWay(pr);
   const after = () => stepOf(caller, readPlan(plan.folder));
+  const isOver = (what: string) =>
+    new Refused(
+      `${nothing} ${what} isn't the one to finish, here or in another session it's done already. Where ${plan.name} stands:\n\n${after()}`,
+    );
+  if (request.task !== undefined && request.task !== task?.number) throw isOver(`task ${request.task}`);
 
   if (!request.changes) {
     if (task) throw new Refused(`task ${task.number} (${task.title}) isn't done, so it can't be passed over`);
@@ -67,6 +68,10 @@ export function done(caller: Caller, request: Done): string {
   const files = named(request.files, cwd, top, specs);
   for (const file of recordsOf(plan, pr)) writable(file);
   proveAll(work.checks, top);
+  // The checks take a while, and another session may have finished the same step meanwhile.
+  const now = readPlan(plan.folder).prs.find(({ id }) => id === pr.id);
+  if (now?.state !== pr.state || underWay(now)?.number !== task?.number)
+    throw isOver(task ? `task ${task.number}` : "the review");
   commit(files, text, top);
   if (!plan.request) script("sync-specs.sh", ["--back", plan.folder], top);
   if (task) tick(plan, pr, task);
@@ -77,6 +82,10 @@ export function done(caller: Caller, request: Done): string {
   if (left.length) said.push(`Still uncommitted: ${left.join(", ")}`);
   return `${said.join("\n")}\n\n${after()}`;
 }
+
+/** The task a PR is at, or nothing once each is done. */
+const underWay = ({ state, work }: Pr): Task | undefined =>
+  state === "building" ? work?.tasks.find(({ left }) => left.length) : undefined;
 
 /** The changes to commit: the files named, and the plan's own specs not shipped yet. */
 function named(files: string[], cwd: string, top: string, specs: string[]): Change[] {

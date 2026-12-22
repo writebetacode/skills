@@ -5,7 +5,7 @@ import { baseOf, type Plan, type Pr, readPlan, specsOf, workOf } from "./plan.ts
 import { mainCheckout, originOf } from "./repo.ts";
 import { Asks, type Caller, changes, git, same } from "./shell.ts";
 import * as steps from "./steps.ts";
-import { checkoutWith, startsFrom, topOf } from "./worktree.ts";
+import { checkoutWith, repoOf, startsFrom, topOf } from "./worktree.ts";
 
 /** The one step that comes next, worked out from the plan's files, the branch and its uncommitted work. */
 export function next(caller: Caller, named?: string): string {
@@ -39,10 +39,13 @@ export function stepOf(caller: Caller, plan: Plan): string {
   if (at.state === "todo") return steps.start(whereIs(caller, plan, at), "not started");
   const place = whereIs(caller, plan, at);
   const todo = plan.prs.find((pr) => pr.state === "todo");
+  const next = todo && whereIs(caller, plan, todo);
+  if (originOf(place.top)) return steps.stop(place, { next, mergeInto: undefined });
+  // From the main checkout: the merge that comes first takes the plan's own away.
   return steps.stop(place, {
-    next: todo && whereIs(caller, plan, todo),
+    next: next && { ...next, top: repoOf(next.work) },
     // The plan's own base: with no remote, nothing else says which branch is the default one.
-    mergeInto: originOf(place.top) ? undefined : place.base,
+    mergeInto: place.base,
   });
 }
 

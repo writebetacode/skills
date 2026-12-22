@@ -140,11 +140,11 @@ test("with every PR open or merged it goes on to finishing the plan, naming each
   assert.match(stdout, /skills\/build\/finish\.md/);
   assert.equal(line(stdout, "00-over"), "");
   // Out nowhere: a checkout of the plan's own, which its next one then takes its turn in.
-  const get = /`(git .*)`/.exec(line(stdout, "01-a"))?.[1] ?? "";
+  const get = /`(.* branch checkout .*)`/.exec(line(stdout, "01-a"))?.[1] ?? "";
   assert.equal(w.sh(get).status, 0, get);
   const then = w.wbc(["next"]).stdout;
   assert.ok(line(then, "01-a").endsWith(`, feat/01-a, in ${w.tree("cart-extras")}`), then);
-  assert.match(line(then, "02-b"), /`git -C .*\.worktrees\/cart-extras' switch feat\/02-b`/);
+  assert.match(line(then, "02-b"), /checked out nowhere: `.* branch checkout '.*cart-extras' 02-b` gives it one$/);
   assert.equal(w.git(["branch", "--show-current"]), "main");
 });
 

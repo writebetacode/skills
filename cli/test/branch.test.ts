@@ -153,6 +153,20 @@ test("pruning leaves a worktree and a checkout with changes where they are, and 
   assert.ok(has(w, "feat/a"));
 });
 
+test("pruning on the default branch with uncommitted changes only fetches, and still deletes what's merged", () => {
+  for (const file of ["a.py", "shop.py"]) {
+    const w = world();
+    work(w, "feat/a", file);
+    land(w, "feat/a", "--squash");
+    w.git(["switch", "-q", "main"]);
+    w.write("shop.py", "total = 2\n");
+    const before = w.git(["rev-parse", "main"]);
+    assert.equal(branch(w, ["prune", "feat/a"]), "deleted feat/a");
+    assert.equal(w.git(["rev-parse", "main"]), before);
+    assert.equal(w.git(["status", "--porcelain"]), " M shop.py");
+  }
+});
+
 test("pruning keeps every branch when origin can't be reached", () => {
   const w = world();
   w.git(["branch", "feat/a"]);

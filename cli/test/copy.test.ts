@@ -104,3 +104,19 @@ test("there's no copy of a folder outside a repo", () => {
   const w = world();
   assert.match(copy(w, ["add"], w.vault), /^1: .*not a git repository/);
 });
+
+test("a copy is removed in a repo whose git folder is bare or kept elsewhere", () => {
+  const bare = world();
+  bare.git(["clone", "-q", "--bare", bare.repo, join(bare.top, "hub/.bare")], bare.top);
+  bare.git(["worktree", "add", "-q", join(bare.top, "hub/main"), "main"], join(bare.top, "hub/.bare"));
+  const apart = world();
+  apart.git(["init", "-q", `--separate-git-dir=${join(apart.top, "gits")}`, "."]);
+  for (const [w, cwd] of [
+    [bare, join(bare.top, "hub/main")],
+    [apart, apart.repo],
+  ] as const) {
+    const made = copy(w, ["add"], cwd);
+    assert.equal(copy(w, ["remove", made], w.home), "");
+    assert.equal(existsSync(made), false);
+  }
+});
