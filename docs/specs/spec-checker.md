@@ -20,6 +20,7 @@ Beyond those rules, it looks for:
 - something missing: an item in scope that nothing covers, a term never defined, or an open question that would block the build;
 - a ticket that says how (code, files, a fix), or a criterion that isn't an outcome someone could observe, since tickets carry the what and why and leave the how to tasks;
 - acceptance criteria that don't trace both ways: each part of the request should have one, and each should trace back to the request or the specs, apart from the fixed criteria for work no test can catch;
+- a pull request whose list of what it needs built first doesn't match the code its tasks use: too short, and another AI tool starts it before that code is there; too long, and it waits for nothing;
 - a task adding what the repo or a related repo already has, or building on a way the repo is moving off (newer code doing it differently, a deprecation, a migration under way), citing both sides.
 
 Its reply is a verdict, ready or gaps, then a numbered list of findings. Each one has a type (missing, doesn't belong, clash, unclear, reuse or pattern), names the file and section, states the problem in a sentence, cites the rule or the line it rests on, and suggests a fix.

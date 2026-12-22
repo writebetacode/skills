@@ -1,6 +1,6 @@
 # Plan
 
-`plan` turns an agreed request into what `build` needs before any code exists: a spec per area touched, a ticket per pull request, and its tasks. It's for work bigger than a quick fix, and whoever picks it up later.
+`plan` turns an agreed request into what `build` needs before any code exists: a spec per area touched, a ticket per pull request, and its tasks. It's for work bigger than a quick fix, and for whoever picks it up later.
 
 Asking for a plan, in any words, means this skill, even where the tool it runs in has a plan mode. Where an app tells its sessions to keep plans in a place of its own, that takes a line `setup` offers for your global instructions: no skill description held against it. Those plans skip the agreed request, the specs and the check, and `build` can't build from them.
 
@@ -10,7 +10,7 @@ It works with `research`, which finds out what the plan needs to know; the spec 
 
 Code written before you agree on what to build gets rewritten. A request read one way and built another costs a whole round of work, and a misunderstanding found in review costs more than one found in conversation. Planning first moves the disagreement to where it's cheap.
 
-The second need is memory. Later, whoever changes an area needs to know what it's for and why it's shaped that way, long after that conversation is gone. `plan` keeps that intent in one living spec per area, updated each time, and the checkable detail in its tickets.
+The second need is memory. Later, whoever changes an area needs to know what it's for and why it's shaped that way, long after that conversation is gone. Without one place that holds the intent, a later change undoes a choice nobody remembered making. `plan` keeps that intent in one living spec per area, updated each time, and the checkable detail in its tickets.
 
 ## How a plan comes together
 
@@ -18,11 +18,11 @@ It starts by agreeing the request with you. Before that it reads only what you h
 
 Then it looks up what your vault already knows about the repos, features and topics involved, and hands that, with every question the specs and tasks raise, upgrades included, to a single `research` run. One run, because a plan's topics share most of what they read. A repo the request needs with no checkout it can find is asked about first, through `same-page`, a question of its own: left to it, every model tried asked in a plain list, or planned the repo blind. Findings you bring for a bug hold theirs already.
 
-From there it settles which pull requests the work needs, then writes the specs, a ticket per pull request, and that pull request's tasks. Specs go straight onto the plan's branch in its own worktree, so there's one copy and your checkout stays untouched; a session in a fresh worktree plans there, since it may not edit another. The request, tickets and tasks sit in a vault folder outside every repo, visible to every session (or in an idea's folder if asked). With no vault, `plan` stops and points to setup rather than keeping a second home.
+From there it settles which pull requests the work needs, then writes the specs, a ticket per pull request, and that pull request's tasks. Specs go straight onto the plan's branch in its own worktree, so there's one copy and your checkout stays untouched; a session in a fresh worktree plans there, since it may not edit another. The request, tickets and tasks sit in a vault folder outside every repo, visible to every session (or in an idea's folder if asked). With no vault, `plan` stops and points to setup rather than keep a second place to write.
 
 The specs used to sit in the plan folder too, copied into the repo when building began, and the two copies kept losing one side's edits. They're committed once the plan is approved, one commit per repo, so they outlive the worktree and the checker's fixes don't show.
 
-When done, it lists where everything sits, the tickets in merge order, and `build` by the plan's name. Its vault note lists each branch so a later review finds the plan, and links any bug findings it rests on.
+When done, it says where everything sits, the tickets in merge order, and that `build` comes next, by name. Its vault note lists each branch so a later review finds the plan, and links any bug findings it rests on.
 
 ## Sharing the work between AI tools
 
@@ -50,7 +50,7 @@ Asked to keep the specs out of the repo, it leaves them in the plan folder and c
 
 ## Tickets and tasks
 
-Each pull request gets one ticket and one tasks file, numbered in merge order. A pull request here is one branch in one repo that works and ships alone; a change that spans repos, specs included, gets one per repo, each naming the others it ships with. A repo with no remote gets one branch per tool, however many tasks: nobody reviews a PR there, so splitting the work, which once made a stack of six, only adds merges. The ticket says what the pull request adds or fixes and why users care, never how, in the shape your tracker's recent tickets share or else the standard templates, so filing it needs no rewrite.
+Each pull request gets one ticket and one tasks file, numbered in merge order. A pull request here is one branch in one repo that works and ships alone; a change that spans repos, specs included, gets one per repo, each naming the others it ships with. A repo with no remote gets one branch per tool, however many tasks: nobody reviews a PR there, so splitting the work, which once made a stack of six, only adds merges. The ticket says what the pull request adds or fixes and why users care, never how, in the shape your tracker's recent tickets share or else the standard templates, so filing it needs no rewrite. With its own criteria, each can be reviewed commit by commit.
 
 Acceptance criteria live in tickets, drawn from the agreed request: one for each behaviour the change adds, alters or removes, each in exactly one ticket. They're held to the specs' intent and promises, so a criterion that would meet the request by breaking something a spec promises is a clash to settle before anything's built. Drawing criteria from the request keeps what you asked for as the measure of done, and the specs as the measure of what must still hold.
 

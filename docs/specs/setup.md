@@ -1,12 +1,12 @@
 # Setup
 
-`setup` is how the wbc skills learn your machine. Run `/wbc:setup` in each AI tool when you install the plugin, add a repo, or want things checked. One question at a time, it covers: needed CLIs and logins, related repos, each repo's debug tools, `daily`'s sources, your knowledge vault with a note per tool, what this AI tool is good at, and its settings. It shows every change first and writes nothing until you confirm.
+`setup` is how the wbc skills learn your machine. Run `/wbc:setup` in each AI tool when you install the plugin, add a repo, or want things checked. One question at a time, it covers the command-line tools and logins the skills need, related repos, each repo's debug tools, `daily`'s sources, your knowledge vault with a note per tool, what this AI tool is good at, and its settings. It shows every change first and writes nothing until you confirm.
 
 It mostly serves the other skills. `plan`, `research` and `review` follow a change into the related repos it records, `research` reads its debug tools, `daily` its sources, `plan` and `daily` the AI tools you've set up, and every skill that keeps records writes into the vault it builds. It asks its questions through `same-page`, and saves tool notes through `vault`.
 
 ## Why it exists
 
-None of this is in the code, and most of it differs from one machine to the next: where repos sit on disk, which CLIs are logged in, what a repo's logs are called. Without it, no skill can see that a change to one repo breaks another, and each would have to guess, or ask, where things live. A vault built by hand would differ on every machine.
+None of this is in the code, and most of it differs from one machine to the next: where repos sit on disk, which CLIs are logged in, what a repo's logs are called. Without it, no skill can see that a change to one repo breaks another, and each would have to guess, or ask, where things live. A vault built by hand would differ on every machine, so no skill could count on its layout.
 
 So all of it is learned here, once, and never built into a skill.
 
@@ -36,7 +36,7 @@ Secrets go in by name, never value: the name and where it's kept. These files ar
 
 ## The knowledge vault
 
-Skills that keep records need a vault, so with none set, `setup` builds one in a new or empty folder outside every repo, never over notes you keep. Outside, since work spans repos and worktrees write there directly. It asks if you use Obsidian and want its command-line tool, which keeps links right on moves; plain Markdown works too.
+Skills that keep records need a vault, so with none set, `setup` builds one in a new or empty folder outside every repo, never over notes you keep. Outside, since work spans repos and worktrees write there directly. It asks if you use Obsidian and want its command-line tool, which keeps links right when notes move; plain Markdown works too.
 
 A new vault gets the plugin's folders, guide, templates and bases, and a note for each repo in the run, carrying the repo's remote so two repos that share a name are told apart; on a clash it asks what to call the new one. For Obsidian, it walks you through turning on the command-line tool, and the Bases plugin that day notes and hubs use to list their notes. It sets Obsidian's own daily notes, templates and link settings to match the layout, so Obsidian's buttons put notes where the skills expect them, unless Obsidian's settings were there already, in which case it tells you which to check. It checks Obsidian through the plugin's own vault commands, never by running Obsidian's command-line tool itself, which can delete notes.
 
@@ -74,7 +74,7 @@ You see it all as one diff first, worked out again right before it's written, so
 
 ## Writing it all
 
-Every change is shown, file by file, and nothing is written until you confirm. Then it writes in an order that keeps each step safe: git's excludes before any `CLAUDE.local.md`; the vault's folders before your global instructions name it, since a section naming a missing folder would stop every skill that saves; and the vault access before the tool notes, so those writes don't prompt. A failed write stops it there, and a refused write to your global instructions gets you the sections to paste. Its reply says what was written where, what wasn't and why, and what's left for you.
+Every change is shown, file by file, and nothing is written until you confirm. Then it writes in an order that keeps each step safe: git's excludes before any `CLAUDE.local.md`; the vault's folders before your global instructions name it, since a section naming a missing folder would stop every skill that saves; and the vault access before the tool notes, so those writes don't prompt. A failed write stops it there, and a refused write to your global instructions gets you the sections to paste. Its reply covers each check and fix, what was written where, what wasn't and why, and what's left for you.
 
 A worktree session that can't edit the main checkout's file writes it with a shell command, or stops and says so, never falling back to the worktree's copy.
 
