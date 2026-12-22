@@ -40,7 +40,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 1. `ticket` files or finds the ticket for the work.
 2. `research` finds out what you need to know first, or why something's broken.
 3. `plan` agrees on the request with you, then writes the specs, a ticket per pull request and a task per commit.
-4. `build` builds the tasks test-first, reviews each pull request, and gets it through CI and review. In a repo with no remote, it merges the branch locally instead.
+4. `build` builds the tasks test-first, reviews each pull request, and gets it through CI and review. In a repo with no remote, it merges the branch locally instead. If the plan gives some of the work to another AI tool, you run `build` there too.
 5. `review` reviews the pull requests other people write.
 6. `release` ships a version.
 
@@ -53,6 +53,7 @@ The rest work around those. `daily` starts and ends your day. `vault` keeps what
 Nothing is pushed, posted or merged until you say so:
 
 - `build` commits as it goes, then stops once per pull request for you to look it over. It asks before it opens one, and again before it pushes or replies to review comments, and it never merges a pull request. With no remote, it asks before it merges into your local default branch.
+- `plan` asks before it gives part of the work to another AI tool, and you open that tool yourself. No agent ever starts another one.
 - `review` shows you each comment exactly as it would post, to keep, edit or withdraw, and posts only when you say "post it".
 - `setup` shows you every change first, and writes only once you confirm.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
@@ -139,11 +140,15 @@ Use it before anything bigger than a quick fix, so you and Claude agree on what 
 
 The specs go straight onto a new branch of the plan's own in your repo, in a worktree beside your checkout, so there's one copy and nothing you have open moves. The rest of the plan goes in your vault, or in an idea's folder there if you ask, beside the notes it came from.
 
+If you've set the skills up in more than one AI tool, `plan` asks whether to give another one a part it's clearly better at, like drawing a page's icons. That part becomes a pull request of its own, for you to build from that tool.
+
 ### wbc:build
 
 Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. It builds one task at a time, tests first, running your repo's checks before each commit, has `review` look over each finished pull request, stops for you to do the same, then gets it through CI and review.
 
 You can have several plans on the go. Each pull request is built in a worktree of its own, under `.worktrees/` in your repo, so your own branch and changes stay as they are and two sessions can build at once, on two plans or on one. Name the plan, or `build` shows you how far each has got and asks which. If your repo needs ignored files like `.env` in a new worktree, list them in a `.worktreeinclude` file and they're copied over.
+
+When a plan is shared between AI tools, `build` takes only the pull requests meant for the one you're in, then tells you which tool to open for the rest. Pull requests that don't need each other's code can be built side by side, and one that does waits until that code is ready.
 
 ### wbc:review
 
