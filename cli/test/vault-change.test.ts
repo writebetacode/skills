@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { existsSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { today, vaultWorld } from "./vault.ts";
+
+const MINE = "\n## My notes\n\nMine, [[shop]].\n";
+/** The text of a hub, its properties and what an agent wrote given, the user's own part below it always the same. */
+const hub = (properties: string, body: string) => `---\n${properties}---\n\n${body}${MINE}`;
+
+function changing(properties = "type: topic\n", body = "One.\n") {
+  const w = vaultWorld();
+  w.put("topics/till.md", hub(properties, body));
+  return { ...w, till: () => w.text("topics/till.md") };
+}
+
+test("one value replaces a property, several make a list, and a list stays one", () => {
+  const w = changing("type: topic\nseen: [a, b]\nstatus: old\n");
+  w.vault(["set", "till", "status", "a: b"]);
+  w.vault(["set", "till", "seen", "c"]);
+  w.vault(["set", "till", "repos", "[[shop]]", "[[web]]"]);
+  w.vault(["set", "till", "aliases", "Cash"]);
+  assert.equal(
+    w.till(),
+    hub(
+      'type: topic\nseen:\n  - c\nstatus: "a: b"\nrepos:\n  - "[[shop]]"\n  - "[[web]]"\naliases:\n  - Cash\n',
+      "One.\n",
+    ),
+  );
+});
+
+test("pushing adds a value to a list once", () => {
+  const w = changing("type: topic\ntags: [a]\n");
+  for (const tag of ["b", "a", "b"]) w.vault(["push", "till", "tags", tag]);
+  assert.equal(w.till(), hub("type: topic\ntags:\n  - a\n  - b\n", "One.\n"));
+});
+
+test("a line goes at the end of its heading's section, or under a new heading above the user's own", () => {
+  const w = changing("type: topic\n", "One.\n\n## Now\n\n- a\n\n### Sub\n\n- b\n\n## Later\n");
+  w.vault(["add", "till", "Now", "- c"]);
+  w.vault(["add", "till", "## Later", "- d"]);
+  w.vault(["add", "till", "New", "- `e` $(f)"]);
+  assert.equal(
+    w.till(),
+    hub("type: topic\n", "One.\n\n## Now\n\n- a\n\n### Sub\n\n- b\n- c\n\n## Later\n\n- d\n\n## New\n\n- `e` $(f)\n"),
+  );
+});
+
+test("nothing is ever written under the user's own notes", () => {
+  const w = changing();
+  const before = w.till();
+  assert.equal(w.vault(["add", "till", "My notes", "- x"]), "1: ## My notes is the user's: agents never write there");
+  const { status } = w.sh(`printf '### A\\n\\nx\\n' | "${w.bin}" vault put till 'My notes'`);
+  assert.equal(status, 1);
+  assert.equal(w.till(), before);
+});
+
+test("each block put replaces its namesake, the rest of the section and note staying as they are", () => {
+  const w = changing("type: topic\n", "One.\n\n## EOD\n\nintro\n\n### Done\n\n- old\n\n### Mood\n\n- fine\n");
+  const put = (text: string) => w.sh(`"${w.bin}" vault put till EOD <<'EOF'\n${text}EOF`);
+  assert.equal(put("### Done\n\n- new\n\n### Blockers\n\n- None\n").status, 0);
+  assert.equal(
+    w.till(),
+    hub(
+      "type: topic\n",
+      "One.\n\n## EOD\n\nintro\n\n### Done\n\n- new\n\n### Mood\n\n- fine\n\n### Blockers\n\n- None\n",
+    ),
+  );
+  const before = w.till();
+  for (const text of ["x\n\n### A\n", "### A\n\n## B\n", ""]) assert.equal(put(text).status, 1, text);
+  assert.equal(w.till(), before);
+});
+
+test("touching a record dates it, links today's note and lists its files, keeping lines the user put there", () => {
+  const w = vaultWorld();
+  w.put(
+    "plans/cart/cart.md",
+    "---\ntype: plan\n---\n\nA plan.\n\n## Files\n\n- [Chat](https://x.y)\n- [gone.md](gone.md)\n",
+  );
+  w.put("plans/cart/tasks/01 (a) [b].md", "x\n");
+  w.put("plans/cart/.hidden", "x\n");
+  const [year, month] = today.split("-");
+  for (let i = 0; i < 2; i++) assert.equal(w.vault(["touch", "cart"]), `daily/${year}/${month}/${today}.md`);
+  assert.equal(
+    w.text("plans/cart/cart.md"),
+    `---\ntype: plan\nday:\n  - "[[${today}]]"\nupdated: ${today}\n---\n\nA plan.\n\n## Files\n\n- [Chat](https://x.y)\n\n` +
+      "- [tasks/01 (a) \\[b\\].md](tasks/01%20%28a%29%20%5Bb%5D.md)\n",
+  );
+  assert.match(w.vault(["files", "shop"]), /isn't a plan, research or idea folder's own note$/);
+});
+
+test("two sessions changing one note at the same moment both land, and leave nothing behind", () => {
+  const w = changing();
+  const adds = Array.from({ length: 8 }, (_, i) => `"${w.bin}" vault add till Now "- line ${i}" &`).join("\n");
+  const pushes = Array.from({ length: 4 }, (_, i) => `"${w.bin}" vault push till tags t${i} &`).join("\n");
+  const { stderr } = w.sh(`${adds}\n${pushes}\nwait`);
+  assert.equal(stderr, "");
+  for (let i = 0; i < 8; i++) assert.match(w.till(), new RegExp(`^- line ${i}$`, "m"));
+  for (let i = 0; i < 4; i++) assert.match(w.till(), new RegExp(`^ {2}- t${i}$`, "m"));
+  assert.ok(w.till().endsWith(MINE));
+  assert.equal(w.sh(`ls -A "${w.root}/topics"`).stdout, "till.md\n");
+});
+
+test("a note keeps its mode, and one that's a link is written where it points", () => {
+  const w = changing();
+  const path = join(w.root, "topics/till.md");
+  w.sh(`chmod 600 "${path}" && ln -s "${path}" "${w.root}/topics/linked.md"`);
+  w.vault(["add", "topics/linked.md", "Now", "- x"]);
+  w.vault(["set", "till", "status", "live"]);
+  assert.equal(statSync(path).mode & 0o777, 0o600);
+  assert.match(w.till(), /^- x$/m);
+  assert.equal(existsSync(join(w.root, "topics/linked.md")), true);
+});

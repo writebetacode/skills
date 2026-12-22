@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copies a plan's specs into the repo you're in, each to its path. Its entries: the plan's status.md `spec:` line, as
-# vault-plan-specs.sh lists it (`<commit>` may be `none` for a repo planned before its first commit), whose repo is
+# `wbc vault plan-specs list` prints it (`<commit>` may be `none` for a repo planned before its first commit), whose repo is
 # this repo's main checkout folder name; the copy: the plan's specs/<area>.md. Before writing
 # any, it fetches origin's default branch (or uses the local default branch when there is no origin remote) and checks
 # each copy that differs from the file at its path: when the default branch's version (or its absence) matches neither
@@ -18,7 +18,7 @@ top=$(git rev-parse --show-toplevel) || exit 2
 main=$("$(dirname "$0")/wbc" repo main) || exit 2
 name=$(basename "$main")
 # One line per entry for this repo: <area> <commit> <path>
-entries=$("$(dirname "$0")/vault-plan-specs.sh" list "$plan" "$name" | awk '{ print $1, $3, $4 }') || exit 2
+entries=$("$(dirname "$0")/wbc" vault plan-specs list "$plan" "$name" | awk '{ print $1, $3, $4 }') || exit 2
 
 if [ -n "$back" ]; then
   while read -r area commit path; do

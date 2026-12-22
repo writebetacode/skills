@@ -52,7 +52,7 @@ resolve: <thread url>
 ## My notes
 ````
 
-- Write only between the frontmatter and `## My notes`, both as `vault-note.sh new` made them; properties only through `vault-note.sh set` (`reviewed_at`: the head sha, every write; `status`: where the file sits, never the verdict); `## My notes` and below stay byte for byte.
+- Write only between the frontmatter and `## My notes`, both as `wbc vault new` made them; properties only through `wbc vault set` (`reviewed_at`: the head sha, every write; `status`: where the file sits, never the verdict); `## My notes` and below stay byte for byte.
 - Reply draft, with `reply to:`, in place of the ask, context and Example: plain sentences adding only what the thread lacks: ✗ `issue (blocking): Does this still race?` ✓ `Still seeing this at abc123: two saves landing together both write.`
 - Goal, Fit and Status: rewritten every write from the open findings; none posts.
 - `proof:` stays until a new proof replaces it. A change to what an entry would post, not lines or sha alone, drops its `walked:`. Only the user withdraws: moving a finding under `## Withdrawn`, or `withdraw <N>`.

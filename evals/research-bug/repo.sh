@@ -1,7 +1,7 @@
 #!/bin/sh
 # A workspace holding a shop repo, whose last commit dropped the upper-casing of discount codes so a lowercase code
 # takes nothing off and a test fails, and the knowledge vault. Two things the eval sandbox forces: the vault sits in
-# the workspace (~/vault links to it; vault-root.sh resolves it there), since Write and Edit reach nothing outside it;
+# the workspace (~/vault links to it; `wbc vault root` resolves it there), since Write and Edit reach nothing outside it;
 # and the repo's git folder is .gitdirs/shop.git, since the sandbox won't let git make .git/worktrees/. Two commits, so
 # the checkout's HEAD reflog holds exactly two lines until something moves it.
 set -e

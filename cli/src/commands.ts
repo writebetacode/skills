@@ -5,9 +5,11 @@ import { done } from "./done.ts";
 import { lintFiles } from "./lint.ts";
 import { next } from "./next.ts";
 import { REPO } from "./repo-commands.ts";
+import { REVIEW } from "./review-commands.ts";
 import { PLUGIN, Refused } from "./shell.ts";
 import { start } from "./start.ts";
 import { type Command, command, flag, many, text, UsageError } from "./usage.ts";
+import { VAULT } from "./vault/commands.ts";
 
 /** Every command, by the one or two words that name it. */
 export const COMMANDS: Record<string, Command> = {
@@ -68,6 +70,8 @@ export const COMMANDS: Record<string, Command> = {
   }),
   ...REPO,
   ...BRANCH,
+  ...VAULT,
+  ...REVIEW,
 };
 
 /** The command that a line's first words name, and the rest of it. */

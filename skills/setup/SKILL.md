@@ -20,7 +20,7 @@ A repo's files go in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo main
 3. `## Related repos`, that heading exactly (scripts read it), only from evidence in the code, never names. Each link → a line in both repos: the other's name (`origin`'s owner/repo, else folder), its path from this main checkout, how they relate in ≤12 words:
    - ✓ `- acme/web (../web): imports @acme/cart; calls /api/cart/*`
 4. `## Debug tools`, for repos with none in `CLAUDE.md` or `CLAUDE.local.md`: propose lines from what the repo shows and connected tools, databases read-only, for the user to confirm or fill in. Secrets by name, never value.
-5. Vault: `${CLAUDE_PLUGIN_ROOT}/bin/vault-root.sh`; exit 0 → Rerun below; exit 2 → say so, in its words, and skip this step; exit 1 → ask where the skills should keep their records (a new or empty folder outside every repo, not notes they keep), and whether they use Obsidian and want its command-line tool, which keeps links right. Obsidian → Obsidian below. The changes: `${CLAUDE_SKILL_DIR}/vault-layout.sh <vault>` (`--obsidian` for Obsidian; `--write` to write), Hubs, and this for `~/.claude/CLAUDE.md`, bracketed `(Obsidian, with its command-line tool)` only when they want the tool and `--app` printed `tool: yes`, else `(Obsidian)` or `(plain Markdown)`:
+5. Vault: `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root`; it prints one → Rerun below; one is set but can't be reached → say so, in its words, and skip this step; none set → ask where the skills should keep their records (a new or empty folder outside every repo, not notes they keep), and whether they use Obsidian and want its command-line tool, which keeps links right. Obsidian → Obsidian below. The changes: `${CLAUDE_SKILL_DIR}/vault-layout.sh <vault>` (`--obsidian` for Obsidian; `--write` to write), Hubs, and this for `~/.claude/CLAUDE.md`, bracketed `(Obsidian, with its command-line tool)` only when they want the tool and `--app` printed `tool: yes`, else `(Obsidian)` or `(plain Markdown)`:
 
    ```md
    ## Vault
@@ -47,11 +47,11 @@ A repo's files go in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo main
 - `## Vault` without its plan line above → `${CLAUDE_SKILL_DIR}/add-lines.sh ~/.claude/CLAUDE.md Vault`, that line in a quoted heredoc, among step 9's changes.
 - `vault-layout.sh <vault>`, never `--obsidian`. `daily-format` → tell them to set Obsidian's Daily notes date format to `YYYY/MM/YYYY-MM-DD`, else its button makes a second day note.
 - Hubs.
-- The command-line tool, when `Knowledge:` names it: `vault-root.sh --cli` exits 0 and `--app <vault>` prints `tool: yes`; else say which failed, and offer to turn it on again or drop it from the brackets.
+- The command-line tool, when `Knowledge:` names it: `wbc vault root --cli` exits 0 and `wbc vault root --app <vault>` prints `tool: yes`; else say which failed, and offer to turn it on again or drop it from the brackets.
 
 ## Obsidian
 
-Check with `vault-root.sh --app <vault>`, never `obsidian` itself, which can delete notes.
+Check with `wbc vault root --app <vault>`, never `obsidian` itself, which can delete notes.
 
 - The command-line tool → they turn it on (Obsidian 1.12+: Settings, General, "Command line interface") and open the folder as a vault; `tool: no` → say why, and offer to check again or go on without it.
 - `bases: off` or `unknown` → tell them to turn on Settings, Core plugins, Bases: day notes and hubs list notes through it.
@@ -59,7 +59,7 @@ Check with `vault-root.sh --app <vault>`, never `obsidian` itself, which can del
 
 ## Hubs
 
-Per repo: `${CLAUDE_PLUGIN_ROOT}/bin/vault-repo.sh <repo> <vault>/repos`, which finds or makes its hub, `origin` set. Exit 3 → do as it says.
+Per repo: `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault repo <repo> <vault>/repos`, which finds or makes its hub, `origin` set. Exit 1 → do as it says.
 
 ## Settings
 

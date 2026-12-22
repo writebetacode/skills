@@ -1,7 +1,9 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
-import { git, Refused, run, script } from "./shell.ts";
+import { git, Refused, run } from "./shell.ts";
+import { readNote } from "./vault/files.ts";
+import { vaultFolder } from "./vault/root.ts";
 
 // What a skill asks about a repo. Each answer comes from here alone, so no two skills work it out differently.
 
@@ -148,38 +150,27 @@ export function hostOf(cwd: string): Host | undefined {
   throw new Refused("can't tell whether origin is on GitHub or GitLab: ask the user");
 }
 
-/** A property's one value in a note's front matter, its quotes dropped. */
-function property(file: string, name: string): string | undefined {
-  const [, front = ""] = /^---\n(.*?)\n---(?:\n|$)/s.exec(readFileSync(file, "utf8")) ?? [];
-  return (
-    new RegExp(`^${name}:[ \\t]*(.*)$`, "m")
-      .exec(front)?.[1]
-      ?.trim()
-      .replace(/^["']|["']$/g, "") || undefined
-  );
-}
-
 /**
  * The name a repo goes by in the vault: its hub's, the note in `hubs` whose origin is the repo's; else the last part of
  * its origin's address, else its main checkout's folder.
  */
-export function repoName(cwd: string, path?: string, hubs = vaultHubs(cwd)): { name: string; hub: boolean } {
+export function repoName(cwd: string, path?: string, hubs = vaultHubs()): { name: string; hub: boolean } {
   const root = rootOf(cwd, path);
   const url = originOf(root);
   if (!url) return { name: basename(root), hub: false };
   const want = address(url);
   for (const file of hubs && isFolder(hubs) ? readdirSync(hubs).sort() : []) {
     if (!hubs || !file.endsWith(".md")) continue;
-    const origin = property(join(hubs, file), "origin");
+    const [origin] = readNote(join(hubs, file)).properties.origin ?? [];
     if (origin && address(origin) === want) return { name: basename(file, ".md"), hub: true };
   }
   return { name: basename(want), hub: false };
 }
 
-function vaultHubs(cwd: string): string | undefined {
-  const { code, out } = script("vault-root.sh", [], cwd);
-  return code ? undefined : join(out.trimEnd(), "repos");
-}
+const vaultHubs = (): string | undefined => {
+  const vault = vaultFolder();
+  return vault && join(vault, "repos");
+};
 
 export type Related = { name: string; path: string; how: string };
 

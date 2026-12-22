@@ -11,7 +11,7 @@ export function findPlan(caller: Caller, named: string | undefined): Plan {
     const path = isAbsolute(named) ? named : resolve(cwd, named);
     if (isWritten(path)) return readPlan(path);
   }
-  const active = activePlans(cwd);
+  const active = activePlans();
   if (named !== undefined) {
     const found = active.filter((folder) => basename(folder) === named);
     if (found.length === 1 && found[0]) return readPlan(found[0]);
@@ -30,14 +30,14 @@ export function findPlan(caller: Caller, named: string | undefined): Plan {
 
 /** Whether a word names a plan here: its folder, or an active plan's name. */
 export function isPlan({ cwd }: Caller, named: string): boolean {
-  return isWritten(resolve(cwd, named)) || activePlans(cwd).some((folder) => basename(folder) === named);
+  return isWritten(resolve(cwd, named)) || activePlans().some((folder) => basename(folder) === named);
 }
 
 /**
  * The plan whose PR's branch is checked out here, or the request started on it. Follow-up work shares its branch with
  * what came before, so the one being built comes first.
  */
-export function placeHere({ cwd }: Caller, active: string[] = activePlans(cwd)): Plan | undefined {
+export function placeHere({ cwd }: Caller, active: string[] = activePlans()): Plan | undefined {
   const branch = git(["branch", "--show-current"], cwd).out.trim();
   const main = mainCheckout(cwd);
   if (!branch || !main) return undefined;

@@ -1,6 +1,6 @@
 Redact secrets and personal data in all you write.
 
-1. Reproduce. A new folder: the one `<this skill's base directory>/../../bin/vault-note.sh new research <2–4 kebab-case words>` makes for its note (exit 3: taken → another name; 2 → stop). In its `research/path.md`, walk the failing path, input → symptom, a line per step citing `path:line`, else `assumed`. Rule each possible cause in or out, assumed steps first, in `research/<lead>.md`, cited.
+1. Reproduce. A new folder: the one `<this skill's base directory>/../../bin/wbc vault new research <2–4 kebab-case words>` makes for its note (taken → another name; else exit 1 → its words; stop). In its `research/path.md`, walk the failing path, input → symptom, a line per step citing `path:line`, else `assumed`. Rule each possible cause in or out, assumed steps first, in `research/<lead>.md`, cited.
 2. Proof: the repro fails, then passes with only the cause patched out; no proof → not the cause. Where it lives, from `git status`, then `git log` on its lines: its commit, or uncommitted work. Can't reproduce → confidence ≤ medium.
 3. Ask the user (`same-page`) only what nothing you can reach answers.
 4. A fresh `wbc:debug-checker` subagent at medium effort, never a fork, given only paths (problem, cause with proof, `research/`, repo), sets the confidence within step 2's cap. Check the gaps you can, rerunning it once if the evidence changed; the rest → Not checked. Rejected → next cause, or none holds.

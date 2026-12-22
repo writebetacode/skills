@@ -2,7 +2,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { mainCheckout } from "./repo.ts";
 import { NO_CHECKS, nameOf } from "./request.ts";
-import { git, Refused, same, script } from "./shell.ts";
+import { git, Refused, same } from "./shell.ts";
+import { findNotes } from "./vault/find.ts";
+import { specStarts } from "./vault/plan-specs.ts";
+import { vaultIfSet } from "./vault/root.ts";
 
 // A plan's files, as skills/plan/SKILL.md and skills/plan/tasks.md lay them out. They're the only record of where it
 // stands, so everything here is read afresh each time.
@@ -91,15 +94,11 @@ export function checkoutOf(work: Work, cwd: string): { top: string; here: boolea
 /** The plan's specs that belong in a repo, by their path there. */
 export function specsOf(plan: Plan, work: Work): string[] {
   if (plan.request) return [];
-  const { code, out, err } = script("vault-plan-specs.sh", ["list", plan.folder, basename(work.repo)], plan.folder);
-  if (code) throw new Refused(err.trim());
-  return out.split("\n").flatMap((line) => line.split(" ")[3] ?? []);
+  return specStarts(plan.folder, basename(work.repo)).map(({ path }) => path);
 }
 
 /** The folders of the vault's active plans, newest first; none with no vault. */
-export function activePlans(cwd: string): string[] {
-  const { code, out, err } = script("vault-find.sh", ["--type", "plan", "--status", "active"], cwd);
-  if (code === 2 && /no knowledge vault set/.test(err)) return [];
-  if (code) throw new Refused(err.trim());
-  return out.split("\n").flatMap((line) => (line ? dirname(line.split("\t")[0] ?? "") : []));
+export function activePlans(): string[] {
+  const vault = vaultIfSet();
+  return vault ? findNotes(vault, { names: [], type: "plan", status: "active" }).map(({ path }) => dirname(path)) : [];
 }
