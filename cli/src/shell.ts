@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, realpathSync, renameSync, rmdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
@@ -115,15 +115,16 @@ export function attemptAt(path: string, change: () => void): void {
   }
 }
 
-/** Claude Code's own folder. */
-export const claudeFolder = (): string => process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
-
 /** A folder as someone writes it: "~" is the home folder, wherever no shell has read it as that. */
 export const folderAt = (cwd: string, given: string): string =>
   resolve(
     cwd,
     given.replace(/^~(?=\/|$)/, () => homedir()),
   );
+
+/** Where a path is, or will be once it's made: its nearest folder that's there, links seen through, and the rest. */
+export const placeOf = (path: string): string =>
+  existsSync(path) ? realpathSync(path) : join(placeOf(dirname(path)), basename(path));
 
 /** `gone`: the index has it as deleted already. */
 export type Change = { path: string; staged: boolean; gone: boolean };

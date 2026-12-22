@@ -25,17 +25,19 @@ VOICE_LINE = ("Before any text for a person (replies, questions, files, posts): 
 COMPACT_LINE = ("After a compaction, read again each file your current step names before going on: only this file "
                 "comes back by itself.")
 # The vault line: VAULT_SAVE_LINE for a skill that keeps records, VAULT_LINE for one that looks things up as well. Like
-# VOICE_LINE, each follows a vault skill already loaded instead of loading it again.
-VAULT_OPENER = "Vault (a `## Vault` section"
-VAULT_SAVE_LINE = ("Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, "
-                   "for each record written, moved or finished and each fact that changes what a hub says, then this "
-                   "skill's next step in the same turn. Its rules already in context → follow them, reading the file "
-                   "they name for that step; don't invoke it again.")
-VAULT_LINE = ("Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, look up, "
-              "before reading code or calling tools; `vault` skill, save, for each record written, moved or finished "
-              "and each fact that changes what a hub says; after either, this skill's next step in the same turn. Its "
-              "rules already in context → follow them, reading the file they name for that step; don't invoke it "
-              "again.")
+# VOICE_LINE, each follows a vault skill already loaded instead of loading it again. It goes by wbc, never by what the
+# session loaded: a vault set up in one AI tool is found from another whose instructions don't name it. "Skip only
+# when": worded as "none set → skip", a run skipped the step without asking wbc.
+VAULT_OPENER = "Vault ("
+VAULT_SAVE_LINE = ("Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` says none is set): `vault` "
+                   "skill, save, for each record written, moved or finished and each fact that changes what a hub "
+                   "says, then this skill's next step in the same turn. Its rules already in context → follow them, "
+                   "reading the file they name for that step; don't invoke it again.")
+VAULT_LINE = ("Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` says none is set): `vault` skill, "
+              "look up, before reading code or calling tools; `vault` skill, save, for each record written, moved or "
+              "finished and each fact that changes what a hub says; after either, this skill's next step in the same "
+              "turn. Its rules already in context → follow them, reading the file they name for that step; don't "
+              "invoke it again.")
 # A skill that starts a subagent waits for it: Claude Code starts one in the background unless asked to wait, the
 # caller's turn ends there, and the turn its reply starts dropped the steps after it (the review file, the walk).
 SUBAGENT_LINE = ("Each subagent you start: in the foreground (`run_in_background: false` where offered), its reply "
@@ -182,10 +184,12 @@ def check_subagent_line():
 
 def check_vault_line():
     """Every skill that keeps records saves and looks up alike, through vault alone: a line that opens as the vault line
-    does is one of its two forms, word for word."""
+    does is one of its two forms, word for word but for wbc's path in a sibling file, which gets no substitution."""
     for f in sorted([*ROOT.glob("skills/*/*.md"), *ROOT.glob(".claude/skills/*/*.md")]):
+        plugin = "${CLAUDE_PLUGIN_ROOT}" if f.name == "SKILL.md" else "<this skill's base directory>/../.."
+        forms = [form.replace("${CLAUDE_PLUGIN_ROOT}", plugin) for form in (VAULT_SAVE_LINE, VAULT_LINE)]
         for line in f.read_text().splitlines():
-            if line.startswith(VAULT_OPENER) and line not in (VAULT_SAVE_LINE, VAULT_LINE):
+            if line.startswith(VAULT_OPENER) and line not in forms:
                 errors.append(f"{f.relative_to(ROOT)}: a vault line that isn't VAULT_LINE or VAULT_SAVE_LINE in "
                               "scripts/check.py, word for word")
 

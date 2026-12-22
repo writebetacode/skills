@@ -41,6 +41,10 @@ export type PrSpec = {
 export type PlanSpec = { name: string; spec?: string; prs: PrSpec[]; specs?: Record<string, string>; old?: boolean };
 export type World = ReturnType<typeof world>;
 
+/** What each AI tool sets in the shells it opens. */
+const SET = { claude: { CLAUDECODE: "1" }, agy: { ANTIGRAVITY_CONVERSATION_ID: "c-1" } };
+export type Running = keyof typeof SET;
+
 /** A plan's one PR, two tasks long and not started, or as given. */
 export const cart = (more: Partial<PrSpec> = {}): PrSpec => ({
   id: "01-cart-extras",
@@ -85,9 +89,10 @@ function template(): string {
 
 /**
  * A home folder with a vault, a repo on main with an origin, and a wbc to call, all under a folder with a space in its
- * name, since every path wbc prints gets pasted into a shell.
+ * name, since every path wbc prints gets pasted into a shell. `running`: the AI tools whose shell it's called from, both
+ * when one was opened from the other's.
  */
-export function world(options: { origin?: boolean; vault?: boolean } = {}) {
+export function world(options: { origin?: boolean; vault?: boolean; running?: Running[] } = {}) {
   const top = mkdtempSync(join(TEMP, "wbc world "));
   after(() => rmSync(top, { recursive: true, force: true }));
   const home = join(top, "home");
@@ -116,9 +121,10 @@ done
 exit $bad
 `;
   writeFileSync(join(tools, "npx"), npx, { mode: 0o755 });
-  // What any login shell has, and nothing Claude Code sets.
+  // What any login shell has and what the tools running set: nothing of the shell the tests run in.
   const env = {
     ...{ HOME: home, PATH: `${tools}:${process.env.PATH}`, TMPDIR: TEMP },
+    ...Object.assign({}, ...(options.running ?? ["claude"]).map((tool) => SET[tool])),
     // Where the repo's check has each call to a host's tool kept.
     ...(process.env.WBC_CALLS ? { WBC_CALLS: process.env.WBC_CALLS } : {}),
   };

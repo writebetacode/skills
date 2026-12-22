@@ -1,7 +1,8 @@
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
-import { attemptAt, type Caller, claudeFolder, folderAt, quote, Refused, run } from "../shell.ts";
+import { dirname, join } from "node:path";
+import { claude } from "../ai/claude.ts";
+import { attemptAt, type Caller, folderAt, placeOf, quote, Refused, run } from "../shell.ts";
 
 // The user's Claude Code settings as they'd become. Nothing here writes them: Claude Code guards that file, so the
 // change is shown, and the one write is a plain copy it can see.
@@ -23,7 +24,7 @@ const FORK = "CLAUDE_CODE_FORK_SUBAGENT";
  * Where the plugin's status line is copied to: a plugin can't set one, and its own folder changes with each version.
  * `wbc-` keeps it off a status line of the user's own.
  */
-const copyOfLine = () => join(claudeFolder(), "wbc-statusline.mts");
+const copyOfLine = () => join(claude.folder(), "wbc-statusline.mts");
 
 /**
  * What copying the status line there would do, and with `write` does it. A file that's there stays: once copied, it's
@@ -53,10 +54,6 @@ function settingsIn(file: string): { text: string; settings: Settings } {
     throw new Refused(`${file} isn't a JSON object, so nothing can be added to it: it has to be fixed first`);
   return { text, settings };
 }
-
-/** Where a folder is, or will be once it's made: its nearest folder that's there, links seen through, and the rest. */
-const placeOf = (path: string): string =>
-  existsSync(path) ? realpathSync(path) : join(placeOf(dirname(path)), basename(path));
 
 /** The list, and each of the others it lacks after it. */
 const withAll = (list: unknown[], ...more: string[]) => [...list, ...more.filter((one) => !list.includes(one))];
@@ -98,7 +95,7 @@ function allowVault(settings: Settings, own: string, vault: string): void {
  * change, and the copy that makes it. A value that's there, theirs or an earlier run's, stays, a status line included.
  */
 export function settingsSaid({ wbc, cwd }: Caller, { vault, statusLine, merges }: Wanted): string {
-  const file = join(claudeFolder(), "settings.json");
+  const file = claude.settings();
   const { text, settings } = settingsIn(file);
   const before = JSON.stringify(settings);
   const own = ruleStart(wbc);
