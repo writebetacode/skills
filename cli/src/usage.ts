@@ -1,79 +1,56 @@
-import { parseArgs } from "node:util";
-
-export const USAGE = `usage: wbc next [<plan>]
-       wbc start <plan> (--check '<command>'… | --no-checks)
-       wbc start <type>/[<ticket>-]<name> --criterion '<what's true once it's done>'… (--check '<command>'… | --no-checks)
-       wbc done '<type>[!]: <Summary>' [--why '<why>']… --model '<name>' [--effort <level>] -- <file>…
-       wbc done --no-changes
-       wbc --version`;
+import { type ParseArgsConfig, parseArgs } from "node:util";
+import type { Caller } from "./shell.ts";
 
 export class UsageError extends Error {}
 
-export type Request =
-  | { command: "version" }
-  | { command: "next"; plan: string | undefined }
-  | { command: "start"; what: string; checks: string[]; criteria: string[] }
-  | { command: "done"; changes: false }
-  | { command: "done"; changes: true; message: string; why: string[]; model: string; effort?: string; files: string[] };
+type Options = NonNullable<ParseArgsConfig["options"]>;
+type Values<T extends Options> = ReturnType<typeof parseArgs<{ options: T }>>["values"];
 
-const many = { type: "string", multiple: true, default: [] as string[] } as const;
+/** What a command was given: its words, its options, and the files after `--`. */
+export type Given<T extends Options = Options> = { words: string[]; flags: Values<T>; files: string[] };
 
-/** What a command line asks for. Throws a UsageError that says what's wrong with it. */
-export function parse(args: string[]): Request {
-  const [command, ...rest] = args;
-  // Files come after `--`, so a message is never taken for one.
-  const split = rest.indexOf("--");
-  const own = split < 0 ? rest : rest.slice(0, split);
-  const files = split < 0 ? [] : rest.slice(split + 1);
-  if (command !== "done" && split >= 0) throw new UsageError("only `wbc done` takes files after --");
-  const flag = { type: "boolean", default: false } as const;
-  switch (command) {
-    case "--version":
-      options(own, {}, 0);
-      return { command: "version" };
-    case "next":
-      return { command, plan: options(own, {}, 1).positionals[0] };
-    case "start": {
-      const { values, positionals } = options(own, { check: many, criterion: many, "no-checks": flag }, 1);
-      const what = positionals[0];
-      if (!what) throw new UsageError("`wbc start` needs a plan, or a branch for a request with no plan");
-      if (values["no-checks"] && values.check.length) throw new UsageError("--no-checks goes with no --check");
-      if (!values["no-checks"] && !values.check.length)
-        throw new UsageError(
-          "`wbc start` needs a --check for each of the repo's checks, or --no-checks if it has none",
-        );
-      return { command, what, checks: values.check, criteria: values.criterion };
-    }
-    case "done": {
-      const text = { type: "string" } as const;
-      const { values, positionals } = options(own, { why: many, model: text, effort: text, "no-changes": flag }, 1);
-      const message = positionals[0];
-      if (values["no-changes"]) {
-        if (message || files.length) throw new UsageError("--no-changes goes with no message and no files");
-        return { command, changes: false };
-      }
-      if (!message) throw new UsageError("`wbc done` needs the commit's subject");
-      if (!values.model) throw new UsageError("`wbc done` needs --model, the name of the model doing the work");
-      if (!files.length) throw new UsageError("`wbc done` needs the files to commit, after --");
-      const { why, model, effort } = values;
-      return { command, changes: true, message, why, model, files, ...(effort ? { effort } : {}) };
-    }
-    case undefined:
-      throw new UsageError("say what to do");
-    default:
-      throw new UsageError(`there's no \`wbc ${command}\``);
-  }
+export type Command = {
+  /** Its usage lines, each without the leading `wbc`. */
+  usage: string[];
+  options: Options;
+  read: (args: string[]) => Given;
+  run: (caller: Caller, given: Given) => string;
+};
+
+type Shape<T extends Options> = {
+  usage: string | string[];
+  options?: T;
+  /** The most words it takes; none when left out. */
+  most?: number;
+  /** The fewest. */
+  least?: number;
+  /** Whether it takes files after `--`, so a word is never taken for one. */
+  files?: boolean;
+  run: (caller: Caller, given: Given<T>) => string;
+};
+
+/** A command, its options typed for the code that runs it and no one else. */
+export function command<const T extends Options = Record<never, never>>(shape: Shape<T>): Command {
+  const { usage, options = {} as T, most = 0, least = 0, files = false, run } = shape;
+  const read = (args: string[]): Given<T> => {
+    const split = args.indexOf("--");
+    if (split >= 0 && !files) throw new UsageError("this one takes no files after --");
+    const own = split < 0 ? args : args.slice(0, split);
+    const { values, positionals } = attempt(() =>
+      parseArgs({ args: own, options, allowPositionals: true, strict: true }),
+    );
+    if (positionals.length > most) throw new UsageError(`one thing too many: ${positionals.slice(most).join(" ")}`);
+    if (positionals.length < least) throw new UsageError("something it needs is missing");
+    return { words: positionals, flags: values as Values<T>, files: split < 0 ? [] : args.slice(split + 1) };
+  };
+  const lines = typeof usage === "string" ? [usage] : usage;
+  return { usage: lines, options, read: read as Command["read"], run: run as Command["run"] };
 }
 
-type Options = NonNullable<NonNullable<Parameters<typeof parseArgs>[0]>["options"]>;
-
-function options<const T extends Options>(args: string[], options: T, most: number) {
-  const parsed = attempt(() => parseArgs({ args, options, allowPositionals: true, strict: true }));
-  if (parsed.positionals.length > most) {
-    throw new UsageError(`one thing too many: ${parsed.positionals.slice(most).join(" ")}`);
-  }
-  return parsed;
-}
+/** An option given any number of times, one given once, and one that's there or not. */
+export const many = { type: "string", multiple: true, default: [] as string[] } as const;
+export const text = { type: "string" } as const;
+export const flag = { type: "boolean", default: false } as const;
 
 function attempt<T>(parse: () => T): T {
   try {

@@ -23,7 +23,7 @@ Each skill calls the CLI for the host it's working with, so install only the one
 - [GitLab CLI](https://gitlab.com/gitlab-org/cli/-/blob/main/docs/installation_options.md) (`glab`) 1.115 or later for GitLab merge requests and issues. `review` needs 1.122 or later, and so do `build` and `daily` when they read review comments.
 - [Atlassian CLI](https://developer.atlassian.com/cloud/acli/guides/install-acli/) (`acli`) for Jira work items.
 - [jq](https://jqlang.org/download/) for `review`, `daily`, `release`, `setup` and anything on GitLab.
-- [Node.js](https://nodejs.org/en/download) 22.18 or later (on the 23 line, 23.6), which runs `wbc`, the command that keeps a skill's place. Its `npx` also runs markdownlint on the Markdown the skills write. A file your repo commits follows the repo's own markdownlint config if it has one.
+- [Node.js](https://nodejs.org/en/download) 22.18 or later (on the 23 line, 23.6) for nearly every skill. It runs `wbc`, the command they share for whatever has to come out the same every time, like finding a repo's specs or cleaning up after a merge. Its `npx` also runs markdownlint on the Markdown the skills write. A file your repo commits follows the repo's own markdownlint config if it has one.
 - [Obsidian](https://obsidian.md/download) 1.12 or later, only if you want the skills to use its command-line tool in your knowledge vault. The vault works as plain Markdown without it.
 
 `/wbc:setup` checks which of these you have, whether you're logged in, and whether your git and Node are new enough.

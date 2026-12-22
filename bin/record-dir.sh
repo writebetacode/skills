@@ -1,6 +1,6 @@
 #!/bin/sh
 # Prints the folder in your knowledge vault (vault-root.sh) where a skill keeps its records of one area: <vault>/plans,
-# <vault>/research or <vault>/reviews/<repo-name.sh's name>, made on --write.
+# <vault>/research or <vault>/reviews/<the repo's name, per `wbc repo name`>, made on --write.
 # Exit 2: no vault is set (/wbc:setup makes one) or it can't be reached, said on stderr.
 # Usage: record-dir.sh [--write] <area> [path]
 write=
@@ -17,7 +17,7 @@ esac
 case $area in
   plan) dir=$vault/plans ;;
   research) dir=$vault/research ;;
-  reviews) name=$("$(dirname "$0")/repo-name.sh" "${path:-.}") || exit 1; dir=$vault/reviews/$name ;;
+  reviews) name=$("$(dirname "$0")/wbc" repo name "${path:-.}") || exit 1; dir=$vault/reviews/$name ;;
 esac
 [ -z "$write" ] || mkdir -p "$dir" || { echo "can't make $dir" >&2; exit 1; }
 echo "$dir"

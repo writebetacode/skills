@@ -3,7 +3,7 @@
 # the same cases. trust_flag <dir> <repo>: prints --trust-plugin when <dir> is a worktree of <repo>, its own code.
 old_text() {
   ot_repo=$1 ot_dir=${TMPDIR:-/tmp}/$(basename "$1")-old-text
-  ot_base=$("$ot_repo/bin/default-branch.sh" "$ot_repo") || return 1
+  ot_base=$("$ot_repo/bin/wbc" repo default-branch "$ot_repo") || return 1
   git -C "$ot_repo" fetch -q origin "$ot_base" || return 1
   if [ -d "$ot_dir" ]; then
     # Forced: its evals/ is this branch's copy, which the checkout would otherwise refuse to overwrite.

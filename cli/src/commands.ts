@@ -1,0 +1,92 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { BRANCH } from "./branch-commands.ts";
+import { done } from "./done.ts";
+import { lintFiles } from "./lint.ts";
+import { next } from "./next.ts";
+import { REPO } from "./repo-commands.ts";
+import { PLUGIN, Refused } from "./shell.ts";
+import { start } from "./start.ts";
+import { type Command, command, flag, many, text, UsageError } from "./usage.ts";
+
+/** Every command, by the one or two words that name it. */
+export const COMMANDS: Record<string, Command> = {
+  next: command({ usage: "next [<plan>]", most: 1, run: (caller, { words: [plan] }) => next(caller, plan) }),
+  start: command({
+    usage: [
+      "start <plan> (--check '<command>'… | --no-checks)",
+      "start <type>/[<ticket>-]<name> --criterion '<what's true once it's done>'… (--check '<command>'… | --no-checks)",
+    ],
+    options: { check: many, criterion: many, "no-checks": flag },
+    most: 1,
+    run: (caller, { words: [what], flags }) => {
+      if (!what) throw new UsageError("`wbc start` needs a plan, or a branch for a request with no plan");
+      if (flags["no-checks"] && flags.check.length) throw new UsageError("--no-checks goes with no --check");
+      if (!flags["no-checks"] && !flags.check.length)
+        throw new UsageError(
+          "`wbc start` needs a --check for each of the repo's checks, or --no-checks if it has none",
+        );
+      return start(caller, { what, checks: flags.check, criteria: flags.criterion });
+    },
+  }),
+  done: command({
+    usage: [
+      "done '<type>[!]: <Summary>' [--why '<why>']… --model '<name>' [--effort <level>] -- <file>…",
+      "done --no-changes",
+    ],
+    options: { why: many, model: text, effort: text, "no-changes": flag },
+    most: 1,
+    files: true,
+    run: (caller, { words: [message], flags, files }) => {
+      const { why, model, effort } = flags;
+      if (flags["no-changes"]) {
+        if (message || files.length) throw new UsageError("--no-changes goes with no message and no files");
+        return done(caller, { changes: false });
+      }
+      if (!message) throw new UsageError("`wbc done` needs the commit's subject");
+      if (!model) throw new UsageError("`wbc done` needs --model, the name of the model doing the work");
+      if (!files.length) throw new UsageError("`wbc done` needs the files to commit, after --");
+      return done(caller, { changes: true, message, why, model, files, ...(effort ? { effort } : {}) });
+    },
+  }),
+  lint: command({
+    usage: "lint <file>…",
+    least: 1,
+    most: Number.POSITIVE_INFINITY,
+    run: ({ cwd }, { words }) => {
+      const left = lintFiles(cwd, words);
+      if (left.length) throw new Refused(left.join("\n"));
+      return "";
+    },
+  }),
+  "--version": command({
+    usage: "--version",
+    run: () => {
+      const { version } = JSON.parse(readFileSync(join(PLUGIN, ".claude-plugin/plugin.json"), "utf8"));
+      return `wbc ${version} (Node ${process.version})`;
+    },
+  }),
+  ...REPO,
+  ...BRANCH,
+};
+
+/** The command that a line's first words name, and the rest of it. */
+export function find(args: string[]): { command: Command; rest: string[] } | undefined {
+  for (const words of [2, 1]) {
+    const name = args.slice(0, words).join(" ");
+    const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
+    if (command && args.length >= words) return { command, rest: args.slice(words) };
+  }
+  return undefined;
+}
+
+/** How the commands that share a first word are used, or all of them when it names none. */
+export function usage([first = ""]: string[]): string {
+  const names = Object.keys(COMMANDS);
+  const pair = (name: string) => name.includes(" ");
+  const group = names.filter((name) => name.split(" ")[0] === first);
+  // Those that keep a place go together, sharing no word.
+  const shown = !group.length ? names : group.some(pair) ? group : names.filter((name) => !pair(name));
+  const lines = shown.flatMap((name) => COMMANDS[name]?.usage ?? []);
+  return lines.map((line, i) => `${i ? "      " : "usage:"} wbc ${line}`).join("\n");
+}

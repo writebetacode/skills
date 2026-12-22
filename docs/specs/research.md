@@ -42,7 +42,7 @@ Findings live in the research folder, not in a plan's, because you hand them ove
 
 It asks you only what nothing it can reach would answer. It reads the logs, error trackers and databases you've listed for it, and redacts secrets and personal data from everything it writes.
 
-The throwaway copy a proof runs in is made by a shared script, and when the bug lives in your uncommitted work, the copy carries that work, staged, unstaged and new files alike, without touching your checkout. Made by hand, copies missed staged changes or new files, and some ways of making one moved or committed your work.
+The throwaway copy a proof runs in is made by a shared command, and when the bug lives in your uncommitted work, the copy carries that work, staged, unstaged and new files alike, without touching your checkout. Made by hand, copies missed staged changes or new files, and some ways of making one moved or committed your work.
 
 ## What it promises
 

@@ -15,7 +15,7 @@ back=
 plan=$1
 [ -f "$plan/status.md" ] || { echo "no status.md in $plan" >&2; exit 2; }
 top=$(git rev-parse --show-toplevel) || exit 2
-main=$("$(dirname "$0")/main-checkout.sh") || exit 2
+main=$("$(dirname "$0")/wbc" repo main) || exit 2
 name=$(basename "$main")
 # One line per entry for this repo: <area> <commit> <path>
 entries=$("$(dirname "$0")/vault-plan-specs.sh" list "$plan" "$name" | awk '{ print $1, $3, $4 }') || exit 2
@@ -32,7 +32,7 @@ EOF
   exit 0
 fi
 
-default=$("$(dirname "$0")/default-branch.sh") || exit 2
+default=$("$(dirname "$0")/wbc" repo default-branch) || exit 2
 if git remote get-url origin > /dev/null 2>&1; then
   git fetch --quiet origin "$default" || { echo "couldn't fetch $default from origin" >&2; exit 2; }
   base=origin/$default

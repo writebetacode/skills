@@ -4,15 +4,15 @@
 # PR; `limit <checkout>` when GitHub's list came back full, so some may be missing; `not-checked <checkout>: <why>`
 # for a repo whose host it can't tell or whose list it can't read. A repo with no origin is skipped.
 # Usage: update-prs.sh
-# Absolute, since it runs host.sh from inside each repo.
-bin=$(cd "$(dirname "$0")/../../bin" && pwd -P)
+bin=$(dirname "$0")/../../bin
 "$(dirname "$0")/active-repos.sh" | while IFS= read -r checkout; do
-  host=$(cd "$checkout" && "$bin/host.sh" 2>/dev/null)
-  case $? in 0) ;; 2) continue ;; *) echo "not-checked $checkout: can't tell whether origin is on GitHub or GitLab"; continue ;; esac
+  host=$("$bin/wbc" repo host "$checkout" 2>/dev/null) ||
+    { echo "not-checked $checkout: can't tell whether origin is on GitHub or GitLab"; continue; }
+  [ "$host" != none ] || continue
   url=$(git -C "$checkout" remote get-url origin)
   # git@host:a/b.git, ssh://git@host:22/a/b, https://user@host/a/b.git → host and a/b
   hp=$(printf '%s\n' "$url" | sed -E 's#^[a-z+]+://##; s#^[^@/]*@##; s#:[0-9]+/#/#; s#:#/#; s#\.git/?$##; s#/+$##')
-  name=$(cd "$checkout" && "$bin/host.sh" --name) path=${hp#*/}
+  name=$("$bin/wbc" repo host --name "$checkout") path=${hp#*/}
   err=$(mktemp "${TMPDIR:-/tmp}/wbc.XXXXXX") || exit 1
   if [ "$host" = github ]; then
     # GitHub Enterprise by its host; github.com, or a name with no dot (an SSH alias ssh -G left as it was), by owner/name.

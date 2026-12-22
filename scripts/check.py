@@ -3,7 +3,7 @@
 orphan files, agents and bin/ scripts, executable scripts run only from bin/ or their own skill, description budgets,
 SKILL.md length and files read only through a sibling (both only warn), pointers to another skill's rules, no
 hardcoded spec folder, Markdown templates and the vault presets vs markdownlint (no npx: skipped), a template for
-each kind the presets' guide names, skills writing records (record-dir.sh --write) running lint-md.sh,
+each kind the presets' guide names, skills writing records (record-dir.sh --write) running wbc lint,
 every skill opening with the voice line, the compaction line in each skill with sibling files, the subagent line in
 each skill that starts one, each vault line word for word, proposed-improvement statuses, each eval case tagged with a
 skill and each skill with a case, this repo's specs holding intent: no acceptance criteria, at most a 10-minute
@@ -111,7 +111,7 @@ def check_skills():
                 errors.append(f"{rel}: links to missing {os.path.relpath(target, root)}")
             linked.add(target.resolve())
         if "docs/specs" in t:  # repos keep specs elsewhere too: docs/superpowers/specs, openspec/specs…
-            errors.append(f"{rel}: names docs/specs: find a repo's spec folders with bin/specs-dir.sh")
+            errors.append(f"{rel}: names docs/specs: find a repo's spec folders with wbc repo specs")
         if m := re.search(r"(?:as|per) the `[\w-]+` skill \w+", t):
             errors.append(f"{rel}: '{m.group(0)}' points at a skill that may not be loaded: invoke that skill, or inline the rule")
         fm = re.match(r"---\n(.*?)\n---\n", t, re.S)
@@ -130,7 +130,7 @@ def check_skills():
     for f in sorted(p for p in [*root.glob("skills/*/*"), *root.glob(".claude/skills/*/*"), *root.glob("bin/*")]
                     if p.is_file() and p.suffix != ".md"):
         check_runs(f, [f.parent / l for l in re.findall(r'\$\(dirname "\$0"\)/([\w./-]+\w)', f.read_text())], ran)
-    for f in sorted(root.glob("cli/src/*.ts")):  # wbc runs a shared script as script("name.sh")
+    for f in sorted(root.glob("cli/src/**/*.ts")):  # wbc runs a shared script as script("name.sh")
         check_runs(f, [root / "bin" / l for l in re.findall(r'\bscript\("([\w.-]+)"', f.read_text())], ran)
     for f in sorted(root.glob("bin/*")):
         if f.resolve() not in ran:
@@ -198,11 +198,11 @@ def check_vault_line():
 
 def check_markdown():
     """Skills write files from their templates, so a template that fails markdownlint fails in every file made from it;
-    a skill writing records (record-dir.sh --write) that never runs lint-md.sh leaves them all unlinted."""
+    a skill writing records (record-dir.sh --write) that never runs wbc lint leaves them all unlinted."""
     for d in sorted([*ROOT.glob("skills/*/"), *ROOT.glob(".claude/skills/*/")]):
         t = "".join(f.read_text() for f in sorted(d.glob("*.md")))
-        if "record-dir.sh --write" in t and "bin/lint-md.sh" not in t:
-            errors.append(f"{d.relative_to(ROOT)}: writes record files but never runs bin/lint-md.sh")
+        if "record-dir.sh --write" in t and "bin/wbc lint" not in t:
+            errors.append(f"{d.relative_to(ROOT)}: writes record files but never runs bin/wbc lint")
     if not shutil.which("npx"):
         print("· npx not installed: templates go unlinted", flush=True)
         return
@@ -232,7 +232,7 @@ def check_markdown():
         cfg = json.loads(re.sub(r"^\s*//.*$", "", (ROOT / ".markdownlint-cli2.jsonc").read_text(), flags=re.M))
         cfg["config"]["MD033"] = False
         Path(tmp, ".markdownlint-cli2.jsonc").write_text(json.dumps(cfg))
-        pin = re.search(r"markdownlint-cli2@[\d.]+", (ROOT / "bin/lint-md.sh").read_text())[0]
+        pin = re.search(r"markdownlint-cli2@[\d.]+", (ROOT / "cli/src/lint.ts").read_text())[0]
         r = subprocess.run(["npx", "--yes", pin, *(f":{n}" for n in where)], cwd=tmp, capture_output=True, text=True,
                            timeout=120)
     hits = list(re.finditer(r"^(\d+\.md):(\d+)\S* (?:error )?(.*)$", r.stderr, re.M))
@@ -345,19 +345,21 @@ def check_cli():
                 errors.append(f"cli: {name} fails:\n" + "\n".join((r.stdout + r.stderr).strip().splitlines()[-40:]))
 
 
+# Those that wait on other programs, side by side.
+slow = [check_cli]
 if "--cli" not in sys.argv:
-    check_cli_flags()
     check_skills()
     check_voice()
     check_compact_line()
     check_subagent_line()
     check_vault_line()
-    check_markdown()
     check_presets()
     check_proposals()
     check_evals()
     check_specs()
-check_cli()
+    slow += [check_cli_flags, check_markdown]
+with ThreadPoolExecutor() as pool:
+    list(pool.map(lambda check: check(), slow))
 for e in errors:
     print(f"✗ {e}", flush=True)
 print(f"{len(errors)} problem(s)" if errors else "✓ all skill checks pass")

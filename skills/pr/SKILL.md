@@ -7,12 +7,12 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → say there's no `origin` remote; stop; 1 → ask); remote commands only per [github.md](github.md) or [gitlab.md](gitlab.md). Base: the caller's (stacking), else an existing PR's own (`view`), else `${CLAUDE_PLUGIN_ROOT}/bin/default-branch.sh`.
+Host: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo host` (`none` → say there's no `origin` remote; stop; exit 1 → ask); remote commands only per [github.md](github.md) or [gitlab.md](gitlab.md). Base: the caller's (stacking), else an existing PR's own (`view`), else `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo default-branch`.
 
 **Open** (the branch has an open one → update it). On the base branch → say it needs its own branch; stop.
 
 1. Push, never forced; rejected → say why; stop. Uncommitted changes → say they aren't in it.
-2. Title: the caller's, else the style of recent merged titles (`merged`); none clear → conventional, ticket from `${CLAUDE_PLUGIN_ROOT}/bin/branch-ticket.sh`: ✓ `fix(#142): Stop double-charging empty carts`.
+2. Title: the caller's, else the style of recent merged titles (`merged`); none clear → conventional, ticket from `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo ticket` (`none` → left out): ✓ `fix(#142): Stop double-charging empty carts`.
 3. Body, wrapped in `<!-- pr-body:start -->` and `<!-- pr-body:end -->`, in a temp file outside the repo: the repo's PR/MR template filled in, else:
 
    ```

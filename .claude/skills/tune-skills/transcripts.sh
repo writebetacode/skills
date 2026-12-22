@@ -118,7 +118,7 @@ resolve_agy_cwd() {
     else continue
     fi
     [ -n "$first_dir" ] || first_dir=$dir
-    if repo=$("$bin_dir/main-checkout.sh" "$dir" 2>/dev/null); then
+    if repo=$("$bin_dir/wbc" repo main "$dir" 2>/dev/null); then
       printf '%s' "$repo"
       return
     fi

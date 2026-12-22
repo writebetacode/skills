@@ -110,7 +110,7 @@ resolve_agy_line() {
       else continue
       fi
       [ -n "$first_dir" ] || first_dir=$dir
-      if repo=$("$bin_dir/main-checkout.sh" "$dir" 2>/dev/null); then
+      if repo=$("$bin_dir/wbc" repo main "$dir" 2>/dev/null); then
         [ -n "$first_repo" ] || first_repo=$repo
         repos=${repos:+$repos$'\036'}$repo
       fi
@@ -147,9 +147,9 @@ commits() {
     printf '%s\n' "$lines" | cut -f2 | tr '\036' '\n'
   fi
   "$script_dir/active-repos.sh" 7 2>/dev/null || true
-  "$bin_dir/main-checkout.sh" . 2>/dev/null || true
+  "$bin_dir/wbc" repo main . 2>/dev/null || true
 } | while IFS= read -r cwd; do
-  if [ -n "$cwd" ] && [ -d "$cwd" ]; then "$bin_dir/main-checkout.sh" "$cwd" 2>/dev/null || true; fi
+  if [ -n "$cwd" ] && [ -d "$cwd" ]; then "$bin_dir/wbc" repo main "$cwd" 2>/dev/null || true; fi
 done | sort -u | while IFS= read -r repo; do
   email=$(git -C "$repo" config user.email) || continue
   log=$(git -C "$repo" log --all --since="$day 00:00:00" --author="$email" --date=format-local:%F --format='%ad %h %s' |

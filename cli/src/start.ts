@@ -1,10 +1,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { newBranch } from "./branch.ts";
+import { lintFiles } from "./lint.ts";
 import { stepOf } from "./next.ts";
 import { findPlan, isPlan } from "./place.ts";
 import { baseOf, checkoutOf, type Plan, type Pr, readPlan, type State, workOf } from "./plan.ts";
+import { defaultBranch, hasBranch, mainCheckout } from "./repo.ts";
 import { checkLines, clearGone, requestOn, writeRequest } from "./request.ts";
-import { ask, type Caller, changes, git, mainCheckout, quote, Refused, runCheck, script } from "./shell.ts";
+import { ask, type Caller, changes, git, quote, Refused, runCheck, script } from "./shell.ts";
 import * as steps from "./steps.ts";
 import { UsageError } from "./usage.ts";
 
@@ -67,16 +70,15 @@ function startRequest(caller: Caller, branch: string, criteria: string[], checks
  */
 function onBranch<T>(top: string, branch: string, base: string | undefined, work: (from: string) => T): T {
   const was = ask(["branch", "--show-current"], top);
-  if (was === branch) return work(base ?? script("default-branch.sh", [], top).out.trim());
-  if (git(["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], top).code === 0) {
+  if (was === branch) return work(base ?? defaultBranch(top));
+  if (hasBranch(branch, top)) {
     const go = `git switch ${quote(branch)}`;
     throw new Refused(`branch ${branch} already exists here. Meant for this work → \`${go}\`, same command again.`);
   }
   const back = was ? ["switch", "-q", was] : ["switch", "-q", "--detach", ask(["rev-parse", "HEAD"], top)];
-  const made = script("new-branch.sh", base ? [branch, base] : [branch], top);
-  if (made.code) throw new Refused(made.err.trim());
+  const from = newBranch(top, branch, base);
   try {
-    return work(made.out.trim().split(" from ").at(-1) ?? "");
+    return work(from);
   } catch (error) {
     const left = git(back, top).code === 0 && git(["branch", "-q", "-D", branch], top).code === 0;
     if (!left && error instanceof Refused) error.message += `\n${branch} is still here: git wouldn't go back.`;
@@ -121,9 +123,9 @@ function shipSpecs(plan: Plan, top: string): string {
   if (sync.code) throw new Refused(sync.err.trim());
   const files = sync.out.split("\n").filter(Boolean);
   if (!files.length) return "";
-  const lint = script("lint-md.sh", files, top);
+  const left = lintFiles(top, files);
   script("sync-specs.sh", ["--back", plan.folder], top);
-  return lint.code ? lint.err.trim() : "";
+  return left.join("\n");
 }
 
 /** A PR begun already may hold leftover work that fails a check, so only that each command exists is judged. */

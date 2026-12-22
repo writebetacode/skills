@@ -15,9 +15,9 @@ A dependency upgrade outgrowing one PR → say so; stop: the user's, never `plan
 
 Plan: build from its specs and the PR's ticket, never `research/`, `findings.md` or the tracker.
 
-Remote commands only from the repo's host's tables, per `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` there (exit 2 → no host: local only; exit 1 → ask): [../pr/github.md](../pr/github.md) or [../pr/gitlab.md](../pr/gitlab.md); `threads`, `comments`, `reply`: [../review/github.md](../review/github.md) or [../review/gitlab.md](../review/gitlab.md). An MR seen merged (`view`) → `status.md` `merged`.
+Remote commands only from the repo's host's tables, per `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo host` there (`none` → local only; exit 1 → ask): [../pr/github.md](../pr/github.md) or [../pr/gitlab.md](../pr/gitlab.md); `threads`, `comments`, `reply`: [../review/github.md](../review/github.md) or [../review/gitlab.md](../review/gitlab.md). An MR seen merged (`view`) → `status.md` `merged`.
 
-After writing or editing a `.md` file in the plan folder or a spec folder: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
+After writing or editing a `.md` file in the plan folder or a spec folder: `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`; fix what it prints, rerun until clean.
 
 Vault (a `## Vault` section in the loaded `~/.claude/CLAUDE.md`; none → skip): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says, then this skill's next step in the same turn. Its rules already in context → follow them, reading the file they name for that step; don't invoke it again.
 
@@ -32,6 +32,6 @@ After a compaction, read again each file your current step names before going on
 
 Exit 1 or 2 → what it says: yours to fix → fix it, same command again; else stop with its words. Exit 3 → stop with its words.
 
-Go: no `origin` → `${CLAUDE_SKILL_DIR}/merge-local.sh <branch> <base>`, both as the stop names them (exit 1 → its words; stop), a plan's PR → `merged` in `status.md`, a tag only when asked; say what it printed. Then plan → the next PR, by the stop's command, unasked; none left → [finish.md](finish.md). Else, with an `origin`: a request → `pr` skill: open; then [land.md](land.md).
+Go: no `origin` → `${CLAUDE_PLUGIN_ROOT}/bin/wbc branch merge <branch> <base>`, both as the stop names them (exit 1 → its words; stop), a plan's PR → `merged` in `status.md`, a tag only when asked; say what it printed. Then plan → the next PR, by the stop's command, unasked; none left → [finish.md](finish.md). Else, with an `origin`: a request → `pr` skill: open; then [land.md](land.md).
 
 Changes asked at a stop: within the ticket → test first, as a task's, then `wbc done`; no review; later unbuilt tasks they reshape updated. One there or in a thread changing a ticket's what, why or ACs or a spec, or outgrowing one PR → stop; `plan` (revise; new for a request); resume once approved.

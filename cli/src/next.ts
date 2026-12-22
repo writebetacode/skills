@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { findPlan } from "./place.ts";
 import { baseOf, checkoutOf, type Plan, type Pr, specsOf, workOf } from "./plan.ts";
-import { ask, type Caller, changes, git, script } from "./shell.ts";
+import { defaultBranch } from "./repo.ts";
+import { ask, type Caller, changes, git } from "./shell.ts";
 import * as steps from "./steps.ts";
 
 /** The one step that comes next, worked out from the plan's files, the branch and its uncommitted work. */
@@ -21,7 +22,7 @@ export function stepOf(caller: Caller, plan: Plan): string {
     const hasOrigin = git(["remote", "get-url", "origin"], at.top).code === 0;
     return steps.stop(at, {
       next: todo && whereIs(caller, plan, todo),
-      mergeInto: hasOrigin ? undefined : script("default-branch.sh", [], at.top).out.trim(),
+      mergeInto: hasOrigin ? undefined : defaultBranch(at.top),
     });
   }
   if (todo) return steps.start(whereIs(caller, plan, todo), "not started");

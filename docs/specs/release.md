@@ -48,7 +48,7 @@ A release still under way stops a new run too: a release branch still there, or 
 
 A repo with no `origin` remote can't be released, and neither can one on GitLab. Everything released this way lives on GitHub, and GitLab releases can come back if that changes.
 
-Every step of a release that comes out the same every time runs as a script: working out the version and whether a release is already under way or tagged, writing the changelog section, setting the version files, tagging, and pulling out the notes. The model writes only the theme. A step done by hand comes out a little differently on each run and each model, and the hand-built ones are where releases went wrong: a missed version file, a reworded subject, empty notes.
+Every step of a release that comes out the same every time runs as a `wbc` command: working out the version and whether a release is already under way or tagged, writing the changelog section, setting the version files, tagging, and pulling out the notes. The model writes only the theme. A step done by hand comes out a little differently on each run and each model, and the hand-built ones are where releases went wrong: a missed version file, a reworded subject, empty notes.
 
 ## What it leaves out
 

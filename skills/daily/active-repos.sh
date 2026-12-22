@@ -1,7 +1,7 @@
 #!/bin/sh
 # Prints the repos you're active in, one main checkout per line, deduplicated: the main checkouts of the folders your
 # Claude Code or Antigravity CLI sessions ran in over the past <days> (default 7; temp folders skipped), plus each path
-# listed under "## Related repos" in those checkouts' CLAUDE.md and CLAUDE.local.md (bin/related-repos.sh). Silently
+# listed under "## Related repos" in those checkouts' CLAUDE.md and CLAUDE.local.md (`wbc repo related`). Silently
 # skips whichever sessions folder doesn't exist, failing only when neither does.
 # Usage: active-repos.sh [days]
 days=${1:-7}
@@ -40,13 +40,13 @@ raw_paths() {
 }
 
 checkouts=$(raw_paths | grep -Ev '^(/private)?/(tmp|var/folders)/' | sort -u |
-  while IFS= read -r cwd; do "$bin_dir/main-checkout.sh" "$cwd" 2>/dev/null; done | sort -u)
+  while IFS= read -r cwd; do "$bin_dir/wbc" repo main "$cwd" 2>/dev/null; done | sort -u)
 
 {
   printf '%s\n' "$checkouts"
   printf '%s\n' "$checkouts" | while IFS= read -r repo; do
     [ -n "$repo" ] || continue
-    "$bin_dir/related-repos.sh" "$repo" 2>/dev/null | cut -f2 |
-      while IFS= read -r p; do "$bin_dir/main-checkout.sh" "$p" 2>/dev/null; done
+    "$bin_dir/wbc" repo related "$repo" 2>/dev/null | cut -f2 |
+      while IFS= read -r p; do "$bin_dir/wbc" repo main "$p" 2>/dev/null; done
   done
 } | grep -v '^$' | sort -u

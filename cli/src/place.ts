@@ -1,7 +1,8 @@
 import { basename, isAbsolute, resolve } from "node:path";
 import { activePlans, isWritten, type Plan, readPlan } from "./plan.ts";
+import { mainCheckout } from "./repo.ts";
 import { requestOn } from "./request.ts";
-import { type Caller, git, mainCheckout, quote, Refused, same } from "./shell.ts";
+import { type Caller, git, quote, Refused, same } from "./shell.ts";
 
 /** The plan meant: the one named; else the one whose branch is checked out; else the only active one. */
 export function findPlan(caller: Caller, named: string | undefined): Plan {

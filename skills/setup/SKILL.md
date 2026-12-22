@@ -10,10 +10,10 @@ After a compaction, read again each file your current step names before going on
 
 Ask via `same-page`. Never install or log in yourself: give them the command to run with `!`. Write nothing before the user confirms step 9's changes, shown in full outside `same-page`.
 
-A repo's files go in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh <path>`, failing → skip that path, saying why. `~/.claude/`: `$CLAUDE_CONFIG_DIR` if set.
+A repo's files go in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo main <path>`, failing → skip that path, saying why. `~/.claude/`: `$CLAUDE_CONFIG_DIR` if set.
 
-1. Repos: this one, paths the user names, or each repo up to two levels under a folder they name (`find <folder> -maxdepth 3 -name .git -type d`); rerun → also those `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh <repo>` prints.
-2. Tools: git 2.38+, jq, npx, Node 22.18+ (`${CLAUDE_PLUGIN_ROOT}/bin/wbc --version`; exit 3 → its words, how to update included), and each host's CLI logged in, the host per repo from `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → none; exit 1 → ask) and its host name (`host.sh --name`, which sees through SSH aliases); Jira's if they use it (ask).
+1. Repos: this one, paths the user names, or each repo up to two levels under a folder they name (`find <folder> -maxdepth 3 -name .git -type d`); rerun → also those `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo related <repo>` prints.
+2. Tools: git 2.38+, jq, npx, Node 22.18+ (`${CLAUDE_PLUGIN_ROOT}/bin/wbc --version`; exit 3 → its words, how to update included), and each host's CLI logged in, the host per repo from `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo host` (exit 1 → ask) and its host name (`wbc repo host --name`, which sees through SSH aliases); Jira's if they use it (ask).
    - `gh auth status --hostname <host>`; `gh auth login --hostname <host> --web`
    - `glab auth status --hostname <host>`; `glab auth login --hostname <host> --web`
    - `acli jira auth status`; `acli jira auth login --web`; <https://developer.atlassian.com/cloud/acli/>
@@ -34,7 +34,7 @@ A repo's files go in its main checkout: `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout
 8. Claude Code settings: Settings below.
 9. Show every change, file by file, each line it adds as written. Confirmed → write in this order, stopping at a failed write:
    1. `git -C <repo> check-ignore -q CLAUDE.local.md` fails anywhere → ask once, then add `CLAUDE.local.md` to `git config --global --includes --path core.excludesFile`; unset → give them a `!` command adding it to `${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore`.
-   2. Each main checkout's `CLAUDE.local.md`, a section at a time: `${CLAUDE_SKILL_DIR}/add-lines.sh <file> '<heading>'`, its lines in a quoted heredoc. A repo listed by name there or in `CLAUDE.md` gets no line; a listed path that no longer resolves → the same-named repo's path from this run, by Edit (none, or stale in `CLAUDE.md` → tell them). Then `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>` until clean.
+   2. Each main checkout's `CLAUDE.local.md`, a section at a time: `${CLAUDE_SKILL_DIR}/add-lines.sh <file> '<heading>'`, its lines in a quoted heredoc. A repo listed by name there or in `CLAUDE.md` gets no line; a listed path that no longer resolves → the same-named repo's path from this run, by Edit (none, or stale in `CLAUDE.md` → tell them). Then `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>` until clean.
    3. The vault's layout and hubs.
    4. `~/.claude/CLAUDE.md`; refused → its sections to paste.
    5. Settings, then tool hubs.

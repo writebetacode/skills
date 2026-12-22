@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { mainCheckout } from "./repo.ts";
 import { NO_CHECKS, nameOf } from "./request.ts";
-import { git, mainCheckout, Refused, same, script } from "./shell.ts";
+import { git, Refused, same, script } from "./shell.ts";
 
 // A plan's files, as skills/plan/SKILL.md and skills/plan/tasks.md lay them out. They're the only record of where it
 // stands, so everything here is read afresh each time.

@@ -34,7 +34,7 @@ Proving means writing tests, so it writes only in that throwaway copy: your chec
 
 It only sees new or changed findings. One a re-review carries over unchanged was proved when it was new, and you may have edited it since.
 
-Where running something settles a finding, it runs in one throwaway copy of the checkout carrying the change's uncommitted and new files, made by the same shared script `research` uses, so neither ever touches the work under review.
+Where running something settles a finding, it runs in one throwaway copy of the checkout carrying the change's uncommitted and new files, made by the same shared command `research` uses, so neither ever touches the work under review.
 
 ## Promises
 

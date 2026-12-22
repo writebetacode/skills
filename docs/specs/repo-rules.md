@@ -18,7 +18,7 @@ Every agreed request goes through `plan` and then `build`, a tune of the skills 
 
 Each area has one spec in `docs/specs/`, written to `plan`'s spec rules: the intent behind the area, so someone new to it months from now can pick it up. That means what it is, why it exists, the choices behind it and why, and the promises it keeps. A spec holds no acceptance criteria, since those belong to tickets and change as the code does, and it stays a 10-minute read at most. `scripts/check.py` checks both here.
 
-A change to what a skill, agent, script or repo rule does updates its spec in the same commit. A spec left for later usually isn't updated, and `review` and `plan` hold new work to specs, so a drifted one misleads them.
+A change to what a skill, agent, command or repo rule does updates its spec in the same commit, unless a plan wrote that spec already: then it's on the branch from the start. A spec left for later usually isn't updated, and `review` and `plan` hold new work to specs, so a drifted one misleads them.
 
 ## Changes are proven by the evals
 
@@ -32,11 +32,11 @@ Every case runs on Haiku, never moved off it: passing on the cheapest model is t
 
 ## Writing here
 
-Text an agent reads follows `prompt-writer`; text people read follows `voice`. Each fact lives in one place, except a rule every skill needs, which is either one shared script they all run or an identical line in each skill that `scripts/check.py` checks word for word. Ideas for new skills or features go to `docs/proposed-improvements.md` with your verdict, and one you've rejected is never proposed again.
+Text an agent reads follows `prompt-writer`; text people read follows `voice`. Each fact lives in one place, except a rule every skill needs, which is either one command they all run or an identical line in each skill that `scripts/check.py` checks word for word. Ideas for new skills or features go to `docs/proposed-improvements.md` with your verdict, and one you've rejected is never proposed again.
 
-A step that comes out the same every time is a script the skill runs, never prose the model carries out; a step that's partly judgment splits, the script doing the rest. Prose steps came out a little differently each run and on each model, and the slips were silent: an empty release, a dropped co-author.
+A step that comes out the same every time is a `wbc` command the skill runs, never prose the model carries out; a step that's partly judgment splits, the command doing the rest. Prose steps came out a little differently each run and on each model, and the slips were silent: an empty release, a dropped co-author.
 
-`wbc`, the command that keeps a skill's place, is the one part of the repo that's a program and not a script, and it's held to more. Its behaviour is covered by its own tests, it needs no packages to run, and the tools that check it are pinned to exact versions with their lockfile committed. `scripts/check.py` runs all of that. A bug in it stops work that prose would have let a model muddle through, and a tool that updates itself can break a check nobody touched. The lockfile sits beside the command, not at the plugin's root, where Claude Code would install its packages for everyone who has the plugin.
+All of that is one program, `wbc`, and there's no shell beside it: `scripts/check.py` fails a new script anywhere but the launcher that starts it and the evals' scaffolds. Scripts were quick to add and nothing tested them. `wbc` is held to more. Its behaviour is covered by its own tests, a skill can't name a command it doesn't have, it needs no packages to run, and the tools that check it are pinned to exact versions with their lockfile committed. `scripts/check.py` runs all of that. A bug in it stops work that prose would have let a model muddle through, and a tool that updates itself can break a check nobody touched. The lockfile sits beside the command, not at the plugin's root, where Claude Code would install its packages for everyone who has the plugin.
 
 ## What it leaves out
 

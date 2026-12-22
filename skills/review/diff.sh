@@ -20,7 +20,7 @@ if [ -n "$base" ]; then
 elif [ -n "$(git status --porcelain --untracked-files=normal | head -n 1)" ]; then
   start=$(git rev-parse HEAD) || exit 2
 else
-  default=$("$bin/default-branch.sh") || exit 2
+  default=$("$bin/wbc" repo default-branch) || exit 2
   if git remote get-url origin >/dev/null 2>&1; then ref=origin/$default; else ref=$default; fi
   start=$(git merge-base HEAD "$ref") || { echo "HEAD and $ref share no history: no merge-base" >&2; exit 1; }
 fi
