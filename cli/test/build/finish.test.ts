@@ -102,7 +102,6 @@ test("with no remote, the stop's command for the next PR works once the merge ha
   const command = lastLine(w.wbc(["next", "cart-extras"]).stdout);
   assert.equal(w.wbc(["branch", "merge", "feat/cart-extras", "main"], tree).status, 0);
   assert.equal(existsSync(tree), false);
-  w.sh(`sed -i.bak 's/01-cart-extras: committed/01-cart-extras: merged/' '${folder}/status.md'`);
   const { status, stdout, stderr } = w.sh(command);
   assert.equal(status, 0, stderr);
   assert.match(stdout, /cart-extras, PR 2 of 2, task 1 of 2/);

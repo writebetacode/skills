@@ -6,6 +6,7 @@ import { done } from "./build/done.ts";
 import { next } from "./build/next.ts";
 import { approvePlan, openPlan, reopenPlan } from "./build/specs.ts";
 import { start } from "./build/start.ts";
+import { MARKS, mark } from "./build/tick.ts";
 import { DAY } from "./day/commands.ts";
 import { PULL } from "./pulls/commands.ts";
 import { RELEASE } from "./release/commands.ts";
@@ -77,6 +78,12 @@ export const COMMANDS: Record<string, Command> = {
       if (!model) throw new UsageError("`wbc plan approve` needs --model, the name of the model doing the work");
       return approvePlan(caller, plan, { files, model, ...(effort ? { effort } : {}) });
     },
+  }),
+  "plan mark": command({
+    usage: `plan mark <plan> <PR's id> ${MARKS}`,
+    least: 2,
+    most: Number.POSITIVE_INFINITY,
+    run: (caller, { words: [plan = "", id = "", ...words] }) => mark(caller, plan, id, words),
   }),
   lint: command({
     usage: "lint <file>…",

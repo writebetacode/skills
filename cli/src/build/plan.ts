@@ -37,7 +37,8 @@ export type Plan = {
   prs: Pr[];
 };
 
-const LINE = /^- (\S+?)(?: \(.*\))?: (todo|building|committed|open|merged)\b/;
+/** A PR's line in status.md: its id, its ticket when it has one of its own, and its state, `open` with its URL. */
+export const LINE = /^- (\S+?)(?: \((.*)\))?: ((?:todo|building|committed|open|merged)\b.*)/;
 
 /** Whether a plan's folder has its status yet: one still being written has only its note. */
 export const isWritten = (folder: string) => existsSync(join(folder, "status.md"));
@@ -49,7 +50,8 @@ export function readPlan(folder: string): Plan {
   const branch = lines.find((line) => line.startsWith("request: "))?.slice("request: ".length);
   const request = branch !== undefined;
   const prs = lines.flatMap((line): Pr[] => {
-    const [, id, state] = LINE.exec(line) ?? [];
+    const [, id, , whole] = LINE.exec(line) ?? [];
+    const [state] = whole?.split(/\W/) ?? [];
     return id && state ? [{ id, state: state as State, work: readWork(join(folder, "tasks", `${id}.md`)) }] : [];
   });
   const approved = request || lines.some((line) => /^spec: approved\b/.test(line));
@@ -95,6 +97,12 @@ function readWork(file: string): Work | undefined {
       return { number: Number(number), title: title.trim(), text: text.trimEnd(), left };
     }),
   };
+}
+
+export function prOf(plan: Plan, id: string): Pr {
+  const pr = plan.prs.find((each) => each.id === id);
+  if (!pr) throw new Refused(`no PR ${id} in ${plan.name}, only: ${plan.prs.map((each) => each.id).join(", ")}`);
+  return pr;
 }
 
 export function workOf(plan: Plan, pr: Pr): Work {

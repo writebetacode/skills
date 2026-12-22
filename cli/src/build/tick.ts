@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { writeWhole } from "../shell.ts";
-import type { Plan, Pr, Task } from "./plan.ts";
+import { type Caller, locked, writeWhole } from "../shell.ts";
+import { UsageError } from "../usage.ts";
+import { findPlan } from "./place.ts";
+import { LINE, type Plan, type Pr, prOf, type State, type Task } from "./plan.ts";
 
 /** Every file a PR's progress is recorded in. */
 export const recordsOf = ({ folder }: Plan, { id }: Pr) =>
@@ -9,14 +11,56 @@ export const recordsOf = ({ folder }: Plan, { id }: Pr) =>
     existsSync(file),
   );
 
-/** Ticks a task's criteria in its tasks file and its ticket. */
+/** Ticks a task's criteria in its tasks file and its ticket. Neither is any other PR's, so no lock. */
 export function tick(plan: Plan, pr: Pr, { left }: Task): void {
   for (const file of recordsOf(plan, pr)) {
-    const lines = readFileSync(file, "utf8").split("\n");
-    const ticked = lines.map((line) => {
-      const [, text] = /^- \[ \] (.+)$/.exec(line) ?? [];
-      return text !== undefined && left.includes(text) ? `- [x] ${text}` : line;
+    const text = readFileSync(file, "utf8");
+    const lines = text.split("\n").map((line) => {
+      const [, criterion] = /^- \[ \] (.+)$/.exec(line) ?? [];
+      return criterion !== undefined && left.includes(criterion) ? `- [x] ${criterion}` : line;
     });
-    writeWhole(file, ticked.join("\n"));
+    const ticked = lines.join("\n");
+    // status.md has none, and another session may be writing it.
+    if (ticked !== text) writeWhole(file, ticked);
   }
+}
+
+/** Changes a plan's status.md, which every session building the plan writes: read and written under one lock. */
+export function editStatus({ folder }: Plan, edit: (text: string) => string): void {
+  const file = join(folder, "status.md");
+  locked(file, () => writeWhole(file, edit(readFileSync(file, "utf8"))));
+}
+
+type Mark = { state?: State | `open ${string}`; ticket?: string };
+
+/** Puts a PR's state or ticket on its line in status.md, in place of the one there, and gives what the line says. */
+function record(plan: Plan, pr: Pr, { state, ticket }: Mark): string {
+  let said = "";
+  editStatus(plan, (text) =>
+    text.replaceAll(new RegExp(LINE, "gm"), (line, id: string, had: string | undefined, was: string) => {
+      if (id !== pr.id) return line;
+      const beside = ticket ?? had;
+      said = `${id}${beside ? ` (${beside})` : ""}: ${state ?? was}`;
+      return `- ${said}`;
+    }),
+  );
+  return `${plan.name}: ${said}`;
+}
+
+export const setState = (plan: Plan, pr: Pr, state: State): string => record(plan, pr, { state });
+
+export const MARKS = "(open <url> | merged | ticket <key | URL>)";
+
+/** Marks what happened to a plan's PR outside its build: opened, merged or given a ticket. */
+export function mark(caller: Caller, named: string, id: string, [what, value, ...more]: string[]): string {
+  const given = more.length ? undefined : markFrom(what, value);
+  if (!given) throw new UsageError(`a PR is marked ${MARKS}, the URL whole`);
+  const plan = findPlan(caller, named);
+  return record(plan, prOf(plan, id), given);
+}
+
+function markFrom(what: string | undefined, value: string | undefined): Mark | undefined {
+  if (what === "merged" && value === undefined) return { state: "merged" };
+  if (what === "open" && value && /^https?:\/\/\S+$/.test(value)) return { state: `open ${value}` };
+  return what === "ticket" && value && /^[^\s()]+$/.test(value) ? { ticket: value } : undefined;
 }

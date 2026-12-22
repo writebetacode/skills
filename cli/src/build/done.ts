@@ -8,9 +8,8 @@ import { format, type Message } from "./message.ts";
 import { stepOf } from "./next.ts";
 import { findPlan, placeHere } from "./place.ts";
 import { isOld, type Pr, readPlan, specsOf, type Task, workOf } from "./plan.ts";
-import { setState } from "./start.ts";
 import * as steps from "./steps.ts";
-import { recordsOf, tick } from "./tick.ts";
+import { recordsOf, setState, tick } from "./tick.ts";
 
 /** `plan` and `task`: those the step was printed for. */
 export type Done = { plan: string | undefined; task: number | undefined } & (
