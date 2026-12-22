@@ -3,7 +3,8 @@
 #   vault-check.sh <note>   "unresolved <link>" for each link in its text or properties that leads nowhere, and
 #                           "no-hub" when a record or to-do links to no hub (repo, feature, topic, person); a link to
 #                           an idea counts as one, and an idea itself needs none, in a vault with its own
-#                           templates/idea.md, where setup turned ideas on.
+#                           templates/idea.md, where setup turned ideas on. A file that isn't a note (vault-files.sh
+#                           says which) is never read, so nothing can be said of its links: exit 1, saying what it is.
 #   vault-check.sh          What a tidy looks for, across the vault, a line each:
 #                           unresolved <note> <link>; orphan <note> (nothing links to it and it links to nothing, so it
 #                           sits alone in the graph; day notes and the guide aside); duplicate <a> <b> (two hubs whose
@@ -31,6 +32,14 @@ if [ -n "$1" ]; then
   esac
   [ -n "$note" ] || note=$("$(dirname "$0")/vault-note.sh" path "$1") || { echo "no note named $1 in $vault" >&2; exit 1; }
   case $note in "$vault"/*) note=${note#"$vault"/} ;; *) echo "$1 isn't in the vault at $vault" >&2; exit 1 ;; esac
+  case $("$(dirname "$0")/vault-files.sh" "$vault/$note" | cut -f1) in
+    note) kind= ;;
+    work) kind="a record's working file" ;;
+    doc) kind="one of an idea's docs" ;;
+    template) kind="a template" ;;
+    *) kind="a file of another kind" ;;
+  esac
+  [ -z "$kind" ] || { echo "$note is $kind, not a note: nothing to check" >&2; exit 1; }
 fi
 cutoff=$(date -v-90d +%Y-%m-%d 2>/dev/null || date -d '90 days ago' +%Y-%m-%d)
 

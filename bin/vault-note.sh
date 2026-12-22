@@ -18,7 +18,7 @@
 #   move <note> <folder>         Prints the new path. A folder record, or its own note, moves whole. Exit 3: the target
 #                                exists.
 #   archive <record folder>      The folder, its note inside, to completed/<today>-<its name>/ beside it, completed/
-#                                made when missing. Prints the new path; a plan kept in an idea's folder stays there,
+#                                made when missing. Prints the new path; a plan or research in an idea's folder stays,
 #                                its own path printed. Exit 3: the target exists (never moved into it); exit 1: the
 #                                folder is in a completed/ already, or isn't a plan, research or idea folder holding its
 #                                own note.
