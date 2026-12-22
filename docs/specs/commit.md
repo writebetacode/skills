@@ -1,6 +1,6 @@
 # Commit
 
-`commit` makes one commit from what you've staged, or, when nothing is staged, from what the session just changed. The message is a conventional commit tagged with the ticket from your branch name, its body says why, and it ends with a line crediting the model. You can run it yourself, and `build` and `release` commit through it, so every commit the skills make reads the same way.
+`commit` makes one commit from what you've staged, or, when nothing is staged, from what the session just changed. The message is a conventional commit tagged with the ticket from your branch name, its body says why, and it ends with a line crediting the model. You can run it yourself, and `release` commits through it, as `build` does for the fixes it makes while landing a pull request. `build` commits its tasks through `wbc`, which holds to the same format, so every commit the skills make reads the same way.
 
 ## Why it exists
 
