@@ -10,7 +10,7 @@ After a compaction, read again each file your current step names before going on
 
 One run, start to published release, with no stop for a go: running it is the user's go. Stop only when a step fails; say why.
 
-Host: `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` (exit 2 → say a release needs an `origin` remote; stop; exit 1 → ask). GitLab → say `release` works only on GitHub; stop. Read [github.md](github.md), then [prepare.md](prepare.md) and [publish.md](publish.md).
+Host: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo host` (`none` → say a release needs an `origin` remote; stop; exit 1 → ask). GitLab → say `release` works only on GitHub; stop. Read [github.md](github.md), then [prepare.md](prepare.md) and [publish.md](publish.md).
 
 Version: the one the commits call for, unless the user names a version or a bump (`patch`, `minor`, `major`), in the arguments or their words: pass it to `next-version.sh`; never choose one yourself. Any other word (e.g. a leftover `go`) changes nothing.
 

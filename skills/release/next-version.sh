@@ -26,7 +26,7 @@ case $want in
      esac
      [ "$want" != bad ] || { echo "usage: next-version.sh [<major>.<minor>.<patch> | major | minor | patch]" >&2; exit 2; } ;;
 esac
-default=$("$(dirname "$0")/../../bin/default-branch.sh") || exit 2
+default=$("$(dirname "$0")/../../bin/wbc" repo default-branch) || exit 2
 git fetch --quiet --tags origin "$default" || { echo "couldn't fetch $default from origin" >&2; exit 2; }
 head=origin/$default
 

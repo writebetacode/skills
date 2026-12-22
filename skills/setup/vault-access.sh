@@ -2,8 +2,8 @@
 # Prints your Claude Code user settings (${CLAUDE_CONFIG_DIR:-~/.claude}/settings.json, {} when there's none) as they
 # would become with access to your knowledge vault, so a write there doesn't prompt each time. It adds the vault's
 # absolute folder to permissions.additionalDirectories, and to permissions.allow: Edit(//<that folder>/**) (the rule's
-# slash, then the path's), then Bash(<script>) and Bash(<script> *) for each of this plugin's bin/vault-*.sh,
-# record-dir.sh and repo-name.sh, never the ":*" form, which reads a * in the path literally. A script's path is its
+# slash, then the path's), then Bash(<script>) and Bash(<script> *) for each of this plugin's bin/vault-*.sh
+# and record-dir.sh, never the ":*" form, which reads a * in the path literally. A script's path is its
 # absolute path under this plugin's root, as skills run it, with an installed plugin's version folder
 # (…/plugins/cache/<marketplace>/<plugin>/<version>) as *, so an update needs no new rule and a fork installed under
 # another name gets its own. An entry already there is kept where it is, and nothing else changes. A vault folder that
@@ -24,7 +24,7 @@ settings=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json
 root=$(cd "$(dirname "$0")/../.." && pwd)
 case $root in */plugins/cache/*/*/*) base=${root%/*}/'*' ;; *) base=$root ;; esac
 set --
-for f in "$root"/bin/vault-*.sh "$root/bin/record-dir.sh" "$root/bin/repo-name.sh"; do
+for f in "$root"/bin/vault-*.sh "$root/bin/record-dir.sh"; do
   [ -f "$f" ] || continue
   s=$base/bin/${f##*/}
   set -- "$@" "Bash($s)" "Bash($s *)"

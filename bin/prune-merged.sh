@@ -10,7 +10,7 @@
 d=
 [ "$1" = --base ] && [ $# -gt 1 ] && { d=$2; shift 2; }
 [ $# -gt 0 ] || { echo "usage: prune-merged.sh [--base <branch>] <branch>..." >&2; exit 1; }
-[ -n "$d" ] || d=$("$(dirname "$0")/default-branch.sh") || exit 1
+[ -n "$d" ] || d=$("$(dirname "$0")/wbc" repo default-branch) || exit 1
 has_origin=
 git remote get-url origin > /dev/null 2>&1 && has_origin=1
 stay=

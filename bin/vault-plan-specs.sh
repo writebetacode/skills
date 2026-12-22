@@ -4,7 +4,7 @@
 #
 # set <plan folder> <area> <repo path> <spec path>
 #   Puts `<area> <repo>@<commit> <spec path>` on the line, replacing that area's entry: <repo> is the folder name of
-#   the repo's main checkout (main-checkout.sh), never a worktree's, since build matches entries by it; <commit> is
+#   the repo's main checkout (`wbc repo main`), never a worktree's, since build matches entries by it; <commit> is
 #   origin/<default>'s (no origin: the local <default>'s; no commits: none), as fetched already: it reads, never
 #   fetches. When the plan has no specs/<area>.md yet, it starts it from <spec path> at that commit (empty when the
 #   path isn't there). Prints `copied`, `new` (started empty) or `kept` (a copy was already there).
@@ -33,9 +33,9 @@ case $verb in
       case $real/ in "$vault"/*) ;; *) echo "$plan isn't in the knowledge vault at $vault" >&2; exit 1 ;; esac
     fi
     git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || { echo "$repo isn't a git repo" >&2; exit 2; }
-    main=$("$(dirname "$0")/main-checkout.sh" "$repo") || exit 2
+    main=$("$(dirname "$0")/wbc" repo main "$repo") || exit 2
     name=$(basename "$main")
-    default=$("$(dirname "$0")/default-branch.sh" "$repo") || exit 2
+    default=$("$(dirname "$0")/wbc" repo default-branch "$repo") || exit 2
     if git -C "$repo" remote get-url origin >/dev/null 2>&1; then ref=origin/$default; else ref=$default; fi
     commit=$(git -C "$repo" rev-parse -q --verify "$ref^{commit}") || commit=none
     entry="$area $name@$commit $path"

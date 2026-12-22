@@ -3,7 +3,7 @@
 # it was cut from, up to <branch>, fast-forward only, in whichever checkout holds it, then has prune-merged.sh switch to
 # <base> and delete <branch>, or say why it's kept (a linked worktree keeps the branch it's on, a checkout with
 # uncommitted changes too). Prints what it merged, then what prune-merged.sh did. <base> is given, never guessed: with
-# <branch> checked out and no remote, default-branch.sh can't tell a default branch git's config doesn't name.
+# <branch> checked out and no remote, `wbc repo default-branch` can't tell a default branch git's config doesn't name.
 # Exit 1, with why, changing nothing: there is an origin, either branch isn't there, they're the same, <base> has
 # commits <branch> lacks, or git refuses (uncommitted changes where <base> is checked out clash).
 # Usage: merge-local.sh <branch> <base>

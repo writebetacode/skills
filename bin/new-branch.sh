@@ -17,7 +17,7 @@ if git remote get-url origin > /dev/null 2>&1; then
     2) ;;
     *) echo "can't reach origin to check whether $name is taken" >&2; exit 1 ;;
   esac
-  default=$("$(dirname "$0")/default-branch.sh") || exit 1
+  default=$("$(dirname "$0")/wbc" repo default-branch) || exit 1
   [ -n "$base" ] || base=$default
   if [ "$base" = "$default" ]; then
     git fetch -q origin "$base" || { echo "can't fetch origin/$base" >&2; exit 1; }
@@ -29,7 +29,7 @@ if git remote get-url origin > /dev/null 2>&1; then
     from=origin/$base
   fi
 else
-  [ -n "$base" ] || base=$("$(dirname "$0")/default-branch.sh") || exit 1
+  [ -n "$base" ] || base=$("$(dirname "$0")/wbc" repo default-branch) || exit 1
   git show-ref --verify --quiet "refs/heads/$base" || { echo "no branch $base here" >&2; exit 1; }
   from=$base
 fi

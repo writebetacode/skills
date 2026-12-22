@@ -111,7 +111,7 @@ def check_skills():
                 errors.append(f"{rel}: links to missing {os.path.relpath(target, root)}")
             linked.add(target.resolve())
         if "docs/specs" in t:  # repos keep specs elsewhere too: docs/superpowers/specs, openspec/specs…
-            errors.append(f"{rel}: names docs/specs: find a repo's spec folders with bin/specs-dir.sh")
+            errors.append(f"{rel}: names docs/specs: find a repo's spec folders with wbc repo specs")
         if m := re.search(r"(?:as|per) the `[\w-]+` skill \w+", t):
             errors.append(f"{rel}: '{m.group(0)}' points at a skill that may not be loaded: invoke that skill, or inline the rule")
         fm = re.match(r"---\n(.*?)\n---\n", t, re.S)

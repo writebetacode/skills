@@ -7,7 +7,7 @@
 version=${1:?usage: tag.sh <version> <merged commit>}
 sha=${2:?usage: tag.sh <version> <merged commit>}
 tag=v${version#v}
-default=$("$(dirname "$0")/../../bin/default-branch.sh") || exit 2
+default=$("$(dirname "$0")/../../bin/wbc" repo default-branch) || exit 2
 git fetch --quiet --tags origin "$default" || { echo "couldn't fetch $default from origin" >&2; exit 2; }
 git cat-file -e "$sha^{commit}" 2>/dev/null || { echo "no commit $sha here, even after fetching origin's $default" >&2; exit 1; }
 git merge-base --is-ancestor "$sha" "origin/$default" ||

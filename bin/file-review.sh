@@ -14,13 +14,13 @@ case $state in merged | closed) ;; *) echo "$use" >&2; exit 2 ;; esac
 name=$(basename "$file" .md)
 tree=${TMPDIR:-/tmp}/review-$name
 if [ -d "$tree" ]; then
-  main=$("$(dirname "$0")/main-checkout.sh" "$tree" 2>/dev/null)
+  main=$("$(dirname "$0")/wbc" repo main "$tree" 2>/dev/null)
   if [ -n "$main" ] && why=$(git -C "$main" worktree remove "$tree" 2>&1); then :
   else echo "kept $tree: ${why:-not a worktree of a repo here}" | head -n 1
   fi
 else
   # Still registered, a later `worktree add` there would fail; prune drops only worktrees whose folder is gone.
-  main=$("$(dirname "$0")/main-checkout.sh" "$checkout" 2>/dev/null) && git -C "$main" worktree prune 2>/dev/null
+  main=$("$(dirname "$0")/wbc" repo main "$checkout" 2>/dev/null) && git -C "$main" worktree prune 2>/dev/null
 fi
 [ -d "${TMPDIR:-/tmp}/review-post-$name" ] && rm -r "${TMPDIR:-/tmp}/review-post-$name"
 dest=$("$(dirname "$0")/vault-note.sh" move "$file" "$(dirname "$(dirname "$file")")/$state") || exit $?

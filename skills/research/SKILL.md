@@ -19,7 +19,7 @@ After a compaction, read again each file your current step names before going on
 
 Each subagent you start: in the foreground (`run_in_background: false` where offered), its reply before your next step, since one in the background ends your turn and the turn its reply starts drops steps; only the background on offer → end your turn naming the step its reply resumes at.
 
-Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/related-repos.sh`. Debug tools: `## Debug tools` in `CLAUDE.md` and `CLAUDE.local.md` of `${CLAUDE_PLUGIN_ROOT}/bin/main-checkout.sh`'s checkout.
+Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo related`. Debug tools: `## Debug tools` in `CLAUDE.md` and `CLAUDE.local.md` of `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo main`'s checkout.
 
 Answer from the code, docs, web and connected tools. Only trying settles it → experiment only in a copy: `${CLAUDE_PLUGIN_ROOT}/bin/scratch-worktree.sh add`, plus `--changes` when the uncommitted work bears on it (it carries staged, unstaged and new files); then `scratch-worktree.sh remove <path>` and stop each process you started.
 

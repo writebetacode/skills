@@ -4,7 +4,7 @@
 # url,title,body,headRefName,closingIssuesReferences` or GitLab's merge request list gives them. One line per PR or MR:
 # `<url> <ticket>…`, every candidate once, in this order, else `<url> none`: the issues GitHub says it closes; each
 # `#<n>`, issue URL or Jira-style key (2–10 capital letters, a dash, digits) in the title, then in the body or
-# description; the ticket bin/branch-ticket.sh reads from its branch. All of them, since a key-shaped word that isn't
+# description; the ticket `wbc repo ticket` reads from its branch. All of them, since a key-shaped word that isn't
 # a ticket (UTF-8, SHA-256) would otherwise hide the real one: the caller keeps the first that's one of its tickets.
 # A `#<n>` becomes that issue's URL in the PR's own repo (GitLab: /-/issues/<n>); a key stays a key.
 # Exit 1: stdin isn't a PR's or MR's JSON.
@@ -26,7 +26,8 @@ printf '%s\n' "$rows" | while IFS= read -r row; do
   branch=${rest%%"$us"*}
   case $rest in *"$us"*) cands=${rest#*"$us"} ;; *) cands= ;; esac
   t=
-  [ -z "$branch" ] || t=$("$bin/branch-ticket.sh" "$branch") || t=
+  [ -z "$branch" ] || t=$("$bin/wbc" repo ticket "$branch") || exit 1
+  [ "$t" != none ] || t=
   out=
   for c in $(printf '%s\n' "$cands" | tr "$us" ' ') $t; do
     case $c in

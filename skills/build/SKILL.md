@@ -15,7 +15,7 @@ A dependency upgrade outgrowing one PR → say so; stop: the user's, never `plan
 
 Plan: build from its specs and the PR's ticket, never `research/`, `findings.md` or the tracker.
 
-Remote commands only from the repo's host's tables, per `${CLAUDE_PLUGIN_ROOT}/bin/host.sh` there (exit 2 → no host: local only; exit 1 → ask): [../pr/github.md](../pr/github.md) or [../pr/gitlab.md](../pr/gitlab.md); `threads`, `comments`, `reply`: [../review/github.md](../review/github.md) or [../review/gitlab.md](../review/gitlab.md). An MR seen merged (`view`) → `status.md` `merged`.
+Remote commands only from the repo's host's tables, per `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo host` there (`none` → local only; exit 1 → ask): [../pr/github.md](../pr/github.md) or [../pr/gitlab.md](../pr/gitlab.md); `threads`, `comments`, `reply`: [../review/github.md](../review/github.md) or [../review/gitlab.md](../review/gitlab.md). An MR seen merged (`view`) → `status.md` `merged`.
 
 After writing or editing a `.md` file in the plan folder or a spec folder: `${CLAUDE_PLUGIN_ROOT}/bin/lint-md.sh <file>…`; fix what it prints, rerun until clean.
 

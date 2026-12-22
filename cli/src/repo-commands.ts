@@ -38,9 +38,15 @@ export const REPO: Record<string, Command> = {
     },
   }),
   "repo name": command({
-    usage: "repo name [<path>]",
+    usage: "repo name [--hubs <folder>] [<path>]",
+    options: { hubs: text },
     most: 1,
-    run: ({ cwd }, { words: [path] }) => repoName(cwd, path).name,
+    run: ({ cwd }, { words: [path], flags: { hubs } }) => {
+      if (hubs === undefined) return repoName(cwd, path).name;
+      const { name, hub } = repoName(cwd, path, at(cwd, hubs));
+      if (!hub) throw new Refused(`no hub in ${hubs} has this repo's origin`);
+      return name;
+    },
   }),
   "repo related": command({
     usage: ["repo related [<path>]", "repo related --origin <url> [<path>]"],
