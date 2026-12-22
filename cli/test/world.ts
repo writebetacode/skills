@@ -31,6 +31,9 @@ export type PrSpec = {
   branch: string;
   base?: string;
   repo?: string;
+  /** The PRs it needs, by number, and the AI tool to build it, by its command: neither in an older plan. */
+  needs?: string;
+  cli?: string;
   checks?: string[];
   tasks: TaskSpec[];
 };
@@ -154,8 +157,8 @@ exit $bad
     git(["remote", "set-url", "origin", join(top, "origin.git")]);
   }
 
-  /** A plan's own checkout, by the path git gives it. */
-  const tree = (name: string) => join(realpathSync(repo), ".worktrees", name);
+  /** The checkout made for a plan's PR, its first when none is given, by the path git gives it. */
+  const tree = (name: string, id = `01-${name}`) => join(realpathSync(repo), ".worktrees", `${name}-${id}`);
   const plan = (spec: PlanSpec) => {
     const folder = join(vault, "plans", spec.name);
     const put = (path: string, text: string) => write(path, text, folder);
@@ -169,12 +172,12 @@ exit $bad
       "status.md",
       `ticket: none\nspec: ${line}\n\n## MRs\n\n${spec.prs.map((pr) => `- ${pr.id}: ${pr.state}\n`).join("")}`,
     );
-    const branch = spec.prs[0]?.branch;
+    const { id: first, branch } = spec.prs[0] ?? {};
     if (spec.old) for (const [area, text] of Object.entries(spec.specs ?? {})) put(`specs/${area}.md`, text);
     else if (spec.specs && branch) {
       const isHere = git(["branch", "--show-current"]) === branch;
-      if (!isHere) git(["worktree", "add", "-q", "-b", branch, tree(spec.name), "main"]);
-      const top = isHere ? repo : tree(spec.name);
+      if (!isHere) git(["worktree", "add", "-q", "-b", branch, tree(spec.name, first), "main"]);
+      const top = isHere ? repo : tree(spec.name, first);
       for (const [area, text] of Object.entries(spec.specs)) write(`docs/specs/${area}.md`, text, top);
       git(["add", "docs/specs"], top);
       git(["commit", "-qm", "docs: Specify it"], top);
@@ -192,6 +195,8 @@ exit $bad
         `repo: shop ${pr.repo ?? repo}`,
         `branch: ${pr.branch}`,
         `base: ${pr.base ?? "main"}`,
+        ...(pr.needs ? [`needs: ${pr.needs}`] : []),
+        ...(pr.cli ? [`cli: ${pr.cli}`] : []),
         "with: none",
         ...(pr.checks ?? []).map((check) => `check: ${check}`),
       ];
@@ -212,8 +217,13 @@ exit $bad
     Object.assign(process.env, env);
     return callWbc({ wbc: as, cwd: realpathSync(cwd) }, args);
   };
+  /** Goes on in another AI tool, or in a plain shell. */
+  const goInto = (tool?: Running) => {
+    for (const set of Object.values(SET)) for (const name of Object.keys(set)) delete (env as NodeJS.ProcessEnv)[name];
+    if (tool) Object.assign(env, SET[tool]);
+  };
   const read = (path: string) => readFileSync(path, "utf8");
-  return { tree, top, home, vault, repo, bin, env, sh, git, write, commit, plan, wbc, read };
+  return { goInto, tree, top, home, vault, repo, bin, env, sh, git, write, commit, plan, wbc, read };
 }
 
 /** A folder by a path that reads the same but isn't in a temp folder, whose sessions are left out. */

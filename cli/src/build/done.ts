@@ -8,9 +8,10 @@ import { format, type Message } from "./message.ts";
 import { stepOf } from "./next.ts";
 import { findPlan, placeHere } from "./place.ts";
 import { isOld, type Pr, readPlan, specsOf, type Task, workOf } from "./plan.ts";
-import { setState } from "./start.ts";
+import { lacked } from "./spec-commits.ts";
 import * as steps from "./steps.ts";
-import { recordsOf, tick } from "./tick.ts";
+import { recordsOf, setState, tick } from "./tick.ts";
+import { othersOf } from "./tools.ts";
 
 /** `plan` and `task`: those the step was printed for. */
 export type Done = { plan: string | undefined; task: number | undefined } & (
@@ -37,6 +38,11 @@ export function done(caller: Caller, request: Done): string {
     );
   }
   if (!plan.approved) throw new Refused(steps.unapproved(plan, caller));
+  const other = othersOf(caller, pr);
+  if (other)
+    throw new Refused(
+      `${nothing} ${pr.id} is ${other}'s to build. Where ${plan.name} stands:\n\n${stepOf(caller, plan)}`,
+    );
   const work = workOf(plan, pr);
   if (!work.kept) throw new Refused(pr.state === "building" ? stepOf(caller, plan) : steps.noChecks(plan, pr));
   const task = underWay(pr);
@@ -47,13 +53,15 @@ export function done(caller: Caller, request: Done): string {
     );
   if (request.task !== undefined && request.task !== task?.number) throw isOver(`task ${request.task}`);
 
+  const top = ask(["rev-parse", "--show-toplevel"], cwd);
+  if (!task && pr.state === "building" && lacked(plan, pr, top).length)
+    throw new Refused(`${nothing} it's reviewed once it has every spec agreed since.\n\n${after()}`);
   if (!request.changes) {
     if (task) throw new Refused(`task ${task.number} (${task.title}) isn't done, so it can't be passed over`);
     setState(plan, pr, "committed");
     return after();
   }
 
-  const top = ask(["rev-parse", "--show-toplevel"], cwd);
   const { subject, text } = format(request, top);
   const specs = specsOf(plan, work);
   // An older plan's specs were put in the repo by its start, for its first commit to take in.

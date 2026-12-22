@@ -15,7 +15,7 @@ A dependency upgrade outgrowing one PR → say so; stop: the user's, never `plan
 
 Plan: build from its specs and the PR's ticket, never `research/`, `findings.md` or the tracker.
 
-The host, whichever it is, only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, never its own tool. An MR `wbc pr view` shows merged → `status.md` `merged`.
+The host, whichever it is, only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, never its own tool. An MR `wbc pr view` shows merged → `${CLAUDE_PLUGIN_ROOT}/bin/wbc plan mark <plan> <NN-mr> merged`, never `status.md` by hand: another tool may be writing it.
 
 After writing or editing a `.md` file in the plan folder or a spec folder: `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`; fix what it prints, rerun until clean.
 
@@ -30,8 +30,10 @@ After a compaction, read again each file your current step names before going on
 1. A plan → `wbc next`, with no name: several could be built → its list is the user's to pick from. `wbc next <name or folder>` only for one the user's own message names, or this session is already building; the branch checked out, its commits and what you wrote as this skill's arguments name none. A request or findings → find the commands this repo runs its full test suite, its formatter and its linter with (README, CI, package files, hooks), each in the form that only checks, then `wbc start <type>/[<ticket>-]<2–4 words> --criterion '<AC, as asked>'… --check '<command>'…` (the repo has none of them → `--no-checks`), the branch lowercase (✓ `fix/142-null-cart-total`).
 2. Do the step it prints, all of it and nothing past it, then run the command it ends with, which gives the next, unasked, until one says stop.
 
+A PR another AI tool is to build is the user's to start, in that tool: never run it yourself (`agy`, `claude`), whatever it's good at.
+
 Exit 1 or 2 → what it says: yours to fix → fix it, same command again; else stop with its words. Exit 3 → stop with its words. Exit 4 → a question only the user can answer: ask it as it says, running nothing more.
 
-Go, in the checkout the stop names: no `origin` → `${CLAUDE_PLUGIN_ROOT}/bin/wbc branch merge <branch> <base>`, both as it names them (exit 1 → its words; stop), a plan's PR → `merged` in `status.md`, a tag only when asked; say what it printed. Then plan → the next PR, by the stop's command, unasked; none left → [finish.md](finish.md). Else, with an `origin`: a request → `pr` skill: open; then [land.md](land.md).
+Go, in the checkout the stop names: no `origin` → `${CLAUDE_PLUGIN_ROOT}/bin/wbc branch merge <branch> <base>`, both as it names them (exit 1 → its words; stop), a tag only when asked; say what it printed. Then plan → what the stop names next, unasked: a PR, by its command, or [finish.md](finish.md). Else, with an `origin`: a request → `pr` skill: open; then [land.md](land.md).
 
 Changes asked at a stop: within the ticket → test first, as a task's, then `wbc done` (a plan's with `--plan <folder>`); no review; later unbuilt tasks they reshape updated. One there or in a thread changing a ticket's what, why or ACs or a spec, or outgrowing one PR → stop; `plan` (revise; new for a request); resume once approved.

@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
-import { Refused } from "../shell.ts";
+import { locked, Refused } from "../shell.ts";
 import { localDay } from "./check.ts";
 import { withBlocks, withListed, withParagraph, withProperty } from "./edit.ts";
 import { notesIn, readNote } from "./files.ts";
 import { nameOf } from "./find.ts";
 import { type Change, dayLines, lostLines } from "./lines.ts";
-import { findName, linesOf, locked, newNote, write } from "./note.ts";
+import { findName, linesOf, newNote, write } from "./note.ts";
 import { vaultOrRefuse } from "./root.ts";
 
 // A hub stays short because lines leave it, and nothing is lost because each goes word for word to the hub's history, a

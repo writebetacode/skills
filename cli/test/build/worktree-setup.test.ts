@@ -42,15 +42,17 @@ test("a fresh checkout gets the ignored files the repo says it needs as copies, 
     w.read(join(folder, "tasks/01-cart-extras.md")),
     /^with: none\nsetup: echo ran .*\ncheck: test -f deps\n/m,
   );
-  // The next PR's start knows how, and has no need to.
+  // The next PR's start knows how, for its own.
   w.sh(`sed -i.bak 's/01-cart-extras: building/01-cart-extras: committed/' '${folder}/status.md'`);
   assert.match(w.wbc(["next"]).stdout, /start '.*' --setup 'echo ran .*' --check 'test -f deps'$/m);
   assert.equal(w.wbc(["start", "cart-extras", "--check", "test -f deps"]).status, 0);
-  assert.equal(w.read(join(w.top, "setups")), "ran\n");
-  // Made again, it's set up again.
-  w.git(["worktree", "remove", tree]);
-  assert.equal(w.wbc(["start", "cart-extras", "--check", "test -f deps"]).status, 0);
   assert.equal(w.read(join(w.top, "setups")), "ran\nran\n");
+  // Made again, it's set up again.
+  const next = w.tree("cart-extras", "02-more");
+  assert.equal(w.read(join(next, ".env")), "KEY=1\n");
+  w.git(["worktree", "remove", next]);
+  assert.equal(w.wbc(["start", "cart-extras", "--check", "test -f deps"]).status, 0);
+  assert.equal(w.read(join(w.top, "setups")), "ran\nran\nran\n");
 });
 
 test("when setting up fails it says what it said, and a retry goes on from there", () => {

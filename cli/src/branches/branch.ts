@@ -30,7 +30,7 @@ export function worktrees(cwd: string): Tree[] {
   return [main && !linked.some(({ path }) => same(path, main)) ? { ...first, path: main } : first, ...linked];
 }
 
-/** Where each plan has a checkout of its own, inside the repo's main one. */
+/** Where each PR of a plan has a checkout of its own, inside the repo's main one. */
 export const PLAN_FOLDER = ".worktrees";
 /** Whether a folder is one of the checkouts made for plans. */
 export const isPlanFolder = (main: string, top: string): boolean => same(dirname(top), join(main, PLAN_FOLDER));
@@ -50,19 +50,21 @@ export function newBranch(cwd: string, name: string, base?: string): string {
   return from;
 }
 
-/** What a new branch starts from, fetched, its name free here and on origin. */
-export function branchStart(cwd: string, name: string, base?: string): string {
+/** What a new branch starts from, fetched, its name free here and on origin: its base, or the commit given instead. */
+export function branchStart(cwd: string, name: string, base?: string, commit?: string): string {
   if (hasBranch(name, cwd)) throw new Refused(`branch ${name} already exists here`);
-  if (originOf(cwd)) return fromOrigin(cwd, name, base);
+  if (originOf(cwd)) return fromOrigin(cwd, name, base, commit);
+  if (commit) return commit;
   const from = base ?? defaultBranch(cwd);
   if (!hasBranch(from, cwd)) throw new Refused(`no branch ${from} here`);
   return from;
 }
 
-function fromOrigin(cwd: string, name: string, given?: string): string {
+function fromOrigin(cwd: string, name: string, given?: string, commit?: string): string {
   const { code } = git(["ls-remote", "--exit-code", "origin", `refs/heads/${name}`], cwd);
   if (code === 0) throw new Refused(`branch ${name} already exists on origin`);
   if (code !== 2) throw new Refused(`can't reach origin to check whether ${name} is taken`);
+  if (commit) return commit;
   const main = defaultBranch(cwd);
   const base = given ?? main;
   if (base !== main && hasBranch(base, cwd)) return base;
@@ -75,10 +77,10 @@ function fromOrigin(cwd: string, name: string, given?: string): string {
  * Cleans up after a merge, in the main checkout wherever it's run: Claude Code stops a session in a worktree from going
  * there itself, and that worktree may be one that goes. Fetches, leaves the branch checked out there for the default
  * one if it's to go, then deletes each branch whose work is all in origin's default branch (the local one with no
- * origin): merging it would change nothing, so a squash merge counts. A plan's own checkout goes with its branch, never
- * one with uncommitted work, nor any other checkout. One on a branch that isn't to go is never switched: another session
- * may be at work there; nor is the default branch moved up under uncommitted changes. Says what it did with each, and
- * why it kept one.
+ * origin): merging it would change nothing, so a squash merge counts. A checkout made for a plan's PR goes with its
+ * branch, never one with uncommitted work, nor any other checkout. One on a branch that isn't to go is never switched:
+ * another session may be at work there; nor is the default branch moved up under uncommitted changes. Says what it did
+ * with each, and why it kept one.
  */
 export function pruneBranches(from: string, branches: string[], base = defaultBranch(from)): string {
   // A bare repo has no main checkout, so there it's the one this runs in.
@@ -188,6 +190,12 @@ function catchUp(cwd: string, name: string, base: string, checks: string[] | und
   );
 }
 
+/** Tells whether a base has a commit's changes already, squashed or not: it merges in without changing the base's tree. */
+export function alreadyIn(cwd: string, onto: string): (commit: string) => boolean {
+  const tree = ask(["rev-parse", "--verify", `${onto}^{tree}`], cwd);
+  return (commit) => git(["merge-tree", "--write-tree", onto, commit], cwd).out.split("\n")[0] === tree;
+}
+
 /**
  * Rebases the checked out branch onto origin's base, fetched, only when it needs it: it holds commits whose changes the
  * base already has (one it was stacked on, merged since, squashed or not), which go, with everything older; or it
@@ -196,18 +204,17 @@ function catchUp(cwd: string, name: string, base: string, checks: string[] | und
 export function rebaseBranch(cwd: string, base: string): string {
   const onto = `origin/${base}`;
   tried(reach(["fetch", "-q", "origin", base], cwd), `couldn't fetch ${base} from origin`);
-  const tree = ask(["rev-parse", "--verify", `${onto}^{tree}`], cwd);
-  const merged = (commit: string) => git(["merge-tree", "--write-tree", onto, commit], cwd);
-  // Newest first. A commit whose changes the base already has merges into it without changing its tree.
+  const isIn = alreadyIn(cwd, onto);
+  // Newest first.
   for (const commit of ask(["rev-list", `${onto}..HEAD`], cwd)
     .split("\n")
     .filter(Boolean)) {
-    if (merged(commit).out.split("\n")[0] !== tree) continue;
+    if (!isIn(commit)) continue;
     rebase(cwd, onto, ["--onto", onto, commit]);
     const short = ask(["rev-parse", "--short", commit], cwd);
     return `rebased onto ${onto}, dropping ${short} and older: ${base} already has their changes`;
   }
-  const { code } = merged("HEAD");
+  const { code } = git(["merge-tree", "--write-tree", onto, "HEAD"], cwd);
   if (code > 1) throw new Refused("git merge-tree failed: needs git 2.38 or later");
   if (code === 0) return `no rebase needed: no merged work, and it merges cleanly into ${onto}`;
   rebase(cwd, onto, [onto]);

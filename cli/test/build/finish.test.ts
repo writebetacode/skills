@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { cart, lastLine, type PrSpec, world } from "../world.ts";
 
-const gifts = (more: Partial<PrSpec> = {}) => cart({ id: "01-gifts", branch: "feat/gifts", ...more });
+const gifts = (more: Partial<PrSpec> = {}) => cart({ id: "01-gift-cards", branch: "feat/gifts", ...more });
 
 /** Two plans in a repo with no remote, each with one file built and committed in its own checkout. */
 function bothBuilt(check: string, texts: [cart: string, gifts: string]) {
@@ -102,9 +102,8 @@ test("with no remote, the stop's command for the next PR works once the merge ha
   const command = lastLine(w.wbc(["next", "cart-extras"]).stdout);
   assert.equal(w.wbc(["branch", "merge", "feat/cart-extras", "main"], tree).status, 0);
   assert.equal(existsSync(tree), false);
-  w.sh(`sed -i.bak 's/01-cart-extras: committed/01-cart-extras: merged/' '${folder}/status.md'`);
   const { status, stdout, stderr } = w.sh(command);
   assert.equal(status, 0, stderr);
   assert.match(stdout, /cart-extras, PR 2 of 2, task 1 of 2/);
-  assert.equal(w.git(["branch", "--show-current"], tree), "feat/more");
+  assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras", "02-more")), "feat/more");
 });

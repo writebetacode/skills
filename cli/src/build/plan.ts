@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { Refused } from "../shell.ts";
+import { Refused, same } from "../shell.ts";
 import { findNotes } from "../vault/find.ts";
 import { vaultIfSet } from "../vault/root.ts";
 import { NO_CHECKS, nameOf } from "./request.ts";
@@ -15,6 +15,10 @@ export type Work = {
   repo: string;
   branch: string;
   base: string;
+  /** The PRs it needs, by number: none, or no line at all in an older plan, which goes by its base alone. */
+  needs: string[] | undefined;
+  /** The AI tool to build it, by its command: any, with none named. */
+  cli: string | undefined;
   /** Whether the repo's checks were found: a repo with none has `check: none`. */
   kept: boolean;
   checks: string[];
@@ -37,7 +41,8 @@ export type Plan = {
   prs: Pr[];
 };
 
-const LINE = /^- (\S+?)(?: \(.*\))?: (todo|building|committed|open|merged)\b/;
+/** A PR's line in status.md: its id, its ticket when it has one of its own, and its state, `open` with its URL. */
+export const LINE = /^- (\S+?)(?: \((.*)\))?: ((?:todo|building|committed|open|merged)\b.*)/;
 
 /** Whether a plan's folder has its status yet: one still being written has only its note. */
 export const isWritten = (folder: string) => existsSync(join(folder, "status.md"));
@@ -49,7 +54,8 @@ export function readPlan(folder: string): Plan {
   const branch = lines.find((line) => line.startsWith("request: "))?.slice("request: ".length);
   const request = branch !== undefined;
   const prs = lines.flatMap((line): Pr[] => {
-    const [, id, state] = LINE.exec(line) ?? [];
+    const [, id, , whole] = LINE.exec(line) ?? [];
+    const [state] = whole?.split(/\W/) ?? [];
     return id && state ? [{ id, state: state as State, work: readWork(join(folder, "tasks", `${id}.md`)) }] : [];
   });
   const approved = request || lines.some((line) => /^spec: approved\b/.test(line));
@@ -80,12 +86,15 @@ function readWork(file: string): Work | undefined {
   const field = (name: string) => new RegExp(`^${name}: (.+)$`, "m").exec(head)?.[1]?.trim() ?? "";
   const all = (name: string) => [...head.matchAll(new RegExp(`^${name}: (.+)$`, "gm"))].map((match) => match[1] ?? "");
   const checks = all("check");
+  const needs = field("needs");
   return {
     title: /^# (?:\d+: )?(.+)$/m.exec(head)?.[1]?.trim() ?? "",
     // `repo: <name> <local path>`
     repo: field("repo").replace(/^\S+\s+/, ""),
     branch: field("branch"),
     base: field("base"),
+    needs: needs ? needs.split(/[,\s]+/).filter((name) => name && name !== "none") : undefined,
+    cli: field("cli") || undefined,
     kept: checks.length > 0,
     checks: checks.filter((check) => check !== NO_CHECKS),
     setup: all("setup"),
@@ -97,20 +106,32 @@ function readWork(file: string): Work | undefined {
   };
 }
 
+export function prOf(plan: Plan, id: string): Pr {
+  const pr = plan.prs.find((each) => each.id === id);
+  if (!pr) throw new Refused(`no PR ${id} in ${plan.name}, only: ${plan.prs.map((each) => each.id).join(", ")}`);
+  return pr;
+}
+
 export function workOf(plan: Plan, pr: Pr): Work {
   if (!pr.work) throw new Refused(`no tasks/${pr.id}.md in ${plan.folder}`);
   return pr.work;
 }
 
+/** The plan's PR whose branch this one goes on. */
+export const below = (plan: Plan, pr: Pr): Pr | undefined =>
+  plan.prs.find(
+    (other) => other !== pr && pr.work && other.work?.branch === pr.work.base && same(other.work.repo, pr.work.repo),
+  );
+
 /** The branch a PR goes on: its own base, or while that's a merged PR's branch, that PR's base. */
 export function baseOf(plan: Plan, pr: Pr): string {
-  let { base } = workOf(plan, pr);
+  let at = pr;
   for (const _ of plan.prs) {
-    const below = plan.prs.find((other) => other !== pr && other.state === "merged" && other.work?.branch === base);
-    if (!below?.work) break;
-    base = below.work.base;
+    const on = below(plan, at);
+    if (on?.state !== "merged") break;
+    at = on;
   }
-  return base;
+  return workOf(plan, at).base;
 }
 
 /** The plan's specs that belong in a repo, by their path there. */

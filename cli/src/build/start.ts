@@ -4,12 +4,15 @@ import { isPlanFolder, newBranch, reach } from "../branches/branch.ts";
 import { defaultBranch, hasBranch, mainCheckout } from "../repo/repo.ts";
 import { ask, type Caller, changes, git, quote, Refused, runCheck, same, writeWhole } from "../shell.ts";
 import { UsageError } from "../usage.ts";
+import { canStart, proveNeeds } from "./needs.ts";
 import { stepOf } from "./next.ts";
 import { findPlan, isPlan } from "./place.ts";
-import { baseOf, isOld, type Plan, type Pr, readPlan, type State, specsOf, type Work, workOf } from "./plan.ts";
+import { baseOf, isOld, type Plan, type Pr, prOf, readPlan, specsOf, type Work, workOf } from "./plan.ts";
 import { checkLines, clearGone, requestOn, writeRequest } from "./request.ts";
-import { bringUpToDate, isFirst, needSpecs, refuseOld } from "./specs.ts";
+import { bringUpToDate, freshen, holding, isFirst, needSpecs, refuseOld, takeSpecs } from "./specs.ts";
 import * as steps from "./steps.ts";
+import { setState } from "./tick.ts";
+import { oursIn } from "./tools.ts";
 import {
   copyIncluded,
   hooksMissing,
@@ -39,13 +42,18 @@ export function start(caller: Caller, { what, checks, setup, criteria }: Start):
   const plan = findPlan(caller, what);
   if (criteria.length) throw new UsageError("a plan has its criteria already: no --criterion");
   if (!plan.approved) throw new Refused(steps.unapproved(plan, caller));
-  const pr = plan.prs.find(({ state }) => state === "building") ?? plan.prs.find(({ state }) => state === "todo");
-  if (!pr) throw new Refused(`${plan.name}: no PR left to start`);
+  proveNeeds(plan);
+  const ours = oursIn(caller, plan);
+  const pr = ours.find(({ state }) => state === "building") ?? ours.find((each) => canStart(plan, each));
+  if (!pr) {
+    const none = plan.prs.some(({ state }) => /^(todo|building)$/.test(state)) ? "can start here yet" : "left to start";
+    throw new Refused(`${plan.name}: no PR ${none}. Where it stands:\n\n${stepOf(caller, plan)}`);
+  }
   return startPr(caller, plan, pr, checks, setup);
 }
 
 /**
- * Starts a PR in a checkout that's the plan's own, leaving the one it's called from as it is. One already begun gets its
+ * Starts a PR in a checkout of its own, leaving the one it's called from as it is. One already begun gets its
  * checkout back when that's gone. What can't be set up, or fails a check, keeps the checkout, so a retry goes on from
  * there.
  */
@@ -57,17 +65,22 @@ function startPr(caller: Caller, plan: Plan, pr: Pr, checks: string[], given: st
   refuseOld(plan, work);
   const base = baseOf(plan, pr);
   // Its branch was cut when it was planned, if it has specs.
-  const isCut = !isOld(plan) && specsOf(plan, work).length > 0 && isFirst(plan, work);
+  const isCut = holding(plan, work) === pr && specsOf(plan, work).length > 0;
   if (!isStarted && !isCut) refuseTaken(caller, plan, pr);
-  const { top, undo } = takeCheckout(caller.cwd, plan, work, base);
+  if (!isStarted) freshen(caller, plan, pr, work);
+  // Cut while the plan was written, or by a try that got no further. An older plan's holds its specs uncommitted then.
+  const wasThere = hasBranch(work.branch, main) && !isOld(plan);
+  const { top, undo } = takeCheckout(caller.cwd, plan, pr, base);
   if (!isStarted)
     try {
-      if (isFirst(plan, work)) bringUpToDate(plan, work, top, base);
+      if (isFirst(plan, work) || wasThere) bringUpToDate(plan, pr, top, base);
+      takeSpecs(plan, pr, top);
       needSpecs(plan, work, top, base);
     } catch (error) {
       undo();
       throw error;
     }
+  else takeSpecs(plan, pr, top);
   const setup = given.length ? given : setupOf(plan, work);
   fill(main, top, setup);
   if (isStarted) proveRuns(top, checks);
@@ -92,17 +105,16 @@ function fill(main: string, top: string, setup: string[]): void {
   setUp(main, top, setup);
 }
 
-/** A PR's checkout, to open or land it from: a plan's PRs share one, and it goes with the first of them merged. */
+/** A PR's checkout, to open or land it from: the one it was built in, or one made again when that's gone. */
 export function checkOut(caller: Caller, named: string, id: string): string {
   const plan = findPlan(caller, named);
-  const pr = plan.prs.find((each) => each.id === id);
-  if (!pr) throw new Refused(`no PR ${id} in ${plan.name}, only: ${plan.prs.map((each) => each.id).join(", ")}`);
+  const pr = prOf(plan, id);
   const work = workOf(plan, pr);
   const { branch } = work;
   const main = repoOf(work);
   if (!hasBranch(branch, main) && reach(["fetch", "-q", "origin", `${branch}:${branch}`], main).code)
     throw new Refused(`no branch ${branch} here or on origin`);
-  const { top } = takeCheckout(caller.cwd, plan, work, baseOf(plan, pr));
+  const { top } = takeCheckout(caller.cwd, plan, pr, baseOf(plan, pr));
   fill(main, top, setupOf(plan, work));
   return top;
 }
@@ -215,11 +227,4 @@ function keepChecks(plan: Plan, pr: Pr, checks: string[], setup: string[]): void
     file,
     text.replace(/^with: .*\n/m, (line) => line + checkLines(checks, setup)),
   );
-}
-
-export function setState(plan: Plan, pr: Pr, state: State): void {
-  const file = join(plan.folder, "status.md");
-  const lines = readFileSync(file, "utf8").split("\n");
-  const mine = (line: string) => line.startsWith(`- ${pr.id}: `) || line.startsWith(`- ${pr.id} (`);
-  writeWhole(file, lines.map((line) => (mine(line) ? line.replace(/: \w+$/, `: ${state}`) : line)).join("\n"));
 }
