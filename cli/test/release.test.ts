@@ -63,7 +63,7 @@ test("a first release is 0.1.0, a break below 1.0.0 is a minor one, and a pre-re
   assert.equal(next(first, "major"), "1.0.0, your choice: the commits call for 0.1.0");
   const w = shop("v0.4.1");
   w.lands("feat!: Drop carts");
-  w.git(["tag", "-a", "v0.5.0-rc.1", "-m", "x"]);
+  for (const odd of ["v0.5.0-rc.1", "v0.5.0rc1", "v0.5.0.1"]) w.git(["tag", "-a", odd, "-m", "x"]);
   w.lands("fix: A total");
   assert.equal(next(w), "0.5.0");
 });

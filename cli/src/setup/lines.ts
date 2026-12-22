@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { attemptAt, writeInPlace } from "../shell.ts";
+import { inCode } from "../vault/edit.ts";
 
 /**
  * What a new file starts with: a CLAUDE.local.md beside an AGENTS.md and no CLAUDE.md imports it, or Claude Code would
@@ -10,17 +11,6 @@ function opening(file: string): string {
   const beside = (name: string) => existsSync(join(dirname(file), name));
   const imports = basename(file) === "CLAUDE.local.md" && beside("AGENTS.md") && !beside("CLAUDE.md");
   return imports ? "@AGENTS.md\n" : "";
-}
-
-/** Where a section ends: at the next heading as big as its own, or bigger, that isn't in a code block. */
-function endOf(lines: string[], heading: number): number {
-  let inCode = false;
-  for (let i = heading + 1; i < lines.length; i++) {
-    const line = lines[i] ?? "";
-    if (/^\s*(?:```|~~~)/.test(line)) inCode = !inCode;
-    else if (!inCode && /^##? /.test(line)) return i;
-  }
-  return lines.length;
 }
 
 /**
@@ -37,8 +27,10 @@ export function addLines(cwd: string, given: string, heading: string, lines: str
   });
   const now = text.replace(/\n$/, "").split("\n");
   if (!text) now.pop();
-  const at = now.indexOf(`## ${heading}`);
-  const end = at < 0 ? now.length : endOf(now, at);
+  const code = inCode(now, now.length);
+  const at = now.findIndex((line, i) => !code[i] && line === `## ${heading}`);
+  const next = now.findIndex((line, i) => i > at && !code[i] && /^##? /.test(line));
+  const end = next < 0 ? now.length : next;
   const have = new Set(at < 0 ? [] : now.slice(at + 1, end));
   const added = wanted.filter((line) => !have.has(line));
   if (!added.length) return `nothing to add: ${given} has it all under ## ${heading}`;

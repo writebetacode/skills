@@ -497,4 +497,22 @@ general
     refuses(w, ["review", "file", "--done", "x.md"], /--done files every one/, 2);
     refuses(w, ["review", "file", "x.md"], /merged or closed/, 2);
   });
+
+  test(`${host}: two clones of a repo share its reviews, and one that can't be filed doesn't stop the rest`, () => {
+    const w = hosted(host);
+    const done = () => says(w, ["review", "file", "--done"]).replaceAll(`${realpathSync(w.vault)}/`, "");
+    const clone = join(w.top, "again");
+    w.git(["clone", "-q", join(w.top, "origin.git"), clone]);
+    w.git(["remote", "set-url", "origin", w.git(["remote", "get-url", "origin"])], clone);
+    ranIn(w, w.repo, clone);
+    reviewed(w);
+    assert.equal(done(), "nothing to file: 1 review is of a pull request still open");
+    w.write("reviews/shop/active/shop-6.md", `---\ntype: review\n---\n\n# [PR #7](${w.url}): x\n`, w.vault);
+    w.write("reviews/shop/merged/shop-6.md", "---\ntype: review\n---\n\n# An older one\n", w.vault);
+    w.pull({ state: "merged" });
+    assert.match(
+      done(),
+      /^kept reviews\/shop\/active\/shop-6\.md: \S.* is there already.*\nfiled reviews\/shop\/merged\/shop-7\.md$/,
+    );
+  });
 }

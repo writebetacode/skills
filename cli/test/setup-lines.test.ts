@@ -58,6 +58,21 @@ test("a comment in a code block doesn't end the section", () => {
   assert.equal(now(), "## Debug tools\n\n```sh\n# the logs\nlogs tail\n```\n- Traces: y\n\n## Daily\n- GitHub\n");
 });
 
+test("a code block that's never closed, or holds the other kind's marks, doesn't take in the next section", () => {
+  for (const block of ["```sh\nlogs tail", "```md\n~~~\n```"]) {
+    const { add, now } = filed(`## Debug tools\n\n${block}\n\n## Daily\n- GitHub\n`);
+    add("Debug tools", "- Traces: y");
+    assert.equal(now(), `## Debug tools\n\n${block}\n- Traces: y\n\n## Daily\n- GitHub\n`);
+  }
+});
+
+test("a heading shown in a code block isn't the section, wherever the block sits", () => {
+  const shown = "## My notes\n\n```md\n## Daily\n```\n";
+  const { add, now } = filed(shown);
+  add("Daily", "- GitHub");
+  assert.equal(now(), `${shown}\n## Daily\n\n- GitHub\n`);
+});
+
 test("a new CLAUDE.local.md beside only an AGENTS.md imports it, or Claude Code would stop reading it", () => {
   const only = filed();
   only.write("AGENTS.md", "Rules.\n");

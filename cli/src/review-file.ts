@@ -50,11 +50,14 @@ export function fileReview(cwd: string, given: string, state: "merged" | "closed
 
 /**
  * Files away each active review whose pull request is merged or closed, across the repos the user is active in. One it
- * can't check is said with why, and stays.
+ * can't check or file is said with why, and stays.
  */
 export function fileDone(cwd: string): string {
-  const files = activeRepos().flatMap((checkout) => {
-    const active = join(recordsFolder(cwd, "reviews", false, checkout), "active");
+  // By folder, since clones of one repo share theirs.
+  const folders = new Map(
+    activeRepos().map((checkout) => [join(recordsFolder(cwd, "reviews", false, checkout), "active"), checkout]),
+  );
+  const files = [...folders].flatMap(([active, checkout]) => {
     const names = existsSync(active) ? readdirSync(active).filter((name) => name.endsWith(".md")) : [];
     return names.sort().map((name) => ({ checkout, file: join(active, name) }));
   });
@@ -68,9 +71,12 @@ export function fileDone(cwd: string): string {
       ? triedTo(() => (state = pullOf(checkout, url).pull.state))?.message.split("\n")[0]
       : "no link to its pull request on its title line";
     if (lost) return `not checked: ${file}: ${lost}`;
-    if (state !== "open") return fileReview(cwd, file, state, checkout);
-    open++;
-    return [];
+    let filed = "";
+    const refused = triedTo(() => {
+      if (state === "open") open++;
+      else filed = fileReview(cwd, file, state, checkout);
+    });
+    return refused ? `kept ${file}: ${refused.message}` : filed || [];
   });
   const still = `${open === 1 ? "1 review is of a pull request" : `${open} reviews are of pull requests`} still open`;
   return said.length ? said.join("\n") : `nothing to file: ${still}`;

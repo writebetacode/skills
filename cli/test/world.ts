@@ -216,10 +216,11 @@ export const seen = (folder: string): string => {
   return real.startsWith("/private/") ? `/private/.${real.slice(8)}` : `/.${real}`;
 };
 /** A session of Claude Code's in a folder, so its repo counts as one the user is active in. */
-export function ranIn(w: Pick<World, "home">, folder: string): void {
+export function ranIn(w: Pick<World, "home">, ...folders: string[]): void {
   const sessions = join(w.home, ".claude/projects/shop");
   mkdirSync(sessions, { recursive: true });
-  writeFileSync(join(sessions, "s1.jsonl"), `${JSON.stringify({ type: "user", cwd: seen(folder) })}\n`);
+  const lines = folders.map((folder) => `${JSON.stringify({ type: "user", cwd: seen(folder) })}\n`);
+  writeFileSync(join(sessions, "s1.jsonl"), lines.join(""));
 }
 
 /** Every path under a folder with its size, change time and text, so two of these tell whether anything was touched. */

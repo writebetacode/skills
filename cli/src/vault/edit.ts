@@ -12,10 +12,9 @@ const mineAt = (lines: string[]): number => {
 };
 /**
  * Which lines are inside a code block, where a # is no heading. A block that's never closed is taken for none, so one
- * can't hide what's below it, and the user's own part is never looked at.
+ * can't hide what's below it, and the user's own part of a note is never looked at.
  */
-export function inCode(lines: string[]): boolean[] {
-  const mine = mineAt(lines);
+export function inCode(lines: string[], mine = mineAt(lines)): boolean[] {
   const code = lines.map(() => false);
   const fence = (line = "") => /^[ \t]*(`{3,}|~{3,})(.*)$/.exec(line);
   for (let start = 0; start < mine; start++) {

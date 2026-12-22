@@ -43,9 +43,9 @@ function fetched(cwd: string): { main: string; head: string } {
   return { main, head: `origin/${main}` };
 }
 
-/** The last release's tag up to a commit, one for a pre-release or a build passed over. */
+/** The last release's tag up to a commit, one that isn't v<major>.<minor>.<patch>, a pre-release's say, passed over. */
 export function lastTag(cwd: string, head: string): string | undefined {
-  const only = ["--match", "v[0-9]*.[0-9]*.[0-9]*", "--exclude", "*[-+]*"];
+  const only = ["--match", "v[0-9]*.[0-9]*.[0-9]*", "--exclude", "v*[!0-9.]*", "--exclude", "v*.*.*.*"];
   const { code, out } = git(["describe", "--tags", "--abbrev=0", ...only, head], cwd);
   return code ? undefined : out.trim();
 }
