@@ -32,6 +32,6 @@ After a compaction, read again each file your current step names before going on
 
 Exit 1 or 2 → what it says: yours to fix → fix it, same command again; else stop with its words. Exit 3 → stop with its words. Exit 4 → a question only the user can answer: ask it as it says, running nothing more.
 
-Go, in the checkout the stop names: no `origin` → `${CLAUDE_PLUGIN_ROOT}/bin/wbc branch merge <branch> <base>`, both as it names them (exit 1 → its words; stop), a tag only when asked; say what it printed. Then plan → the next PR, by the stop's command, unasked; none left → [finish.md](finish.md). Else, with an `origin`: a request → `pr` skill: open; then [land.md](land.md).
+Go, in the checkout the stop names: no `origin` → `${CLAUDE_PLUGIN_ROOT}/bin/wbc branch merge <branch> <base>`, both as it names them (exit 1 → its words; stop), a tag only when asked; say what it printed. Then plan → what the stop names next, unasked: a PR, by its command, or [finish.md](finish.md). Else, with an `origin`: a request → `pr` skill: open; then [land.md](land.md).
 
 Changes asked at a stop: within the ticket → test first, as a task's, then `wbc done` (a plan's with `--plan <folder>`); no review; later unbuilt tasks they reshape updated. One there or in a thread changing a ticket's what, why or ACs or a spec, or outgrowing one PR → stop; `plan` (revise; new for a request); resume once approved.

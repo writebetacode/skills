@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { type Caller, PLUGIN, quote, same } from "../shell.ts";
+import type { Waiting } from "./needs.ts";
 import type { Plan, Pr, Task, Work } from "./plan.ts";
 
 // What each step tells the model: text an agent reads (skills/prompt-writer/SKILL.md). One step at a time, naming the
@@ -89,6 +90,8 @@ export type Progress = {
   pr: Pr | undefined;
   /** How many PRs aren't merged yet. */
   open: number;
+  /** How many wait for another to merge, once nothing else is left to do. */
+  waiting: number;
   done: number;
   tasks: number;
   uncommitted: boolean;
@@ -97,7 +100,32 @@ export type Progress = {
   minutes: number;
 };
 
-const STATES = { todo: "not started", building: "being built", committed: "reviewed, waiting for a go" } as const;
+const STATES = {
+  todo: "not started",
+  building: "being built",
+  committed: "reviewed, waiting for a go",
+  open: "open",
+  merged: "merged",
+} as const;
+
+/** What each PR not started waits for, a line each. */
+const waitLines = (left: Waiting[]) =>
+  left.map(({ pr, waits }) => {
+    const each = waits.map(
+      ({ on, isStacked }) => `${on.id} to ${isStacked ? "be reviewed" : "merge"} (${STATES[on.state]})`,
+    );
+    return `- ${pr.id} waits for ${new Intl.ListFormat("en-GB").format(each)}`;
+  });
+
+export const noneToStart = (plan: Plan, caller: Caller, left: Waiting[]) =>
+  step(
+    `${plan.name}: ${left.length ? "no PR can start yet:" : "no PR left to start."}`,
+    ...waitLines(left),
+    "",
+    "Where it stands, with what comes next:",
+    "",
+    inside({ top: caller.cwd }, wbc(caller, `next ${quote(plan.folder)}`)),
+  );
 /** Under this many minutes, a plan may be another session's work under way: nothing says so under every agent. */
 const RECENT = 30;
 
@@ -112,15 +140,17 @@ function ago(minutes: number): string {
   return `${count} ${unit}${count === 1 ? "" : "s"} ago`;
 }
 
-function summary({ plan, pr, open, done, tasks, uncommitted, elsewhere, minutes }: Progress): string {
-  const state = pr && pr.state in STATES ? STATES[pr.state as keyof typeof STATES] : undefined;
+function summary({ plan, pr, open, waiting, done, tasks, uncommitted, elsewhere, minutes }: Progress): string {
+  const state = pr && STATES[pr.state];
   const parts = [
     elsewhere && `in ${elsewhere}`,
     pr
       ? `PR ${plan.prs.indexOf(pr) + 1} of ${plan.prs.length}`
-      : open
-        ? `every PR built, ${open} not merged`
-        : "every PR merged, to be closed",
+      : waiting
+        ? `${plan.prs.length - waiting} of ${plan.prs.length} PRs built, the rest waiting for a merge`
+        : open
+          ? `every PR built, ${open} not merged`
+          : "every PR merged, to be closed",
     state,
     pr && `${done} of ${tasks} tasks done`,
     uncommitted && "uncommitted work",
@@ -181,11 +211,12 @@ const DONE = `'<type>: <Summary>' --why '<why>' --model '<your model>' --effort 
 const MESSAGE =
   "Type: feat, fix, docs…; a skill, agent or prompt `.md` is code, never docs. `!` only when it removes or renames something the last release tag has, a why saying what breaks. Subject ≤80 characters, its summary opening with a capital, no ticket (it's put in). Up to 5 `--why`, each ≤80: why, never what. No effort known → drop `--effort`.";
 
-export const review = (at: Where, later: Pr[]) =>
+/** `others`: the PRs whose work this one has none of. */
+export const review = (at: Where, others: Pr[]) =>
   step(
     heading(at, "every task done, not reviewed"),
     "",
-    `1. \`review\` skill, in this session, local, from ${at.base}, held to ${at.plan.request ? `the request, word for word, and its criteria in ${join(at.plan.folder, "tasks", `${at.pr.id}.md`)}` : [...at.read, join(at.plan.folder, "tasks", `${at.pr.id}.md`)].join(", ")}.${later.length ? ` Later work, not missing: ${later.map(({ id, work }) => work?.title ?? id).join("; ")}.` : ""}`,
+    `1. \`review\` skill, in this session, local, from ${at.base}, held to ${at.plan.request ? `the request, word for word, and its criteria in ${join(at.plan.folder, "tasks", `${at.pr.id}.md`)}` : [...at.read, join(at.plan.folder, "tasks", `${at.pr.id}.md`)].join(", ")}.${others.length ? ` Other PRs' work, not missing: ${others.map(({ id, work }) => work?.title ?? id).join("; ")}.` : ""}`,
     "2. Fix every finding, test first, but those marked `possibly withdraw:`, those you think wrong, and those only the user can settle (an approved spec or a criterion to change, a fact only they have): keep them for the stop's reply. No second review.",
     "3. Findings kept or not, run a command below, since it closes the review and gives the stop, where the user hears of them: fixes made → the first, naming only their files; none → the second.",
     "",
@@ -197,7 +228,7 @@ export const review = (at: Where, later: Pr[]) =>
 
 export function stop(
   at: Where,
-  { next, mergeInto }: { next: Where | undefined; mergeInto: string | undefined },
+  { next, left, mergeInto }: { next: Where | undefined; left: Waiting[]; mergeInto: string | undefined },
 ): string {
   const { caller, plan } = at;
   const say = mergeInto ? `merge it into \`${mergeInto}\`` : plan.request ? "open the PR" : "carry on";
@@ -213,6 +244,7 @@ export function stop(
     `End with: "Look it over; say go to ${say}."`,
     "",
   ];
+  const go = `On their go, the build skill's Go (${at.work.branch}, onto ${mergeInto ?? at.base}, in ${at.top})`;
   if (next) {
     // The same repo has the same checks, found once already.
     const isKnown = same(next.work.repo, at.work.repo) && at.work.checks.length > 0;
@@ -222,33 +254,33 @@ export function stop(
       : ", its repo's test, format and lint commands found first, a `--check` each, and what installs them in a fresh checkout, `--setup`";
     return step(
       ...told,
-      `On their go, the build skill's Go (${at.work.branch}, onto ${at.base}, in ${at.top}), then the next PR, ${next.pr.id}${which}:`,
+      `${go}, then the next PR, ${next.pr.id}${which}:`,
       "",
       inside(next, wbc(caller, `start ${quote(plan.folder)} ${checks}`)),
     );
   }
-  const leads = plan.request ? "" : `, then finishing the plan: ${join(PLUGIN, "skills/build/finish.md")}`;
-  return step(
-    ...told,
-    `On their go, the build skill's Go (${at.work.branch}, onto ${at.base}, in ${at.top})${leads}. This step again:`,
-    "",
-    again,
-  );
+  const what = left.length
+    ? "opening and landing what's built, since the rest waits for a merge"
+    : "finishing the plan";
+  const leads = plan.request ? "" : `, then ${what}: ${join(PLUGIN, "skills/build/finish.md")}`;
+  return step(...told, ...waitLines(left), left.length > 0 && "", `${go}${leads}. This step again:`, "", again);
 }
 
 /** A PR reviewed before wbc kept its checks: nowhere else is it told what they are. */
 export const noChecks = (plan: Plan, pr: Pr) =>
   `Nothing committed: this PR's checks were never kept. Find the commands this repo runs its full test suite, its formatter and its linter with, each in the form that only checks, and add each as a line of its own, \`check: <command>\`, right under \`with:\` in ${join(plan.folder, "tasks", `${pr.id}.md`)} (it has none → \`check: none\`). Then the same command again.`;
 
-export const finish = (plan: Plan, caller: Caller, left: Where[]) =>
+/** `built`: each PR open or waiting to be; `left`: each that one of them has to merge for. */
+export const finish = (plan: Plan, caller: Caller, built: Where[], left: Waiting[]) =>
   step(
-    `${plan.name}: no PR left to build.`,
+    `${plan.name}: ${left.length ? "nothing to build until a PR merges." : "no PR left to build."}`,
     "",
-    ...left.map(
+    ...built.map(
       ({ caller, pr, work, top, out }) =>
         `- ${pr.id}: ${pr.state}, ${work.branch}, ${out ? `in ${top}` : `checked out nowhere: \`${checkOut(caller, plan, pr)}\` gives it one`}`,
     ),
-    left.length > 0 && "",
+    ...waitLines(left),
+    built.length + left.length > 0 && "",
     `Read and follow ${join(PLUGIN, "skills/build/finish.md")}, for ${plan.folder}, each PR in its own checkout. Where it stands, any time:`,
     "",
     inside({ top: caller.cwd }, wbc(caller, `next ${quote(plan.folder)}`)),
