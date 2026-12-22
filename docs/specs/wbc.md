@@ -46,13 +46,17 @@ Each PR in a plan can name the AI tool that builds it. `wbc` knows which one it'
 
 A plan also says which PRs need another's code. One that needs none can start straight away, from the point where the plan's specs were agreed, with none of the first PR's half-built work in it. One that does need another waits until the PR it stacks on is reviewed, and any other PR it needs is merged, and says what it's waiting for. Nothing watches for that moment: you come back when the other tool is done.
 
+It shows that order whole whenever it's asked: each PR after the ones it needs, the branch it comes from, its tool, where it stands, and which can be built side by side. It's worked out from the plan's own files each time. The same list goes in the plan's note when the plan is approved, but without each PR's tool or where it stands, since those change and would be a second record. A plan that can't be put in order, because a PR needs a later one or one that isn't there, isn't approved.
+
 Two tools finishing a step at the same second both have it recorded. When the plan changes while two PRs are being built, each takes in the new specs before its next task or review, so neither goes on building or reviewing the old version. `wbc` brings them over itself, with none of the other PR's code. A second change to the plan is written over the first, whichever PR that was made on, so neither is lost.
 
 ## What it won't let slide
 
-A task isn't done until the repo's checks pass: its tests, its formatter and its linter. When one fails, nothing is committed or ticked, the same task stays next, and the reply shows which check failed and the end of what it said.
+A task isn't done until the tests written for it pass, run by `wbc` itself rather than taken on the model's word. Some tasks have none, like a version bump or a move that changes no behaviour, and then the model has to say so outright.
 
-It doesn't guess what a repo's checks are. Every repo runs them its own way, and a guess that missed the linter would look like a pass. So the model finds them once at the start of a pull request, and they're run the same way for every task after that. A check that already fails before anything has changed stops the start and comes to you, since a later failure wouldn't tell whose it is, and leaving it out quietly would hide that nothing guards the work. A check that rewrites files is refused, since it would rewrite them again before every commit.
+A PR isn't done until all of the repo's checks pass: its tests, its formatter and its linter, run once the review's fixes are in, or when it needed none. They used to run for every task, which cost the most on the PRs with the most tasks. When a test or a check fails, nothing is committed or ticked, the same step stays next, and the reply shows what failed and the end of what it said.
+
+It doesn't guess what a repo's checks are. Every repo runs them its own way, and a guess that missed the linter would look like a pass. So the model finds them once at the start of a pull request. They run then, before anything has changed, and the same way again at its end. A check that already fails at the start stops it and comes to you, since a later failure wouldn't tell whose it is, and leaving it out quietly would hide that nothing guards the work. A check that rewrites files is refused, since what it rewrote at the end would be in no commit.
 
 A repo can have no checks yet, or only a placeholder where its tests will go. Work can still start there, but only when the model says outright that there are none. Each task is then told so, and asked to hand over the repo's first check once it has written one.
 
