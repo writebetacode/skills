@@ -29,7 +29,7 @@ export function globalSection(heading: string): { conf: string; lines: string[] 
 }
 
 /** The lines under a `##` heading of a file, or nothing when it has no such heading. */
-function sectionIn(conf: string, heading: string): string[] | undefined {
+export function sectionIn(conf: string, heading: string): string[] | undefined {
   const text = statSync(conf, { throwIfNoEntry: false }) ? readFileSync(conf, "utf8") : "";
   let found: string[] | undefined;
   let inside = false;

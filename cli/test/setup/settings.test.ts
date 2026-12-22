@@ -3,16 +3,24 @@ import { existsSync, mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { vaultWorld } from "../vault/vault.ts";
+import { type Running, snapshot } from "../world.ts";
 
-/** Your settings, if any, and what `wbc setup settings` makes of them, the plugin installed at a version. */
-function setting(settings?: string | ((home: string) => object)) {
-  const w = vaultWorld();
-  const plugin = join(w.home, ".claude/plugins/cache/market/wbc");
-  const file = join(w.home, ".claude/settings.json");
+/** Where each tool keeps its settings and has the plugin, Claude Code's by version. */
+const PLACES = {
+  claude: { own: ".claude/settings.json", plugin: ".claude/plugins/cache/market/wbc", bin: "1.2.3/bin/wbc" },
+  agy: { own: ".gemini/antigravity-cli/settings.json", plugin: ".gemini/config/plugins/wbc", bin: "bin/wbc" },
+};
+
+/** Your settings, if any, and what `wbc setup settings` makes of them in a tool, the plugin installed there. */
+function setting(settings?: string | ((home: string) => object), tool: Running = "claude") {
+  const w = vaultWorld(undefined, [tool]);
+  const place = PLACES[tool];
+  const plugin = join(w.home, place.plugin);
+  const file = join(w.home, place.own);
   const text = typeof settings === "function" ? JSON.stringify(settings(w.home), null, 2) : settings;
-  if (text !== undefined) w.write(".claude/settings.json", text, w.home);
+  if (text !== undefined) w.write(place.own, text, w.home);
   const run = (args: string[], cwd = w.repo) => {
-    const { status, stdout, stderr } = w.wbc(["setup", ...args], cwd, join(plugin, "1.2.3/bin/wbc"));
+    const { status, stdout, stderr } = w.wbc(["setup", ...args], cwd, join(plugin, place.bin));
     return status ? `${status}: ${stderr.trimEnd().split("\n")[0]}` : stdout.trimEnd();
   };
   /** What it says, and the settings it would write, as text. */
@@ -190,4 +198,59 @@ test("Claude Code's settings folder is followed where it's been moved", () => {
   const { stdout } = sh(`CLAUDE_CONFIG_DIR='${top}/conf' '${bin}' setup status-line --write`);
   assert.equal(stdout, `made ${top}/conf/wbc-statusline.mts\n`);
   assert.ok(existsSync(join(top, "conf/wbc-statusline.mts")));
+});
+
+test("in the Antigravity CLI, its own settings let it write in the vault and run the vault's commands, and no other's change", () => {
+  const { settle, file, root, home, write } = setting('{\n  "model": "x"\n}\n', "agy");
+  write(".claude/settings.json", "{}", home);
+  const { said, all } = settle(["--vault", root]);
+  const wbc = join(home, ".gemini/config/plugins/wbc/bin/wbc");
+  assert.deepEqual(all, {
+    model: "x",
+    permissions: { allow: [`write_file(${root})`, `command(${wbc} vault)`] },
+  });
+  assert.match(said, /^merges and releases aren't allowed yet\nonce they've agreed: cp /);
+  assert.ok(said.includes(`--- ${file}\n`), said);
+  assert.doesNotMatch(said, /\.claude/);
+});
+
+test("in the Antigravity CLI, merges and releases are allowed each once, and the old scripts' rules go", () => {
+  const at = (home: string) => `${home}/.gemini/config/plugins/wbc/bin`;
+  const { settle, root, home, write } = setting((home) => {
+    const old = ["vault-root.sh", "record-dir.sh", "repo-name.sh"].map((script) => `command(${at(home)}/${script})`);
+    return { permissions: { allow: ["command(gh)", ...old, "command(bin/vault-note.sh)"], deny: ["command(rm -rf)"] } };
+  }, "agy");
+  const { next, all } = settle(["--vault", root, "--merges"]);
+  const merging = ["pr merge", "branch prune", "release tag", "release publish"];
+  assert.deepEqual(all, {
+    permissions: {
+      allow: [
+        ...["command(gh)", "command(bin/vault-note.sh)", `write_file(${root})`, `command(${at(home)}/wbc vault)`],
+        ...merging.map((words) => `command(${at(home)}/wbc ${words})`),
+      ],
+      deny: ["command(rm -rf)"],
+    },
+  });
+  write(PLACES.agy.own, next, home);
+  assert.match(settle(["--vault", root, "--merges"]).said, /^nothing to change in /);
+});
+
+test("characters the tool writes as escapes stay so, and only the change is shown", () => {
+  const { settle } = setting(
+    '{\n  "permissions": {\n    "allow": [\n      "command(a \\u0026\\u0026 b \\u003e c)"\n    ]\n  }\n}\n',
+    "agy",
+  );
+  const { said, next } = settle(["--merges"]);
+  assert.ok(next.includes('"command(a \\u0026\\u0026 b \\u003e c)"'), next);
+  assert.equal(said.split("\n").filter((line) => /^-(?!--)/.test(line)).length, 1, said);
+});
+
+test("the status line is Claude Code's alone: asked for in another tool, it's refused and nothing is written", () => {
+  const { settle, run, home } = setting("{}", "agy");
+  const before = snapshot(home);
+  const why = "1: the status line reads what only Claude Code hands it, so there's none for Antigravity CLI";
+  assert.equal(settle(["--status-line"]).said, why);
+  assert.equal(run(["status-line"]), why);
+  assert.equal(run(["status-line", "--write"]), why);
+  assert.deepEqual(snapshot(home), before);
 });

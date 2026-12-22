@@ -13,7 +13,7 @@ One folder per job. Only what every job shares sits loose.
 
 | Where | Commands | What it holds |
 | --- | --- | --- |
-| `ai/` | `ai` | The AI tools the skills run under, a file each behind the shape in `types.ts`: where each keeps its instructions, settings and plugins. `pick.ts` tells which one this is, `list.ts` what each one set up is good at |
+| `ai/` | `ai` | The AI tools the skills run under, a file each behind the shape in `types.ts`: where each keeps its instructions, settings and plugins, and how it writes a permission. `pick.ts` tells which one this is, `list.ts` what each one set up is good at |
 | `build/` | `next`, `start`, `done`, `plan` | Building a plan or a request a step at a time. `next.ts` works out the step, `steps.ts` words it, `place.ts` finds the plan, `plan.ts` reads its files, `specs.ts` keeps its specs, `worktree.ts` its checkout |
 | `repo/` | `repo`, `lint` | Facts about a repo that every skill needs alike: its main checkout, default branch, name, ticket, related repos. Linting its Markdown |
 | `branches/` | `branch`, `copy` | Making, merging, rebasing and cleaning up branches; throwaway copies of a checkout |
@@ -23,7 +23,7 @@ One folder per job. Only what every job shares sits loose.
 | `day/` | `day` | What `daily` gathers: what waits on you, what you did, your coding sessions |
 | `release/` | `release` | The next version, the changelog, version files, tags and publishing |
 | `vault/` | `vault` | The knowledge vault. `save.ts` files a save, `note.ts` changes one note, `plan-hub.ts` and `history.ts` change a hub without losing a line, `check.ts` finds what's wrong |
-| `setup/` | `setup` | What `/wbc:setup` changes: settings, the status line, a vault's layout, lines in an instruction file |
+| `setup/` | `setup` | What `/wbc:setup` changes: the running tool's settings, the status line, a vault's layout, lines in an instruction file. `cli.ts` says which tool that is and where its files are |
 | `hosts/` | none | GitHub, GitLab and Jira, a set of files each, behind the shapes in `types.ts`. `pick.ts` chooses one, `tool.ts` runs its command-line tool, and `daily` reads through `reader.ts`, which can't send |
 | `commands.ts` | `--version` | Joins the folders' tables, and holds the ones for `build/` and `lint` itself |
 | `main.ts` | none | What `bin/wbc` starts |

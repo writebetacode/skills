@@ -1,5 +1,5 @@
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { Cli } from "./types.ts";
 
 /** The Antigravity CLI's own folder. Its instructions and plugins sit beside it, shared with Antigravity's app. */
@@ -14,4 +14,7 @@ export const agy: Cli = {
   plugins: () => join(shared(), "plugins/wbc"),
   instructions: () => join(shared(), "AGENTS.md"),
   settings: () => join(folder(), "settings.json"),
+  // A rule matches by whole words from the start, whatever follows, and its plugins' path holds no version.
+  letsRun: (wbc, run) => `command(${dirname(wbc)}/${run.replace(/ \*$/, "")})`,
+  letsWrite: (folder) => `write_file(${folder})`,
 };

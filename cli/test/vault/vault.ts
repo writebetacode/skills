@@ -1,7 +1,7 @@
 import { existsSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { localDay } from "../../src/vault/check.ts";
-import { world } from "../world.ts";
+import { type Running, world } from "../world.ts";
 
 export const today = localDay();
 
@@ -27,8 +27,8 @@ esac
 `;
 
 /** A vault with ideas on and the shop's hub, and `wbc vault` to call: what it printed, or `<status>: <why>`. */
-export function vaultWorld(app?: "work" | "fail" | "hang") {
-  const made = world();
+export function vaultWorld(app?: "work" | "fail" | "hang", running?: Running[]) {
+  const made = world(running ? { running } : {});
   const w = { ...made, vault: realpathSync(made.vault), repo: realpathSync(made.repo) };
   const put = (path: string, text: string) => w.write(path, text, w.vault);
   const note = (path: string, type: string, more = "", body = "Some text.\n") =>

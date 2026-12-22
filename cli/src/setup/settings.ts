@@ -2,23 +2,25 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFi
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { claude } from "../ai/claude.ts";
+import { setUpIn } from "../ai/pick.ts";
+import type { Cli, Settings } from "../ai/types.ts";
 import { attemptAt, type Caller, folderAt, placeOf, quote, Refused, run } from "../shell.ts";
 
-// The user's Claude Code settings as they'd become. Nothing here writes them: Claude Code guards that file, so the
-// change is shown, and the one write is a plain copy it can see.
+// The user's settings of the AI tool this runs in, as they'd become. Nothing here writes them: the tool guards that file,
+// so the change is shown, and the one write is a plain copy it can see. What a rule looks like is in the tool's own file
+// under ai/.
 
 /**
  * `vault`: the knowledge vault to give access to; `statusLine`: whether they want the plugin's; `merges`: whether the
- * skills' merges and releases may go ahead without Claude Code stopping them.
+ * skills' merges and releases may go ahead without the tool stopping them.
  */
 export type Wanted = { vault: string | undefined; statusLine: boolean; merges: boolean };
-type Settings = {
-  env?: Record<string, unknown>;
-  permissions?: { allow?: unknown[]; additionalDirectories?: unknown[] };
-  statusLine?: unknown;
-};
 
-const FORK = "CLAUDE_CODE_FORK_SUBAGENT";
+/** Refused in any tool but Claude Code. */
+function needsClaude(cli: Cli): void {
+  if (cli !== claude)
+    throw new Refused(`the status line reads what only Claude Code hands it, so there's none for ${cli.title}`);
+}
 
 /**
  * Where the plugin's status line is copied to: a plugin can't set one, and its own folder changes with each version.
@@ -30,7 +32,8 @@ const copyOfLine = () => join(claude.folder(), "wbc-statusline.mts");
  * What copying the status line there would do, and with `write` does it. A file that's there stays: once copied, it's
  * the user's.
  */
-export function copyStatusLine(write: boolean): string {
+export function copyStatusLine(caller: Caller, write: boolean): string {
+  needsClaude(setUpIn(caller));
   const copy = copyOfLine();
   if (existsSync(copy)) return `${copy} is there already, and stays as it is`;
   if (!write) return `add ${copy}: --write adds it`;
@@ -55,68 +58,70 @@ function settingsIn(file: string): { text: string; settings: Settings } {
   return { text, settings };
 }
 
-/** The list, and each of the others it lacks after it. */
-const withAll = (list: unknown[], ...more: string[]) => [...list, ...more.filter((one) => !list.includes(one))];
-
-/**
- * How a rule for one of the plugin's commands starts: its folder as skills run it, links in its path kept, an installed
- * plugin's version as `*`, so an update needs no new rule. Never the ":*" form, which reads a * in the path as it is.
- */
-function ruleStart(wbc: string): string {
-  const root = dirname(dirname(wbc));
-  const isInstalled = /\/plugins\/cache\/[^/]+\/[^/]+\/[^/]+$/.test(root);
-  return `Bash(${isInstalled ? join(dirname(root), "*") : root}/bin/`;
-}
+/** The list, and each of the others it lacks after it, once. */
+const withAll = (list: unknown[], ...more: string[]): unknown[] => [
+  ...list,
+  ...new Set(more.filter((one) => !list.includes(one))),
+];
 
 /**
  * The `wbc` commands that merge and release, the only ones `--merges` allows. `pr merge` is run with nothing after it
- * too, which its " *" rule doesn't match while the version is a `*` as well; the others always name a branch or version.
+ * too, which its " *" rule doesn't match in Claude Code while the version is a `*` as well; the others always name a
+ * branch or version.
  */
 const MERGES = ["pr merge", "pr merge *", "branch prune *", "release tag *", "release publish *"];
 
 /**
- * Lets a write in the vault go ahead without a prompt: the folder, edits in it, and `wbc vault`, which changes nothing
- * outside it. The rules an older version wrote for the scripts `wbc vault` replaced go, since nothing runs those any more.
+ * Lets a write in the vault go ahead without a prompt: edits in it, and `wbc vault`, which changes nothing outside it.
+ * The rules an older version wrote for the scripts `wbc vault` replaced go, since nothing runs those any more.
  */
-function allowVault(settings: Settings, own: string, vault: string): void {
+function allowVault(settings: Settings, cli: Cli, wbc: string, vault: string): void {
+  const own = cli.letsRun(wbc, "").slice(0, -1);
   const isOld = (rule: unknown) =>
     typeof rule === "string" &&
     rule.startsWith(own) &&
     /^(?:vault-[a-z-]+|record-dir|repo-name)\.sh(?: \*)?\)$/.test(rule.slice(own.length));
-  settings.permissions ??= {};
-  const { permissions } = settings;
-  permissions.additionalDirectories = withAll(permissions.additionalDirectories ?? [], vault);
-  const kept = (permissions.allow ?? []).filter((rule) => !isOld(rule));
-  permissions.allow = withAll(kept, `Edit(/${vault}/**)`, `${own}wbc vault *)`);
+  const kept = (settings.permissions?.allow ?? []).filter((rule) => !isOld(rule));
+  const allow = withAll(kept, cli.letsWrite(vault), cli.letsRun(wbc, "wbc vault *"));
+  settings.permissions = { ...settings.permissions, allow };
+}
+
+/** Settings as text, in the file's own indent and with the characters it escapes escaped, as a tool in Go writes them. */
+function written(settings: Settings, text: string): string {
+  const [, indent = "  "] = /^([ \t]+)"/m.exec(text) ?? [];
+  const said = `${JSON.stringify(settings, null, indent)}\n`;
+  if (!/\\u00(?:26|3c|3e)/i.test(text)) return said;
+  return said.replaceAll(/[&<>]/g, (one) => `\\u00${one.charCodeAt(0).toString(16)}`);
 }
 
 /**
- * The user's settings with fork mode off, so a skill can wait for the helpers it starts, and what else was asked for: the
- * change, and the copy that makes it. A value that's there, theirs or an earlier run's, stays, a status line included.
+ * The user's settings with what the tool needs and what was asked for: the change, and the copy that makes it. A value
+ * that's there, theirs or an earlier run's, stays, a status line included.
  */
-export function settingsSaid({ wbc, cwd }: Caller, { vault, statusLine, merges }: Wanted): string {
-  const file = claude.settings();
+export function settingsSaid(caller: Caller, { vault, statusLine, merges }: Wanted): string {
+  const { wbc, cwd } = caller;
+  const cli = setUpIn(caller);
+  if (statusLine) needsClaude(cli);
+  const file = cli.settings();
   const { text, settings } = settingsIn(file);
   const before = JSON.stringify(settings);
-  const own = ruleStart(wbc);
-  if (vault !== undefined) allowVault(settings, own, placeOf(folderAt(cwd, vault)));
+  const folder = vault === undefined ? undefined : placeOf(folderAt(cwd, vault));
+  if (folder !== undefined) allowVault(settings, cli, wbc, folder);
   const allowed = settings.permissions?.allow ?? [];
-  const withMerges = withAll(allowed, ...MERGES.map((rule) => `${own}wbc ${rule})`));
+  const withMerges = withAll(allowed, ...MERGES.map((words) => cli.letsRun(wbc, `wbc ${words}`)));
   if (merges) settings.permissions = { ...settings.permissions, allow: withMerges };
-  settings.env ??= {};
-  settings.env[FORK] ??= "0";
+  cli.more?.(settings, folder);
   const notes: string[] = [];
   if (settings.statusLine === undefined && statusLine) {
     const copy = copyOfLine();
     settings.statusLine = { type: "command", command: `node ${quote(copy)}`, padding: 0, refreshInterval: 60 };
     if (!existsSync(copy)) notes.push(`new file: ${copy}, the plugin's status line`);
-  } else if (settings.statusLine === undefined) notes.push("no status line is set");
+  } else if (settings.statusLine === undefined && cli === claude) notes.push("no status line is set");
   if (!merges && withMerges.length > allowed.length) notes.push("merges and releases aren't allowed yet");
   if (JSON.stringify(settings) === before) return [...notes, `nothing to change in ${file}`].join("\n");
 
-  const [, indent = "  "] = /^([ \t]+)"/m.exec(text) ?? [];
   const next = join(mkdtempSync(join(tmpdir(), "wbc.")), "settings.json");
-  writeFileSync(next, `${JSON.stringify(settings, null, indent)}\n`);
+  writeFileSync(next, written(settings, text));
   const { out } = run("diff", ["-u", "-L", file, "-L", "as it would be", text ? file : "/dev/null", next], cwd);
   return [...notes, `once they've agreed: cp ${quote(next)} ${quote(file)}`, "", out.trimEnd()].join("\n");
 }
