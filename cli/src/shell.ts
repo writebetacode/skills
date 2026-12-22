@@ -40,9 +40,6 @@ function spawn(what: string, args: string[], cwd: string, input?: string, env?: 
   return { code: status ?? 1, out: stdout, err: signal ? `${stderr}\nstopped by ${signal}` : stderr };
 }
 
-/** Runs one of the plugin's shared scripts, in bin/. */
-export const script = (name: string, args: string[], cwd: string): Ran => run(join(PLUGIN, "bin", name), args, cwd);
-
 /** git, never taking the lock a mere look would take to refresh its index. */
 export const git = (args: string[], cwd: string): Ran => run("git", ["--no-optional-locks", ...args], cwd);
 

@@ -28,7 +28,7 @@ Each subagent you start: in the foreground (`run_in_background: false` where off
 
 1. Audit, changing no tracked file. Read every file whole, yourself.
 
-   Sessions: past tunes' `research/` first (`*-tune-*` folders in `<bin/wbc vault records plan>/completed/`; exit 1 → stop): what one settled stays settled. Then `${CLAUDE_SKILL_DIR}/transcripts.sh` into a scratch file, which goes back 14 days, or to the last tune if that's longer: read every `USER:` line, then the replies where the user corrected a skill, asked twice, or a rule didn't hold (`voice`'s tells count): each a lead and a case worth adding, unless since fixed. Say how far back sessions go.
+   Sessions: past tunes' `research/` first (`*-tune-*` folders in `<bin/wbc vault records plan>/completed/`; exit 1 → stop): what one settled stays settled. Then `${CLAUDE_SKILL_DIR}/transcripts.mts` into a scratch file, which goes back 14 days, or to the last tune if that's longer: read every `USER:` line, then the replies where the user corrected a skill, asked twice, or a rule didn't hold (`voice`'s tells count): each a lead and a case worth adding, unless since fixed. Say how far back sessions go.
 
    Baseline: the full suite on the default branch (`evals/lib/suite.sh --old`), so a later failure is known to be new.
 

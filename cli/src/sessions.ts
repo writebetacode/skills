@@ -1,14 +1,25 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
 import { activeRepos, isTemp, isUnder, sessionFolders, stepsIn, unwrapped } from "./day-repos.ts";
 import { once, onDay } from "./hosts/feeds.ts";
 import { mainCheckout } from "./repo.ts";
+import {
+  clip,
+  type Entry,
+  isText,
+  logsSince,
+  partsOf,
+  promptOf,
+  readLogs,
+  requestOf,
+  type Step,
+  textOf,
+  workedIn,
+} from "./session-log.ts";
 import { git, triedTo } from "./shell.ts";
 import { localDay } from "./vault/check.ts";
 import { sectionAt } from "./vault/edit.ts";
 import { findNotes, nameOf } from "./vault/find.ts";
 import { linesOf } from "./vault/note.ts";
-import { vaultFolder, vaultOrRefuse } from "./vault/root.ts";
+import { vaultOrRefuse } from "./vault/root.ts";
 
 // What the user did on a day, from what their coding sessions and commits say of it.
 
@@ -16,11 +27,6 @@ import { vaultFolder, vaultOrRefuse } from "./vault/root.ts";
 type Session = { start: string; folders: string[]; shown: string[] };
 
 const PROMPTS = 40;
-const isText = (value: unknown): value is string => typeof value === "string";
-const clip = (text: string, most: number) => {
-  const letters = [...text.replaceAll(/\s+/g, " ")];
-  return letters.length > most ? `${letters.slice(0, most).join("")}…` : letters.join("");
-};
 const unique = (list: string[]) => [...new Set(list)].sort();
 const timeOf = (at = "") => {
   const moment = new Date(at);
@@ -33,47 +39,6 @@ const isDailys = (skills: string[]) => {
 };
 const about = (label: string, list: string[], between: string) =>
   list.length ? [`${label}: ${list.join(between)}`] : [];
-
-type Part = { type?: string; text?: string; name?: string; input?: { skill?: unknown } };
-type Content = string | Part[] | undefined;
-type Entry = {
-  type?: string;
-  timestamp?: string;
-  cwd?: string;
-  gitBranch?: string;
-  aiTitle?: string;
-  prUrl?: string;
-  isSidechain?: boolean;
-  isMeta?: boolean;
-  isCompactSummary?: boolean;
-  message?: { content?: Content };
-  attachment?: { type?: string; prompt?: Content; origin?: { kind?: string } };
-};
-const partsOf = (content: Content): Part[] => (Array.isArray(content) ? content : []);
-const textOf = (content: Content): string =>
-  isText(content)
-    ? content
-    : partsOf(content)
-        .flatMap(({ type, text }) => (type === "text" && isText(text) ? text : []))
-        .join(" ");
-/** What Claude Code writes in the user's name. */
-const BY_MACHINE =
-  /^\s*<(?:local-command|system-reminder|task-notification|user-prompt-submit-hook|bash-stdout|bash-stderr)/;
-
-function promptOf(entry: Entry): string {
-  const { type, message, attachment, isMeta, isCompactSummary } = entry;
-  if (type === "attachment") {
-    const isTyped = attachment?.type === "queued_command" && (attachment.origin?.kind ?? "human") === "human";
-    return isTyped ? textOf(attachment?.prompt) : "";
-  }
-  if (type !== "user" || isMeta || isCompactSummary) return "";
-  if (partsOf(message?.content).some((part) => part.type === "tool_result")) return "";
-  const said = textOf(message?.content);
-  if (BY_MACHINE.test(said)) return "";
-  const [, command] = /<command-name>([^<]*)<\/command-name>/.exec(said) ?? [];
-  if (command === undefined) return said;
-  return `${command} ${/<command-args>([^<]*)<\/command-args>/.exec(said)?.[1] ?? ""}`;
-}
 
 function claudeSession(file: string, day: string): Session | undefined {
   const all = stepsIn<Entry>(file);
@@ -103,34 +68,14 @@ function claudeSession(file: string, day: string): Session | undefined {
   };
 }
 
-type Step = {
-  type?: string;
-  source?: string;
-  created_at?: string;
-  content?: unknown;
-  model?: unknown;
-  tool_calls?: { name?: string; args?: Record<string, unknown> }[];
-};
-const requestIn = (content: string) =>
-  content.includes("<USER_REQUEST>")
-    ? content.replace(/[\s\S]*<USER_REQUEST>\s*/, "").replace(/\s*<\/USER_REQUEST>[\s\S]*/, "")
-    : content;
-
 function agySession(file: string, day: string, own: string[]): Session | undefined {
   const on = stepsIn<Step>(file).filter(({ created_at }) => isText(created_at) && onDay(created_at, day));
-  const prompts = on
-    .filter(({ type, source = "USER_EXPLICIT" }) => type === "USER_INPUT" && source === "USER_EXPLICIT")
-    .map(({ content }) => clip(requestIn(isText(content) ? content : ""), 300))
-    .filter(Boolean);
+  const prompts = on.map((step) => clip(requestOf(step), 300)).filter(Boolean);
   if (!prompts.length) return undefined;
   const plans = on.filter(({ type }) => type === "PLANNER_RESPONSE");
   const calls = plans.flatMap(({ tool_calls = [] }) => tool_calls);
-  const touched = calls.flatMap(({ args = {} }) => [args.Path, args.Cwd].flatMap(unwrapped));
-  const vault = vaultFolder();
-  const isVaults = (path: string) => vault !== undefined && isUnder(path, vault);
-  const worked = touched.filter((path) => !isVaults(path) && !own.some((folder) => isUnder(path, folder)));
-  const paths = unique(worked.filter((path) => !isTemp(path)));
-  if (!touched.some(isVaults) && worked.length && !paths.length) return undefined;
+  const at = workedIn(calls, own);
+  if (!at) return undefined;
 
   const isSkills = (path: string) => own.some((folder) => isUnder(path, folder)) || path.includes("/.claude/skills/");
   const skills = calls
@@ -138,54 +83,27 @@ function agySession(file: string, day: string, own: string[]): Session | undefin
     .flatMap(({ args = {} }) => unwrapped(args.Path))
     .flatMap((path) => (isSkills(path) && /\/skills\/([^/]+)\/SKILL\.md$/.exec(path)?.[1]) || []);
   if (isDailys(skills)) return undefined;
-  const folders = paths.flatMap(
-    (path) => [path, dirname(path)].find((each) => statSync(each, { throwIfNoEntry: false })?.isDirectory()) ?? [],
-  );
-  const repos = [...new Set(folders.flatMap((folder) => mainCheckout(folder) ?? []))];
-  const label = repos[0] ?? folders[0] ?? (touched.some(isVaults) ? vault : undefined) ?? "?";
   const start = timeOf(on[0]?.created_at);
   return {
     start,
-    folders: repos.length ? repos : folders.slice(0, 1),
+    folders: at.folders,
     shown: [
-      `## ${start} ${label} (${plans.map(({ model }) => model).findLast(isText) ?? "antigravity"})`,
+      `## ${start} ${at.label} (${plans.map(({ model }) => model).findLast(isText) ?? "antigravity"})`,
       ...about("Skills", unique(skills), ", "),
       ...prompts.slice(0, PROMPTS).map((prompt) => `> ${prompt.trim()}`),
-      `Last reply: ${clip((plans.map(({ content }) => content).findLast((said) => isText(said) && said) as string) ?? "", 400)}`,
+      `Last reply: ${clip(plans.flatMap(({ content }) => (isText(content) ? content : [])).findLast(Boolean) ?? "", 400)}`,
     ],
   };
 }
 
 /** A day's sessions of either tool, in order, those no one typed in, in temp folders or of daily's own left out. */
 function sessionsOn(day: string): { sessions: Session[]; unread: string[] } {
-  const { claude, agy, own } = sessionFolders();
-  const since = new Date(`${day}T00:00:00`);
-  // One not written to since the day began holds nothing of it.
-  const isLater = (file: string) => (statSync(file, { throwIfNoEntry: false })?.mtime ?? 0) > since;
-  const logs = existsSync(claude) ? readdirSync(claude, { recursive: true, encoding: "utf8" }) : [];
-  const files = [
-    ...logs
-      .filter((path) => path.endsWith(".jsonl"))
-      .map((path) => ({ file: join(claude, path), read: claudeSession })),
-    ...(existsSync(agy) ? readdirSync(agy) : []).map((id) => ({
-      file: join(agy, id, ".system_generated/logs/transcript.jsonl"),
-      read: (file: string, on: string) => agySession(file, on, own),
-    })),
-  ];
-  const unread: string[] = [];
-  const sessions = files
-    .filter(({ file }) => isLater(file))
-    .flatMap(({ file, read }) => {
-      try {
-        return read(file, day) ?? [];
-      } catch (error) {
-        if (!(error instanceof Error && "code" in error)) throw error;
-        unread.push(`(couldn't read ${file})`);
-        return [];
-      }
-    });
+  const { own } = sessionFolders();
+  const { found, unread } = readLogs(logsSince(new Date(`${day}T00:00:00`)), ({ file, tool }) =>
+    tool === "claude" ? claudeSession(file, day) : agySession(file, day, own),
+  );
   const order = ({ start, shown }: Session) => `${start} ${shown[0]}`;
-  return { sessions: sessions.sort((a, b) => (order(a) < order(b) ? -1 : 1)), unread };
+  return { sessions: found.sort((a, b) => (order(a) < order(b) ? -1 : 1)), unread };
 }
 
 /** The repos the user is active in, and the one they're in: where a commit counts with no session that day. */

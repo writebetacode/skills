@@ -1,6 +1,6 @@
 # Tune skills
 
-`tune-skills` re-tunes this whole repo for the current frontier model: skills, agents, docs, specs and scripts. It brings each file down to the least the model needs to do that file's job, and uses the eval suite to prove that each cut lost nothing you rely on. You run it yourself when a newer model comes out, with notes if you have any. It lives in this repo only, since nobody who installs the plugin needs it.
+`tune-skills` re-tunes this whole repo for the current frontier model: skills, agents, docs, specs and code. It brings each file down to the least the model needs to do that file's job, and uses the eval suite to prove that each cut lost nothing you rely on. You run it yourself when a newer model comes out, with notes if you have any. It lives in this repo only, since nobody who installs the plugin needs it.
 
 ## Why it exists
 
@@ -26,7 +26,7 @@ The evals test intent, never wording. A case checks what the skill is for, as yo
 
 Nothing is settled ahead of a tune, its own file, the specs and the repo rules included. A tune that treats what's there as fixed only trims words. A few things are off limits: a format, heading or name another skill or script reads, a line `scripts/check.py` requires, and any idea `docs/proposed-improvements.md` marks Rejected, since you've already said no to those.
 
-It writes for frontier models generally, not one vendor's quirks, because you run these skills on Claude and on other models too. Agent text follows `prompt-writer`, docs follow `voice`, specs follow `plan`'s spec rules, and a script may get simpler only if it gives the same output, exit code and effects for every input.
+It writes for frontier models generally, not one vendor's quirks, because you run these skills on Claude and on other models too. Agent text follows `prompt-writer`, docs follow `voice`, specs follow `plan`'s spec rules, and code may get simpler only if it gives the same output, exit code and effects for every input.
 
 It goes through `plan` and `build` like any other agreed work. For one release it didn't: a tune was one PR of cuts proven by the eval runs, agreed once afterwards, on the view that tickets, a checker and a review added steps without adding proof. You want every change through the same path, the research, a checker's fresh read and a review included, and agreed once up front, so the plan is accepted as soon as you agree and nothing waits on another go. The evals still decide each cut on trial, inside its task.
 
