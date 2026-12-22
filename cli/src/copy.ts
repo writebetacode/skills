@@ -1,6 +1,18 @@
-import { cpSync, existsSync, mkdtempSync, realpathSync, rmdirSync, rmSync, statSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readlinkSync,
+  realpathSync,
+  rmdirSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { worktrees } from "./branch.ts";
 import { ask, git, Refused } from "./shell.ts";
 
@@ -33,8 +45,21 @@ export function addCopy(cwd: string, changes: boolean): string {
     throw new Refused(`the checkout's changes don't apply to a copy of HEAD: ${applied.err.trim()}`);
   }
   for (const file of ask(["ls-files", "-z", "-o", "--exclude-standard"], top).split("\0").filter(Boolean))
-    cpSync(join(top, file), join(copy, file), { recursive: true, verbatimSymlinks: true });
+    try {
+      copyAsIs(join(top, file), join(copy, file));
+    } catch (error) {
+      removeCopy(cwd, copy);
+      throw new Refused(`couldn't copy ${file}: ${(error as Error).message}`);
+    }
   return copy;
+}
+
+/** Copies a file or folder, a link as the link it is: `cpSync` fails on one that leads nowhere. */
+function copyAsIs(from: string, to: string): void {
+  if (lstatSync(from).isSymbolicLink()) {
+    mkdirSync(dirname(to), { recursive: true });
+    symlinkSync(readlinkSync(from), to);
+  } else cpSync(from, to, { recursive: true, verbatimSymlinks: true });
 }
 
 /**

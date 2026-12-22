@@ -1,5 +1,14 @@
 import assert from "node:assert/strict";
-import { existsSync, lstatSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { snapshot, world } from "./world.ts";
@@ -48,6 +57,22 @@ test("a copy is HEAD alone, and with the changes when asked: staged, unstaged an
   );
   for (const each of [plain, whole]) assert.equal(copy(w, ["remove", each], w.home), "");
   assert.ok(!existsSync(plain) && !existsSync(whole) && !existsSync(`${whole}.patch`));
+  assert.equal(w.git(["worktree", "list"]).split("\n").length, 1);
+});
+
+test("a link that leads nowhere is copied as it is, and a file that can't be read leaves no copy behind", () => {
+  const w = world();
+  symlinkSync("nowhere", join(w.repo, "dangling"));
+  w.write("deep/er/new.py", "new = 1\n");
+  symlinkSync("/no/such/file", join(w.repo, "deep/dangling"));
+  const made = copy(w, ["add", "--changes"]);
+  assert.equal(readlinkSync(join(made, "dangling")), "nowhere");
+  assert.equal(readlinkSync(join(made, "deep/dangling")), "/no/such/file");
+  assert.ok(existsSync(join(made, "deep/er/new.py")));
+  assert.equal(copy(w, ["remove", made]), "");
+  w.write("locked.txt", "x\n");
+  chmodSync(join(w.repo, "locked.txt"), 0o000);
+  assert.match(copy(w, ["add", "--changes"]), /^1: couldn't copy locked\.txt: .*permission denied/);
   assert.equal(w.git(["worktree", "list"]).split("\n").length, 1);
 });
 
