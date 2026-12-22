@@ -65,7 +65,7 @@ Plans, findings, reviews and day notes live in your knowledge vault, outside eve
 
 Run it when you install the plugin, and again when you start on another repo. It checks your CLIs and logins, links the repos that depend on each other, suggests debug tools, picks `daily`'s sources and builds your knowledge vault, writing nothing until you confirm.
 
-It also offers a status line showing your context, limits and spend, and a line for your global `~/.claude/CLAUDE.md` that makes asking for a plan always mean `/wbc:plan`. And it turns off Claude Code's fork mode, so skills wait for the helpers they start.
+It also offers a status line showing your context, limits and spend, a line for your global `~/.claude/CLAUDE.md` that makes asking for a plan always mean `/wbc:plan`, and permission for the skills to merge and release without Claude Code stopping to ask you again. And it turns off Claude Code's fork mode, so skills wait for the helpers they start.
 
 ### wbc:daily
 

@@ -185,8 +185,9 @@ Saves a cart, for #142.`;
     w.pull({ state: "merged", mergedAs: "abc123" });
     w.pull({}, true);
     const said = says(w, ["pr", "merge", ...why]);
-    assert.match(said, /^merged \S+ into main as abc123: feat: Save carts for later\nnext, its branch here: cd /);
-    assert.ok(said.endsWith("branch prune feat/saved-carts"));
+    assert.match(said, /^merged \S+ into main as abc123: feat: Save carts for later\nnext, its branch here: /);
+    // No cd to the main checkout: Claude Code stops one that leaves a session's own worktree, whatever is allowed.
+    assert.match(said, /: '?\/[^']*\/wbc'? branch prune feat\/saved-carts$/);
     const body = "- Shoppers lose their cart when they leave\n\nCo-Authored-By: Claude Opus 4.5 (1M context)";
     const [merge = "", ...more] = w.writes();
     assert.deepEqual(more, []);

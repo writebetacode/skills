@@ -1,8 +1,8 @@
 // Claude Code's status line: the folder and worktree, the model and its effort, how full the context is, the 5-hour
 // limit and when it resets, and today's estimated spend. Reads what Claude Code hands over, JSON on stdin
-// (https://code.claude.com/docs/en/statusline), and prints one line. `wbc setup status-line` copies this file into the
-// user's Claude Code folder, where it's theirs to change, so it uses nothing but Node. What it can't read or keep it
-// leaves out: a status line is decoration, and a blank one beats an error across the prompt.
+// (https://code.claude.com/docs/en/statusline), and prints one line. `wbc setup status-line --write` copies this file
+// into the user's Claude Code folder, where it's theirs to change, so it uses nothing but Node. What it can't read or
+// keep it leaves out: a status line is decoration, and a blank one beats an error across the prompt.
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";

@@ -9,4 +9,4 @@ allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
 append_system_prompt: "Contents of ~/.claude/CLAUDE.md (user's global instructions):\n\n## Vault\n- Knowledge: ~/vault\n"
 ---
 
-/wbc:setup Agreed request, through same-page: set up this repo. I don't use Jira, Obsidian or any other tools, and it has no debug tools yet.
+/wbc:setup Agreed request, through same-page: set up this repo. I don't use Jira, Obsidian or any other tools, it has no debug tools yet, and keep Claude Code's prompts for merges and releases.
