@@ -1,0 +1,24 @@
+import { ask, type Change, git, run } from "./shell.ts";
+
+/**
+ * Commits the files named and nothing else. Files a hook rewrites are taken in and tried once more; refused again, they're
+ * unstaged, and what git or the hook said is returned.
+ */
+export function commit(files: Change[], text: string, top: string): string | undefined {
+  // What the index already has as deleted can't be added again.
+  const paths = files.filter(({ gone }) => !gone).map(({ path }) => path);
+  const stage = () => {
+    if (paths.length) ask(["--literal-pathspecs", "add", "-A", "--", ...paths], top);
+  };
+  const attempt = () => run("git", ["commit", "-q", "-F", "-"], top, text);
+  const rewritten = () => ask(["--literal-pathspecs", "diff", "--name-only", "--", ...paths], top);
+  stage();
+  let tried = attempt();
+  if (tried.code && paths.length && rewritten()) {
+    stage();
+    tried = attempt();
+  }
+  if (!tried.code) return undefined;
+  git(["--literal-pathspecs", "reset", "-q", "--", ...files.map(({ path }) => path)], top);
+  return `${tried.out}${tried.err}`.trim();
+}

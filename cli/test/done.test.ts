@@ -29,14 +29,6 @@ test("a failing check's colours are left out, so a model can read what it said",
   assert.match(w.done(both).stderr, /^red line$/m);
 });
 
-test("the plan's own specs go in with the first commit, and its copies match what shipped", () => {
-  const w = building({}, { cart: "# Cart\n" });
-  w.write("docs/specs/cart.md", "# Cart, linted\n");
-  assert.equal(w.done(["shop.py"]).status, 0);
-  assert.deepEqual(w.files(), ["docs/specs/cart.md", "shop.py"]);
-  assert.equal(w.read(join(w.folder, "specs/cart.md")), "# Cart, linted\n");
-});
-
 test("a failing check commits and ticks nothing, keeps the task next, and shows the end of what it said", () => {
   const w = building({ checks: ["seq 1 60; test ! -f broken", "echo second; exit 3", "true"] });
   w.write("broken", "");

@@ -3,7 +3,6 @@ import { basename, dirname, join } from "node:path";
 import { NO_CHECKS, nameOf } from "./request.ts";
 import { Refused } from "./shell.ts";
 import { findNotes } from "./vault/find.ts";
-import { specStarts } from "./vault/plan-specs.ts";
 import { vaultIfSet } from "./vault/root.ts";
 
 // A plan's files, as skills/plan/SKILL.md and skills/plan/tasks.md lay them out. They're the only record of where it
@@ -24,7 +23,16 @@ export type Work = {
   tasks: Task[];
 };
 export type Pr = { id: string; state: State; work: Work | undefined };
-export type Plan = { name: string; folder: string; approved: boolean; request: boolean; prs: Pr[] };
+/** A spec a plan agreed: its repo's name and its path there. `copy`: its name in the plan's folder, for an older plan. */
+export type SpecAt = { repo: string; path: string; copy?: string };
+export type Plan = {
+  name: string;
+  folder: string;
+  approved: boolean;
+  request: boolean;
+  specs: SpecAt[];
+  prs: Pr[];
+};
 
 const LINE = /^- (\S+?)(?: \(.*\))?: (todo|building|committed|open|merged)\b/;
 
@@ -42,8 +50,26 @@ export function readPlan(folder: string): Plan {
     return id && state ? [{ id, state: state as State, work: readWork(join(folder, "tasks", `${id}.md`)) }] : [];
   });
   const approved = request || lines.some((line) => /^spec: approved\b/.test(line));
-  return { name: request ? nameOf(branch) : basename(folder), folder, approved, request, prs };
+  const specs = readSpecs(lines.find((line) => line.startsWith("spec: ")) ?? "");
+  return { name: request ? nameOf(branch) : basename(folder), folder, approved, request, specs, prs };
 }
+
+/** The specs on a `spec: <state>: <repo> <path>, …` line; an older plan's say `<area> <repo>@<commit> <path>`. */
+function readSpecs(line: string): SpecAt[] {
+  const [, list = ""] = /^spec: [^:]*: (.*)$/.exec(line) ?? [];
+  return list.split(", ").flatMap((entry): SpecAt[] => {
+    const [, area, from, was] = /^(\S+) ([^\s@]+)@\S+ (\S+)$/.exec(entry) ?? [];
+    if (area && from && was) return [{ repo: from, path: was, copy: area }];
+    const [, repo, path] = /^(\S+) (.+)$/.exec(entry) ?? [];
+    return repo && path ? [{ repo, path }] : [];
+  });
+}
+
+/** Whether a plan was written when its specs were still kept in its folder. */
+export const isOld = (plan: Plan): boolean => plan.specs.some(({ copy }) => copy !== undefined);
+
+/** A repo's name on that line, from its main checkout: one word. */
+export const named = (main: string): string => basename(main).replaceAll(/\s/g, "-");
 
 function readWork(file: string): Work | undefined {
   if (!existsSync(file)) return undefined;
@@ -86,8 +112,7 @@ export function baseOf(plan: Plan, pr: Pr): string {
 
 /** The plan's specs that belong in a repo, by their path there. */
 export function specsOf(plan: Plan, work: Work): string[] {
-  if (plan.request) return [];
-  return specStarts(plan.folder, basename(work.repo)).map(({ path }) => path);
+  return plan.specs.filter(({ repo }) => repo === named(work.repo)).map(({ path }) => path);
 }
 
 /** The folders of the vault's active plans, newest first; none with no vault. */

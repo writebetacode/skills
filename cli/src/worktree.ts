@@ -3,10 +3,11 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, statSync,
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { branchStart, isPlanFolder, PLAN_FOLDER, worktrees } from "./branch.ts";
 import { copyAsIs } from "./copy.ts";
-import { activePlans, isWritten, type Plan, readPlan, type Work } from "./plan.ts";
+import { activePlans, isWritten, type Plan, type Pr, readPlan, type Work, workOf } from "./plan.ts";
 import { hasBranch, mainCheckout } from "./repo.ts";
 import { stateFolder } from "./request.ts";
-import { ask, git, Refused, run, runCheck, same } from "./shell.ts";
+import { ask, type Caller, git, Refused, run, runCheck, same } from "./shell.ts";
+import { checkOut } from "./steps.ts";
 
 // Each plan is built in a checkout of its own, so two sessions can build two plans at the same moment. They sit in the
 // repo's main checkout, since an agent has to ask before each edit outside the folder it runs in.
@@ -69,6 +70,15 @@ export type Checkout = {
   /** Takes back a checkout, or a branch, made just now. */
   undo: () => void;
 };
+
+/** Refuses a branch that was here before its PR began, unless it's checked out, which says it's meant. */
+export function refuseTaken(caller: Caller, plan: Plan, pr: Pr): void {
+  const work = workOf(plan, pr);
+  if (!hasBranch(work.branch, repoOf(work)) || checkoutWith(work)) return;
+  throw new Refused(
+    `branch ${work.branch} already exists here. Meant for this work → \`${checkOut(caller, plan, pr)}\`, same command again.`,
+  );
+}
 
 /** The checkout a PR is built in, its branch out there: the one it has, else one made for it. */
 export function takeCheckout(cwd: string, plan: Plan, work: Work, base: string): Checkout {

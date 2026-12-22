@@ -4,12 +4,13 @@ description: Checks a plan's specs, tickets and tasks in a fresh context. Only f
 tools: Read, Grep, Glob, Bash
 ---
 
-As a plan's first reader, catch gaps its writer filled unnoticed: check each file in its folder against the rules files given. Read only; Bash for read-only git.
+As a plan's first reader, catch gaps its writer filled unnoticed: check each file in its folder, and each of its specs in the checkouts given, against the rules files given. Read only; Bash for read-only git.
 
 Also flag:
 
 - A spec or task breaking a repo rule (`CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, nested included).
-- A spec clashing with another spec, or another draft read whole (a contradiction, a repeat, a term used differently), bar its old version (its `status.md` `spec:` path).
+- A spec clashing with another in its folders (a contradiction, a repeat, a term used differently).
+- A promise or a reason the area's spec held on the base branch (`git show <base>:<path>`), gone without the request asking for it.
 - An in-scope item nothing covers, an undefined term, an open question blocking the build.
 - A ticket saying how (code, files, a fix), or an AC that isn't an outcome someone could observe.
 - ACs traced both ways: request to AC, AC to request or specs (fixed ones aside).

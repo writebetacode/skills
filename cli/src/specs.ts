@@ -1,0 +1,267 @@
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { basename, dirname, join, relative, resolve } from "node:path";
+import { baseRef } from "./branch.ts";
+import { commit } from "./commit.ts";
+import { lintFiles } from "./lint.ts";
+import { format } from "./message.ts";
+import { findPlan } from "./place.ts";
+import { baseOf, named, type Plan, type Pr, type SpecAt, specsOf, type Work } from "./plan.ts";
+import { specFolders } from "./repo.ts";
+import { ask, type Caller, type Change, changes, git, quote, Refused, same, writeWhole } from "./shell.ts";
+import { tick } from "./tick.ts";
+import { localDay } from "./vault/check.ts";
+import { checkoutWith, refuseTaken, repoOf, takeCheckout } from "./worktree.ts";
+
+// A plan's specs live on its own branch, in one copy: written in its checkout while it's planned, committed when it's
+// approved, and brought up to date with its base when building starts. status.md's `spec:` line says which they are.
+
+type Home = { main: string; pr: Pr; work: Work };
+
+/** Each repo a plan touches, with the PR its specs go on there: the one under way, else the first not begun. */
+function homesOf(plan: Plan): Home[] {
+  const homes: Home[] = [];
+  for (const { work } of plan.prs) {
+    if (!work?.repo || homes.some((home) => same(home.work.repo, work.repo))) continue;
+    const pr = homeIn(plan, work);
+    if (pr?.work) homes.push({ main: repoOf(pr.work), pr, work: pr.work });
+  }
+  return homes;
+}
+
+function homeIn(plan: Plan, { repo }: Work): Pr | undefined {
+  const left = plan.prs.filter(({ work, state }) => work && same(work.repo, repo) && state !== "merged");
+  return (
+    left.find(({ state }) => state === "building") ??
+    left.findLast(({ state }) => state === "committed") ??
+    left.find(({ state }) => state === "todo") ??
+    left.at(-1)
+  );
+}
+
+/** Gives a plan being written its branch and a checkout in each repo it touches, where its specs are written. */
+export function openPlan(caller: Caller, given: string): string {
+  const plan = findPlan(caller, given);
+  refuseApproved(caller, plan);
+  const homes = homesOf(plan);
+  if (!homes.length)
+    throw new Refused(
+      `${plan.name}: no PR to put its specs on. First its line in status.md, and the head of its tasks file: \`repo:\`, \`branch:\`, \`base:\`, \`with:\`.`,
+    );
+  return homes
+    .map(({ main, pr, work }) => {
+      if (!work.branch || !work.base) throw new Refused(`tasks/${pr.id}.md needs a \`branch:\` and a \`base:\``);
+      if (pr.state === "todo") refuseTaken(caller, plan, pr);
+      const { top } = takeCheckout(caller.cwd, plan, work, baseOf(plan, pr));
+      const folders = specFolders(top);
+      const where = `${basename(main)}: ${top}, on ${work.branch}; its specs in ${folders.join(", ") || "docs/specs"}`;
+      if (pr.state !== "todo" || !isFirst(plan, work)) return where;
+      const { onto, isBehind, isOwn } = standing(plan, work, top, baseOf(plan, pr));
+      return isBehind && isOwn ? `${where}\n${onto} has moved on, so first ${rebasing(onto)} there.` : where;
+    })
+    .join("\n");
+}
+
+/** Where a plan's branch stands to its base, fetched; `isOwn`: with nothing on it but the plan's specs. */
+function standing(plan: Plan, work: Work, top: string, base: string) {
+  const onto = baseRef(top, base, true);
+  const point = ask(["merge-base", "HEAD", onto], top);
+  const isBehind = point !== ask(["rev-parse", `${onto}^{commit}`], top);
+  const specs = specsOf(plan, work);
+  const changed = ask(["diff", "--name-only", "-z", point, "HEAD"], top).split("\0").filter(Boolean);
+  return { onto, point, isBehind, isOwn: changed.every((path) => specs.includes(path)) };
+}
+
+const rebasing = (onto: string) => `\`git rebase --autostash ${quote(onto)}\`, both sides' intent kept,`;
+
+function refuseApproved({ wbc }: Caller, plan: Plan): void {
+  if (plan.request) throw new Refused(`${plan.name} is a request with no plan, so it has no specs`);
+  if (plan.approved)
+    throw new Refused(
+      `${plan.name} is approved. To change it, first \`${quote(wbc)} plan approve --undo ${quote(plan.folder)}\`, so no session builds it meanwhile.`,
+    );
+}
+
+/** A plan being changed again: a draft, so nobody builds it half changed. */
+export function reopenPlan(caller: Caller, given: string): string {
+  const plan = findPlan(caller, given);
+  if (plan.request) throw new Refused(`${plan.name} is a request with no plan, so there's nothing to approve`);
+  writeLine(plan, (line) => line.replace(/^spec: [^:]*/, "spec: draft"));
+  return `${plan.name} is a draft: nothing builds it until it's approved again`;
+}
+
+export type Approval = { files: string[]; model: string; effort?: string };
+type Batch = Home & { top: string; changed: Change[]; paths: string[] };
+
+/** Approves a plan: commits its specs, a commit per repo, then says so in its status.md, last. */
+export function approvePlan(caller: Caller, given: string, { files, ...credit }: Approval): string {
+  const plan = findPlan(caller, given);
+  refuseApproved(caller, plan);
+  const homes = homesOf(plan);
+  const batches = homes.flatMap((home): Batch[] => {
+    const top = checkoutWith(home.work);
+    return top ? [{ ...home, top, changed: [], paths: [] }] : [];
+  });
+  for (const file of files) {
+    const path = placeOf(resolve(caller.cwd, file));
+    const batch = batches.find(({ top }) => path.startsWith(`${realpathSync(top)}/`));
+    if (!batch) {
+      const tops = batches.map(({ top }) => top).join(", ");
+      throw new Refused(
+        `${file} isn't in ${plan.name}'s checkout${tops ? `, ${tops}` : ": `wbc plan open` gives it one"}`,
+      );
+    }
+    batch.paths.push(relative(realpathSync(batch.top), path));
+  }
+  const forgotten = plan.specs.filter(
+    (spec) => spec.copy && !isBegun(plan, spec) && !batches.some(({ main, paths }) => isAt(main, paths, spec)),
+  );
+  if (forgotten.length)
+    throw new Refused(
+      `${plan.name}'s specs were written in ${join(plan.folder, "specs")}, before a plan had them on its branch: each over its file in the plan's checkout, then all named here. Missing: ${forgotten.map(({ path }) => path).join(", ")}`,
+    );
+
+  const said: string[] = [];
+  // All of it is checked before any of it is committed.
+  for (const batch of batches) prove(batch, plan);
+  for (const { top, changed, paths, work } of batches) {
+    if (!changed.length) continue;
+    const { subject, text } = messageFor(paths, credit, top);
+    const refused = commit(changed, text, top);
+    if (refused)
+      throw new Refused(
+        `${plan.name} is still a draft: git or a commit hook refused its specs in ${top}. A fault in them → fix it, same command again, which leaves what's committed as it is. Anything else (a freeze, a key, a setup) → stop and tell the user. Never \`--no-verify\`.\n\n${refused}`,
+      );
+    said.push(`Committed ${ask(["rev-parse", "--short", "HEAD"], top)} on ${work.branch}: ${subject}`);
+  }
+  for (const { top, paths } of batches) {
+    const folders = new Set([...paths.map((path) => dirname(path)), ...specFolders(top)]);
+    const left = changes(top).filter(({ path }) => path.endsWith(".md") && folders.has(dirname(path)));
+    if (left.length) said.push(`Changed in ${top} too, and not named: ${left.map(({ path }) => path).join(", ")}`);
+  }
+
+  const own = batches.flatMap(({ main, paths }) => paths.map((path): SpecAt => ({ repo: named(main), path })));
+  const kept = plan.specs.filter((spec) => !own.some(({ repo, path }) => repo === spec.repo && path === spec.path));
+  // One this plan dropped, or moved, is no longer there to build from.
+  const entries = [...kept, ...own].filter(({ repo, path }) => {
+    const at = batches.find(({ main }) => named(main) === repo);
+    return !at || blob(at.top, "HEAD", path);
+  });
+  const list = entries.map(({ repo, path }) => `${repo} ${path}`).join(", ");
+  for (const { pr, paths } of batches) {
+    const [only, ...more] = pr.work?.tasks ?? [];
+    if (paths.length && only && !more.length && only.left.length === 1 && only.left[0] === SPECS_ONLY)
+      tick(plan, pr, only);
+  }
+  writeLine(plan, () => `spec: approved ${localDay()}${list && `: ${list}`}`);
+  said.push(`${plan.name} is approved. To build it: \`${quote(caller.wbc)} next ${quote(plan.folder)}\``);
+  return said.join("\n");
+}
+
+/** The criterion of a PR that ships only specs (skills/plan/tickets.md): approving it is the whole of its work. */
+const SPECS_ONLY = "specs ship (docs only: no new test)";
+
+const isBegun = (plan: Plan, spec: SpecAt) =>
+  plan.prs.some(({ work, state }) => work && named(repoOf(work)) === spec.repo && state !== "todo");
+const isAt = (main: string, paths: string[], { repo, path }: SpecAt) => named(main) === repo && paths.includes(path);
+
+/** Lints the specs named and works out which are still to commit; one committed already, by a try cut off, is fine. */
+function prove(batch: Batch, plan: Plan): void {
+  const { top, paths, work, pr } = batch;
+  if (!paths.length) return;
+  const isChanged = (path: string) => changes(top).some((change) => change.path === path);
+  const point = ask(["merge-base", "HEAD", baseRef(top, baseOf(plan, pr))], top);
+  const same = paths.filter((path) => !isChanged(path) && blob(top, point, path) === blob(top, "HEAD", path));
+  if (same.length)
+    throw new Refused(`${same.join(", ")}: ${work.branch} changes nothing there, so it isn't this plan's`);
+  const left = lintFiles(
+    top,
+    paths.filter((path) => existsSync(join(top, path))),
+  );
+  if (left.length) throw new Refused(`Nothing committed. Fix first, wording only:\n${left.join("\n")}`);
+  const all = changes(top);
+  batch.changed = all.filter(({ path }) => paths.includes(path));
+  const others = all.filter((change) => change.staged && !batch.changed.includes(change)).map(({ path }) => path);
+  if (others.length)
+    throw new Refused(
+      `${others.join(", ")}: staged in ${top}, and not named. A spec of this plan → name it too; else \`git restore --staged\` it.`,
+    );
+}
+
+function messageFor(paths: string[], credit: { model: string; effort?: string }, top: string) {
+  const areas = paths.map((path) => basename(path, ".md"));
+  const list = new Intl.ListFormat("en-GB").format(areas);
+  const what = list.length > 45 ? `${areas.length} areas` : list;
+  return format({ message: `docs: Specify ${what}`, why: [], ...credit }, top);
+}
+
+/** A file's place with its folder's links followed, like macOS's /tmp, whether or not it's there. */
+const placeOf = (path: string) =>
+  existsSync(dirname(path)) ? join(realpathSync(dirname(path)), basename(path)) : path;
+
+const blob = (top: string, commit: string, path: string) =>
+  git(["rev-parse", "-q", "--verify", `${commit}:${path}`], top).out.trim();
+
+function writeLine(plan: Plan, edit: (line: string) => string): void {
+  const file = join(plan.folder, "status.md");
+  const text = readFileSync(file, "utf8");
+  if (!/^spec: .*$/m.test(text)) throw new Refused(`no spec: line in ${file}`);
+  writeWhole(file, text.replace(/^spec: .*$/m, edit));
+}
+
+/** Refuses a PR whose plan's specs aren't where it's built: nothing is ever built without them. */
+export function needSpecs(plan: Plan, work: Work, top: string): void {
+  const missing = specsOf(plan, work).filter((path) => !blob(top, "HEAD", path) && !existsSync(join(top, path)));
+  if (missing.length)
+    throw new Refused(
+      `Not started: ${missing.join(", ")}, which ${plan.name} agreed, isn't on ${work.branch} in ${top}. It's on another PR's branch → this one's \`base:\` is that branch. Else stop and tell the user.`,
+    );
+}
+
+/** Whether a PR is the plan's first to be built in its repo. */
+export const isFirst = (plan: Plan, { repo }: Work): boolean =>
+  !plan.prs.some(({ work, state }) => work && same(work.repo, repo) && state !== "todo");
+
+/** Whether a plan was written when its specs were still kept in its folder, and nothing of it is built in this repo. */
+export function refuseOld(plan: Plan, work: Work): void {
+  const old = plan.specs.some(({ repo, copy }) => copy && repo === named(repoOf(work)));
+  if (old && isFirst(plan, work))
+    throw new Refused(
+      `Not started: ${plan.name}'s specs are in ${join(plan.folder, "specs")}, from before a plan had them on its branch. \`plan\` skill on ${plan.folder}, to revise it: they move there, with nothing else changed. Then stop.`,
+    );
+}
+
+/**
+ * Brings a plan's branch up to date with its base before the first of its PRs is built. A spec of the plan's that
+ * someone else changed there meanwhile stops it with nothing moved: git would join two changes to different paragraphs
+ * without a word, whatever they say. A branch with more on it than the plan's specs is a session's own, so it's left to
+ * be rebased when it lands.
+ */
+export function bringUpToDate(plan: Plan, work: Work, top: string, base: string): void {
+  const specs = specsOf(plan, work);
+  const isOpen = changes(top).filter(({ path }) => specs.includes(path));
+  if (isOpen.length)
+    throw new Refused(
+      `Not started: ${isOpen.map(({ path }) => path).join(", ")} in ${top} has a change nobody approved. The plan's → \`plan\` skill on ${plan.folder}, to revise it; else stop and ask whose it is.`,
+    );
+  const { onto, point, isBehind, isOwn } = standing(plan, work, top, base);
+  const moved = specs.filter((path) => {
+    const now = blob(top, onto, path);
+    return now !== blob(top, point, path) && now !== blob(top, "HEAD", path);
+  });
+  if (moved.length)
+    throw new Refused(
+      `Not started, nothing moved: ${base} changed ${moved.join(", ")} since ${plan.name} was agreed. \`plan\` skill on ${plan.folder}, to revise it: first ${rebasing(onto)} in ${top}, then each of these read whole. Then stop.`,
+    );
+  if (!isBehind || !isOwn) return;
+  const waiting = changes(top).map(({ path }) => path);
+  if (waiting.length)
+    throw new Refused(
+      `Not started: ${base} has moved on, and ${top} can't be brought up to date over uncommitted changes: ${waiting.join(", ")}. Stop, and ask what they are.`,
+    );
+  const { code, out, err } = git(["rebase", "-q", onto], top);
+  if (!code) return;
+  git(["rebase", "--abort"], top);
+  throw new Refused(
+    `Not started: ${work.branch} can't be rebased onto ${onto}, and is as it was:\n${`${out}${err}`.trim()}`,
+  );
+}

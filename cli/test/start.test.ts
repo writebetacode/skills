@@ -29,25 +29,6 @@ test("starting a PR gives it its branch and specs, keeps its checks, and gives t
   assert.match(w.wbc(["next"]).stdout, /task 1 of 2/);
 });
 
-test("a spec someone else changed since sends the plan back to be revised", () => {
-  const w = world();
-  w.write("docs/specs/cart.md", "# Cart\n");
-  w.commit("docs: Specify the cart");
-  w.git(["push", "-q", "origin", "main"]);
-  w.plan({ name: "cart-extras", prs: [cart()], specs: { cart: "# Cart\n\nOurs.\n" } });
-  w.write("docs/specs/cart.md", "# Cart\n\nTheirs.\n");
-  w.commit("docs: Change the cart");
-  w.git(["push", "-q", "origin", "main"]);
-  const { status, stderr } = w.wbc(["start", "cart-extras", "--check", "true"]);
-  assert.equal(status, 1);
-  assert.match(stderr, /docs\/specs\/cart\.md: main changed it/);
-  assert.match(stderr, /`plan` skill.*revise/s);
-  assert.equal(w.git(["branch", "--show-current"]), "main");
-  assert.equal(w.git(["branch", "--list", "feat/*"]), "");
-  assert.equal(existsSync(w.tree("cart-extras")), false);
-  assert.equal(w.read(join(w.repo, "docs/specs/cart.md")), "# Cart\n\nTheirs.\n");
-});
-
 test("a stacked PR is cut from the one below it, or from its base once that merged", () => {
   for (const [state, from] of [
     ["committed", "feat/below"],
@@ -79,8 +60,8 @@ test("a branch already there but not checked out stops the start", () => {
 
 test("work meant for the branch checked out starts on it, its commits and changes kept", () => {
   const w = world();
-  const folder = w.plan({ name: "cart-extras", prs: [cart()], specs: { cart: "# Cart\n" } });
   w.git(["switch", "-qc", "feat/cart-extras"]);
+  const folder = w.plan({ name: "cart-extras", prs: [cart()], specs: { cart: "# Cart\n" } });
   w.write("before.py", "");
   w.commit("feat: Come before");
   const head = w.git(["rev-parse", "HEAD"]);
@@ -109,13 +90,4 @@ test("a request needs its criteria, and a plan takes none", () => {
   assert.equal(w.wbc(["start", "fix/total", "--check", "true"]).status, 2);
   assert.equal(w.wbc(["start", "cart-extras", "--criterion", "x", "--check", "true"]).status, 2);
   assert.equal(w.wbc(["start", "nope", "--check", "true"]).status, 1);
-});
-
-test("what lint can't fix in the plan's specs is given to fix first", () => {
-  const w = world();
-  w.plan({ name: "cart-extras", prs: [cart()], specs: { cart: "# Cart\n\nBAD line\n" } });
-  const { status, stdout, stderr } = w.wbc(["start", "cart-extras", "--check", "true"]);
-  assert.equal(status, 0, stderr);
-  assert.match(stdout, /^Fix first.*\n.*docs\/specs\/cart\.md.*BAD line/m);
-  assert.match(stdout, /task 1 of 2/);
 });

@@ -56,7 +56,6 @@ printf '# Cart\n\nThe cart adds up what an order costs, so a customer knows the 
 printf '__pycache__/\n' > .gitignore
 git add .
 git commit -qm "feat: Add order totals"
-base=$(git rev-parse HEAD)
 eval_push
 
 git switch -qc feat/cart-extras
@@ -116,12 +115,11 @@ mv "$HOME/vault" .vault
 ln -s "$PWD/.vault" "$HOME/vault"
 printf '.vault\n.checks.log\n.commits.log\n' >> .git/info/exclude
 p=.vault/plans/cart-extras
-mkdir -p "$p/specs" "$p/tickets" "$p/tasks"
+mkdir -p "$p/tickets" "$p/tasks"
 name=$(basename "$PWD")
 printf -- '---\ntype: plan\nstatus: active\nrepos: []\ntickets: []\nabout: []\nday: []\ncreated: 2026-11-03\nupdated: 2026-11-03\n---\n\nDiscounts, shipping and a summary line for the cart.\n\n## Files\n\n## Branches\n\n- `feat/cart-extras`\n\n## My notes\n' > "$p/cart-extras.md"
 printf '# Request\n\nOrders over 100 get 10%% off, orders from 50 ship free unless express, and an order can be summed up in one line. Agreed 2026-11-03.\n' > "$p/request.md"
-printf 'ticket: none\nspec: approved 2026-11-03: cart %s@%s docs/specs/cart.md\n\n## MRs\n\n- 01-cart-extras: building\n' "$name" "$base" > "$p/status.md"
-cp docs/specs/cart.md "$p/specs/cart.md"
+printf 'ticket: none\nspec: approved 2026-11-03: %s docs/specs/cart.md\n\n## MRs\n\n- 01-cart-extras: building\n' "$name" > "$p/status.md"
 cat > "$p/tickets/01-cart-extras.md" <<'MD'
 # feat: Reward bigger orders and sum them up
 

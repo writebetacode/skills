@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { choices, findPlan } from "./place.ts";
-import { baseOf, type Plan, type Pr, readPlan, specsOf, workOf } from "./plan.ts";
+import { baseOf, isOld, type Plan, type Pr, readPlan, specsOf, workOf } from "./plan.ts";
 import { mainCheckout, originOf } from "./repo.ts";
 import { Asks, type Caller, changes, git, same } from "./shell.ts";
 import * as steps from "./steps.ts";
@@ -65,7 +65,8 @@ function buildingStep(caller: Caller, plan: Plan, pr: Pr): string {
 }
 
 const leftover = ({ plan, work, top }: steps.Where): string[] => {
-  const specs = specsOf(plan, work);
+  // An older plan's own, waiting for its first commit, are no leftover work.
+  const specs = isOld(plan) ? specsOf(plan, work) : [];
   return changes(top).flatMap(({ path }) => (specs.includes(path) ? [] : path));
 };
 
@@ -78,8 +79,10 @@ function whereIs(caller: Caller, plan: Plan, pr: Pr): steps.Where {
     plan.request && from && same(mainCheckout(from) ?? from, work.repo) ? from : startsFrom(caller.cwd, plan, work);
   const top = checkout ?? start();
   const ticket = join(plan.folder, "tickets", `${pr.id}.md`);
-  // A spec not shipped into the repo yet is read from the plan.
-  const specs = specsOf(plan, work).map((path) => join(top, path));
+  const kept = join(plan.folder, "specs");
+  // Kept out of the repo, when the user asked for that.
+  const own = !plan.specs.length && existsSync(kept) ? readdirSync(kept).map((file) => join(kept, file)) : [];
+  const specs = [...specsOf(plan, work).map((path) => join(top, path)), ...own];
   const read = [ticket, ...specs].filter((path) => existsSync(path));
   const here = from !== undefined && same(from, top);
   return { caller, plan, pr, work, top, here, out: checkout !== undefined, base: baseOf(plan, pr), read };
