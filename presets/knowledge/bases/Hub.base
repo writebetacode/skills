@@ -4,6 +4,7 @@ views:
     filters:
       and:
         - file.hasLink(this.file)
+        - type != "history"
     groupBy:
       property: type
       direction: ASC

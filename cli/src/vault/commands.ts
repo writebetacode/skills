@@ -2,13 +2,17 @@ import { readFileSync, realpathSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { repoName } from "../repo.ts";
 import { Refused } from "../shell.ts";
-import { type Command, command, flag, text, UsageError } from "../usage.ts";
+import { type Command, command, flag, many, text, UsageError } from "../usage.ts";
 import { checkNote, checkVault } from "./check.ts";
 import { findNotes } from "./find.ts";
 import { isRecords, recordsFolder, repoHub } from "./hub.ts";
+import { joinHubs } from "./join.ts";
+import { keep } from "./keep.ts";
+import { longSaid, plansIn } from "./long.ts";
 import * as note from "./note.ts";
 import { appIn } from "./obsidian.ts";
 import { usesObsidian, vaultOrRefuse } from "./root.ts";
+import { save } from "./save.ts";
 
 const ANY = Number.POSITIVE_INFINITY;
 
@@ -43,8 +47,50 @@ export const VAULT: Record<string, Command> = {
     most: 1,
     run: ({ cwd }, { words: [given] }) => {
       const vault = vaultOrRefuse();
-      return (given === undefined ? checkVault(vault) : checkNote(vault, note.noteAt(cwd, given))).join("\n");
+      if (given === undefined) return checkVault(vault).join("\n");
+      const path = note.noteAt(cwd, given);
+      const said = checkNote(vault, path);
+      return [...said, ...(note.isHub(path) ? longSaid(path, plansIn(vault)) : [])].join("\n");
     },
+  }),
+  "vault save": command({
+    usage: [
+      "vault save [<record's note or folder>] [--repo <path>]… [--ticket <url>]… [--about <hub>]… [--status <status> | --finished] [--replaces <record>] [- < <facts>]",
+      "vault save --todo '<title>' | --idea <name> [--repo <path>]… [--ticket <url>]… [--about <hub or idea>]… [--status <status>] [--anyway] [- < <text>]",
+    ],
+    options: {
+      repo: many,
+      ticket: many,
+      about: many,
+      status: text,
+      finished: flag,
+      replaces: text,
+      todo: text,
+      idea: text,
+      anyway: flag,
+    },
+    most: 2,
+    run: ({ cwd }, { words, flags }) => {
+      const { repo: repos, ticket: tickets, about, status, finished, replaces, todo, idea, anyway } = flags;
+      const [record, more] = words.filter((word) => word !== "-");
+      if (more !== undefined) throw new UsageError(`one record at a time: ${more} is one too many`);
+      const read = words.includes("-") ? readFileSync(0, "utf8") : undefined;
+      if (todo === undefined && idea === undefined) {
+        if (anyway) throw new UsageError("--anyway goes with --todo or --idea");
+        return save(cwd, { record, repos, tickets, about, status, finished, replaces, text: read });
+      }
+      if (todo !== undefined && idea !== undefined) throw new UsageError("--todo or --idea, one at a time");
+      if (record !== undefined || finished || replaces !== undefined)
+        throw new UsageError("a new to-do or idea takes no record, --finished or --replaces");
+      const kind = todo === undefined ? "idea" : "todo";
+      return keep(cwd, { kind, name: todo ?? idea ?? "", repos, tickets, about, status, text: read ?? "", anyway });
+    },
+  }),
+  "vault join": command({
+    usage: "vault join <hub that stays> <hub that joins it>",
+    least: 2,
+    most: 2,
+    run: ({ cwd }, { words: [stays = "", goes = ""] }) => joinHubs(cwd, stays, goes),
   }),
   "vault new": command({
     usage: ["vault new <kind> <name> [<folder>]", "vault new review <number> [<checkout>]"],

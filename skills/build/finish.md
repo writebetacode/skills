@@ -7,4 +7,4 @@ No `tasks/`, or every MR `merged` → Close. Every MR `open` or `merged` → [la
 
 ## Close
 
-In each MR's repo, from its main checkout (`<this skill's base directory>/../../bin/wbc repo main`), since the plan's own goes too: `<this skill's base directory>/../../bin/wbc branch prune <its MRs' branch:>` (no `origin` → `--base <their base:>` first). Ask "Done? I'll archive `<folder>`." (one in an idea's folder stays: "I'll mark `<folder>` completed.") Yes → `<this skill's base directory>/../../bin/wbc vault archive <folder>` (exit 1 → its words; stop); save its note, `<name>.md` in the path it printed, `status: completed`.
+In each MR's repo, from its main checkout (`<this skill's base directory>/../../bin/wbc repo main`), since the plan's own goes too: `<this skill's base directory>/../../bin/wbc branch prune <its MRs' branch:>` (no `origin` → `--base <their base:>` first). Ask "Done? I'll archive `<folder>`." (one in an idea's folder stays: "I'll mark `<folder>` completed.") Yes → save `<folder>`, `--finished`, with the hub lines it changes: the save marks it completed and archives it (exit 1 → do as it says).

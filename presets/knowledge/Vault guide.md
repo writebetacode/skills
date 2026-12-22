@@ -2,7 +2,7 @@ This vault is where the skills and you keep what's worth knowing about your work
 
 ## Kinds of note
 
-Hubs say what's true now. Records say what happened, and stop changing once their work is done. An idea says what might be, and changes no hub.
+Hubs say what's true now. Records say what happened, and stop changing once their work is done. An idea says what might be, and changes no hub. A history says what a hub used to, never what's true.
 
 | Kind | Folder | Template | What it is |
 | --- | --- | --- | --- |
@@ -16,6 +16,7 @@ Hubs say what's true now. Records say what happened, and stop changing once thei
 | `research` | `research/<name>/`, or beside an idea's docs | `templates/research.md` | A research run's own note, beside its working files |
 | `idea` | `ideas/<name>/` | `templates/idea.md` | Something you might build someday: its own note, beside your docs about it, which aren't notes. Its status is `exploring`, `building` or `dropped`. It needs no hub and changes none, and a to-do or record about it links to it in `about` instead. Agents never delete one; you may, folder and all |
 | `review` | `reviews/<repo>/active/` | `templates/review.md` | A review of one pull request, moved to `merged/` or `closed/` beside `active/` when it's done |
+| `history` | `history/` | `templates/history.md` | What one hub used to say: each line that left it, word for word, under the day it left. Agents only ever add to it, and a lookup shows it only when it's asked for |
 
 A finished plan moves to `plans/completed/<date>-<name>/` (one in an idea's folder stays there), and a day's note to `daily/past-years/<YYYY>/<MM>/` once its year is over, so `daily/` holds only this year and `past-years/`. The lists in a day's note and a hub come from `bases/Day.base` and `bases/Hub.base`. A plan or research folder's other files (its request, status, tickets, tasks and findings) are the skills' working files, not notes: they keep the names and formats the skills read. An idea's other files, plans and research kept there aside, are your docs about it, not notes, and no skill reformats them.
 
@@ -28,10 +29,11 @@ Each template starts a note with the properties its kind uses:
 - `repos`: links to the hubs of the repos it touches.
 - `tickets`: the full links of its tickets.
 - `day`: links to the days it was worked on.
-- `about`: links to the feature, topic and person hubs it's about, or to the idea it's about.
+- `about`: links to the feature, topic and person hubs it's about, or to the idea it's about. A history links to its hub.
 - `aliases`: other names a hub goes by, so it's found under any of them.
 - `created` and `updated`: dates, as `YYYY-MM-DD`.
 - `verified`: when a tidy last checked its claims about code.
+- `condensed`: when a hub that had grown long was last cut down.
 - `origin` on a repo hub: its remote's URL. `reviewed_at` on a review: the commit it reviewed.
 
 A link in a property is quoted, as in `about: ["[[checkout]]"]`, and counts as a link everywhere: in backlinks, the graph and the lists. A review's verdict is the `Status:` line in its text, never its `status` property.
@@ -50,7 +52,7 @@ Use few, since `type` and `status` already say what a note is, and give each one
 
 ## Style
 
-Plain, friendly sentences, as you'd say them to a teammate. Each note opens with a sentence or two on what it is; a day's template holds its own. A hub stays short: each claim under `## Now` is one line that links the record it came from, with its date. History belongs in records.
+Plain, friendly sentences, as you'd say them to a teammate. Each note opens with a sentence or two on what it is; a day's template holds its own. A hub stays short: each claim under `## Now` is one line that links the record it came from, with its date. What it no longer says moves to its history, so a hub is cut down without losing anything.
 
 ## Where agents write
 

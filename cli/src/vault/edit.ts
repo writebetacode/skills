@@ -83,7 +83,7 @@ export function withLine(lines: string[], heading: string, line: string): string
 }
 
 /** A "## " section's heading and end, or nothing when agents have none of that name. */
-function sectionAt(lines: string[], heading: string): { at: number; end: number } | undefined {
+export function sectionAt(lines: string[], heading: string): { at: number; end: number } | undefined {
   const mine = mineAt(lines);
   const at = lines.slice(0, mine).indexOf(`## ${heading}`);
   if (at < 0) return undefined;
@@ -127,6 +127,26 @@ export function withBlocks(lines: string[], heading: string, blocks: string[][])
   const tail = kept.slice(last);
   const gap = added.length && !tail.length && end < lines.length ? [""] : tail;
   return [...lines.slice(0, at + 1), ...kept.slice(0, last), ...added, ...gap, ...lines.slice(end)];
+}
+
+/** The note with a text of its own at the end of a "## " section, unless the note says it already. */
+export function withParagraph(lines: string[], heading: string, text: string): string[] {
+  if (lines.slice(0, mineAt(lines)).includes(text)) return lines;
+  const section = sectionAt(lines, heading);
+  if (!section) return appendSection(lines, [`## ${heading}`, "", text]);
+  const last = textEnd(lines, section.at + 1, section.end);
+  const rest = lines.slice(section.end);
+  return [...lines.slice(0, last), "", text, ...(rest.length ? ["", ...rest] : [])];
+}
+
+/** The note with a text before anything else it says, unless it's there. */
+export function withOpening(lines: string[], text: string): string[] {
+  const close = frontEnd(lines);
+  const start = close ? close + 1 : 0;
+  const body = lines.slice(start);
+  const first = body.findIndex((line) => !isBlank(line));
+  if (first >= 0 && body[first] === text.split("\n")[0]) return lines;
+  return [...lines.slice(0, start), ...(start ? [""] : []), ...text.split("\n"), "", ...body.slice(Math.max(first, 0))];
 }
 
 /** A file's place in a folder record's list: a link that survives spaces and brackets in its name. */

@@ -14,17 +14,38 @@ Read and follow `<vault>/Vault guide.md` first; only where notes live is `wbc`'s
 Always:
 
 - Worth keeping: what later work would rest on, never a fact read off one file; and whatever the user asks to keep.
-- Never delete a note, write under `## My notes`, or delete or reword the user's words: a line of theirs a newer fact overturns stays, the correction below it.
+- Never delete a note, write under `## My notes`, or delete or reword the user's words: a line of theirs a newer fact overturns stays, the correction on a line of its own.
 - A secret: its name and where it's kept, never its value. A person's hub: work facts drawn from records, never an opinion, performance or anything personal.
-- Change a note through `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault add`, `set`, `push` or `rename`, else Edit, never Write. Text a command writes goes in a quoted heredoc, never in double quotes, where the shell runs backticks and `$( )`:
+- A hub's lines change only through the save below. Else change a note through `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault set`, `push`, `add` or `rename`, else Edit, never Write.
 
-  ```sh
-  ${CLAUDE_PLUGIN_ROOT}/bin/wbc vault add <hub> Now "$(cat <<'EOF'
-  - <claim>, [[<record>]], <date>
-  EOF
-  )"
-  ```
+A to-do or an idea, to add, change or list → [todos-ideas.md](todos-ideas.md). `tidy`, only when the user asks → [tidy.md](tidy.md).
 
-Look up: `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault find <name>…` for each thing asked about; read its hubs, then the records they link that bear on it. Reply with each note's path, gist and date, hubs first: leads, not facts; called from another skill's step, then in the same turn make that skill's next tool call, never a closing line. Never check freshness or move `verified`.
+## Look up
 
-Save → [save.md](save.md); a to-do or idea → [todos-ideas.md](todos-ideas.md); `tidy`, only when the user asks → [tidy.md](tidy.md).
+`${CLAUDE_PLUGIN_ROOT}/bin/wbc vault find <name>…` for each thing asked about; read its hubs, then the records they link that bear on it. What a hub used to say: `--type history <hub>`. Reply with each note's path, gist and date, hubs first: leads, not facts; called from another skill's step, then in the same turn make that skill's next tool call, never a closing line. Never check freshness or move `verified`.
+
+## Save
+
+One call files it all: the day, properties, links, hubs, history and checks. What's yours: which facts, on which hub, in what words, and which line each overturns.
+
+```sh
+${CLAUDE_PLUGIN_ROOT}/bin/wbc vault save <record's folder or note> --repo <a checkout's path> --ticket <full link> --about <hub, idea or record> - <<'EOF'
+## <hub>
+- <what's true now, in one line; its link and date are put in>
+~ <how a line there opens> => <that line, corrected>
+> <how a line there opens> => <event | done | how the newer line that replaces it opens>
+
+## <new hub> (<feature | topic | person>): <what it is, in a sentence>
+- <…>
+EOF
+```
+
+Everything but one hub's line or a record is optional, `--repo`, `--ticket` and `--about` repeatable.
+
+- Record: a plan, research or review, with no hub lines when it changes none. Its status changed → `--status <it>`; a finished plan → `--finished`, which archives it; it replaces an earlier one → `--replaces <that>`. Not yet a note → `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault new <kind> <name>` first. Anything else worth keeping gets no note: its facts, on their hubs, are the save.
+- `--repo`: the checkout of each repo it touches, `.` for this one: its hub is found or made, and goes by the repo's name.
+- Hubs: `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault find <name>`, then read the one found, so a line this overturns is corrected, not contradicted. A feature's is named for its ticket's key and title; unknown → `ticket` skill, view.
+- Facts: only what changes what a hub says, each on the hub it's about; never an event (a PR opened or merged, a release: git and the host keep those) but what's true since.
+- `~` and `>` keep the old line in the hub's history. `>`: `event` for a line that only says something happened, `done` for a finished plan's; any other leaves only for a newer line on that hub that makes it untrue or says it all.
+
+Exit 1 → nothing was saved: fix what it says and call again. Else do what its reply asks, with no go from the user.

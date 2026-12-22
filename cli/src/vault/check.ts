@@ -2,6 +2,7 @@ import { dirname, normalize, relative } from "node:path";
 import { Refused } from "../shell.ts";
 import { type Kind, kindOf, readNote, vaultFiles } from "./files.ts";
 import { HUBS, nameOf } from "./find.ts";
+import { longBy } from "./long.ts";
 import { obsidian } from "./obsidian.ts";
 import { usesObsidian } from "./root.ts";
 import type { Properties } from "./text.ts";
@@ -9,6 +10,7 @@ import type { Properties } from "./text.ts";
 /** A link as written, and the file it leads to, from the vault's root, or nothing. */
 type Link = { to: string; file: string | undefined };
 type Read = { path: string; properties: Properties; links: Link[]; tags: string[] };
+type All = { notes: Map<string, Read>; isHub: (path: string) => boolean };
 
 const STALE_AFTER_DAYS = 90;
 
@@ -17,7 +19,18 @@ const STALE_AFTER_DAYS = 90;
  * `no-hub` when a record or to-do links to no hub. A link to an idea counts as one, and an idea needs none itself, in a
  * vault with ideas. What isn't a note is never read, so nothing is said of its links: it's refused, saying what it is.
  */
-export function checkNote(vault: string, path: string): string[] {
+export const checkNote = (vault: string, path: string): string[] =>
+  checkNotes(vault, [path]).flatMap(({ said }) => said);
+
+/** The same for several, the vault read once. */
+export function checkNotes(vault: string, paths: string[]): { path: string; said: string[] }[] {
+  for (const path of paths) refuseOther(vault, path);
+  const all = readAll(vault);
+  const byApp = unresolvedByApp(vault) ?? [];
+  return paths.map((path) => ({ path, said: linksShort(relative(vault, path), all, byApp) }));
+}
+
+function refuseOther(vault: string, path: string): void {
   const name = relative(vault, path);
   const what: Record<Exclude<Kind, "note">, string> = {
     work: "a record's working file",
@@ -27,12 +40,14 @@ export function checkNote(vault: string, path: string): string[] {
   };
   const kind = kindOf(vault, path)?.kind ?? "file";
   if (kind !== "note") throw new Refused(`${name} is ${what[kind]}, not a note: nothing to check`);
-  const { notes, isHub } = readAll(vault);
+}
+
+function linksShort(name: string, { notes, isHub }: All, byApp: { from: string; to: string }[]): string[] {
   const note = notes.get(name);
   const links = note?.links ?? [];
   const lost = [
     ...links.flatMap(({ to, file }) => (file ? [] : to)),
-    ...(unresolvedByApp(vault) ?? []).flatMap(({ from, to }) => (from === name ? to : [])),
+    ...byApp.flatMap(({ from, to }) => (from === name ? to : [])),
   ];
   const said = lost.map((to) => `unresolved ${to}`);
   const needsNone = isHub(name) || note?.properties.type?.[0] === "day";
@@ -47,7 +62,8 @@ export function checkNote(vault: string, path: string): string[] {
  * - duplicate <hub> <hub>: a name or alias of theirs matches, case, punctuation and a plural s aside
  * - tag <a> <b>: equal but for case, - and _
  * - stale <hub> <verified|never>: verified over 90 days ago, or never
- * A hub a tidy marked `status: replaced` is settled: never a duplicate or stale.
+ * - long <hub> <lines> <words>: too long to read at the start of work, and not condensed since it grew
+ * A hub a tidy marked `status: replaced` is settled: never a duplicate, stale or long.
  */
 export function checkVault(vault: string): string[] {
   const { notes } = readAll(vault);
@@ -55,8 +71,9 @@ export function checkVault(vault: string): string[] {
   const typeOf = (note: Read) => note.properties.type?.[0] ?? "";
   const lost = [
     ...all.flatMap(({ path, links }) => links.flatMap(({ to, file }) => (file ? [] : { from: path, to }))),
-    ...(unresolvedByApp(vault) ?? []).filter(({ from }) => notes.has(from)),
-  ];
+    ...(unresolvedByApp(vault) ?? []),
+    // A history keeps its lines word for word, so a link in one that leads nowhere stays.
+  ].filter(({ from }) => notes.has(from) && notes.get(from)?.properties.type?.[0] !== "history");
   const aloneByApp = usesObsidian() ? orphansByApp(vault) : undefined;
   const linked = new Set<string>();
   for (const { path, links } of all)
@@ -97,6 +114,10 @@ export function checkVault(vault: string): string[] {
       const verified = properties.verified?.[0];
       return verified && verified >= oldest ? [] : `stale ${path} ${verified ?? "never"}`;
     }),
+    ...hubs.flatMap(({ path }) => {
+      const by = longBy(`${vault}/${path}`);
+      return by ? `long ${path} ${by.lines} ${by.words}` : [];
+    }),
   ]);
 }
 
@@ -128,7 +149,7 @@ function orphansByApp(vault: string): Set<string> | undefined {
 }
 
 /** Every note with its links, read as Obsidian reads them, by path from the vault's root. */
-function readAll(vault: string): { notes: Map<string, Read>; isHub: (path: string) => boolean } {
+function readAll(vault: string): All {
   const files = vaultFiles(vault).map(({ kind, path }) => ({ kind, path: relative(vault, path) }));
   const lead = leads(files);
   const notes = new Map<string, Read>();

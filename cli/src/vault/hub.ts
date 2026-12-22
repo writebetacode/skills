@@ -3,7 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import { mainCheckout, originOf, repoName } from "../repo.ts";
 import { Refused, same } from "../shell.ts";
 import { readNote } from "./files.ts";
-import { newNote, setProperty, Taken } from "./note.ts";
+import { cleanName, findName, newNote, setProperty, Taken } from "./note.ts";
 import { vaultOrRefuse } from "./root.ts";
 
 /**
@@ -22,18 +22,36 @@ export function repoHub(cwd: string, path = ".", name?: string, folder?: string)
   return origin ? setProperty(cwd, hub, "origin", [origin]) : hub;
 }
 
+/** The hub `repoHub` would give, its path only when it's there: nothing is made, and what it would refuse is refused. */
+export function hubOfRepo(cwd: string, path: string): { name: string; path?: string } {
+  const vault = vaultOrRefuse();
+  const hubs = join(vault, "repos");
+  const own = repoName(cwd, path, hubs);
+  if (own.hub) return { name: own.name, path: join(hubs, `${own.name}.md`) };
+  const there = findName(vault, cleanName(own.name));
+  if (!there) return { name: cleanName(own.name) };
+  if (!isFree(there, hubs))
+    throw new Refused(
+      `the name ${own.name} is taken by ${there}: ask the user for another, then \`wbc vault repo --name <it> ${path}\` before the same save`,
+    );
+  return { name: own.name, path: there };
+}
+
 function claim(cwd: string, name: string, hubs: string): string {
   try {
     return newNote(cwd, "repo", name, hubs);
   } catch (error) {
     if (!(error instanceof Taken)) throw error;
-    const isFree = same(dirname(error.path), hubs) && !readNote(error.path).properties.origin?.length;
-    if (isFree) return error.path;
+    if (isFree(error.path, hubs)) return error.path;
     throw new Refused(
       `the name ${name} is taken by ${error.path}: ask the user for another, then the same command with --name <it>`,
     );
   }
 }
+
+/** Whether a note is a repo's hub that no repo has claimed yet. */
+const isFree = (note: string, hubs: string): boolean =>
+  same(dirname(note), hubs) && !readNote(note).properties.origin?.length;
 
 const RECORDS = { plan: "plans", research: "research", reviews: "reviews" } as const;
 export type Records = keyof typeof RECORDS;
