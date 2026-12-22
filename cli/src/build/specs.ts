@@ -1,15 +1,15 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { baseRef } from "../branches/branch.ts";
 import { lintFiles } from "../repo/lint.ts";
 import { specFolders } from "../repo/repo.ts";
-import { ask, type Caller, type Change, changes, git, quote, Refused, run, same, writeWhole } from "../shell.ts";
+import { ask, type Caller, type Change, changes, git, quote, Refused, run, same } from "../shell.ts";
 import { localDay } from "../vault/check.ts";
 import { commit } from "./commit.ts";
 import { format } from "./message.ts";
 import { findPlan } from "./place.ts";
 import { baseOf, isOld, named, type Plan, type Pr, type SpecAt, specsIn, specsOf, type Work } from "./plan.ts";
-import { tick } from "./tick.ts";
+import { editStatus, tick } from "./tick.ts";
 import { checkoutWith, refuseTaken, repoOf, takeCheckout } from "./worktree.ts";
 
 // A plan's specs live on its own branch, in one copy: written in its checkout while it's planned, committed when it's
@@ -209,10 +209,10 @@ const blob = (top: string, commit: string, path: string) =>
   git(["rev-parse", "-q", "--verify", `${commit}:${path}`], top).out.trim();
 
 function writeLine(plan: Plan, edit: (line: string) => string): void {
-  const file = join(plan.folder, "status.md");
-  const text = readFileSync(file, "utf8");
-  if (!/^spec: .*$/m.test(text)) throw new Refused(`no spec: line in ${file}`);
-  writeWhole(file, text.replace(/^spec: .*$/m, edit));
+  editStatus(plan, (text) => {
+    if (!/^spec: .*$/m.test(text)) throw new Refused(`no spec: line in ${join(plan.folder, "status.md")}`);
+    return text.replace(/^spec: .*$/m, edit);
+  });
 }
 
 /**

@@ -15,7 +15,7 @@ A dependency upgrade outgrowing one PR → say so; stop: the user's, never `plan
 
 Plan: build from its specs and the PR's ticket, never `research/`, `findings.md` or the tracker.
 
-The host, whichever it is, only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, never its own tool. An MR `wbc pr view` shows merged → `status.md` `merged`.
+The host, whichever it is, only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, never its own tool. An MR `wbc pr view` shows merged → `${CLAUDE_PLUGIN_ROOT}/bin/wbc plan mark <plan> <NN-mr> merged`, never `status.md` by hand: another tool may be writing it.
 
 After writing or editing a `.md` file in the plan folder or a spec folder: `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`; fix what it prints, rerun until clean.
 
@@ -32,6 +32,6 @@ After a compaction, read again each file your current step names before going on
 
 Exit 1 or 2 → what it says: yours to fix → fix it, same command again; else stop with its words. Exit 3 → stop with its words. Exit 4 → a question only the user can answer: ask it as it says, running nothing more.
 
-Go, in the checkout the stop names: no `origin` → `${CLAUDE_PLUGIN_ROOT}/bin/wbc branch merge <branch> <base>`, both as it names them (exit 1 → its words; stop), a plan's PR → `merged` in `status.md`, a tag only when asked; say what it printed. Then plan → the next PR, by the stop's command, unasked; none left → [finish.md](finish.md). Else, with an `origin`: a request → `pr` skill: open; then [land.md](land.md).
+Go, in the checkout the stop names: no `origin` → `${CLAUDE_PLUGIN_ROOT}/bin/wbc branch merge <branch> <base>`, both as it names them (exit 1 → its words; stop), a tag only when asked; say what it printed. Then plan → the next PR, by the stop's command, unasked; none left → [finish.md](finish.md). Else, with an `origin`: a request → `pr` skill: open; then [land.md](land.md).
 
 Changes asked at a stop: within the ticket → test first, as a task's, then `wbc done` (a plan's with `--plan <folder>`); no review; later unbuilt tasks they reshape updated. One there or in a thread changing a ticket's what, why or ACs or a spec, or outgrowing one PR → stop; `plan` (revise; new for a request); resume once approved.

@@ -1,5 +1,6 @@
 import { placeOn } from "../build/place.ts";
 import { checkOut } from "../build/start.ts";
+import { setState } from "../build/tick.ts";
 import { mainCheckout } from "../repo/repo.ts";
 import { type Command, command, flag, text } from "../usage.ts";
 import { mergeBranch, newBranch, pruneBranches, rebaseBranch } from "./branch.ts";
@@ -31,8 +32,11 @@ export const BRANCH: Record<string, Command> = {
     most: 2,
     run: ({ cwd }, { words: [name = "", base = ""] }) => {
       const main = mainCheckout(cwd);
-      const work = main ? placeOn(main, name)?.pr.work : undefined;
-      return mergeBranch(cwd, name, base, work?.kept ? work.checks : undefined);
+      const place = main ? placeOn(main, name) : undefined;
+      const work = place?.pr.work;
+      const said = mergeBranch(cwd, name, base, work?.kept ? work.checks : undefined);
+      // A request is over once its branch is gone, so only a plan's PR has more to say.
+      return place && !place.plan.request ? `${said}\n${setState(place.plan, place.pr, "merged")}` : said;
     },
   }),
   "branch rebase": command({

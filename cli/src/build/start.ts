@@ -6,10 +6,11 @@ import { ask, type Caller, changes, git, quote, Refused, runCheck, same, writeWh
 import { UsageError } from "../usage.ts";
 import { stepOf } from "./next.ts";
 import { findPlan, isPlan } from "./place.ts";
-import { baseOf, isOld, type Plan, type Pr, readPlan, type State, specsOf, type Work, workOf } from "./plan.ts";
+import { baseOf, isOld, type Plan, type Pr, prOf, readPlan, specsOf, type Work, workOf } from "./plan.ts";
 import { checkLines, clearGone, requestOn, writeRequest } from "./request.ts";
 import { bringUpToDate, isFirst, needSpecs, refuseOld } from "./specs.ts";
 import * as steps from "./steps.ts";
+import { setState } from "./tick.ts";
 import {
   copyIncluded,
   hooksMissing,
@@ -95,8 +96,7 @@ function fill(main: string, top: string, setup: string[]): void {
 /** A PR's checkout, to open or land it from: the one it was built in, or one made again when that's gone. */
 export function checkOut(caller: Caller, named: string, id: string): string {
   const plan = findPlan(caller, named);
-  const pr = plan.prs.find((each) => each.id === id);
-  if (!pr) throw new Refused(`no PR ${id} in ${plan.name}, only: ${plan.prs.map((each) => each.id).join(", ")}`);
+  const pr = prOf(plan, id);
   const work = workOf(plan, pr);
   const { branch } = work;
   const main = repoOf(work);
@@ -215,11 +215,4 @@ function keepChecks(plan: Plan, pr: Pr, checks: string[], setup: string[]): void
     file,
     text.replace(/^with: .*\n/m, (line) => line + checkLines(checks, setup)),
   );
-}
-
-export function setState(plan: Plan, pr: Pr, state: State): void {
-  const file = join(plan.folder, "status.md");
-  const lines = readFileSync(file, "utf8").split("\n");
-  const mine = (line: string) => line.startsWith(`- ${pr.id}: `) || line.startsWith(`- ${pr.id} (`);
-  writeWhole(file, lines.map((line) => (mine(line) ? line.replace(/: \w+$/, `: ${state}`) : line)).join("\n"));
 }

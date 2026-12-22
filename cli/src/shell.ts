@@ -1,5 +1,14 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmdirSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
@@ -100,6 +109,35 @@ export function writeWhole(file: string, text: string): void {
   writeFileSync(whole, text);
   renameSync(whole, file);
   rmdirSync(beside);
+}
+
+const STOPS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+const finishFirst = () => {};
+
+/**
+ * Holds a lock beside a file while it's read and written, so two calls at once both land. A call told to stop finishes
+ * the change first: ended there, it would leave its lock, and every later call would wait on it and give up.
+ */
+export function locked<T>(file: string, work: () => T): T {
+  const lock = join(dirname(file), `.${basename(file)}.lock`);
+  for (let tries = 0; ; tries++) {
+    try {
+      mkdirSync(lock);
+      break;
+    } catch (error) {
+      if (!(error instanceof Error && "code" in error && error.code === "EEXIST"))
+        throw new Refused(`can't write in ${dirname(file)}: ${error}`);
+      if (tries >= 100) throw new Refused(`${file} is locked by another call: if none is running, remove ${lock}`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
+  }
+  for (const stop of STOPS) process.on(stop, finishFirst);
+  try {
+    return work();
+  } finally {
+    rmdirSync(lock);
+    for (const stop of STOPS) process.off(stop, finishFirst);
+  }
 }
 
 /** Writes a file where it is, so it keeps its mode and a link to it holds; refused, with why, where it can't be. */

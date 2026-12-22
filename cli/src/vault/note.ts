@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { PLUGIN, Refused } from "../shell.ts";
+import { locked, PLUGIN, Refused } from "../shell.ts";
 import { localDay } from "./check.ts";
 import { blocksOf, holdsList, relinked, withBlocks, withFiles, withLine, withListed, withProperty } from "./edit.ts";
 import { kindOf, notesIn, readNote, undated, vaultFiles } from "./files.ts";
@@ -412,35 +412,6 @@ const changeText = (note: string, edit: (text: string) => string): string =>
 function rewrite(note: string, edit: (lines: string[]) => string[]): string {
   write(note, `${edit(linesOf(note)).join("\n")}\n`);
   return note;
-}
-
-const STOPS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
-const finishFirst = () => {};
-
-/**
- * Holds a lock beside a note while it's read and written, so two calls at once both land. A call told to stop finishes
- * the change first: ended there, it would leave its lock, and every later call would wait on it and give up.
- */
-export function locked<T>(note: string, work: () => T): T {
-  const lock = join(dirname(note), `.${basename(note)}.lock`);
-  for (let tries = 0; ; tries++) {
-    try {
-      mkdirSync(lock);
-      break;
-    } catch (error) {
-      if (!(error instanceof Error && "code" in error && error.code === "EEXIST"))
-        throw new Refused(`can't write in ${dirname(note)}: ${error}`);
-      if (tries >= 100) throw new Refused(`${note} is locked by another call: if none is running, remove ${lock}`);
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
-    }
-  }
-  for (const stop of STOPS) process.on(stop, finishFirst);
-  try {
-    return work();
-  } finally {
-    rmdirSync(lock);
-    for (const stop of STOPS) process.off(stop, finishFirst);
-  }
 }
 
 /** Writes a note through a file beside it, so a reader never sees half of one, its mode kept, and a link still a link. */
