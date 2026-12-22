@@ -109,9 +109,15 @@ test("the repo's checks run once the review is over, whether or not it led to fi
     w.sh("rm broken .git/ran");
     const { status: then, stdout, stderr: why } = finish();
     assert.equal(then, 0, why);
-    assert.match(stdout, /Stop here/);
+    assert.match(
+      stdout,
+      /Stop here.*the full checks, which `wbc` already ran, all passing: `.*suite.*`, `test ! -f broken`;/s,
+    );
     assert.equal(ranIn(w), "suite");
   }
+  const none = building({ tasks: ticked(), checks: ["none"] });
+  none.git(["stash", "-qu"]);
+  assert.doesNotMatch(none.wbc(["done", "--no-changes"]).stdout, /full checks/);
 });
 
 test("past the last task every check runs, so a test named there is refused", () => {

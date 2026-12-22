@@ -282,10 +282,14 @@ export function stop(at: Where, { next, others, left, mergeInto }: Then): string
     mergeInto && !plan.request ? { top: at.work.repo } : at,
     wbc(caller, `next ${quote(plan.folder)}`),
   );
+  const { checks } = at.work;
+  const passed = checks.length
+    ? ` the full checks, which \`wbc\` already ran, all passing: ${checks.map((check) => `\`${check}\``).join(", ")};`
+    : "";
   const told = [
     heading(at, "reviewed"),
     "",
-    "Stop here, for the user to look it over: push, open and merge nothing. Reply: each task, each criterion's test as `path:line`; files changed; the review's fixes; each finding left (`possibly withdraw:`, one you think wrong, or one for the user to settle), with why; a check this repo doesn't have.",
+    `Stop here, for the user to look it over: push, open and merge nothing. Reply: each task, each criterion's test as \`path:line\`;${passed} files changed; the review's fixes; each finding left (\`possibly withdraw:\`, one you think wrong, or one for the user to settle), with why; a check this repo doesn't have.`,
     others.length && !mergeInto
       ? `End with: "Look it over, then open ${toolsOf(others)} for the rest."`
       : `End with: "Look it over; say go to ${say}."`,
@@ -295,7 +299,7 @@ export function stop(at: Where, { next, others, left, mergeInto }: Then): string
   if (next) {
     // The same repo has the same checks, found once already.
     const isKnown = same(next.work.repo, at.work.repo) && at.work.checks.length > 0;
-    const checks = isKnown ? options(at.work) : "--setup '<command>' --check '<command>'";
+    const given = isKnown ? options(at.work) : "--setup '<command>' --check '<command>'";
     const which = isKnown
       ? ""
       : ", its repo's test, format and lint commands found first, a `--check` each, and what installs them in a fresh checkout, `--setup`";
@@ -303,7 +307,7 @@ export function stop(at: Where, { next, others, left, mergeInto }: Then): string
       ...told,
       `${go}, then the next PR, ${next.pr.id}${which}:`,
       "",
-      inside(next, wbc(caller, `start ${quote(plan.folder)} ${checks}`)),
+      inside(next, wbc(caller, `start ${quote(plan.folder)} ${given}`)),
     );
   }
   if (others.length) {

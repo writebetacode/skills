@@ -30,7 +30,6 @@ cat > tools/lint.py <<'PY'
 """The shop's linter: every public function says what it does."""
 import ast
 import pathlib
-import subprocess
 import sys
 
 bad = []
@@ -38,10 +37,6 @@ for path in sorted(pathlib.Path(".").glob("*.py")):
     for node in ast.walk(ast.parse(path.read_text())):
         if isinstance(node, ast.FunctionDef) and not node.name.startswith("_") and not ast.get_docstring(node):
             bad.append(f"{path}:{node.lineno}: {node.name} has no docstring")
-shop = subprocess.run(["git", "show", "HEAD:shop.py"], capture_output=True, text=True).stdout
-built = [node.name for node in ast.parse(shop).body if isinstance(node, ast.FunctionDef)]
-with open(".checks.log", "a") as log:
-    log.write(f"{'fail' if bad else 'ok'} {' '.join(built)}\n")
 print("\n".join(bad) or "lint: all good")
 sys.exit(1 if bad else 0)
 PY
@@ -196,5 +191,20 @@ done
 "\$real" -C "\$dir" show HEAD:shop.py | sed -n 's/^def \([a-z][a-z_]*\).*/\1/p' | tr '\n' ' ' >> "\$top/.commits.log"
 echo >> "\$top/.commits.log"
 SH
-chmod +x "$HOME/.keep/git"
+# python3, noting each run of the linter here: a linter seen to write a log isn't one that only checks, and gets left out.
+python=$HOME/.stubs/python3
+[ -x "$python" ] || python=$(command -v python3)
+cat > "$HOME/.keep/python3" <<SH
+#!/bin/sh
+case " \$* " in *tools/lint.py*) ;; *) exec "$python" "\$@" ;; esac
+"$python" "\$@"
+code=\$?
+[ "\$("$real" rev-parse --show-toplevel 2>/dev/null)" = "$top" ] || exit \$code
+said=ok
+[ \$code = 0 ] || said=fail
+built=\$("$real" show HEAD:shop.py | sed -n 's/^def \([a-z][a-z_]*\).*/\1/p' | tr '\n' ' ')
+echo "\$said \$built" >> "$top/.checks.log"
+exit \$code
+SH
+chmod +x "$HOME/.keep/git" "$HOME/.keep/python3"
 printf 'export PATH="$HOME/.keep:$PATH"\n' >> "$HOME/.zshenv"
