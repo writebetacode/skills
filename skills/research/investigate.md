@@ -51,4 +51,4 @@ Redact secrets and personal data in all you write.
    ```
 
    Its folder's note gives the problem and likely cause in two sentences, for someone who saw none of this; it and the hubs carry the cause's confidence.
-7. Reply: the findings path; the likely cause, where it lives and confidence in 1–2 sentences. Called by `plan` → its next step in the same turn; else suggest `/wbc:build <findings path>` if the fix fits one PR with nothing left to decide, else `/wbc:plan <findings path>`.
+7. Reply: the findings path; the likely cause, where it lives and confidence in 1–2 sentences. Not called by `plan` → suggest `/wbc:build <findings path>` if the fix fits one PR with nothing left to decide, else `/wbc:plan <findings path>`.
