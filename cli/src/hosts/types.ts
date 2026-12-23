@@ -65,6 +65,8 @@ export type Thread = {
   /** A comment on the pull request as a whole, which nothing resolves. */
   general: boolean;
   resolved: boolean;
+  /** Who resolved it, where the host tells. */
+  resolver?: Pick<Note, "author" | "mine">;
   outdated?: boolean;
   path?: string;
   line?: number;
@@ -79,6 +81,8 @@ export type Line = { kind: "added" | "removed" | "same"; old: number; new: numbe
 export type Place = { path: string; was: string; from: Line; to: Line };
 export type Comment = { place?: Place; body: string };
 export type Verdict = "comment" | "approve" | "request changes";
+/** The user's own verdict on a pull request, as it stands. `id`: the host's own name for it, for its file alone. */
+export type Given = { verdict: Exclude<Verdict, "comment">; id: string };
 
 /** What a host answers. Nothing here changes anything there. */
 export interface CodeReads {
@@ -96,6 +100,8 @@ export interface CodeReads {
   threads(pull: Pull): Thread[];
   /** Why comments can't go out as a review now, if they can't: asked before any of a post is sent. */
   blocked(pull: Pull): string | undefined;
+  /** The user's own approval or request for changes, unless it's been taken back or overtaken. */
+  verdict(pull: Pull): Given | undefined;
   /** The ref a pull request's commits can be fetched by, from a fork's too. */
   ref(number: number): string;
   /** Why releases aren't published there, if they aren't. */
@@ -125,6 +131,9 @@ export interface CodeWrites {
   comment(pull: Pull, body: string): string;
   reply(pull: Pull, thread: Thread, body: string): string;
   resolve(pull: Pull, thread: Thread): void;
+  reopen(pull: Pull, thread: Thread): void;
+  /** Takes the user's own verdict back; whether it went is read back. Says whether the host shows why. */
+  dismiss(pull: Pull, given: Given, why: string): boolean;
   /** Both work on anyone's comment the user's login may change, so whoever calls them sees first that it's theirs. */
   editNote(pull: Pull, note: Note, body: string): void;
   deleteNote(pull: Pull, note: Note): void;

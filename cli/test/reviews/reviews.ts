@@ -406,6 +406,136 @@ They'll share this code.`,
     assert.ok(left.includes(`resolve: ${dana}`) && !left.includes(`resolve: ${own}`));
   });
 
+  /** The saved threads from now on, changed. */
+  const threads = (w: Hosted, change: (saved: string) => string) => {
+    const file = host === "github" ? "threads.json" : "discussions.json";
+    const saved = JSON.parse(readFileSync(join(import.meta.dirname, "../hosts/answers", host, file), "utf8"));
+    const call = host === "github" ? "api graphql *reviewThreads*" : "api */discussions[?]*";
+    w.answer(w.cli, call, change(JSON.stringify(saved)));
+  };
+  const flag = host === "github" ? "isResolved" : "resolved";
+  /** Dana's thread, resolved by someone. */
+  const resolvedBy = (who: string) => (saved: string) => {
+    const all = saved.replaceAll(`"${flag}":false`, `"${flag}":true`);
+    return host === "github"
+      ? all.replace(`"path":`, `"resolvedBy":{"login":"${who}"},"path":`)
+      : all.replace(`"resolved_by":null`, `"resolved_by":{"id":1,"username":"${who}"}`);
+  };
+
+  test(`${host}: a resolved thread is reopened if you opened it or resolved it, and nobody else's is`, () => {
+    const w = hosted(host);
+    const [dana, own, general] = [note.dana, note.own, note.general].map((id) => w.url + id);
+    const isOpening = () => {
+      const call = w.writes().at(-1) ?? "";
+      if (host === "github") return /unresolveReviewThread/.test(call) && /id=(\w+)/.exec(call)?.[1];
+      return /"resolved":false/.test(call) && /PUT \S+discussions\/(\w+)/.exec(call)?.[1];
+    };
+    if (host === "github") w.answer("gh", "api graphql *unresolveReviewThread*", { data: {} });
+    else w.answer("glab", "api --method PUT */discussions/* *", {});
+    const ids = {
+      github: ["PRRT_2", "PRRT_1"],
+      gitlab: ["7b9c1750b37d513a43987b574953fceb50b03ce8", "6a9c1750b37d513a43987b574953fceb50b03ce7"],
+    }[host];
+    assert.equal(says(w, ["thread", "reopen", own ?? ""]), `reopened ${own}`);
+    assert.equal(isOpening(), ids[0]);
+    assert.equal(says(w, ["thread", "reopen", dana ?? ""]), `open already: ${dana}`);
+    refuses(w, ["thread", "reopen", general ?? ""], /is a general comment, with nothing to reopen/);
+    refuses(w, ["thread", "reopen", `${w.url}#note_1`], /no thread at/);
+    assert.equal(w.writes().length, 1);
+
+    threads(w, resolvedBy("sam"));
+    refuses(w, ["thread", "reopen", dana ?? ""], /was opened by dana and resolved by sam: theirs to reopen/);
+    assert.equal(w.writes().length, 1);
+    threads(w, resolvedBy("eval-user"));
+    assert.equal(says(w, ["thread", "reopen", dana ?? ""]), `reopened ${dana}`);
+    assert.equal(isOpening(), ids[1]);
+  });
+
+  /** Your own verdict as the host has it from now on, or the next time alone. */
+  const standing = (w: Hosted, verdict: "approve" | "request changes" | "none", once = false) => {
+    const code = once ? "0 once" : 0;
+    const dana = { user: { id: 2, username: "dana" } };
+    const you = { user: { id: 1, username: "eval-user" } };
+    if (host === "github") {
+      const state = { approve: "APPROVED", "request changes": "CHANGES_REQUESTED", none: "DISMISSED" }[verdict];
+      const nodes = [
+        { id: "PRR_1", state: "APPROVED", author: { login: "dana" } },
+        { id: "PRR_2", state, author: { login: "eval-user" } },
+      ];
+      const pullRequest = { latestOpinionatedReviews: { nodes } };
+      w.answer("gh", "api graphql *latestOpinionatedReviews*", { data: { repository: { pullRequest } } }, code);
+    } else {
+      // Reading the pull request asks for these too.
+      for (const _ of once ? ["pull request", "verdict"] : ["both"])
+        w.answer(
+          "glab",
+          "api */merge_requests/7/approvals *",
+          { approvals_left: 0, approved_by: verdict === "approve" ? [dana, you] : [dana] },
+          code,
+        );
+      const state = { approve: "approved", "request changes": "requested_changes", none: "reviewed" }[verdict];
+      w.answer(
+        "glab",
+        "api */merge_requests/7/reviewers *",
+        [
+          { ...dana, state: "approved" },
+          { ...you, state },
+        ],
+        code,
+      );
+    }
+  };
+  const taking = (w: Hosted) => {
+    if (host === "github") w.answer("gh", "api graphql *dismissPullRequestReview*", { data: {} });
+    else {
+      w.answer("glab", "api */draft_notes[?]*", []);
+      w.answer("glab", "api --method POST */unapprove *", {});
+      w.answer("glab", "api --method POST */draft_notes/bulk_publish *", "");
+    }
+  };
+  const words = { approve: "approval", "request changes": "request for changes" };
+  for (const verdict of ["approve", "request changes"] as const)
+    test(`${host}: your ${words[verdict]} is taken back, and what still stands is said`, () => {
+      const w = hosted(host);
+      taking(w);
+      standing(w, "none");
+      standing(w, verdict, true);
+      const said = says(w, ["review", "dismiss", "7", "--why", 'The "total" can be None.']);
+      const why =
+        host === "github"
+          ? 'why, shown there: The "total" can be None.'
+          : "why isn't posted, since the host has no place for it: say it in a comment if it should be";
+      assert.equal(said, `took back your ${words[verdict]} on ${w.url}\n${why}\nreview: approved`);
+      const [call = "", ...others] = w.writes();
+      assert.deepEqual(others, []);
+      if (host === "github") {
+        assert.match(call, /dismissPullRequestReview/);
+        assert.match(call, /id=PRR_2 .*why=The "total" can be None\./);
+      } else if (verdict === "approve") assert.match(call, /--method POST \S+merge_requests\/7\/unapprove /);
+      else assert.match(call, /POST \S+draft_notes\/bulk_publish .*\n +\{"reviewer_state":"reviewed"\}/);
+    });
+
+  test(`${host}: with no verdict of yours standing, or no reason given, nothing is taken back`, () => {
+    const w = hosted(host);
+    taking(w);
+    standing(w, "none");
+    assert.equal(
+      says(w, ["review", "dismiss", "--why", "Changed my mind"]),
+      `no approval or request for changes of yours stands on ${w.url}\nreview: approved`,
+    );
+    refuses(w, ["review", "dismiss", "7"], /needs a --why/, 2);
+    assert.deepEqual(w.writes(), []);
+  });
+
+  test(`${host}: a verdict that stands after the host took it back is said to`, () => {
+    const w = hosted(host);
+    taking(w);
+    standing(w, "request changes");
+    const why = host === "github" ? /still stands/ : /still stands.*before July 2026 .*only by your approval/;
+    refuses(w, ["review", "dismiss", "7", "--why", "Fixed"], why);
+    assert.equal(w.writes().length, 1);
+  });
+
   test(`${host}: a pull request's threads and general comments read the same way`, () => {
     const w = hosted(host);
     const all = says(w, ["pr", "threads"]);

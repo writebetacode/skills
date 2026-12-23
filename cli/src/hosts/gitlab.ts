@@ -34,6 +34,7 @@ type NoteJson = {
   system?: boolean;
   resolvable?: boolean;
   resolved?: boolean;
+  resolved_by?: { username: string } | null;
   position?: { new_path?: string; old_path?: string; new_line?: number | null; old_line?: number | null };
 };
 
@@ -81,9 +82,17 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
   const web = `https://${repo.site}/${repo.path}`;
   const single = (number: number) => find<PullJson>(`merge_requests/${number}`);
 
+  type Reviewer = { user: { username: string }; state?: string };
+  const approvalsOf = (number: number) =>
+    find<{ approved_by?: Reviewer[]; approvals_left?: number }>(`merge_requests/${number}/approvals`);
+  const isMe = ({ user }: Reviewer) => user.username === me().username;
+  const asksForChanges = (number: number) =>
+    read<Reviewer[]>(`merge_requests/${number}/reviewers`).some(
+      (each) => isMe(each) && each.state === "requested_changes",
+    );
   const reviewOf = (json: PullJson): Pull["review"] => {
     if (json.detailed_merge_status === "requested_changes") return "changes";
-    const said = find<{ approved_by?: unknown[]; approvals_left?: number }>(`merge_requests/${json.iid}/approvals`);
+    const said = approvalsOf(json.iid);
     if (!said) return "unknown";
     if (said.approved_by?.length && !said.approvals_left) return "approved";
     return said.approved_by?.length || said.approvals_left || json.reviewers?.length ? "waiting" : "none";
@@ -120,6 +129,14 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
   const noteUrl = (pull: Pull, id: number) => `${pull.url}#note_${id}`;
   const noteAt = ({ number }: Pull, { url }: Note) =>
     `merge_requests/${number}/notes/${/#note_(\d+)$/.exec(url)?.[1] ?? ""}`;
+
+  // Publishing a review sends every draft there is, one of the user's own too.
+  const blocked = ({ number, url }: Pull) => {
+    const waiting = read<unknown[]>(`merge_requests/${number}/draft_notes?per_page=100`).length;
+    return waiting
+      ? `${waiting} comments of yours are drafts on ${url} already, and publishing sends every draft: publish or delete them there first`
+      : undefined;
+  };
 
   return {
     pull: (ref) => {
@@ -178,12 +195,15 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
         const file = position?.new_path ?? position?.old_path;
         const line = position?.new_line ?? position?.old_line;
         const canResolve = notes.filter(({ resolvable }) => resolvable);
+        const resolved = canResolve.length > 0 && canResolve.every((note) => note.resolved);
+        const by = resolved ? canResolve.find((note) => note.resolved_by)?.resolved_by?.username : undefined;
         return [
           {
             id,
             url: noteUrl(pull, first.id),
             general: !position && !canResolve.length,
-            resolved: canResolve.length > 0 && canResolve.every(({ resolved }) => resolved),
+            resolved,
+            ...(by ? { resolver: { author: by, mine: by === me().username } } : {}),
             ...(file ? { path: file } : {}),
             ...(line ? { line } : {}),
             notes: notes.map((note) => ({
@@ -196,12 +216,10 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
           },
         ];
       }),
-    // Publishing a review sends every draft there is, one of the user's own too.
-    blocked: ({ number, url }) => {
-      const waiting = read<unknown[]>(`merge_requests/${number}/draft_notes?per_page=100`).length;
-      return waiting
-        ? `${waiting} comments of yours are drafts on ${url} already, and publishing sends every draft: publish or delete them there first`
-        : undefined;
+    blocked,
+    verdict: ({ number }) => {
+      if (approvalsOf(number)?.approved_by?.some(isMe)) return { id: "", verdict: "approve" };
+      return asksForChanges(number) ? { id: "", verdict: "request changes" } : undefined;
     },
     ref: (number) => `refs/merge-requests/${number}/head`,
     link: ({ url, head }, file, from, to) =>
@@ -274,6 +292,26 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
     },
     resolve: ({ number }, { id }) => {
       send("PUT", `merge_requests/${number}/discussions/${id}`, { resolved: true });
+    },
+    reopen: ({ number }, { id }) => {
+      send("PUT", `merge_requests/${number}/discussions/${id}`, { resolved: false });
+    },
+    // Neither call takes a reason.
+    dismiss: (pull, { verdict }) => {
+      const route = `merge_requests/${pull.number}`;
+      if (verdict === "approve") {
+        send("POST", `${route}/unapprove`);
+        return false;
+      }
+      const why = blocked(pull);
+      if (why) throw new Refused(why);
+      // An empty review saying only that they've looked again.
+      send("POST", `${route}/draft_notes/bulk_publish`, { reviewer_state: "reviewed" });
+      if (asksForChanges(pull.number))
+        throw new Refused(
+          `your request for changes still stands: a GitLab from before July 2026 clears one only by your approval\n${pull.url}`,
+        );
+      return false;
     },
     editNote: (pull, note, body) => {
       send("PUT", noteAt(pull, note), { body });

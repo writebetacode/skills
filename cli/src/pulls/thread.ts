@@ -59,6 +59,20 @@ export function resolveThread(cwd: string, url: string): string {
   return resolveOwn(code, pull, thread);
 }
 
+/** Reopens a thread, one you opened or one you resolved: nobody else's word that it's settled is undone. */
+export function reopenThread(cwd: string, url: string): string {
+  const { code, pull, thread } = threadOf(cwd, url);
+  const [first] = thread.notes;
+  if (thread.general) throw new Refused(`${thread.url} is a general comment, with nothing to reopen`);
+  if (!thread.resolved) return `open already: ${thread.url}`;
+  if (!first?.mine && !thread.resolver?.mine)
+    throw new Refused(
+      `${thread.url} was opened by ${first?.author ?? "someone else"} and resolved by ${thread.resolver?.author ?? "someone else"}: theirs to reopen`,
+    );
+  code.reopen(pull, thread);
+  return `reopened ${thread.url}`;
+}
+
 /** Resolves a thread, only one you opened: whoever asked a question says when it's answered. */
 export function resolveOwn(code: CodeHost, pull: Pull, thread: Thread): string {
   const [first] = thread.notes;

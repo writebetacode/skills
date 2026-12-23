@@ -37,6 +37,7 @@ type ThreadsJson = {
           nodes: {
             id: string;
             isResolved: boolean;
+            resolvedBy?: Who;
             isOutdated?: boolean;
             path?: string;
             line?: number | null;
@@ -52,11 +53,24 @@ type ThreadsJson = {
 }[];
 // gh follows the one pageInfo it finds, so only the threads have it, and the rest say how many there are.
 const THREADS = `query($owner:String!,$name:String!,$n:Int!,$endCursor:String){repository(owner:$owner,name:$name){pullRequest(number:$n){
-reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{id isResolved isOutdated path line originalLine
+reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{id isResolved resolvedBy{login} isOutdated path line originalLine
 comments(first:100){totalCount nodes{author{login} body url createdAt}}}}
 comments(last:100){totalCount nodes{author{login} body url createdAt}}
 reviews(last:100){totalCount nodes{author{login} body url submittedAt}}}}}`;
 const RESOLVE = "mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}";
+const REOPEN = "mutation($id:ID!){unresolveReviewThread(input:{threadId:$id}){thread{isResolved}}}";
+// Its list of every review keeps the state of one overtaken since; this has each person's as it stands.
+const VERDICTS = `query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){pullRequest(number:$n){
+latestOpinionatedReviews(first:100){nodes{id state author{login}}}}}}`;
+const DISMISS =
+  "mutation($id:ID!,$why:String!){dismissPullRequestReview(input:{pullRequestReviewId:$id,message:$why}){pullRequestReview{state}}}";
+type VerdictsJson = {
+  data: {
+    repository: {
+      pullRequest: { latestOpinionatedReviews: { nodes: { id: string; state: string; author: Who }[] } | null };
+    };
+  };
+};
 
 const FAILED = ["FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"];
 const PASSED = ["SUCCESS", "NEUTRAL", "SKIPPED"];
@@ -86,6 +100,8 @@ export function github(repo: Repo, cwd: string): CodeHost {
   const [owner = "", name = ""] = path.split("/");
   const isMe = (who?: Who) => who?.login === me();
   const post = <T>(route: string, body: unknown): T => gh.read(send("POST", route, body));
+  const graphql = ["api", "graphql", "--hostname", site];
+  const about = (pull: Pull) => ["-F", `owner=${owner}`, "-F", `name=${name}`, "-F", `n=${pull.number}`];
 
   const readPull = (json: PullJson): Pull => ({
     number: json.number,
@@ -172,17 +188,9 @@ export function github(repo: Repo, cwd: string): CodeHost {
       return failed.trim() ? failed : gh.asks(["run", "view", ...here, "--job", job, "--log"]);
     },
     threads: (pull) => {
-      const vars = ["-F", `owner=${owner}`, "-F", `name=${name}`, "-F", `n=${pull.number}`];
       const pages = gh.json<ThreadsJson>([
-        "api",
-        "graphql",
-        "--hostname",
-        site,
-        "--paginate",
-        "--slurp",
-        ...vars,
-        "-f",
-        `query=${THREADS}`,
+        ...[...graphql, "--paginate", "--slurp", ...about(pull)],
+        ...["-f", `query=${THREADS}`],
       ]);
       const read = pages.map(({ data }) => data.repository.pullRequest);
       const note = ({ author, body, url, createdAt, submittedAt }: Said) => ({
@@ -202,6 +210,9 @@ export function github(repo: Repo, cwd: string): CodeHost {
             url: nodes[0]?.url ?? pull.url,
             general: false,
             resolved: thread.isResolved,
+            ...(thread.isResolved && thread.resolvedBy
+              ? { resolver: { author: thread.resolvedBy.login, mine: isMe(thread.resolvedBy) } }
+              : {}),
             outdated: thread.isOutdated ?? false,
             ...(thread.path ? { path: thread.path } : {}),
             ...(line ? { line } : {}),
@@ -227,6 +238,12 @@ export function github(repo: Repo, cwd: string): CodeHost {
       return [...lines, ...general.sort((a, b) => ((a.notes[0]?.at ?? "") < (b.notes[0]?.at ?? "") ? -1 : 1))];
     },
     blocked: () => undefined,
+    verdict: (pull) => {
+      const { data } = gh.json<VerdictsJson>([...graphql, ...about(pull), "-f", `query=${VERDICTS}`]);
+      const all = data.repository.pullRequest.latestOpinionatedReviews?.nodes ?? [];
+      const own = all.find(({ state, author }) => /^(?:APPROVED|CHANGES_REQUESTED)$/.test(state) && isMe(author));
+      return own && { id: own.id, verdict: own.state === "APPROVED" ? "approve" : "request changes" };
+    },
     ref: (number) => `refs/pull/${number}/head`,
     link: ({ url, head }, file, from, to) =>
       `${url.replace(/\/pull\/\d+$/, "")}/blob/${head}/${file}#L${from}${to !== undefined && to !== from ? `-L${to}` : ""}`,
@@ -287,7 +304,14 @@ export function github(repo: Repo, cwd: string): CodeHost {
       return urlIn(said) ?? said.trim();
     },
     resolve: (_, { id }) => {
-      gh.asks(["api", "graphql", "--hostname", site, "-f", `id=${id}`, "-f", `query=${RESOLVE}`]);
+      gh.asks([...graphql, "-f", `id=${id}`, "-f", `query=${RESOLVE}`]);
+    },
+    reopen: (_, { id }) => {
+      gh.asks([...graphql, "-f", `id=${id}`, "-f", `query=${REOPEN}`]);
+    },
+    dismiss: (_, { id }, why) => {
+      gh.asks([...graphql, "-f", `id=${id}`, "-f", `why=${why}`, "-f", `query=${DISMISS}`]);
+      return true;
     },
     editNote: (pull, note, body) => {
       const { route, isReview } = routeOf(pull, note);

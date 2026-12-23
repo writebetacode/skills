@@ -1,7 +1,7 @@
 import { fetchReview } from "../reviews/file.ts";
 import { type Command, command, flag, many, text, UsageError } from "../usage.ts";
 import { editPull, mergePull, openPull, pullBullets, pullChecks, pullLog, titles, viewPull } from "./pull.ts";
-import { replyTo, resolveThread, showThreads } from "./thread.ts";
+import { reopenThread, replyTo, resolveThread, showThreads } from "./thread.ts";
 
 const PR = "<number, link or branch>";
 
@@ -91,5 +91,12 @@ export const PULL: Record<string, Command> = {
     least: 1,
     most: 1,
     run: ({ cwd }, { words: [url = ""] }) => resolveThread(cwd, url),
+  }),
+  "thread reopen": command({
+    sends: true,
+    usage: "thread reopen <thread's link>",
+    least: 1,
+    most: 1,
+    run: ({ cwd }, { words: [url = ""] }) => reopenThread(cwd, url),
   }),
 };

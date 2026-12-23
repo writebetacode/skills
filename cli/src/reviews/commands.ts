@@ -1,5 +1,6 @@
-import { type Command, command, flag, UsageError } from "../usage.ts";
+import { type Command, command, flag, text, UsageError } from "../usage.ts";
 import { localDiff } from "./diff.ts";
+import { dismissVerdict } from "./dismiss.ts";
 import { fileDone, fileReview } from "./file.ts";
 import { listReview, postReview } from "./post.ts";
 
@@ -26,6 +27,16 @@ export const REVIEW: Record<string, Command> = {
       const { approve, "request-changes": asks } = flags;
       if (approve && asks) throw new UsageError("--approve and --request-changes: one or the other");
       return postReview(cwd, file, approve ? "approve" : asks ? "request changes" : "comment");
+    },
+  }),
+  "review dismiss": command({
+    sends: true,
+    usage: "review dismiss [<number, link or branch>] --why '<reason>'",
+    options: { why: text },
+    most: 1,
+    run: ({ cwd }, { words: [given], flags: { why } }) => {
+      if (!why?.trim()) throw new UsageError("`wbc review dismiss` needs a --why, which GitHub shows");
+      return dismissVerdict(cwd, given, why.trim());
     },
   }),
   "review file": command({
