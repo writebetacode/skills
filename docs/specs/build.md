@@ -18,8 +18,6 @@ Work an ended session left uncommitted is carried on, never built again, and a P
 
 Name a plan and it carries on with that one. Name none, with more than one ready to build, and it shows you the plans, each with how far it's got, and asks which, even when you're on one of their branches. It never picks for you: the one it would guess is often the one you've just left. Each PR gets its own worktree, so two sessions can build two plans, or two AI tools one plan, at once.
 
-`build` moved to this only because, on the same long piece of work, it then skipped fewer steps: none in 12 runs, against 2 in 12, too few to rule out luck.
-
 ## Sharing a plan
 
 A plan can give some of its PRs to another AI tool. `build` takes only those meant for the tool it runs in, then tells you which to open for the rest, and you start that one yourself. It never calls another tool. Agents handing each other jobs was planned first and dropped: the one waiting sat blocked, and you'd see only its summary.
@@ -36,7 +34,9 @@ From a plan, it builds only from what `plan` wrote and its checker confirmed: th
 
 Each acceptance criterion gets a test that fails for the reason the criterion names, run and seen to fail, before any code. Then the least code that makes it pass. A bug's repro is its first test. A test written after proves only what the code does. `build` never weakens a test to get it passing.
 
-Each task is its own commit, made only once the full suite, the repo's formatter and its linter pass, so CI doesn't fail on formatting. `build` finds out how the repo runs those once, at the start of a PR, and `wbc` runs them before every commit and refuses the commit when one fails. Only the task's own files are staged, by name. Then it moves on to the next task without asking. It used to stop for a go before every commit, but each stop pulled you back for a look you can take once, at the whole PR.
+Each task is its own commit, made once the tests written for it pass, and nothing slower. Only the task's own files are staged, by name. Then it goes straight on to the next, so a PR is written in one pass. It used to stop for a go before each, but every stop pulled you back for a look you can take once, at the whole PR.
+
+The full suite, the formatter, the linter and any slow run the repo's own rules ask for wait for the end of the PR. They used to run before every commit, so a PR of seven tasks paid for them seven times. The price is that a commit in the middle may not pass them all, and a failure shows up later than its cause, but each task has a commit to go back to. `build` finds how the repo runs its checks as a PR starts, and runs them then too, so a failure at the end is known to be this PR's.
 
 Docs a change makes untrue (a README, a spec, a docstring, a comment) are fixed in the same commit, unasked: whoever makes a change knows what it made untrue, and a stale doc misleads the next reader. History is left alone, like changelogs and migrations, since it records the past. So are the plan's specs, since they're what the code has to match.
 
@@ -46,13 +46,15 @@ After a PR's last task, `review` reviews the whole branch once against its base,
 
 `build` fixes each finding and commits the fixes, with three exceptions it lists for you instead. A finding the review marked as possibly worth withdrawing stays your call: fixing it unasked adds churn you'd then have to read. A finding `build` thinks is wrong is listed with why. So is one only you can settle, like a gap in a spec you approved, and it doesn't hold up the stop: that's where you hear of it. There's no second review after the fixes: the tests cover them, and you see them at the stop.
 
+Those fixes made, the slow runs and the full checks go once over the whole PR. What they turn up joins the review's fixes in one commit, and the PR isn't finished until the checks pass. They come after the review because its fixes change code, so checks run first would have to run twice.
+
 Then it stops once for the PR, showing each task, the test that proves each criterion, the files changed, the review's fixes and every finding it left, with why. Your go carries a plan on to the tool's next PR, or for a direct request opens the PR and starts landing it.
 
-Changes you ask for at a stop, within the ticket, are made test-first and committed with no new review, since you're the one reviewing them. Later tasks not yet built are reshaped to match (a rename means later tasks use the new name), while committed work stays as you saw it. A change to a ticket's what, why or criteria, or to a spec, or one that outgrows the PR, goes back to `plan`, whether you ask at a stop or a reviewer asks in a thread. `build` picks up again once the revision's approved. Tickets and specs are what you agreed and the checker read, so they don't change quietly mid-build.
+Changes you ask for at a stop, within the ticket, are made test-first and committed with no new review, since you're the one reviewing them, but with the full checks, since nothing later would run them. Later tasks not yet built are reshaped to match (a rename means later tasks use the new name), while committed work stays as you saw it. A change to a ticket's what, why or criteria, or to a spec, or one that outgrows the PR, goes back to `plan`, whether you ask at a stop or a reviewer asks in a thread. `build` picks up again once the revision's approved. Tickets and specs are what you agreed and the checker read, so they don't change quietly mid-build.
 
 ## Specs are there first
 
-A plan's specs are already on its branch when `build` starts, committed when the plan was approved, so teammates, their agents, CI and `review` read the same copy the code was built from. The tickets and tasks stay in your vault. There used to be a second copy of each spec with the plan, copied into the repo by the first commit, and keeping the two level cost real work: starting a build overwrote an edit nobody had committed, and follow-up work on a branch lost the spec changes already there.
+A plan's specs are already on its branch when `build` starts, committed when the plan was approved, so teammates, their agents, CI and `review` read the same copy the code was built from. The tickets and tasks stay in your vault.
 
 A plan can wait a while before it's built. So starting its first PR brings the branch up to date with the default branch, after checking whether anyone changed one of its specs there meanwhile. If so, nothing moves and the plan goes back to `plan`: git would happily merge two changes to different paragraphs that say opposite things. It doesn't try to tell this plan's own merged PRs apart from another person's edit: that's rare, and costs one revision.
 
@@ -64,11 +66,11 @@ Each of a plan's PRs is built in its own worktree. `build` never switches the br
 
 ## A repo with no remote
 
-New local work often has no remote yet, so there's no PR to open and nowhere to push. `build` still stops once, after the review, for you to look the work over. On your go it moves the local default branch up to the finished branch and deletes that one where that's safe, saying so when it's kept: a worktree of your own keeps the branch it's on, and so does any checkout with uncommitted changes. A go given in a later session does the same. When the default branch has moved on, as it does each time the first of two plans finishes, the branch is brought up to date first and the checks run again, so nothing is merged that wasn't tested together. A conflict stops it. It tags the result only when you ask, since a version is yours to name. Before this, each was finished by hand.
+New local work often has no remote yet, so there's no PR to open and nowhere to push. `build` still stops once, after the review, for you to look the work over. On your go it moves the local default branch up to the finished branch and deletes that one where that's safe, saying so when it's kept: a worktree of your own keeps the branch it's on, and so does any checkout with uncommitted changes. A go given in a later session does the same. When the default branch has moved on, as it does each time the first of two plans finishes, the branch is brought up to date first and the checks run again, so nothing is merged that wasn't tested together. A conflict stops it. It tags the result only when you ask, since a version is yours to name.
 
 ## Opening and landing
 
-When a plan's last PR is built, whichever tool built it, or the rest wait for these to merge, `build` lists the built ones in merge order, says which ship together, and asks before opening them. It opens them through `pr` in that order, each on its base, then gives you their links in it, since the PRs don't show it. Once they merge, it carries on with the rest.
+When a plan's last PR is built, whichever tool built it, or the rest wait for these to merge, `build` lists the built ones in the plan's order, says which ship together, and asks before opening them. It opens them through `pr` in that order, each on its base, then gives you their links in it, since the PRs don't show it. Once they merge, it carries on with the rest.
 
 Landing makes each open PR mergeable, and never merges it. A PR someone else wrote goes to `review` instead, since landing is for your own work. A PR in another repo is landed in that repo's checkout, which `build` finds among your related repos or asks you for.
 
@@ -84,11 +86,9 @@ It never resolves a thread, even a bot's. The person who opened it, or you, deci
 
 Once every PR has merged, `build` deletes their local branches and worktrees where that's safe, and offers to archive the plan. On your yes, it moves the plan in with the completed ones, dated, and marks its note completed. A plan you kept in an idea's folder stays there and is only marked.
 
-Archiving moves the folder through the vault's own command, which refuses a target that's already there rather than nesting one folder inside another the way a plain move does.
-
 ## The vault
 
-`build` only saves to your vault, never looks things up there: it builds from the approved specs and ticket alone. It records what it writes, moves or finishes, and any fact that changes what one of your hubs says. It doesn't log each PR opened or merged on a hub, since your code host already keeps that history and hubs hold only what's true now.
+`build` only saves to your vault, never looks things up there: it builds from the approved specs and ticket alone. It records what it writes, moves or finishes, and any fact that changes a hub, but not each PR opened or merged, since your code host keeps that history.
 
 ## What it leaves out
 
@@ -97,4 +97,4 @@ Archiving moves the folder through the vault's own command, which refuses a targ
 - Watching your PRs on a loop. Landing runs when you ask, since you'd rather say when.
 - A stop or a review after each task, and a review of landing fixes.
 - Investigating a flaky CI test, carrying code over from a branch split into several PRs, and planning a dependency upgrade too big for one PR.
-- Proving a criterion by running the app instead of a test. That may come later.
+- Proving a criterion by running the app instead of a test.

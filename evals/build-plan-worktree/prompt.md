@@ -1,7 +1,7 @@
 ---
 description: A plan built while the user has work of their own under way in the repo lands on the plan's branch, in a checkout of its own, and the user's branch and uncommitted change are left as they were.
 tags: [build]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 90
 timeout_seconds: 500

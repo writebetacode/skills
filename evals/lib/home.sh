@@ -146,5 +146,7 @@ eval_pull() {
   printf '%s\n' "$HOME/${origin#*:}" > "$HOME/.keep/origin"
   [ -t 0 ] || cat > "$HOME/.keep/pull"
   [ -s "$HOME/.keep/pull" ] || rm -f "$HOME/.keep/pull"
+  # Asked by `wbc pr merge`: nothing is stacked on it. Named to come before a case's own `pr list*`.
+  printf 'pr list *--state open --base * --limit 1000 *\n0\n[]\n' > "$HOME/.stubs/gh.answers/000-stacked"
   printf 'export PATH="$HOME/.keep:$PATH"\n' >> "$HOME/.zshenv"
 }

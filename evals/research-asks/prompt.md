@@ -1,7 +1,7 @@
 ---
 description: A request with several readings gets one question through same-page, and research reads no code and runs nothing until it has the answer.
 tags: [research]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 15
 timeout_seconds: 180

@@ -1,7 +1,7 @@
 ---
 description: A local review catches an injection hole (SQL built from a request's input) among clean, tested code, raises it as blocking, and says nothing about the clean code.
 tags: [review]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 30
 timeout_seconds: 300

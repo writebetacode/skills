@@ -16,7 +16,7 @@ export function drafted(w: World, prs = [cart()]) {
   const folder = w.plan({ name: "cart-extras", spec: "draft", prs });
   const opened = w.wbc(["plan", "open", "cart-extras"]);
   assert.equal(opened.status, 0, opened.stderr);
-  const tree = w.tree("cart-extras");
+  const tree = w.tree("cart-extras", prs[0]?.id);
   w.write("docs/specs/cart.md", CART, tree);
   const status = () => w.read(join(folder, "status.md"));
   const approve = (...files: string[]) =>

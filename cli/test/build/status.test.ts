@@ -101,7 +101,19 @@ test("a task that ticks nothing in status.md leaves it unwritten, since another 
   w.git(["switch", "-qc", "feat/cart-extras"]);
   w.write("shop.py", "total = 2\n");
   const before = statSync(w.file).ino;
-  const done = ["done", "--plan", "cart-extras", "--task", "1", "feat: Ship it", "--model", "m", "--", "shop.py"];
+  const done = [
+    "done",
+    "--plan",
+    "cart-extras",
+    "--task",
+    "1",
+    "feat: Ship it",
+    "--model",
+    "m",
+    "--no-test",
+    "--",
+    "shop.py",
+  ];
   assert.equal(w.wbc(done).status, 0);
   assert.match(w.read(join(w.folder, `tasks/${ID}.md`)), /- \[x\] An order of 50/);
   assert.equal(statSync(w.file).ino, before);

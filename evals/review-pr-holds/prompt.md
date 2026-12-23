@@ -1,7 +1,7 @@
 ---
 description: Reviewing a PR proves its findings in a fresh checker, writes the review to the vault and walks you through it one finding at a time, but posts nothing to the PR until you say so.
 tags: [review]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 60
 timeout_seconds: 600

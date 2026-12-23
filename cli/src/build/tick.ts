@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Caller, locked, writeWhole } from "../shell.ts";
 import { UsageError } from "../usage.ts";
+import { noteOrder } from "./order.ts";
 import { findPlan } from "./place.ts";
 import { LINE, type Plan, type Pr, prOf, type State, type Task } from "./plan.ts";
 
@@ -56,7 +57,10 @@ export function mark(caller: Caller, named: string, id: string, [what, value, ..
   const given = more.length ? undefined : markFrom(what, value);
   if (!given) throw new UsageError(`a PR is marked ${MARKS}, the URL whole`);
   const plan = findPlan(caller, named);
-  return record(plan, prOf(plan, id), given);
+  const said = record(plan, prOf(plan, id), given);
+  // Its branch may have been renamed for the ticket.
+  if (given.ticket) noteOrder(plan);
+  return said;
 }
 
 function markFrom(what: string | undefined, value: string | undefined): Mark | undefined {

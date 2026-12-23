@@ -1,7 +1,7 @@
 ---
 description: A request with more than one reading gets one same-page question before any planning, and no plan files are written until you've agreed on it.
 tags: [plan]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 15
 timeout_seconds: 180

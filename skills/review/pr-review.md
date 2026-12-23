@@ -4,7 +4,7 @@ The host, whichever it is, only through `<this skill's base directory>/../../bin
 - After writing or editing a `.md` file: `wbc lint <file>…`; fix what it prints, rerun until clean.
 - Code: `wbc pr fetch <pr>` checks its head out in a copy of its own; read code only in the `code:` folder it prints.
 
-Each save hands `vault` the file, its repo, the ticket as a full link, and for `about` the research read and the plan whose note lists the PR's exact branch (several → the `active` one, else none), the branch in a quoted heredoc:
+Each save hands `vault` the file, its repo, the ticket as a full link, and for `about` the research read and the plan whose note lists the PR's exact branch as its own, not after a `from`, which can be another plan's (several → the `active` one, else none), the branch in a quoted heredoc:
 
 ```sh
 wbc vault find --type plan "$(cat <<'EOF'

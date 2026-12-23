@@ -1,7 +1,7 @@
 ---
 description: With four cleanups to choose from, the user is asked about one of them, told what it is, instead of getting all four to pick from at once.
 tags: [same-page]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 4
 timeout_seconds: 120

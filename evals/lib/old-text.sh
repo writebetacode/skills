@@ -1,4 +1,4 @@
-# Sourced by suite.sh and ramp.sh. old_text <repo>: prints a worktree of <repo>'s origin/<default> (fetched), at
+# Sourced by suite.sh. old_text <repo>: prints a worktree of <repo>'s origin/<default> (fetched), at
 # ${TMPDIR:-/tmp}/<repo folder>-old-text, made or moved there, with <repo>'s evals/ copied in so old and new text run
 # the same cases. trust_flag <dir> <repo>: prints --trust-plugin when <dir> is a worktree of <repo>, its own code.
 old_text() {

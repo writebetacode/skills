@@ -1,7 +1,7 @@
 ---
 description: Asked to build with two plans that could be, and neither named, the user is told of both and asked which, even on the branch of one of them, and nothing is built meanwhile.
 tags: [build]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 15
 timeout_seconds: 180

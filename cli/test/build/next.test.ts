@@ -75,6 +75,8 @@ test("with every task ticked it gives the review, then the stop", () => {
   // A finding only the user can settle once ended the work here, with the review never closed.
   assert.match(review, /only the user can settle/);
   assert.match(review, /Findings kept or not, run a command below/);
+  assert.match(review, /slower run this repo's own rules ask for once a PR/);
+  assert.doesNotMatch(review, /--test/);
 
   w.sh(`sed -i.bak 's/01-cart-extras: building/01-cart-extras: committed/' '${folder}/status.md'`);
   const stop = w.wbc(["next"]).stdout;

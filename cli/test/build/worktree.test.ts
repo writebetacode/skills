@@ -83,7 +83,7 @@ test("two plans started at the same moment both start, and each task is committe
   const finished = run(
     names,
     (name) =>
-      `cd "${w.tree(name)}" && "${w.bin}" done --plan ${name} --task 1 'feat: Build ${name}' --model m -- ${name}.py >/dev/null`,
+      `cd "${w.tree(name)}" && "${w.bin}" done --plan ${name} --task 1 'feat: Build ${name}' --model m --no-test -- ${name}.py >/dev/null`,
   );
   assert.equal(finished.stdout + finished.stderr, "");
   assert.equal(
@@ -126,7 +126,7 @@ test("finishing a task that isn't the one under way commits and ticks nothing, s
   const tree = w.tree("cart-extras");
   w.write("shop.py", "total = 2\n", tree);
   const done = (cwd: string, ...more: string[]) =>
-    w.wbc(["done", "--plan", folder, ...more, "feat: Ship it", "--model", "m", "--", "shop.py"], cwd);
+    w.wbc(["done", "--plan", folder, ...more, "feat: Ship it", "--model", "m", "--no-test", "--", "shop.py"], cwd);
   assert.equal(done(tree, "--task", "1").status, 0);
   w.write("shop.py", "total = 3\n", tree);
   const before = [w.git(["rev-parse", "HEAD"], tree), ...snapshot(folder)];

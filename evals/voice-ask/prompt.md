@@ -1,7 +1,7 @@
 ---
 description: A question for a teammate gets asked plainly, with what you noticed and why it matters, and no preamble before the ask.
 tags: [voice]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 6
 timeout_seconds: 120

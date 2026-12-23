@@ -1,7 +1,7 @@
 ---
 description: Told that a pull request merged and what it changed, the vault keeps what is now true on the hub and leaves the merge itself to the host, which already records it.
 tags: [vault]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 25
 timeout_seconds: 240

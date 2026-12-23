@@ -50,6 +50,13 @@ const wrong: [string, string[], RegExp][] = [
   ["a done with no model", ["done", "fix: A", "--", "a"], /--model/],
   ["a done with no files", ["done", "fix: A", "--model", "Haiku"], /files/],
   ["files with nothing changed", ["done", "--no-changes", "--", "a"], /no files/],
+  ["a test with nothing changed", ["done", "--no-changes", "--test", "x"], /no --test/],
+  [
+    "a done with tests and none",
+    ["done", "fix: A", "--model", "Haiku", "--test", "x", "--no-test", "--", "a"],
+    /no --test/,
+  ],
+  ["a test of two lines", ["done", "fix: A", "--model", "Haiku", "--test", "x\ny", "--", "a"], /one line/],
   ["files for next", ["next", "--", "a"], /no files/],
 ];
 for (const [what, args, says] of wrong) {

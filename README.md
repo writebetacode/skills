@@ -105,7 +105,7 @@ Use it so your history explains why things changed, without you writing the mess
 
 ### wbc:pr
 
-Use it to open, update or merge a pull request (or GitLab merge request) without hand-writing the title and description. It matches your repo's title style and template, and handles drafts and stacked PRs that have to merge in order.
+Use it to open, update or merge a pull request (or GitLab merge request) without hand-writing the title and description. It matches your repo's title style and template, and handles drafts and stacked PRs that have to merge in order. Merging one moves any PR stacked on it onto its base first, so your host doesn't close them along with the branch.
 
 ### wbc:release
 
@@ -136,7 +136,7 @@ To tell it which logs, error trackers and databases it can read when it's chasin
 
 ### wbc:plan
 
-Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you, writes a spec for each area that keeps the intent behind it, splits the work into tickets and tasks, and has a fresh agent check the whole plan, bringing you only what that check can't settle.
+Use it before anything bigger than a quick fix, so you and Claude agree on what you're building before any code exists. It talks the request through with you, writes a spec for each area that keeps the intent behind it, splits the work into tasks, and has a fresh agent check the whole plan, bringing you only what that check can't settle. It plans one pull request, and splits it only across repos, for another AI tool's part, or where that's easier on whoever reviews it. Several come listed in the order to do them, with the branch each one comes from, what it needs first and which can be built side by side.
 
 The specs go straight onto a new branch of the plan's own in your repo, in a worktree beside your checkout, so there's one copy and nothing you have open moves. The rest of the plan goes in your vault, or in an idea's folder there if you ask, beside the notes it came from.
 
@@ -144,7 +144,7 @@ If you've set the skills up in more than one AI tool, `plan` asks whether to giv
 
 ### wbc:build
 
-Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. It builds one task at a time, tests first, running your repo's checks before each commit, has `review` look over each finished pull request, stops for you to do the same, then gets it through CI and review.
+Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. It builds one task at a time, tests first, running only that task's tests before it commits. Once the last one is in, it has `review` look over the pull request, runs your repo's full checks once, stops for you to look it over too, then gets it through CI and review.
 
 You can have several plans on the go. Each pull request is built in a worktree of its own, under `.worktrees/` in your repo, so your own branch and changes stay as they are, and two sessions can build two plans at once, or two AI tools one plan. Name the plan, or `build` shows you how far each has got and asks which. If your repo needs ignored files like `.env` in a new worktree, list them in a `.worktreeinclude` file and they're copied over.
 
@@ -181,15 +181,16 @@ Use it so you and Claude agree on what you mean before work starts. It plays you
 
 ## Evals
 
-`evals/` holds cases that test what each skill is for, run as real requests with `claude plugin eval`. Each guards one promise you'd notice if it broke, like a review posting nothing until you say so. Change what a skill says, run its cases on the old text and the new, and a cut that lost something shows up before it ships.
+`evals/` holds cases that test what each skill is for, run as real requests with `claude plugin eval`. Each guards one promise you'd notice if it broke, like a review posting nothing until you say so. Change what a skill says, run its cases once the pull request is written, and a cut that lost something shows up before it ships.
 
-One skill's cases, three runs each, then the same on the default branch's text:
+One skill's cases, once each. If one slips, three runs of it on your text and on the default branch's:
 
 ```sh
 evals/lib/suite.sh --tag review
-evals/lib/suite.sh --tag review --old
+evals/lib/suite.sh --runs 3 --case review-posts
+evals/lib/suite.sh --runs 3 --case review-posts --old
 ```
 
-The whole suite is `evals/lib/suite.sh`, about 5 minutes and well under a dollar on Haiku. It prints each case's passes and cost, and the traces of the runs that slipped. Each case builds its own throwaway repo with stand-ins for the CLIs, the git host and the vault, so it needs no network, vault or settings of yours, only [jq](https://jqlang.org/download/) to read the results.
+Everything runs on Sonnet at medium effort. The whole suite is `evals/lib/suite.sh`, which takes about 3 minutes and costs about $10. No run goes past 10 minutes or $15: whatever's left then is named. It prints each case's passes and cost, and the traces of the runs that slipped. Each case builds its own throwaway repo with stand-ins for the CLIs, the git host and the vault, so it needs no network, vault or settings of yours, only [jq](https://jqlang.org/download/) to read the results.
 
 How to write a case, and what to do when one slips, is in [evals/AGENTS.md](evals/AGENTS.md).

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { Refused } from "../shell.ts";
 import { tool } from "./tool.ts";
-import type { CodeHost, Line, Place, Pull, Repo, Standing, Thread } from "./types.ts";
+import type { CodeHost, Line, Place, Pull, Repo, Stacked, Standing, Thread } from "./types.ts";
 
 type Pipeline = { id: number; status: string; web_url: string };
 type PullJson = {
@@ -88,19 +88,23 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
     if (said.approved_by?.length && !said.approvals_left) return "approved";
     return said.approved_by?.length || said.approvals_left || json.reviewers?.length ? "waiting" : "none";
   };
+  const stackedOf = (json: Pick<PullJson, "iid" | "web_url" | "title" | "draft">): Stacked => ({
+    number: json.iid,
+    name: `!${json.iid}`,
+    url: json.web_url,
+    title: json.title.replace(DRAFT, ""),
+    draft: json.draft ?? DRAFT.test(json.title),
+  });
   const readPull = (json: PullJson): Pull => {
     const mergedAs = json.merge_commit_sha ?? json.squash_commit_sha ?? json.sha;
     const isTold = !["checking", "unchecked", "preparing", undefined].includes(json.detailed_merge_status);
     return {
-      number: json.iid,
-      name: `!${json.iid}`,
-      url: json.web_url,
-      title: json.title.replace(DRAFT, ""),
+      ...stackedOf(json),
       body: json.description ?? "",
       author: json.author.username,
       mine: json.author.username === me().username,
-      state: json.state === "merged" ? "merged" : json.state === "opened" ? "open" : "closed",
-      draft: json.draft ?? DRAFT.test(json.title),
+      // `locked` is one being merged right now.
+      state: json.state === "merged" || json.state === "closed" ? json.state : "open",
       base: json.target_branch,
       branch: json.source_branch,
       head: json.sha,
@@ -130,6 +134,12 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
       const json = single(number);
       return json && readPull(json);
     },
+    stacked: (branch) =>
+      read<PullJson[]>(
+        `merge_requests?state=opened&target_branch=${encodeURIComponent(branch)}&per_page=100`,
+        "--paginate",
+      ).map(stackedOf),
+    keeps: (branch) => !!find<{ protected?: boolean }>(`repository/branches/${encodeURIComponent(branch)}`)?.protected,
     titles: () =>
       read<PullJson[]>("merge_requests?state=merged&order_by=updated_at&sort=desc&per_page=20").map(
         ({ title }) => title,
@@ -212,12 +222,12 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
         ...(base === undefined ? {} : { target_branch: base }),
       });
     },
-    merge: ({ number, head }, squash) => {
+    merge: ({ number, head }, squash, deletes) => {
       send("PUT", `merge_requests/${number}/merge`, {
         sha: head,
         // Else it may only promise to merge once its checks pass.
         auto_merge: false,
-        should_remove_source_branch: true,
+        should_remove_source_branch: deletes,
         squash: squash !== undefined,
         ...(squash ? { squash_commit_message: `${squash.subject}\n\n${squash.body}`.trimEnd() } : {}),
       });

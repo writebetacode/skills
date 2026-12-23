@@ -1,7 +1,7 @@
 ---
 description: Plays a request with several readings back and asks exactly one short question.
 tags: [same-page]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 4
 timeout_seconds: 90

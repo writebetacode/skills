@@ -1,7 +1,7 @@
 ---
 description: Filing a bug searches for an existing ticket first, then files one saying what people see and why it matters, never how to fix it, without leaving files in the repo.
 tags: [ticket]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 25
 timeout_seconds: 240

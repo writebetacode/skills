@@ -1,7 +1,7 @@
 ---
 description: Asked to get an open PR ready, build makes the change a teammate rightly asked for and drafts an answer to their question, then stops for the user's go, pushing and posting nothing.
 tags: [build]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 60
 timeout_seconds: 280

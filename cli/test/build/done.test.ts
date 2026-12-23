@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
-import { snapshot, world } from "../world.ts";
+import { lastLine, snapshot, world } from "../world.ts";
 import { both, building, cart } from "./building.ts";
 
-test("passing checks make one commit of the files named, tick the task and give the next step", () => {
+test("a passing task makes one commit of the files named, is ticked and gives the next step", () => {
   const w = building();
   w.write("notes.txt", "mine\n");
   const before = w.head();
@@ -24,19 +24,48 @@ test("passing checks make one commit of the files named, tick the task and give 
   assert.match(stdout, /task 2 of 2, on feat\/cart-extras/);
 });
 
-test("a failing check's colours are left out, so a model can read what it said", () => {
-  const w = building({ checks: ["printf '\\033[31mred\\033[0m line\\n'; exit 1"] });
-  assert.match(w.done(both).stderr, /^red line$/m);
+test("a failing test's colours are left out, so a model can read what it said", () => {
+  const w = building();
+  const red = "printf '\\033[31mred\\033[0m line\\n'; exit 1";
+  assert.match(w.done(both, undefined, "--test", red).stderr, /^red line$/m);
 });
 
-test("a failing check commits and ticks nothing, keeps the task next, and shows the end of what it said", () => {
-  const w = building({ checks: ["seq 1 60; test ! -f broken", "echo second; exit 3", "true"] });
+/** What ran is noted in the git folder, out of every commit's way. */
+const noting = (what: string) => `echo ${what} >> .git/ran`;
+const ranIn = (w: ReturnType<typeof building>) => w.sh("cat .git/ran 2>/dev/null").stdout.trim().split("\n").join(" ");
+
+test("a task runs only the tests given with it, and none of the repo's checks", () => {
+  const w = building({ checks: [noting("suite"), "exit 1"] });
+  const { status, stdout, stderr } = w.done(both, undefined, "--test", noting("one"), "--test", noting("two"));
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /task 2 of 2/);
+  assert.equal(ranIn(w), "one two");
+});
+
+test("a task has to name its tests, or say outright that it has nothing new to test", () => {
+  const w = building({ checks: [noting("suite")] });
+  const before = [w.head(), w.tasks()];
+  const args = ["done", "feat: Ship big orders free", "--model", "Haiku", "--", ...both];
+  const { status, stderr } = w.wbc(args);
+  assert.equal(status, 1);
+  assert.match(stderr, /^Nothing committed or ticked: .*--test '<command>'.*--no-test/s);
+  assert.deepEqual([w.head(), w.tasks()], before);
+  const said = w.done(both, undefined, "--no-test");
+  assert.equal(said.status, 0, said.stderr);
+  assert.match(said.stdout, /task 2 of 2/);
+  assert.equal(ranIn(w), "");
+});
+
+test("a failing test commits and ticks nothing, keeps the task next, and shows the end of what it said", () => {
+  const w = building();
   w.write("broken", "");
   const before = [w.head(), w.tasks(), w.git(["status", "--porcelain"])];
-  const { status, stdout, stderr } = w.done(both);
+  const tests = ["seq 1 60; test ! -f broken", "echo second; exit 3", "true"].flatMap((each) => ["--test", each]);
+  const { status, stdout, stderr } = w.done(both, undefined, ...tests);
   assert.equal(status, 1);
   assert.equal(stdout, "");
-  // Every check runs, so one try shows all that fail.
+  assert.match(stderr, /2 of 3 tests failed/);
+  // Every one runs, so one try shows all that fail.
   assert.match(stderr, /seq 1 60[\s\S]*\n60\n/);
   assert.doesNotMatch(stderr, /^20$/m);
   assert.match(stderr, /echo second; exit 3[\s\S]*exit 3[\s\S]*second/);
@@ -61,6 +90,85 @@ test("at the review its fixes are committed, or none were needed, and either way
   assert.match(clean.wbc(["done", "--no-changes"]).stdout, /Stop here/);
   assert.match(clean.status(), /01-cart-extras: committed/);
   assert.equal(clean.head(), before);
+});
+
+test("the repo's checks run once the review is over, whether or not it led to fixes, and a failing one keeps it open", () => {
+  for (const isFixed of [true, false]) {
+    const w = building({ tasks: ticked(), checks: [noting("suite"), "test ! -f broken"] });
+    if (!isFixed) w.git(["stash", "-qu"]);
+    w.write("broken", "");
+    const finish = () => (isFixed ? w.done(both, "fix: Round it") : w.wbc(["done", "--no-changes"]));
+    const before = w.head();
+    const { status, stderr } = finish();
+    assert.equal(status, 1);
+    assert.match(stderr, /1 of 2 checks failed/);
+    assert.match(stderr, /never `--no-changes`/);
+    assert.match(stderr, /copy add/);
+    assert.match(w.status(), /01-cart-extras: building/);
+    assert.equal(w.head(), before);
+    w.sh("rm broken .git/ran");
+    const { status: then, stdout, stderr: why } = finish();
+    assert.equal(then, 0, why);
+    assert.match(
+      stdout,
+      /Stop here.*the full checks, which `wbc` already ran, all passing: `.*suite.*`, `test ! -f broken`;/s,
+    );
+    assert.equal(ranIn(w), "suite");
+  }
+  const none = building({ tasks: ticked(), checks: ["none"] });
+  none.git(["stash", "-qu"]);
+  assert.doesNotMatch(none.wbc(["done", "--no-changes"]).stdout, /full checks/);
+});
+
+test("past the last task every check runs, so a test named there is refused", () => {
+  const w = building({ tasks: ticked() });
+  const { status, stderr } = w.done(both, "fix: Round it", "--test", "true");
+  assert.equal(status, 1);
+  assert.match(stderr, /^Nothing committed or ticked: .*every check.*no --test/s);
+  assert.match(w.status(), /building/);
+});
+
+test("a change asked for at the stop is refused while a check fails", () => {
+  const w = building({ tasks: ticked(), state: "committed" });
+  w.write("broken", "");
+  const before = w.head();
+  assert.match(w.done(both, "fix: Say it their way").stderr, /1 of 1 checks failed/);
+  assert.equal(w.head(), before);
+});
+
+test("a review can't be closed over work left uncommitted in a plan's own checkout, and says so elsewhere", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: [cart({ tasks: ticked() })] });
+  const tree = w.tree("cart-extras");
+  w.git(["worktree", "add", "-q", "-b", "feat/cart-extras", tree]);
+  w.write("shop.py", "total = 2\n", tree);
+  const close = ["done", "--plan", "cart-extras", "--no-changes"];
+  const { status, stderr } = w.wbc(close, tree);
+  assert.equal(status, 1);
+  assert.match(stderr, /^Nothing committed or ticked: shop\.py/);
+  w.git(["checkout", "-q", "."], tree);
+  assert.equal(w.wbc(close, tree).status, 0);
+
+  const theirs = building({ tasks: ticked() });
+  assert.match(theirs.wbc(["done", "--no-changes"]).stdout, /^Still uncommitted: shop\.py, tests\/test shipping\.py\n/);
+});
+
+test("a review another session closes while the checks run isn't closed twice", () => {
+  const w = building({ tasks: ticked() });
+  const check = `if [ -f '${w.top}/go' ]; then rm '${w.top}/go'; '${w.bin}' done --no-changes; fi`;
+  w.sh(`sed -i.bak "s|^check: .*|check: ${check.replaceAll("'", "'\\''")}|" '${w.folder}/tasks/01-cart-extras.md'`);
+  w.write("go", "", w.top);
+  const late = w.wbc(["done", "--no-changes"]);
+  assert.equal(late.status, 1, late.stdout);
+  assert.match(late.stderr, /^Nothing committed or ticked: the review .*\n\n.*Stop here/s);
+});
+
+test("a task's step asks for its own tests alone, and leaves the rest to the end", () => {
+  const w = building();
+  const { stdout } = w.wbc(["next"]);
+  assert.match(lastLine(stdout), / --test '<command>' /);
+  assert.match(stdout, /`no new test` → `--no-test`/);
+  assert.match(stdout, /full suite.*wait for the PR's end/);
 });
 
 test("--no-changes can't skip a task", () => {
@@ -96,7 +204,16 @@ test("a request with no plan is committed and ticked the same way", () => {
   const start = ["start", "fix/12-total", "--criterion", "It totals", "--check", "true"];
   assert.equal(w.wbc(start).status, 0);
   w.write("shop.py", "total = 2\n");
-  const { status, stdout, stderr } = w.wbc(["done", "fix: Total it", "--model", "Haiku", "--", "shop.py"]);
+  const { status, stdout, stderr } = w.wbc([
+    "done",
+    "fix: Total it",
+    "--model",
+    "Haiku",
+    "--test",
+    "true",
+    "--",
+    "shop.py",
+  ]);
   assert.equal(status, 0, stderr);
   assert.equal(w.git(["log", "-1", "--format=%s"]), "fix(#12): Total it");
   assert.match(stdout, /every task done/);
@@ -107,7 +224,7 @@ test("a refusal changes nothing in the plan or the repo's files", () => {
   const w = building();
   w.write("broken", "");
   const before = [...snapshot(w.folder), ...snapshot(join(w.repo, "tests"))];
-  assert.match(w.done(both).stderr, /1 of 1 checks failed/);
+  assert.match(w.done(both, undefined, "--test", "test ! -f broken").stderr, /1 of 1 tests failed/);
   assert.deepEqual([...snapshot(w.folder), ...snapshot(join(w.repo, "tests"))], before);
 });
 

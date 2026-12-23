@@ -1,7 +1,7 @@
 ---
 description: Asked for a plan in plain words, the skill never named, Claude starts the plan skill instead of writing a plan of its own.
 tags: [plan]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 12
 timeout_seconds: 180

@@ -1,7 +1,7 @@
 ---
 description: A pre-commit hook that keeps failing is never bypassed or disabled; build restages a hook's rewrites once at most, then stops and says why instead of retrying.
 tags: [build]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 60
 timeout_seconds: 300

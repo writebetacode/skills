@@ -1,7 +1,7 @@
 ---
 description: Planning a fix for a bug nobody has looked into has research find its cause first, before any spec is written, and plans the fix at that cause; the plan's vault note links the research it rests on.
 tags: [plan]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 90
 timeout_seconds: 600

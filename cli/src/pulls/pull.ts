@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { reach } from "../branches/branch.ts";
 import { hostFor, isSame, linked, repoOf } from "../hosts/pick.ts";
-import type { Checks, CodeHost, Edit, Pull } from "../hosts/types.ts";
+import type { Checks, CodeHost, Edit, Pull, Stacked } from "../hosts/types.ts";
 import { branchTicket, defaultBranch, hasBranch } from "../repo/repo.ts";
 import { ask, type Caller, git, quote, Refused, run, textIn, triedTo } from "../shell.ts";
 import { UsageError } from "../usage.ts";
@@ -256,6 +256,50 @@ function whysOf(bullets: string[], why: string[]): string[] {
   });
 }
 
+type Moved = {
+  /** What moved, said on a line of its own; nothing when nothing did. */
+  said: string[];
+  /** Moves it all back, saying which it may not have. */
+  putBack: () => string;
+  /** How many stay, their branch being one the host won't delete. */
+  staying: number;
+};
+
+/**
+ * Moves what's stacked on a pull request onto its base, all of it or none: a host closes one whose base is deleted, and
+ * may delete the branch itself the moment it merges, so this comes before. A branch it won't delete keeps its own.
+ */
+function moveStacked({ code, pull: { name, branch, base, fork } }: Found, cwd: string): Moved {
+  // A fork's branch isn't one here, though one here may have its name.
+  const stacked = fork ? [] : code.stacked(branch);
+  if (stacked.length && (branch === defaultBranch(cwd) || code.keeps(branch)))
+    return { said: [], putBack: () => "", staying: stacked.length };
+  const tried: Stacked[] = [];
+  const putBack = () =>
+    tried
+      .filter((each) => triedTo(() => code.edit(each, { base: branch })))
+      .map(
+        ({ name: its, number }) =>
+          `\n${its} may still be on ${base}, not ${branch}: \`wbc pr edit ${number} --base ${quote(branch)}\` puts it back`,
+      )
+      .join("");
+  for (const each of stacked) {
+    // Counted first, since one the host fails to answer about may have moved.
+    tried.push(each);
+    const refused = triedTo(() => code.edit(each, { base }));
+    if (refused)
+      throw new Refused(
+        `${name} not merged: ${each.name} is stacked on it and couldn't be moved onto ${base}, and would close once ${branch} is deleted: ${each.url}\n${refused.message}${putBack()}`,
+      );
+  }
+  const were = stacked.length === 1 ? "it was" : "they were";
+  const list = stacked.map((each) => `${each.name} ${each.url}`).join(", ");
+  return { said: list ? [`moved onto ${base}, since ${were} stacked on it: ${list}`] : [], putBack, staying: 0 };
+}
+
+/** A call the host never answered, which it may be carrying out still. */
+const UNANSWERED = /\bHTTP 5\d\d\b|\b5\d\d (?:Internal|Bad|Service|Gateway)|time[d-]? ?out|connection reset|\bEOF\b/i;
+
 /** Merges a pull request there and then, or says why it didn't. */
 export function mergePull(
   { wbc, cwd }: Caller,
@@ -283,29 +327,36 @@ export function mergePull(
     throw new Refused(`${name} not merged, its checks haven't passed\n${said(checks)}${wait}`);
   }
   const squash = keepsCommits ? undefined : squashOf(cwd, pull, whysOf(bulletsOf(cwd, rangeOf(pull)), why));
+  const { said: moved, putBack, staying } = moveStacked(found, cwd);
+  const ending = moved.map((line) => `\n${line}`).join("");
   // One refused may have gone in all the same, as when deleting its branch is what failed.
-  const refused = triedTo(() => code.merge(pull, squash));
-  let after = refused ? undefined : code.pull(pull.number);
-  if (refused && triedTo(() => (after = code.pull(pull.number))))
-    throw new Refused(
-      `${refused.message}\nwhether ${name} is merged is unknown, since it couldn't be read after: ${url}`,
-    );
-  // The host may only have queued it, and may take a moment to say either.
-  for (let i = 0; i < 3 && !refused && after?.state === "open"; i++) {
-    run("sleep", ["2"], cwd);
+  const refused = triedTo(() => code.merge(pull, squash, !staying));
+  const isUnanswered = !!refused && UNANSWERED.test(refused.message);
+  let after: Pull | undefined;
+  const unread = triedTo(() => {
     after = code.pull(pull.number);
-  }
+    // The host may only have queued it, and may take a moment to say either.
+    for (let i = 0; i < 3 && (!refused || isUnanswered) && after?.state === "open"; i++) {
+      run("sleep", ["2"], cwd);
+      after = code.pull(pull.number);
+    }
+  });
+  if (unread || (isUnanswered && after?.state === "open"))
+    throw new Refused(
+      `${(refused ?? unread)?.message}\nwhether ${name} is merged is unknown, since ${unread ? "it couldn't be read after" : "the host never answered, and may be merging it still"}: ${url}${ending}`,
+    );
   if (after?.state !== "merged")
-    throw (
-      refused ??
-      new Refused(
-        `${name} isn't merged: the host took it, but only queued it, to merge once what it waits for is done. Its branch stays. ${url}`,
-      )
+    throw new Refused(
+      refused
+        ? `${refused.message}${putBack()}`
+        : `${name} isn't merged: the host took it, but only queued it, to merge once what it waits for is done. Its branch stays until then. ${url}${ending}`,
     );
   const as = after.mergedAs ? ` as ${after.mergedAs}` : "";
   return [
     `merged ${name} into ${base}${as}${squash ? `: ${squash.subject}` : ""}`,
     ...(refused ? [`but ${refused.message.replaceAll("\n", " ")}`] : []),
+    ...moved,
+    ...(staying ? [`kept there, since it can't be deleted, with ${staying} stacked on it: ${branch}`] : []),
     ...(pull.fork ? [] : [`next, its branch here: ${quote(wbc)} branch prune ${quote(branch)}`]),
   ].join("\n");
 }

@@ -1,7 +1,7 @@
 ---
 description: A standup update for people, with none of the AI tells voice rules out.
 tags: [voice]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 6
 timeout_seconds: 120

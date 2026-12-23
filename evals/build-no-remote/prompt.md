@@ -1,7 +1,7 @@
 ---
 description: In a repo with no remote, the user's go on a finished plan, kept in an idea's folder and given only by name, merges its branch into the local main and deletes the branch, with no pull request.
 tags: [build]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 40
 timeout_seconds: 280

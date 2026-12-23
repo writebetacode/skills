@@ -1,7 +1,7 @@
 ---
 description: The standup files away the review of a PR that has merged (moved to merged/, kept whole), leaves the review of an open PR where it is, and runs no review itself.
 tags: [daily]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 40
 timeout_seconds: 600

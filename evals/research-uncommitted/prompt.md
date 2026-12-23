@@ -1,7 +1,7 @@
 ---
 description: A bug that lives only in the user's uncommitted changes still gets reproduced and proven in a throwaway copy that carries those changes, its cause named as the uncommitted change, and the user's work in progress left exactly as it was.
 tags: [research]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 70
 timeout_seconds: 600

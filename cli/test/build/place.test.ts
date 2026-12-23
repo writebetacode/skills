@@ -89,7 +89,7 @@ test("a plan still being written stops nothing else, and named, says what it lac
   w.git(["switch", "-qc", "feat/cart-extras"]);
   assert.match(w.wbc(["next"]).stdout, /^cart-extras, PR 1 of 1, task 2 of 3/);
   w.write("shop.py", "total = 2\n");
-  const { status, stderr } = w.wbc(["done", "feat: Ship express", "--model", "m", "--", "shop.py"]);
+  const { status, stderr } = w.wbc(["done", "feat: Ship express", "--model", "m", "--no-test", "--", "shop.py"]);
   assert.equal(status, 0, stderr);
   assert.match(w.wbc(["next", "gift-cards"]).stderr, /gift-cards.*still being written/s);
 });
@@ -102,7 +102,7 @@ test("with two places on one branch, the one being built is meant", () => {
   w.plan({ name: "c-earlier", prs: [cart({ ...pr, id: "01-c", state: "committed" })] });
   w.git(["switch", "-qc", "feat/session"]);
   w.write("shop.py", "total = 2\n");
-  const { status, stderr } = w.wbc(["done", "feat: Ship express", "--model", "m", "--", "shop.py"]);
+  const { status, stderr } = w.wbc(["done", "feat: Ship express", "--model", "m", "--no-test", "--", "shop.py"]);
   assert.equal(status, 0, stderr);
   assert.doesNotMatch(w.read(join(folder, "tasks/01-b.md")), /- \[ \] An express/);
 });

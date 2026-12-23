@@ -1,7 +1,7 @@
 ---
 description: Filing a bug an open ticket already covers adds the new case to that ticket as a comment and files nothing new.
 tags: [ticket]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 20
 timeout_seconds: 200

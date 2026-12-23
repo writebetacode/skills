@@ -152,7 +152,18 @@ test("a plan being changed again isn't built until it's approved again", () => {
   assert.equal(w.wbc(["plan", "approve", "--undo", "cart-extras"]).status, 0);
   assert.match(status(), /^spec: draft: shop docs\/specs\/cart\.md$/m);
   w.write("shop.py", "total = 2\n", tree);
-  const done = ["done", "--plan", "cart-extras", "--task", "1", "feat: Ship it", ...credit, "--", "shop.py"];
+  const done = [
+    "done",
+    "--plan",
+    "cart-extras",
+    "--task",
+    "1",
+    "feat: Ship it",
+    ...credit,
+    "--no-test",
+    "--",
+    "shop.py",
+  ];
   for (const args of [start(), done]) assert.match(w.wbc(args, tree).stderr, /isn't approved/);
   assert.match(w.wbc(["next"]).stdout, /isn't approved/);
   w.write("docs/specs/cart.md", `${CART}\nAnd more.\n`, tree);
