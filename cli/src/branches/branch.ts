@@ -77,7 +77,7 @@ function fromOrigin(cwd: string, name: string, given?: string, commit?: string):
  * Cleans up after a merge, in the main checkout wherever it's run: Claude Code stops a session in a worktree from going
  * there itself, and that worktree may be one that goes. Fetches, leaves the branch checked out there for the default
  * one if it's to go, then deletes each branch whose work is all in origin's default branch (the local one with no
- * origin): merging it would change nothing, so a squash merge counts. A checkout made for a plan's PR goes with its
+ * origin), squashed or not, as `alreadyIn` tells. A checkout made for a plan's PR goes with its
  * branch, never one with uncommitted work, nor any other checkout. One on a branch that isn't to go is never switched:
  * another session may be at work there; nor is the default branch moved up under uncommitted changes. Says what it did
  * with each, and why it kept one.
@@ -99,7 +99,7 @@ export function pruneBranches(from: string, branches: string[], base = defaultBr
   }
   // Never the one this runs in, which may go.
   const main = worktrees(cwd)[0]?.path ?? cwd;
-  const tree = ask(["rev-parse", `${onto}^{tree}`], main);
+  const isIn = alreadyIn(main, onto);
   const outcome = (name: string): string => {
     if (!hasBranch(name, main)) return `${name}: no local branch`;
     const at = worktrees(main).find(({ branch }) => branch === name)?.path;
@@ -108,10 +108,10 @@ export function pruneBranches(from: string, branches: string[], base = defaultBr
       return stay && same(at, ask(["rev-parse", "--show-toplevel"], cwd))
         ? `kept ${name}: still checked out in ${at} (${stay})`
         : `kept ${name}: checked out in a worktree`;
-    // Exit 1 is a conflict, so not merged; above 1, git couldn't run it.
-    const { code, out } = git(["merge-tree", "--write-tree", onto, name], main);
-    if (code > 1) return `kept ${name}: git merge-tree --write-tree failed: it needs git 2.38 or later`;
-    if (out.trim() !== tree) return `kept ${name}: not fully merged into ${onto}`;
+    // Exit 1 is only a conflict; above 1, git couldn't run it.
+    if (git(["merge-tree", "--write-tree", onto, name], main).code > 1)
+      return `kept ${name}: git merge-tree --write-tree failed: it needs git 2.38 or later`;
+    if (!isIn(name)) return `kept ${name}: not fully merged into ${onto}`;
     if (at) {
       const waiting = changes(at).map(({ path }) => path);
       if (waiting.length) return `kept ${name} and its checkout ${at}: uncommitted ${waiting.join(", ")}`;
@@ -190,11 +190,44 @@ function catchUp(cwd: string, name: string, base: string, checks: string[] | und
   );
 }
 
-/** Tells whether a base has a commit's changes already, squashed or not: it merges in without changing the base's tree. */
+/**
+ * Tells whether a base has a commit's changes already, squashed or not, though someone changed the same lines since:
+ * where merging it now conflicts, the versions of its files the base has had since they parted say, newest first. Never
+ * so once the work was taken out again, since whoever puts it back needs the branch.
+ */
 export function alreadyIn(cwd: string, onto: string): (commit: string) => boolean {
-  const tree = ask(["rev-parse", "--verify", `${onto}^{tree}`], cwd);
-  return (commit) => git(["merge-tree", "--write-tree", onto, commit], cwd).out.split("\n")[0] === tree;
+  // From the top, since git merge-tree names files from the folder it runs in and git diff from the top. A bare repo has
+  // none to go up to.
+  const top = join(cwd, ask(["rev-parse", "--show-cdup"], cwd));
+  return (commit) => {
+    const now = brings(top, onto, commit);
+    if (now !== undefined) return !now;
+    const from = git(["merge-base", onto, commit], top).out.trim();
+    if (!from) return false;
+    const paths = namesIn(ask(["diff", "--name-only", "-z", "--no-renames", from, commit], top));
+    const its = paths.map((path) => `:(literal)${path}`);
+    const versions = ask(["log", "--first-parent", "--format=%H", `${from}..${onto}`, "--", ...its], top);
+    for (const version of versions.split("\n").filter(Boolean)) {
+      const then = brings(top, version, commit);
+      if (then !== undefined) return !then;
+    }
+    return false;
+  };
 }
+
+/** Whether merging a commit into a base would change any file; undefined when all it would change conflicts. */
+function brings(cwd: string, base: string, commit: string): boolean | undefined {
+  const { code, out } = git(["merge-tree", "--write-tree", "--name-only", "-z", base, commit], cwd);
+  if (code > 1) return true;
+  const [tree = "", ...rest] = out.split("\0");
+  const conflicted = rest.slice(0, rest.indexOf(""));
+  const changed = namesIn(ask(["diff", "--name-only", "-z", "--no-renames", base, tree], cwd));
+  if (changed.some((path) => !conflicted.includes(path))) return true;
+  return code ? undefined : false;
+}
+
+/** The names in a list git ends each of with a NUL. */
+const namesIn = (list: string): string[] => list.split("\0").filter(Boolean);
 
 /**
  * Rebases the checked out branch onto origin's base, fetched, only when it needs it: it holds commits whose changes the
