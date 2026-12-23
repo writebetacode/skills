@@ -17,6 +17,7 @@ export const REVIEW: Record<string, Command> = {
   }),
   "review post": command({
     sends: true,
+    ends: true,
     usage: "review post <review's file> [--approve | --request-changes]",
     options: { approve: flag, "request-changes": flag },
     least: 1,

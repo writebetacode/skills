@@ -30,6 +30,8 @@ It's a recipe of what good text is, not a list of what to avoid. For a long time
 
 Two of those tells earned their place by showing up. Bold labels kept opening bullets in long replies even with `voice` loaded, long after everything else on the list had stopped appearing. So the shape of a report is told as what it is, paragraphs that each open with their point, right after the rule on starting with the point. Hand-off closers like "Your call" read as AI tells in every skill they turned up in.
 
+That still wasn't enough for the report at the end of long work, and rewording was never going to be. The rules load once, early in a session. By the time the report is written they're far back, further still once the session has been compacted, and they stop holding there however they're worded. Next to the reply, the same words hold. Asking Claude to load `voice` again rarely worked. So the commands that work tends to end on finish with a line saying how a report reads. It's the one tone rule kept outside `voice`, and it's short because `voice`'s own longer paragraph held less well in that spot. A report with no such command near its end doesn't get it.
+
 There's no list of banned words. An early version listed puffed-up words to avoid, but newer models stopped using them, so the list changed nothing and went. It isn't coming back while none show up.
 
 It's rules Claude writes by, never a check after the fact. A hook that reads each reply and sends it back when it holds a tell was proposed and turned down, and so was a separate pass that detects tells and rewrites. Text should come out right the first time; a pass that rewrites it costs a second write and can change what was meant.

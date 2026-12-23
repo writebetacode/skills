@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { after } from "node:test";
 
+import { REPORT } from "../src/usage.ts";
 import { wbc as callWbc } from "../src/wbc.ts";
 
 /** Read once: a test that gives `wbc` a temp folder of its own changes it for this process too. */
@@ -225,6 +226,9 @@ exit $bad
   const read = (path: string) => readFileSync(path, "utf8");
   return { goInto, tree, top, home, vault, repo, bin, env, sh, git, write, commit, plan, wbc, read };
 }
+
+/** What went wrong, of what a command said there: all but the line on reports that some add when they're done. */
+export const errors = (stderr: string): string => stderr.replaceAll(`${REPORT}\n`, "");
 
 /** A folder by a path that reads the same but isn't in a temp folder, whose sessions are left out. */
 export const seen = (folder: string): string => {

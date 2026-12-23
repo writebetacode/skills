@@ -84,7 +84,7 @@ test("with every task ticked it gives the review, then the stop", () => {
   assert.match(stop, /Stop/);
   assert.match(stop, /Look it over; say go to carry on\./);
   assert.doesNotMatch(stop, /`review` skill/);
-  assert.match(stop, /On their go.*02-gift-cards/s);
+  assert.match(stop, /say go to carry on\."\nYour reply to the user: .*no bold label.*\n\nOn their go.*02-gift-cards/s);
 });
 
 test("after a plan's last PR a go leads to opening them", () => {

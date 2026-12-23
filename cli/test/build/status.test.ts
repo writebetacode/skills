@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { type PrSpec, cart as todo, world } from "../world.ts";
+import { errors, type PrSpec, cart as todo, world } from "../world.ts";
 
 const ID = "01-cart-extras";
 const URL = "https://github.com/acme/shop/pull/7";
@@ -59,7 +59,7 @@ test("a step waits for a session that's writing the plan's status, then keeps wh
     const before = w.read(w.file);
     const { stdout, stderr } = w.sh(`mkdir "${lock}"; "${w.bin}" ${step} >/dev/null & sleep 1; cat "${w.file}"
 sed -i.bak 's/^- 02-more: .*/&+/' "${w.file}"; rmdir "${lock}"; wait`);
-    assert.equal(stderr, "");
+    assert.equal(errors(stderr), "");
     assert.equal(stdout, before, step);
     assert.equal(w.lines()[0], line);
     assert.match(w.lines()[1] ?? "", /^- 02-more: committed\++$/);

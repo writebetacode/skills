@@ -32,7 +32,7 @@ Every case runs on Sonnet at medium effort, the least you'd run these skills on.
 
 ## Writing here
 
-Text an agent reads follows `prompt-writer`; text people read follows `voice`. Each fact lives in one place, except a rule every skill needs, which is either one command they all run or an identical line in each skill that `scripts/check.py` checks word for word. Ideas for new skills or features go to `docs/proposed-improvements.md` with your verdict, and one you've rejected is never proposed again.
+Text an agent reads follows `prompt-writer`; text people read follows `voice`. Each fact lives in one place, except a rule every skill needs, which is either one command they all run or an identical line in each skill that `scripts/check.py` checks word for word. The one other exception is the line on how a report reads that `wbc` says where work ends, for the reason the `voice` spec gives. Ideas for new skills or features go to `docs/proposed-improvements.md` with your verdict, and one you've rejected is never proposed again.
 
 A step that comes out the same every time is a `wbc` command the skill runs, never prose the model carries out; a step that's partly judgment splits, the command doing the rest. Prose steps came out a little differently each run and on each model, and the slips were silent: an empty release, a dropped co-author.
 

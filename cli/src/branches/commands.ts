@@ -14,6 +14,7 @@ export const BRANCH: Record<string, Command> = {
     run: ({ cwd }, { words: [name = "", base] }) => `${name} from ${newBranch(cwd, name, base)}`,
   }),
   "branch prune": command({
+    ends: true,
     usage: "branch prune [--base <branch>] <branch>…",
     options: { base: text },
     least: 1,

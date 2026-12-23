@@ -54,6 +54,7 @@ export const VAULT: Record<string, Command> = {
     },
   }),
   "vault save": command({
+    ends: true,
     usage: [
       "vault save [<record's note or folder>] [--repo <path>]… [--ticket <url>]… [--about <hub>]… [--status <status> | --finished] [--replaces <record>] [- < <facts>]",
       "vault save --todo '<title>' | --idea <name> [--repo <path>]… [--ticket <url>]… [--about <hub or idea>]… [--status <status>] [--anyway] [- < <text>]",

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { errors } from "../world.ts";
 import { today, vaultWorld } from "./vault.ts";
 
 const MINE = "\n## My notes\n\nMine, [[shop]].\n";
@@ -99,7 +100,7 @@ test("two sessions changing one note at the same moment both land, and leave not
   ]).map((parts) => parts.join(" | "));
   const pushes = Array.from({ length: 4 }, (_, i) => `"${w.bin}" vault push till tags t${i} &`).join("\n");
   const { stderr } = w.sh(`${adds}\n${saves.join("\n")}\n${pushes}\nwait`);
-  assert.equal(stderr, "");
+  assert.equal(errors(stderr), "");
   const history = w.text("history/till history.md");
   for (let i = 0; i < 4; i++) {
     assert.match(w.till(), new RegExp(`^- line ${i}$`, "m"));

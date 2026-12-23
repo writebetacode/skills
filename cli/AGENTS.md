@@ -5,7 +5,7 @@
 1. `bin/wbc` finds Node and starts `src/main.ts`, which hands the line to `src/wbc.ts`.
 2. `src/commands.ts` finds the command by its first one or two words, in the tables each folder's `commands.ts` holds.
 3. That table row reads the words and options, then calls the folder's own code: here `mergePull` in `src/pulls/pull.ts`, which has `src/pulls/squash.ts` write the message and `src/hosts/pick.ts` choose GitHub or GitLab.
-4. What it returns is printed. It says no by throwing: `Refused` (exit 1), `UsageError` (exit 2) or `Asks`, a question only the user can answer (exit 4).
+4. What it returns is printed, a row with `ends: true` adding on stderr how a report to the user reads. It says no by throwing: `Refused` (exit 1), `UsageError` (exit 2) or `Asks`, a question only the user can answer (exit 4).
 
 ## src
 
