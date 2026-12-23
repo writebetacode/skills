@@ -1,4 +1,4 @@
-import { Refused } from "../shell.ts";
+import { Refused, triedTo } from "../shell.ts";
 import { tool } from "./tool.ts";
 import type { Checks, CodeHost, Comment, Line, Note, Pull, Repo, Standing, Thread } from "./types.ts";
 
@@ -266,6 +266,22 @@ export function github(repo: Repo, cwd: string): CodeHost {
       ];
       if (args.length) gh.asks(["pr", "edit", `${number}`, ...here, ...args], body);
       if (draft !== undefined) gh.asks(["pr", "ready", `${number}`, ...here, ...(draft ? ["--undo"] : [])]);
+    },
+    move: ({ number }, to) => {
+      gh.asks(["pr", to === "closed" ? "close" : "reopen", `${number}`, ...here]);
+    },
+    rerun: (_, failed) => {
+      // A run holds several jobs, and all that failed in it go again at once.
+      const runOf = (url: string) => /\/actions\/runs\/(\d+)\/job\/\d+/.exec(url)?.[1];
+      const runs = new Set(failed.flatMap(({ url }) => runOf(url) ?? []));
+      const refused = new Map(
+        [...runs].map((run) => [run, triedTo(() => gh.asks(["run", "rerun", run, ...here, "--failed"]))]),
+      );
+      return failed.flatMap((job) => {
+        const run = runOf(job.url);
+        const why = run ? refused.get(run)?.message.replaceAll("\n", " ") : "not one GitHub runs";
+        return why ? [{ job, why }] : [];
+      });
     },
     // With --repo, --delete-branch leaves the local branch and its checkout be, which `wbc branch prune` checks first.
     merge: ({ number, head }, squash, deletes) => {

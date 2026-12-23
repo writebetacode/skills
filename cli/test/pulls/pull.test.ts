@@ -68,3 +68,25 @@ test("another repo's pull request is read by its link, and merged only from its 
   assert.match(w.log(), /gh api user --hostname github\.example\.com/);
   assert.match(w.wbc(["pr", "merge", other, "--why", "One"]).stderr, /is another repo's: run this in its checkout/);
 });
+
+test("each failed run is run again once, and a check that isn't GitHub's own is named with its link", () => {
+  const w = hosted("github");
+  const link = (run: number, job: number) => `https://github.com/acme/shop/actions/runs/${run}/job/${job}`;
+  w.answer("gh", "pr checks *", [
+    { name: "test", bucket: "fail", link: link(31, 1) },
+    { name: "lint", bucket: "cancel", link: link(31, 2) },
+    { name: "e2e", bucket: "fail", link: link(32, 3) },
+    { name: "deploy preview", bucket: "fail", link: "https://ci.example.com/9" },
+    { name: "types", bucket: "pass", link: link(33, 4) },
+  ]);
+  w.answer("gh", "run rerun *", "");
+  const { stdout } = w.wbc(["pr", "rerun", "7"]);
+  assert.equal(
+    stdout,
+    "runs again: test, lint, e2e\nnot run again:\n- deploy preview: not one GitHub runs: https://ci.example.com/9\n`wbc pr checks 7 --wait` waits for them\n",
+  );
+  assert.deepEqual(
+    w.writes().map((call) => call.split(" ")[3]),
+    ["31", "32"],
+  );
+});

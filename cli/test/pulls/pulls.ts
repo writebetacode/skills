@@ -171,6 +171,84 @@ Saves a cart, for #142.`;
     assert.match(readFileSync(/lines: (.*)$/.exec(log)?.[1] ?? "", "utf8"), /^line 1\n/);
   });
 
+  test(`${host}: a pull request is closed and reopened, its branch left alone, and a merged one is said to be`, () => {
+    const w = hosted(host);
+    if (host === "github") for (const verb of ["close", "reopen"]) w.answer("gh", `pr ${verb} *`, "");
+    else w.answer("glab", "api --method PUT */merge_requests/7 *", {});
+    w.pull({ state: "closed" });
+    w.pull({}, true);
+    assert.equal(says(w, ["pr", "close", "7"]), `${NAME[host]} is closed: ${w.url}`);
+    assert.equal(says(w, ["pr", "close", "7"]), `${NAME[host]} is closed already: ${w.url}`);
+    w.pull();
+    w.pull({ state: "closed" }, true);
+    assert.equal(says(w, ["pr", "reopen", "7"]), `${NAME[host]} is open: ${w.url}`);
+    const calls = w.writes();
+    if (host === "github")
+      assert.deepEqual(calls, [
+        "gh pr close 7 --repo github.com/acme/shop",
+        "gh pr reopen 7 --repo github.com/acme/shop",
+      ]);
+    else assert.deepEqual(calls.map(handed), [{ state_event: "close" }, { state_event: "reopen" }]);
+
+    // The host took it and nothing changed.
+    refuses(w, ["pr", "close", "7"], /not closed: it's still open/);
+    w.pull({ state: "merged", mergedAs: "abc123" });
+    refuses(w, ["pr", "close", "7"], /is merged as abc123, so it can't be closed/);
+    refuses(w, ["pr", "reopen", "7"], /is merged as abc123, so it can't be reopened/);
+    assert.equal(w.writes().length, 3);
+  });
+
+  test(`${host}: a comment goes on a pull request as a whole, and not twice in a row`, () => {
+    const w = hosted(host);
+    if (host === "github") w.answer("gh", "pr comment 7 *", `${w.url}#issuecomment-8100\n`);
+    else w.answer("glab", "api --method POST */merge_requests/7/notes *", { id: 8100 });
+    const file = w.file("c.md", "Ready for another look.\n\nThe `None` case is covered.\n");
+    const said = says(w, ["pr", "comment", "7", "--body-file", file]);
+    assert.equal(said, `${w.url}${host === "github" ? "#issuecomment-" : "#note_"}8100`);
+    const [call = "", ...others] = w.writes();
+    assert.deepEqual(others, []);
+    assert.match(call, /Ready for another look\.[\s\S]*The `None` case is covered\./);
+    refuses(w, ["pr", "comment", "7"], /needs a --body-file/, 2);
+    refuses(w, ["pr", "comment", "7", "--body-file", w.file("e.md", "\n")], /is empty/);
+
+    /** The last words on it as a whole: Dana's in the saved ones, then these of yours. */
+    const last = (body: string) => {
+      const at = "2026-12-16T09:00:00Z";
+      if (host === "github") {
+        const comments = {
+          nodes: [{ author: { login: "eval-user" }, body, url: `${w.url}#issuecomment-1`, createdAt: at }],
+        };
+        const pullRequest = { reviewThreads: { nodes: [] }, comments };
+        w.answer("gh", "api graphql *reviewThreads*", [{ data: { repository: { pullRequest } } }]);
+      } else {
+        const note = { id: 1, type: null, body, author: { username: "eval-user" }, created_at: at };
+        w.answer("glab", "api */discussions[?]*", [{ id: "aa", individual_note: true, notes: [note] }]);
+      }
+    };
+    last("Ready for another look.\r\n\r\nThe `None` case is covered.");
+    refuses(w, ["pr", "comment", "7", "--body-file", file], /you said that there last already: \S+1$/m);
+    assert.equal(w.writes().length, 1);
+  });
+
+  test(`${host}: a pull request's failed checks are run again, and with none failed nothing is`, () => {
+    const w = hosted(host);
+    if (host === "github") w.answer("gh", "run rerun *", "");
+    else w.answer("glab", "api --method POST */pipelines/31/retry *", {});
+    w.pull({ checks: "fail" });
+    assert.equal(says(w, ["pr", "rerun", "7"]), "runs again: test\n`wbc pr checks 7 --wait` waits for it");
+    const [call = "", ...others] = w.writes();
+    assert.deepEqual(others, []);
+    if (host === "github") assert.equal(call, "gh run rerun 31 --repo github.com/acme/shop --failed");
+    else assert.match(call, /--method POST projects\/acme%2Fshop\/pipelines\/31\/retry /);
+    w.answer(w.cli, host === "github" ? "run rerun *" : "api --method POST */retry *", "HTTP 403: too old to run\n", 1);
+    refuses(w, ["pr", "rerun", "7"], /nothing runs again:\n- test: .*HTTP 403.*: https:\S+456789/);
+    for (const checks of ["pass", "pending", "none"] as const) {
+      w.pull({ checks });
+      assert.equal(says(w, ["pr", "rerun", "7"]), `none of ${NAME[host]}'s checks failed: ${checks}`);
+    }
+    assert.equal(w.writes().length, 2);
+  });
+
   const merges = (w: Hosted) =>
     w.answer(
       w.cli,

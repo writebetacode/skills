@@ -44,6 +44,8 @@ export type Job = {
   id?: string;
 };
 export type Checks = { standing: Standing; failed: Job[] };
+/** A failed check that wasn't run again, with why. */
+export type Left = { job: Job; why: string };
 
 export type Note = {
   author: string;
@@ -120,6 +122,10 @@ export interface CodeWrites {
   /** Its URL. */
   open(pull: { title: string; body: string; base: string; branch: string; draft: boolean }): string;
   edit(pull: Stacked, edit: Edit): void;
+  /** Closes it or opens it again, its branch left as it is; whether it went is read back. */
+  move(pull: Pull, to: "open" | "closed"): void;
+  /** Runs its failed checks again, all it can, and gives those it couldn't. */
+  rerun(pull: Pull, failed: Job[]): Left[];
   /** Asks for the merge of `pull.head` alone, its branch deleted there or not; whether it happened is read back. */
   merge(pull: Pull, squash: Squash | undefined, deletes: boolean): void;
   /**

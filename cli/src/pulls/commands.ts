@@ -1,7 +1,18 @@
 import { fetchReview } from "../reviews/file.ts";
 import { type Command, command, flag, many, text, UsageError } from "../usage.ts";
-import { editPull, mergePull, openPull, pullBullets, pullChecks, pullLog, titles, viewPull } from "./pull.ts";
-import { reopenThread, replyTo, resolveThread, showThreads } from "./thread.ts";
+import {
+  editPull,
+  mergePull,
+  movePull,
+  openPull,
+  pullBullets,
+  pullChecks,
+  pullLog,
+  rerunPull,
+  titles,
+  viewPull,
+} from "./pull.ts";
+import { commentOnPull, reopenThread, replyTo, resolveThread, showThreads } from "./thread.ts";
 
 const PR = "<number, link or branch>";
 
@@ -34,6 +45,28 @@ export const PULL: Record<string, Command> = {
       return editPull(cwd, given, { title, file, base, draft: isDraft });
     },
   }),
+  "pr close": command({
+    sends: true,
+    usage: `pr close [${PR}]`,
+    most: 1,
+    run: ({ cwd }, { words: [given] }) => movePull(cwd, given, "closed"),
+  }),
+  "pr reopen": command({
+    sends: true,
+    usage: `pr reopen [${PR}]`,
+    most: 1,
+    run: ({ cwd }, { words: [given] }) => movePull(cwd, given, "open"),
+  }),
+  "pr comment": command({
+    sends: true,
+    usage: `pr comment [${PR}] --body-file <file>`,
+    options: { "body-file": text },
+    most: 1,
+    run: ({ cwd }, { words: [given], flags: { "body-file": file } }) => {
+      if (!file) throw new UsageError("`wbc pr comment` needs a --body-file");
+      return commentOnPull(cwd, given, file);
+    },
+  }),
   "pr checks": command({
     usage: `pr checks [${PR}] [--wait]`,
     options: { wait: flag },
@@ -45,6 +78,12 @@ export const PULL: Record<string, Command> = {
     least: 2,
     most: 2,
     run: ({ cwd }, { words: [given = "", job = ""] }) => pullLog(cwd, given, job),
+  }),
+  "pr rerun": command({
+    sends: true,
+    usage: `pr rerun [${PR}]`,
+    most: 1,
+    run: ({ cwd }, { words: [given] }) => rerunPull(cwd, given),
   }),
   "pr bullets": command({
     usage: `pr bullets [${PR}]`,

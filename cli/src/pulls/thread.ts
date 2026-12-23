@@ -59,6 +59,20 @@ export function resolveThread(cwd: string, url: string): string {
   return resolveOwn(code, pull, thread);
 }
 
+/** Says something on a pull request as a whole, not twice in a row: a run tried again finds its own words last there. */
+export function commentOnPull(cwd: string, given: string | undefined, file: string): string {
+  const body = wordsIn(cwd, file);
+  const { code, pull } = pullOf(cwd, given);
+  const general = code.threads(pull).filter((thread) => thread.general);
+  const last = general.reduce<Thread | undefined>(
+    (late, thread) => ((thread.notes[0]?.at ?? "") >= (late?.notes[0]?.at ?? "") ? thread : late),
+    undefined,
+  );
+  const there = alreadySaid(last ? [last] : [], body);
+  if (there) throw new Refused(`you said that there last already: ${there.url}`);
+  return code.comment(pull, body);
+}
+
 /** Reopens a thread, one you opened or one you resolved: nobody else's word that it's settled is undone. */
 export function reopenThread(cwd: string, url: string): string {
   const { code, pull, thread } = threadOf(cwd, url);

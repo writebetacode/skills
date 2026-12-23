@@ -186,6 +186,36 @@ export function editPull(cwd: string, given: string | undefined, { title, file, 
   return `${pull.url}\nchanged: ${changed.join(", ")}`;
 }
 
+/** Closes a pull request or opens it again, and says so only once it's read back. */
+export function movePull(cwd: string, given: string | undefined, to: "open" | "closed"): string {
+  const { code, pull } = pullOf(cwd, given);
+  const { name, url, state, mergedAs } = pull;
+  const goal = to === "closed" ? "closed" : "reopened";
+  if (state === "merged")
+    throw new Refused(`${name} is merged${mergedAs ? ` as ${mergedAs}` : ""}, so it can't be ${goal}: ${url}`);
+  if (state === to) return `${name} is ${to} already: ${url}`;
+  const refused = triedTo(() => code.move(pull, to));
+  const now = code.pull(pull.number)?.state;
+  if (now !== to) throw new Refused(`${name} not ${goal}: ${refused?.message ?? `it's still ${now ?? state}`}\n${url}`);
+  return `${name} is ${to}: ${url}`;
+}
+
+/** Runs the failed checks again, and nothing else: a check that passes on another try can hide a real failure. */
+export function rerunPull(cwd: string, given?: string): string {
+  const { code, pull } = pullOf(cwd, given);
+  const { standing, failed } = code.checks(pull);
+  if (standing !== "fail") return `none of ${pull.name}'s checks failed: ${standing}`;
+  const left = code.rerun(pull, failed);
+  const why = left.map(({ job, why }) => `- ${job.name}: ${why}: ${job.url}`);
+  const again = failed.filter((job) => !left.some((each) => each.job === job)).map(({ name }) => name);
+  if (!again.length) throw new Refused(`nothing runs again:\n${why.join("\n")}`);
+  return [
+    `runs again: ${again.join(", ")}`,
+    ...(why.length ? ["not run again:", ...why] : []),
+    `\`wbc pr checks ${pull.number} --wait\` waits for ${again.length === 1 ? "it" : "them"}`,
+  ].join("\n");
+}
+
 const MINUTES = 60;
 /**
  * Where its checks stand; `wait`, once none is still running or one failed. None yet is asked once more, since a push's

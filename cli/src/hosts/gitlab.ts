@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { Refused } from "../shell.ts";
+import { Refused, triedTo } from "../shell.ts";
 import { tool } from "./tool.ts";
 import type { CodeHost, Line, Note, Place, Pull, Repo, Stacked, Standing, Thread } from "./types.ts";
 
@@ -241,6 +241,17 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
         ...(body === undefined ? {} : { description: body }),
         ...(base === undefined ? {} : { target_branch: base }),
       });
+    },
+    move: ({ number }, to) => {
+      send("PUT", `merge_requests/${number}`, { state_event: to === "closed" ? "close" : "reopen" });
+    },
+    rerun: ({ number }, failed) => {
+      const pipeline = single(number)?.head_pipeline;
+      const why =
+        pipeline?.status === "manual"
+          ? "it didn't fail, it waits"
+          : triedTo(() => send("POST", `pipelines/${pipeline?.id}/retry`))?.message.replaceAll("\n", " ");
+      return why ? failed.map((job) => ({ job, why })) : [];
     },
     merge: ({ number, head }, squash, deletes) => {
       send("PUT", `merge_requests/${number}/merge`, {
