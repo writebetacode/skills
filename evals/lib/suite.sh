@@ -45,15 +45,17 @@ run() (
     -j "$j" --ablation none --judge-model sonnet --max-cost-usd $((runs * 2)) $trust --keep-temp --json "$1.json" \
     --case "$2" >/dev/null 2>&1 &
   eval=$!
-  while [ ! -f "$1.done" ]; do
-    late || { sleep 1; continue; }
+  (
+    until late; do sleep 1; done
     : > "$1.late"
     kill "$eval"  # it gives the runs it has
     sleep "$grace"
-    [ -f "$1.done" ] || { pkill -KILL -P "$eval"; kill -KILL "$eval"; }
-    break
-  done >/dev/null 2>&1 &
+    pkill -KILL -P "$eval"; kill -KILL "$eval"
+  ) >/dev/null 2>&1 &
+  watch=$!
   wait "$eval" 2>/dev/null
+  # Stopped here, never left to notice by itself: later, that id could be anyone's.
+  kill "$watch" 2>/dev/null; wait "$watch" 2>/dev/null
   : > "$1.done"
 )
 # named <a tag, or nothing> <a case's name or glob>: the cases that fit, a line each.
