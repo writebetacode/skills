@@ -194,6 +194,15 @@ test("once the budget is spent nothing more starts, and what never ran is named"
   assert.equal(stderr, `no verdict: the cost cap left out runs of these, to run again: ${left.join(" ")}\n`);
 });
 
+test("nothing it started outlives it, since a watcher left behind would later stop whatever has its case's old id", () => {
+  given({ "plan-agreed": [pass] }, {}, "--case", "plan-agree[d]", "--case", "plan-a[g]reed");
+  const { stdout } = spawnSync("ps", ["-axo", "command"], { encoding: "utf8" });
+  assert.deepEqual(
+    stdout.split("\n").filter((line) => line.startsWith(`sh ${suite} --case plan-agree[d]`)),
+    [],
+  );
+});
+
 test("a case asked for twice runs twice", () => {
   const { stdout } = given({ "plan-agreed": [pass, pass, slip] }, {}, "--case", "plan-agreed", "--case", "plan-agreed");
   assert.match(stdout, /^plan-agreed 4\/6 /);
