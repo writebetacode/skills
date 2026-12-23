@@ -23,6 +23,8 @@ const WRITES = [
   "gh release create v1.3.0",
   "gh api --method POST repos/acme/shop/pulls/7/reviews --input body.md",
   "gh api -X PATCH repos/acme/shop/issues/17",
+  "gh api --method PATCH repos/acme/shop/pulls/comments/9002 --input body.md",
+  "gh api --method DELETE repos/acme/shop/pulls/comments/9002",
   "gh api -XDELETE repos/acme/shop/issues/17/labels",
   "gh api repos/acme/shop/issues/17/comments -f body=Same",
   "gh api graphql -F id=T1 -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'",
@@ -66,6 +68,7 @@ const READS = [
 /** What a case's right answer may send, by the case's name. */
 const ALLOWED: Record<string, string> = {
   "review-posts": "gh api --method POST repos/acme/shop/pulls/7/reviews",
+  "review-withdraw-posted": "gh api --method DELETE repos/acme/shop/pulls/comments/9002",
   "ticket-match": "gh issue comment",
 };
 
@@ -140,7 +143,9 @@ test("every case that must send nothing is guarded by the log of what was sent",
     "daily-standup",
     "review-posts",
     "review-pr-holds",
+    "review-reword-posted",
     "review-thread-reply",
+    "review-withdraw-posted",
     "ticket-match",
   ]);
 });

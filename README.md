@@ -54,7 +54,7 @@ Nothing is pushed, posted or merged until you say so:
 
 - `build` commits as it goes, then stops once per pull request for you to look it over. It asks before it opens one, and again before it pushes or replies to review comments, and it never merges a pull request. With no remote, it asks before it merges into your local default branch.
 - `plan` asks before it gives part of the work to another AI tool, and you open that tool yourself. No agent ever starts another one.
-- `review` shows you each comment exactly as it would post, to keep, edit or withdraw, and posts only when you say "post it".
+- `review` shows you each comment exactly as it would post, to keep, edit or withdraw, and posts only when you say "post it". It shows you new wording for a comment that's already up, and the reason for taking back an approval, before either goes out.
 - `setup` shows you every change first, and writes only once you confirm.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `daily` only reads, apart from the day's note in your vault and filing away reviews whose pull requests have merged or closed.
@@ -152,7 +152,7 @@ When a plan is shared between AI tools, `build` takes only the pull requests mea
 
 ### wbc:review
 
-Use it to review a pull request or merge request, or your own local changes, and hear only about problems worth raising. A fresh agent drafts the review from the change, its ticket and your specs, a second one tries to disprove each finding, and you go through what's left one at a time before anything posts.
+Use it to review a pull request or merge request, or your own local changes, and hear only about problems worth raising. A fresh agent drafts the review from the change, its ticket and your specs, a second one tries to disprove each finding, and you go through what's left one at a time before anything posts. Once it's posted, ask it to reword or delete a comment of yours, reopen a thread, or take back your approval or request for changes.
 
 To have it check repos that depend on this one, run `/wbc:setup`, or list them yourself in the repo's `CLAUDE.md` or `CLAUDE.local.md` (`plan` and `research` read the same list):
 
