@@ -25,17 +25,18 @@ function machine(running: Running[], installed: string[], entries: Record<string
   };
 }
 
-test("each AI tool set up here is listed with what it's good at, the one it's asked from first", () => {
-  const entries = { agy: `${IMAGES}\n- Runs from a terminal ([[2026-12-22]])`, claude: SHELL };
+test("each AI tool set up here is listed with all its note says of it, the one it's asked from first", () => {
+  const second = "- Can get a second model's take on a review ([[2026-12-22]])";
+  const entries = { agy: `${IMAGES}\n${second}`, claude: SHELL };
   const claude = `claude: Claude Code`;
   const agy = `agy: Antigravity CLI`;
   assert.equal(
     machine(["claude"], ["claude", "agy"], entries)(),
-    `${claude} (this one)\n  ${SHELL}\n${agy}\n  ${IMAGES}\n`,
+    `${claude} (this one)\n  ${SHELL}\n${agy}\n  ${IMAGES}\n  ${second}\n`,
   );
   assert.equal(
     machine(["agy"], ["claude", "agy"], entries)(),
-    `${agy} (this one)\n  ${IMAGES}\n${claude}\n  ${SHELL}\n`,
+    `${agy} (this one)\n  ${IMAGES}\n  ${second}\n${claude}\n  ${SHELL}\n`,
   );
 });
 
