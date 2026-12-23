@@ -4,9 +4,9 @@
 # All of them, or those with the tags and those named (a name or a glob; named twice, run twice), once each or <n> times:
 # a call a case, 12 runs at a time. --old: on the old text, a worktree of origin/<default> with this branch's evals/
 # copied in (old-text.sh), to compare.
-# Two limits, whatever hangs or runs long. 10 minutes: what's still going is stopped, and killed if it won't stop, since
-# a run's own time limit doesn't cover its checks. $15: nothing more starts. SUITE_SECONDS and SUITE_USD: other limits,
-# for the tests.
+# Two limits, whatever hangs or runs long. 10 minutes from the first run's start: what's still going is stopped, and
+# killed if it won't stop, since a run's own time limit doesn't cover its checks. $15: nothing more starts. SUITE_SECONDS
+# and SUITE_USD: other limits, for the tests.
 # Prints `<case> <passed>/<runs> $<cost>` per case, under each case the runs that slipped (trace kept, to find out why;
 # a passing run's temp folder goes), with the checks they failed or the cost cap left not judged, and the runs that
 # passed but erred, then the total.
@@ -34,7 +34,6 @@ tmp=$(mktemp -d "${TMPDIR:-/tmp}/suite.XXXXXX") || exit 3
 trap 'rm -r "$tmp"' EXIT
 limit=${SUITE_SECONDS:-600} budget=${SUITE_USD:-15}
 grace=10; [ "$limit" -ge "$grace" ] || grace=$limit
-end=$(($(date +%s) + limit))
 late() { [ "$(date +%s)" -ge "$end" ]; }
 # How many runs of a case go at once, the eval taking 8 at most, and how many cases.
 j=$runs; [ "$j" -le 8 ] || j=8
@@ -62,7 +61,7 @@ run() (
 named() (
   set +f
   for prompt in "$dir"/evals/*/prompt.md; do
-    name=$(basename "$(dirname "$prompt")")
+    name=${prompt%/prompt.md} name=${name##*/}
     # shellcheck disable=SC2254 # a glob is meant
     case $name in $2) ;; *) continue ;; esac
     if [ -z "$1" ] || grep -Eq "^tags:.*[[ ,]$1[],]" "$prompt"; then echo "$name"; fi
@@ -79,6 +78,8 @@ set -f  # a case's glob is matched in named
 for t in $tags; do named "$t" '*' | grep . || { echo "no case has --tag $t" >&2; exit 3; }; done >> "$tmp/names" || exit 3
 for c in $cases; do named '' "$c" | grep . || { echo "no case has --case $c" >&2; exit 3; }; done >> "$tmp/names" || exit 3
 set +f
+# Only now: on a busy machine, listing the cases once took all of a short limit.
+end=$(($(date +%s) + limit))
 calls=0
 while read -r name; do
   call=$tmp/$(printf %03d "$calls")
