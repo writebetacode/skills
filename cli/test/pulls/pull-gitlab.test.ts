@@ -18,3 +18,25 @@ test("a pipeline waiting for someone to start a job by hand has nothing to run a
   assert.match(stderr, /nothing runs again:\n- a job someone has to start by hand: it didn't fail, it waits: \S+31/);
   assert.deepEqual(w.writes(), []);
 });
+
+test("a list GitLab didn't give isn't written over, since it takes each whole", () => {
+  const w = hosted("gitlab");
+  w.answer("glab", "api --method PUT *", {});
+  w.pull({ asked: null });
+  const { status, stderr } = w.wbc(["pr", "edit", "7", "--reviewer", "sam"]);
+  assert.equal(status, 1);
+  assert.match(stderr, /GitLab didn't say who its reviewers are, and takes only the whole list/);
+  assert.deepEqual(w.writes(), []);
+});
+
+test("the last reviewer is taken off, and nobody of that name is said", () => {
+  const w = hosted("gitlab");
+  w.answer("glab", "api --method PUT *", {});
+  w.answer("glab", "api users[?]username=nobody *", []);
+  w.pull({ asked: [] });
+  for (const _ of [1, 2]) w.pull({ asked: ["dana"] }, true);
+  assert.equal(w.wbc(["pr", "edit", "7", "--unreviewer", "dana"]).status, 0);
+  assert.match(w.writes()[0] ?? "", /"reviewer_ids":\[0\]/);
+  assert.match(w.wbc(["pr", "edit", "7", "--label", "x", "--reviewer", "nobody"]).stderr, /nobody called nobody/);
+  assert.equal(w.writes().length, 1);
+});

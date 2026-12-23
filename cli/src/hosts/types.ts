@@ -6,6 +6,9 @@ export type Repo = { host: "github" | "gitlab"; site: string; path: string };
 /** Where the checks of a pull request stand: `none`, it has none. */
 export type Standing = "pass" | "fail" | "pending" | "none" | "unknown";
 
+/** Who or what is on a pull request, by login or name; `unknown`, the host didn't say. */
+export type Names = string[] | "unknown";
+
 /** A pull request, or GitLab's merge request. */
 export type Pull = {
   number: number;
@@ -30,6 +33,12 @@ export type Pull = {
   fork: boolean;
   checks: Standing;
   review: "approved" | "changes" | "waiting" | "none" | "unknown";
+  /** Whose review is waited for, a team's as org/name. GitLab doesn't tell those from `reviewers`. */
+  asked: Names;
+  /** Those, and whoever has reviewed it. */
+  reviewers: Names;
+  labels: Names;
+  assignees: Names;
   conflicts: "yes" | "no" | "unknown";
   /** The issues the host itself has it closing, by URL. */
   closes: string[];
@@ -88,6 +97,8 @@ export type Given = { verdict: Exclude<Verdict, "comment">; id: string };
 
 /** What a host answers. Nothing here changes anything there. */
 export interface CodeReads {
+  /** The user's login there. */
+  me(): string;
   /** A pull request by its number or its branch, the open one first; none → nothing. */
   pull(ref: number | string): Pull | undefined;
   /** The open pull requests whose base is a branch of this repo, a fork's too. */
@@ -116,12 +127,21 @@ export interface CodeReads {
 
 export type Squash = { subject: string; body: string };
 export type Edit = { title?: string; body?: string; base?: string; draft?: boolean };
+/** Who and what to put on a pull request and take off it, by login and name. */
+export type Tags = Record<"reviewers" | "labels" | "assignees", { on: string[]; off: string[] }>;
+/** What else tagging did, to be told, and who the host won't show on a pull request whether they're on it or not. */
+export type Tagged = { also: string[]; unseen: string[] };
 
 /** What changes something there, each a call or two that nothing else in wbc makes. */
 export interface CodeWrites {
   /** Its URL. */
   open(pull: { title: string; body: string; base: string; branch: string; draft: boolean }): string;
   edit(pull: Stacked, edit: Edit): void;
+  /**
+   * Puts people and labels on it and takes them off, whoever else is on it staying; what came of it is read back. A
+   * reviewer there already is asked again.
+   */
+  tag(pull: Pull, tags: Tags): Tagged;
   /** Closes it or opens it again, its branch left as it is; whether it went is read back. */
   move(pull: Pull, to: "open" | "closed"): void;
   /** Runs its failed checks again, all it can, and gives those it couldn't. */

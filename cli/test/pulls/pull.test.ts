@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { isSame, linked, repoOf } from "../../src/hosts/pick.ts";
 import { splice } from "../../src/pulls/pull.ts";
@@ -89,4 +91,18 @@ test("each failed run is run again once, and a check that isn't GitHub's own is 
     w.writes().map((call) => call.split(" ")[3]),
     ["31", "32"],
   );
+});
+
+test("a team is asked by the name gh takes, and Copilot, which gh never shows as asked, isn't said to be missing", () => {
+  const w = hosted("github");
+  w.answer("gh", "pr edit 7 *", "");
+  const saved = JSON.parse(readFileSync(join(import.meta.dirname, "../hosts/answers/github/pull.json"), "utf8"));
+  const team = { __typename: "Team", name: "Front end", slug: "acme/front-end" };
+  w.answer("gh", "pr view *", { ...saved, reviewRequests: [team] });
+  const said = w.wbc(["pr", "edit", "7", "--reviewer", "acme/front-end", "--reviewer", "copilot"]);
+  assert.equal(said.status, 0, said.stderr);
+  assert.match(said.stdout, /\nchanged: its reviewers\nwhether copilot is on it can't be read back/);
+  assert.match(w.writes()[0] ?? "", /--add-reviewer acme\/front-end --add-reviewer @copilot$/);
+  assert.match(w.wbc(["pr", "edit", "7", "--reviewer", "copilot-fan"]).stderr, /copilot-fan isn't asked to review/);
+  assert.match(w.writes()[1] ?? "", /--add-reviewer copilot-fan$/);
 });

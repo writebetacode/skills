@@ -3,6 +3,7 @@ import { Refused, triedTo } from "../shell.ts";
 import { tool } from "./tool.ts";
 import type { CodeHost, Line, Note, Place, Pull, Repo, Stacked, Standing, Thread } from "./types.ts";
 
+type Person = { id: number; username: string };
 type Pipeline = { id: number; status: string; web_url: string };
 type PullJson = {
   iid: number;
@@ -21,7 +22,9 @@ type PullJson = {
   squash_commit_sha?: string | null;
   detailed_merge_status?: string;
   has_conflicts?: boolean;
-  reviewers?: unknown[];
+  reviewers?: Person[];
+  assignees?: Person[];
+  labels?: string[];
   head_pipeline?: Pipeline | null;
   diff_refs?: { base_sha: string; start_sha: string; head_sha: string };
 };
@@ -69,16 +72,24 @@ export function gitlabCalls({ site, path }: Repo, cwd: string) {
     if (ran.code) throw glab.failed(ran);
     return glab.read(ran.out);
   };
-  let known: { id: number; username: string } | undefined;
-  const me = () => (known ??= glab.json<{ id: number; username: string }>(["api", "user", "--hostname", site]));
-  return { glab, at, read, send, find, me };
+  let known: Person | undefined;
+  const me = () => (known ??= glab.json<Person>(["api", "user", "--hostname", site]));
+  /** GitLab's number for someone, by login or as `me`. */
+  const idOf = (name: string): number => {
+    if (name === "me") return me().id;
+    const username = name.replace(/^@/, "");
+    const [found] = glab.json<Person[]>(["api", `users?username=${encodeURIComponent(username)}`, "--hostname", site]);
+    if (!found) throw new Refused(`GitLab has nobody called ${username}`);
+    return found.id;
+  };
+  return { glab, at, read, send, find, me, idOf };
 }
 
 const NO_RELEASES = "releases are published only on GitHub, and this repo is on GitLab";
 
 /** GitLab, through glab. */
 export function gitlab(repo: Repo, cwd: string): CodeHost {
-  const { glab, at, read, send, find, me } = gitlabCalls(repo, cwd);
+  const { glab, at, read, send, find, me, idOf } = gitlabCalls(repo, cwd);
   const web = `https://${repo.site}/${repo.path}`;
   const single = (number: number) => find<PullJson>(`merge_requests/${number}`);
 
@@ -122,6 +133,10 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
       fork: isFork(json),
       checks: standingOf(json.head_pipeline),
       review: reviewOf(json),
+      asked: json.reviewers?.map(({ username }) => username) ?? "unknown",
+      reviewers: json.reviewers?.map(({ username }) => username) ?? "unknown",
+      labels: json.labels ?? "unknown",
+      assignees: json.assignees?.map(({ username }) => username) ?? "unknown",
       conflicts: json.has_conflicts ? "yes" : isTold ? "no" : "unknown",
       closes: [],
     };
@@ -139,6 +154,7 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
   };
 
   return {
+    me: () => me().username,
     pull: (ref) => {
       let number = ref;
       if (typeof number === "string") {
@@ -241,6 +257,35 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
         ...(body === undefined ? {} : { description: body }),
         ...(base === undefined ? {} : { target_branch: base }),
       });
+    },
+    tag: ({ number, url }, { reviewers, labels, assignees }) => {
+      const now = single(number);
+      // It takes a list of people whole, so whoever else is on it is named again.
+      const ids = (there: Person[] | undefined, what: string, on: string[], off: string[]) => {
+        if (!there)
+          throw new Refused(`GitLab didn't say who its ${what} are, and takes only the whole list: do it on ${url}`);
+        const has = new Set(there.map(({ id }) => id));
+        for (const name of on) has.add(idOf(name));
+        for (const name of off) has.delete(idOf(name));
+        return has.size ? [...has] : [0];
+      };
+      const isThere = (name: string) =>
+        !!now?.reviewers?.some(({ username }) => username.toLowerCase() === name.toLowerCase());
+      const [again, fresh] = [reviewers.on.filter(isThere), reviewers.on.filter((name) => !isThere(name))];
+      const body = {
+        ...(fresh.length || reviewers.off.length
+          ? { reviewer_ids: ids(now?.reviewers, "reviewers", fresh, reviewers.off) }
+          : {}),
+        ...(labels.on.length ? { add_labels: labels.on.join(",") } : {}),
+        ...(labels.off.length ? { remove_labels: labels.off.join(",") } : {}),
+        ...(assignees.on.length || assignees.off.length
+          ? { assignee_ids: ids(now?.assignees, "assignees", assignees.on, assignees.off) }
+          : {}),
+      };
+      if (Object.keys(body).length) send("PUT", `merge_requests/${number}`, body);
+      if (!again.length) return { also: [], unseen: [] };
+      glab.asks(["mr", "update", `${number}`, "--repo", web, "--re-request-review", again.join(",")]);
+      return { also: [`asked again: ${again.join(", ")}, which takes off an approval they gave`], unseen: [] };
     },
     move: ({ number }, to) => {
       send("PUT", `merge_requests/${number}`, { state_event: to === "closed" ? "close" : "reopen" });

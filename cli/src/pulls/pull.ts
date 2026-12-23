@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { reach } from "../branches/branch.ts";
 import { hostFor, isSame, linked, repoOf } from "../hosts/pick.ts";
-import type { Checks, CodeHost, Edit, Pull, Stacked } from "../hosts/types.ts";
+import type { Checks, CodeHost, Edit, Names, Pull, Stacked, Tagged, Tags } from "../hosts/types.ts";
 import { branchTicket, defaultBranch, hasBranch } from "../repo/repo.ts";
 import { ask, type Caller, git, quote, Refused, run, textIn, triedTo } from "../shell.ts";
 import { UsageError } from "../usage.ts";
@@ -65,11 +65,17 @@ export function viewPull(cwd: string, given?: string): string {
     `head: ${pull.head}`,
     `checks: ${pull.checks}`,
     `review: ${pull.review}`,
+    ...named("reviewers", pull.reviewers),
+    ...named("labels", pull.labels),
+    ...named("assigned", pull.assignees),
     `conflicts: ${pull.conflicts}`,
     `tickets: ${ticketsOf(pull).join(" ") || "none"}`,
   ];
   return `${lines.join("\n")}${pull.body.trim() ? `\n\n${pull.body.replaceAll("\r\n", "\n").trimEnd()}` : ""}`;
 }
+
+const named = (what: string, names: Names) =>
+  names === "unknown" ? [`${what}: unknown`] : names.length ? [`${what}: ${names.join(", ")}`] : [];
 
 export const whoIs = ({ author, mine }: { author: string; mine: boolean }) => (mine ? `you (${author})` : author);
 /** What someone said, set in under a line saying who. */
@@ -163,9 +169,42 @@ export type Editing = {
   file?: string | undefined;
   base?: string | undefined;
   draft?: boolean | undefined;
+  tags: Tags;
 };
 
-export function editPull(cwd: string, given: string | undefined, { title, file, base, draft }: Editing): string {
+const TAGS: Record<keyof Tags, { what: string; isnt: (name: string) => string; still: (name: string) => string }> = {
+  reviewers: {
+    what: "its reviewers",
+    isnt: (name) => `${name} isn't asked to review`,
+    still: (name) => `${name} still is`,
+  },
+  labels: {
+    what: "its labels",
+    isnt: (name) => `label ${name} isn't on it`,
+    still: (name) => `label ${name} still is`,
+  },
+  assignees: {
+    what: "who it's assigned to",
+    isnt: (name) => `${name} isn't assigned`,
+    still: (name) => `${name} still is`,
+  },
+};
+const KINDS = Object.keys(TAGS) as (keyof Tags)[];
+
+/** What isn't as asked of who and what is on a pull request, read back: a host can take a list and keep part of it. */
+function notAsAsked(pull: Pull | undefined, tags: Tags, unseen: string[]): string[] {
+  return KINDS.flatMap((kind) => {
+    const seen = (names: string[]) => names.filter((name) => !unseen.includes(name));
+    const [on, off] = [seen(tags[kind].on), seen(tags[kind].off)];
+    if (!on.length && !off.length) return [];
+    const there = (kind === "reviewers" ? pull?.asked : pull?.[kind]) ?? "unknown";
+    if (there === "unknown") return [`${TAGS[kind].what} couldn't be read back`];
+    const has = (name: string) => there.some((each) => each.toLowerCase() === name.toLowerCase());
+    return [...on.filter((name) => !has(name)).map(TAGS[kind].isnt), ...off.filter(has).map(TAGS[kind].still)];
+  });
+}
+
+export function editPull(cwd: string, given: string | undefined, { title, file, base, draft, tags }: Editing): string {
   const { code, pull } = pullOf(cwd, given);
   const body = file === undefined ? undefined : splice(pull.body, sectionIn(cwd, file));
   const edit: Edit = {
@@ -180,10 +219,24 @@ export function editPull(cwd: string, given: string | undefined, { title, file, 
     base: `its base, now ${base}`,
     draft: draft ? "back to a draft" : "ready for review",
   };
-  const changed = (Object.keys(edit) as (keyof Edit)[]).map((key) => words[key]);
-  if (!changed.length) return `${pull.url}\nnothing to change: it says that already`;
-  code.edit(pull, edit);
-  return `${pull.url}\nchanged: ${changed.join(", ")}`;
+  const edited = (Object.keys(edit) as (keyof Edit)[]).map((key) => words[key]);
+  const tagged = KINDS.filter((kind) => tags[kind].on.length || tags[kind].off.length);
+  if (!edited.length && !tagged.length) return `${pull.url}\nnothing to change: it says that already`;
+  if (edited.length) code.edit(pull, edit);
+  const said = (kinds: (keyof Tags)[]) =>
+    `${pull.url}\nchanged: ${[...edited, ...kinds.map((kind) => TAGS[kind].what)].join(", ")}`;
+  if (!tagged.length) return said([]);
+  const login = (name: string) => (name === "me" ? code.me() : name.replace(/^@/, ""));
+  const people = ({ on, off }: Tags["reviewers"]) => ({ on: on.map(login), off: off.map(login) });
+  const asked: Tags = { labels: tags.labels, reviewers: people(tags.reviewers), assignees: people(tags.assignees) };
+  let done: Tagged = { also: [], unseen: [] };
+  const refused = triedTo(() => {
+    done = code.tag(pull, asked);
+  });
+  if (refused) throw new Refused(edited.length ? `${said([])}\nbut not the rest: ${refused.message}` : refused.message);
+  const missed = notAsAsked(code.pull(pull.number), asked, done.unseen);
+  if (missed.length) throw new Refused(`${pull.url}\nnot as asked, though the host took it: ${missed.join(", ")}`);
+  return [said(tagged), ...done.also].join("\n");
 }
 
 /** Closes a pull request or opens it again, and says so only once it's read back. */

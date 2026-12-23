@@ -53,11 +53,25 @@ export type Pulled = Partial<{
   /** The commit of its base the host last compared it with. */
   onto: string;
   fork: boolean;
+  /** Whose review is waited for, what it's labelled and who it's assigned to; `null`, the host doesn't tell. */
+  asked: string[] | null;
+  labels: string[] | null;
+  assignees: string[] | null;
 }>;
+/** Everyone there is, by login. */
+const IDS: Record<string, number> = { "eval-user": 1, dana: 2, sam: 3 };
+const people = (names: string[]) => names.map((name) => ({ id: IDS[name], login: name, username: name }));
+/** What's given of a pull request's people and labels, under the names its host has for them. */
+const tagged = ({ asked, labels, assignees }: Pulled, called: string, asLabel: (name: string) => unknown): Json => ({
+  ...(asked === undefined ? {} : { [called]: asked ? people(asked) : undefined }),
+  ...(labels === undefined ? {} : { labels: labels ? labels.map(asLabel) : undefined }),
+  ...(assignees === undefined ? {} : { assignees: assignees ? people(assignees) : undefined }),
+});
 
 const AS: Record<HostName, (json: Json, pulled: Pulled) => Json> = {
   github: (json, { state = "open", draft = false, title, body, mine = true, head, checks = "pass", ...more }) => ({
     ...json,
+    ...tagged(more, "reviewRequests", (name) => ({ name })),
     isCrossRepository: more.fork ?? false,
     ...(more.branch ? { headRefName: more.branch } : {}),
     ...(more.base ? { baseRefName: more.base } : {}),
@@ -82,6 +96,7 @@ const AS: Record<HostName, (json: Json, pulled: Pulled) => Json> = {
   }),
   gitlab: (json, { state = "open", draft = false, title, body, mine = true, head, checks = "pass", ...more }) => ({
     ...json,
+    ...tagged(more, "reviewers", (name) => name),
     source_project_id: more.fork ? 99 : json.project_id,
     target_project_id: json.project_id,
     ...(more.branch ? { source_branch: more.branch } : {}),
@@ -223,6 +238,8 @@ export function hosted(host: HostName) {
     answer("gh", "api graphql *reviewThreads*", saved("github/threads.json"));
   } else {
     answer("glab", "api user *", { id: 1, username: "eval-user" });
+    for (const [username, id] of Object.entries(IDS))
+      answer("glab", `api users[?]username=${username} *`, [{ id, username }]);
     answer("glab", "api */merge_requests/7/approvals *", {
       approved: true,
       approvals_required: 1,

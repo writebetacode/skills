@@ -36,6 +36,8 @@ base: main
 head: ${w.head()}
 checks: pass
 review: approved
+reviewers: dana
+assigned: eval-user
 conflicts: no
 tickets: ${issue}
 
@@ -128,6 +130,115 @@ Saves a cart, for #142.`;
     else assert.deepEqual(handed(titled), { title: "feat: Carts", target_branch: "next" });
     assert.match(says(w, ["pr", "edit", "7", "--title", "feat: Save carts for later"]), /nothing to change/);
     assert.equal(w.writes().length, 2);
+  });
+
+  test(`${host}: a pull request shows its reviewers, labels and who it's assigned to, or that the host didn't say`, () => {
+    const w = hosted(host);
+    w.pull({ asked: ["sam"], labels: ["bug", "needs docs"], assignees: ["dana", "eval-user"] });
+    const shown = says(w, ["pr", "view", "7"]);
+    // GitHub tells who has reviewed from who's been asked, and both are its reviewers.
+    assert.match(shown, host === "github" ? /^reviewers: sam, dana$/m : /^reviewers: sam$/m);
+    assert.match(shown, /^labels: bug, needs docs$/m);
+    assert.match(shown, /^assigned: dana, eval-user$/m);
+    w.pull({ asked: null, labels: null, assignees: null });
+    assert.match(says(w, ["pr", "view", "7"]), /^reviewers: unknown\nlabels: unknown\nassigned: unknown$/m);
+    w.pull({ asked: [], labels: [], assignees: [] });
+    assert.doesNotMatch(says(w, ["pr", "view", "7"]), /^(labels|assigned): /m);
+  });
+
+  /** Takes an edit of who and what is on it. */
+  const tags = (w: Hosted) => {
+    w.answer("gh", "pr edit 7 *", "");
+    w.answer("glab", "api --method PUT */merge_requests/7 *", {});
+    w.answer("glab", "mr update 7 *", "");
+  };
+
+  test(`${host}: someone is asked to review and someone else taken off, whoever else is on it staying`, () => {
+    const w = hosted(host);
+    tags(w);
+    w.pull({ asked: ["eval-user", "sam"] });
+    // GitLab is read once more for the list it takes whole.
+    for (const _ of host === "github" ? [1] : [1, 2]) w.pull({ asked: ["eval-user", "dana"] }, true);
+    assert.equal(
+      says(w, ["pr", "edit", "7", "--reviewer", "@sam", "--unreviewer", "dana"]),
+      `${w.url}\nchanged: its reviewers`,
+    );
+    const [call = "", ...others] = w.writes();
+    assert.deepEqual(others, []);
+    if (host === "github")
+      assert.equal(call, "gh pr edit 7 --repo github.com/acme/shop --add-reviewer sam --remove-reviewer dana");
+    else assert.deepEqual(handed(call), { reviewer_ids: [1, 3] });
+  });
+
+  test(`${host}: someone who has reviewed is asked again`, () => {
+    const w = hosted(host);
+    tags(w);
+    w.pull({ asked: ["dana"] });
+    // On GitHub, one who has reviewed is no longer waited for.
+    if (host === "github") w.pull({ asked: [] }, true);
+    const said = says(w, ["pr", "edit", "7", "--reviewer", "dana"]);
+    const [call = "", ...others] = w.writes();
+    assert.deepEqual(others, []);
+    if (host === "github") {
+      assert.match(call, /--add-reviewer dana$/);
+      assert.equal(said, `${w.url}\nchanged: its reviewers`);
+    } else {
+      assert.equal(call, "glab mr update 7 --repo https://gitlab.com/acme/shop --re-request-review dana");
+      assert.equal(said, `${w.url}\nchanged: its reviewers\nasked again: dana, which takes off an approval they gave`);
+    }
+  });
+
+  test(`${host}: labels and who it's assigned to are added and taken off, with the title in one go`, () => {
+    const w = hosted(host);
+    tags(w);
+    w.pull({ labels: ["cart", "kept"], assignees: ["dana", "eval-user"], asked: [] });
+    for (const _ of host === "github" ? [1] : [1, 2])
+      w.pull({ labels: ["bug", "kept"], assignees: ["dana", "sam"], asked: [] }, true);
+    const edit = [
+      "--title",
+      "feat: Carts",
+      "--label",
+      "cart",
+      "--unlabel",
+      "bug",
+      "--assign",
+      "me",
+      "--unassign",
+      "sam",
+    ];
+    assert.equal(
+      says(w, ["pr", "edit", "7", ...edit]),
+      `${w.url}\nchanged: its title, its labels, who it's assigned to`,
+    );
+    const [titled = "", tagged = "", ...others] = w.writes();
+    assert.deepEqual(others, []);
+    assert.match(titled, /feat: Carts/);
+    if (host === "github")
+      assert.match(tagged, /--add-label cart --remove-label bug --add-assignee eval-user --remove-assignee sam$/);
+    else assert.deepEqual(handed(tagged), { add_labels: "cart", remove_labels: "bug", assignee_ids: [2, 1] });
+  });
+
+  test(`${host}: whoever the host didn't put on or take off, though it took the call, is named`, () => {
+    const w = hosted(host);
+    tags(w);
+    w.pull({ asked: ["dana"], labels: ["bug"], assignees: [] });
+    const edit = [
+      "--reviewer",
+      "sam",
+      "--unreviewer",
+      "dana",
+      "--label",
+      "cart",
+      "--unlabel",
+      "bug",
+      "--assign",
+      "sam",
+    ];
+    refuses(
+      w,
+      ["pr", "edit", "7", ...edit],
+      /not as asked, though the host took it: sam isn't asked to review, dana still is, label cart isn't on it, label bug still is, sam isn't assigned\n/,
+    );
   });
 
   test(`${host}: a draft is made ready and back, and a new title keeps it a draft`, () => {

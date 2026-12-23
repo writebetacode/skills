@@ -1,6 +1,6 @@
 import { Refused, triedTo } from "../shell.ts";
 import { tool } from "./tool.ts";
-import type { Checks, CodeHost, Comment, Line, Note, Pull, Repo, Standing, Thread } from "./types.ts";
+import type { Checks, CodeHost, Comment, Line, Names, Note, Pull, Repo, Standing, Thread } from "./types.ts";
 
 type Who = { login: string } | null;
 type Check = { __typename?: string; state?: string; status?: string; conclusion?: string };
@@ -19,13 +19,19 @@ type PullJson = {
   isCrossRepository?: boolean;
   mergeCommit?: { oid: string } | null;
   reviewDecision?: string;
-  latestReviews?: { state: string }[];
+  latestReviews?: { state: string; author?: Who }[];
+  /** A person's login, or a team's org/name. */
+  reviewRequests?: { login?: string; slug?: string }[];
+  labels?: { name: string }[];
+  assignees?: { login: string }[];
   mergeable?: string;
   statusCheckRollup?: Check[];
   closingIssuesReferences?: { url: string }[];
 };
 const PULL =
-  "number,url,title,body,author,state,isDraft,baseRefName,headRefName,headRefOid,baseRefOid,isCrossRepository,mergeCommit,reviewDecision,latestReviews,mergeable,statusCheckRollup,closingIssuesReferences";
+  "number,url,title,body,author,state,isDraft,baseRefName,headRefName,headRefOid,baseRefOid,isCrossRepository,mergeCommit,reviewDecision,latestReviews,reviewRequests,labels,assignees,mergeable,statusCheckRollup,closingIssuesReferences";
+/** GitHub's own reviewer: gh takes it by one name, gives its reviews under another, and never shows it as asked. */
+const COPILOT = /^copilot(-pull-request-reviewer|-swe-agent)?(\[bot\])?$/i;
 const NO_PULL = /no pull requests found|could not resolve to a pullrequest/i;
 
 type Said = { author: Who; body: string; url: string; createdAt?: string; submittedAt?: string };
@@ -103,6 +109,14 @@ export function github(repo: Repo, cwd: string): CodeHost {
   const graphql = ["api", "graphql", "--hostname", site];
   const about = (pull: Pull) => ["-F", `owner=${owner}`, "-F", `name=${name}`, "-F", `n=${pull.number}`];
 
+  const askedOf = ({ reviewRequests }: PullJson): Names =>
+    reviewRequests?.map(({ login = "", slug }) => slug ?? login) ?? "unknown";
+  const reviewersOf = (json: PullJson): Names => {
+    const asked = askedOf(json);
+    if (asked === "unknown" || !json.latestReviews) return "unknown";
+    const reviewed = json.latestReviews.map(({ author }) => (author?.login ?? "ghost").replace(COPILOT, "copilot"));
+    return [...new Set([...asked, ...reviewed])];
+  };
   const readPull = (json: PullJson): Pull => ({
     number: json.number,
     name: `#${json.number}`,
@@ -121,6 +135,10 @@ export function github(repo: Repo, cwd: string): CodeHost {
     fork: json.isCrossRepository ?? false,
     checks: standingOf(json.statusCheckRollup),
     review: reviewOf(json),
+    asked: askedOf(json),
+    reviewers: reviewersOf(json),
+    labels: json.labels?.map((label) => label.name) ?? "unknown",
+    assignees: json.assignees?.map((each) => each.login) ?? "unknown",
     conflicts: json.mergeable === "CONFLICTING" ? "yes" : json.mergeable === "MERGEABLE" ? "no" : "unknown",
     closes: (json.closingIssuesReferences ?? []).map(({ url }) => url),
   });
@@ -129,6 +147,7 @@ export function github(repo: Repo, cwd: string): CodeHost {
     urlIn(gh.asks(["pr", "comment", `${pull.number}`, ...here, "--body-file", "-"], body)) ?? pull.url;
 
   return {
+    me,
     pull: (ref) => {
       const ran = gh.tries(["pr", "view", `${ref}`, ...here, "--json", PULL]);
       if (ran.code && NO_PULL.test(ran.err)) return undefined;
@@ -266,6 +285,20 @@ export function github(repo: Repo, cwd: string): CodeHost {
       ];
       if (args.length) gh.asks(["pr", "edit", `${number}`, ...here, ...args], body);
       if (draft !== undefined) gh.asks(["pr", "ready", `${number}`, ...here, ...(draft ? ["--undo"] : [])]);
+    },
+    tag: ({ number }, { reviewers, labels, assignees }) => {
+      const all = (option: string, names: string[]) =>
+        names.flatMap((each) => [option, each.replace(COPILOT, "@copilot")]);
+      gh.asks([
+        ...["pr", "edit", `${number}`, ...here],
+        ...[...all("--add-reviewer", reviewers.on), ...all("--remove-reviewer", reviewers.off)],
+        ...labels.on.flatMap((label) => ["--add-label", label]),
+        ...labels.off.flatMap((label) => ["--remove-label", label]),
+        ...[...all("--add-assignee", assignees.on), ...all("--remove-assignee", assignees.off)],
+      ]);
+      const people = [...reviewers.on, ...reviewers.off, ...assignees.on, ...assignees.off];
+      const unseen = people.filter((name) => COPILOT.test(name));
+      return { also: unseen.length ? ["whether copilot is on it can't be read back: gh doesn't show it"] : [], unseen };
     },
     move: ({ number }, to) => {
       gh.asks(["pr", to === "closed" ? "close" : "reopen", `${number}`, ...here]);

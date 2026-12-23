@@ -35,14 +35,24 @@ export const PULL: Record<string, Command> = {
   }),
   "pr edit": command({
     sends: true,
-    usage: `pr edit [${PR}] [--title '<title>'] [--section-file <file>] [--base <branch>] [--draft | --ready]`,
-    options: { title: text, "section-file": text, base: text, draft: flag, ready: flag },
+    usage: `pr edit [${PR}] [--title '<title>'] [--section-file <file>] [--base <branch>] [--draft | --ready] [--reviewer <login | me>]… [--unreviewer <login | me>]… [--label <label>]… [--unlabel <label>]… [--assign <login | me>]… [--unassign <login | me>]…`,
+    options: {
+      ...{ title: text, "section-file": text, base: text, draft: flag, ready: flag },
+      ...{ reviewer: many, unreviewer: many, label: many, unlabel: many, assign: many, unassign: many },
+    },
     most: 1,
-    run: ({ cwd }, { words: [given], flags: { title, "section-file": file, base, draft, ready } }) => {
+    run: ({ cwd }, { words: [given], flags }) => {
+      const { title, "section-file": file, base, draft, ready } = flags;
+      const tags = {
+        reviewers: { on: flags.reviewer, off: flags.unreviewer },
+        labels: { on: flags.label, off: flags.unlabel },
+        assignees: { on: flags.assign, off: flags.unassign },
+      };
+      const isTagged = Object.values(tags).some(({ on, off }) => on.length || off.length);
       if (draft && ready) throw new UsageError("--draft and --ready: one or the other");
       const isDraft = draft ? true : ready ? false : undefined;
-      if (!title && !file && !base && isDraft === undefined) throw new UsageError("say what to change");
-      return editPull(cwd, given, { title, file, base, draft: isDraft });
+      if (!title && !file && !base && isDraft === undefined && !isTagged) throw new UsageError("say what to change");
+      return editPull(cwd, given, { title, file, base, draft: isDraft, tags });
     },
   }),
   "pr close": command({

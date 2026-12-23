@@ -26,7 +26,7 @@ const EPIC = /^(.*)&(\d+)$/;
 /** GitLab's issues, through its web service. */
 export function gitlabTracker(repo: Repo, cwd: string): Tracker {
   const { site, path } = repo;
-  const { glab, me, find, read, send } = gitlabCalls(repo, cwd);
+  const { glab, me, idOf, find, read, send } = gitlabCalls(repo, cwd);
   const issue = ({ key }: { key: string }) => `issues/${key.replace(/^#/, "")}`;
   const noteAt = (ticket: Ticket, { url }: Note) => `${issue(ticket)}/notes/${/#note_(\d+)$/.exec(url)?.[1] ?? ""}`;
   const put = (ticket: Ticket, body: unknown) => send("PUT", issue(ticket), body);
@@ -73,13 +73,6 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
       key: `${group}&${number}`,
       id: `${json.id}`,
     };
-  };
-  const idOf = (name: string): number => {
-    if (name === "me") return me().id;
-    const username = name.replace(/^@/, "");
-    const [found] = glab.json<Person[]>(["api", `users?username=${encodeURIComponent(username)}`, "--hostname", site]);
-    if (!found) throw new Refused(`GitLab has nobody called ${username}`);
-    return found.id;
   };
 
   return {

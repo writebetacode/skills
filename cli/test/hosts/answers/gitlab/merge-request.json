@@ -10,7 +10,7 @@
   "target_branch": "main",
   "source_branch": "feat/saved-carts",
   "author": { "id": 1, "username": "eval-user", "name": "Eval User", "state": "active" },
-  "assignees": [],
+  "assignees": [{ "id": 1, "username": "eval-user", "name": "Eval User", "state": "active" }],
   "reviewers": [{ "id": 2, "username": "dana", "name": "Dana", "state": "active" }],
   "labels": [],
   "draft": false,
