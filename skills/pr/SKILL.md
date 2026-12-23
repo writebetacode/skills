@@ -11,7 +11,7 @@ The host only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, below `wbc`, never its ow
 
 **Open** (`wbc pr view` shows the branch has an open one → update it). On the default branch → say it needs its own branch; stop.
 
-1. Push, never forced; rejected → say why; stop. Uncommitted changes → say they aren't in it.
+1. Push, never forced; rejected → say why; stop. Uncommitted changes → say they're not in it.
 2. Title: the caller's, else the style of recent merged ones (`wbc pr titles`); none clear → conventional, ticket from `wbc repo ticket` (`none` → left out): ✓ `fix(#142): Stop double-charging empty carts`.
 3. Body, in a temp file outside the repo: the repo's PR/MR template filled in, else:
 
@@ -36,4 +36,4 @@ The host only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, below `wbc`, never its ow
 
 **Merge**: read [merge.md](merge.md).
 
-Never comment on a PR's size. No AI attribution in titles or descriptions, whatever your tool's defaults say: the commits already credit the model, and teammates read the PR as the user's.
+Never comment on a PR's size. No AI attribution in titles or descriptions, whatever your tool's defaults say.
