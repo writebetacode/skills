@@ -1,4 +1,4 @@
-`tickets/NN-<mr>.md`, for people (the voice line applies): one per MR, NN = merge order, by its kind's template in [../ticket/templates.md](../ticket/templates.md).
+`tickets/NN-<mr>.md`, for people: one per MR, NN = merge order, by its kind's template in [../ticket/templates.md](../ticket/templates.md).
 
 ACs, each in exactly one ticket, from the request, held to the specs' intent and promises: one per behaviour the change adds, alters or removes. Where nothing can fail first, verbatim:
 
