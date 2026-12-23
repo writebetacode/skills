@@ -103,7 +103,8 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
       body: json.description ?? "",
       author: json.author.username,
       mine: json.author.username === me().username,
-      state: json.state === "merged" ? "merged" : json.state === "opened" ? "open" : "closed",
+      // `locked` is one being merged right now.
+      state: json.state === "merged" || json.state === "closed" ? json.state : "open",
       base: json.target_branch,
       branch: json.source_branch,
       head: json.sha,
@@ -138,6 +139,7 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
         `merge_requests?state=opened&target_branch=${encodeURIComponent(branch)}&per_page=100`,
         "--paginate",
       ).map(stackedOf),
+    keeps: (branch) => !!find<{ protected?: boolean }>(`repository/branches/${encodeURIComponent(branch)}`)?.protected,
     titles: () =>
       read<PullJson[]>("merge_requests?state=merged&order_by=updated_at&sort=desc&per_page=20").map(
         ({ title }) => title,
@@ -220,12 +222,12 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
         ...(base === undefined ? {} : { target_branch: base }),
       });
     },
-    merge: ({ number, head }, squash) => {
+    merge: ({ number, head }, squash, deletes) => {
       send("PUT", `merge_requests/${number}/merge`, {
         sha: head,
         // Else it may only promise to merge once its checks pass.
         auto_merge: false,
-        should_remove_source_branch: true,
+        should_remove_source_branch: deletes,
         squash: squash !== undefined,
         ...(squash ? { squash_commit_message: `${squash.subject}\n\n${squash.body}`.trimEnd() } : {}),
       });

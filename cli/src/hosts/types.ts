@@ -75,6 +75,8 @@ export interface CodeReads {
   pull(ref: number | string): Pull | undefined;
   /** The open pull requests whose base is a branch of this repo, a fork's too. */
   stacked(branch: string): Stacked[];
+  /** Whether it refuses to delete a branch, as a protected one. */
+  keeps(branch: string): boolean;
   /** The titles merged last, newest first. */
   titles(): string[];
   checks(pull: Pull): Checks;
@@ -101,8 +103,8 @@ export interface CodeWrites {
   /** Its URL. */
   open(pull: { title: string; body: string; base: string; branch: string; draft: boolean }): string;
   edit(pull: Stacked, edit: Edit): void;
-  /** Asks for the merge of `pull.head` alone, its branch deleted there; whether it happened is read back. */
-  merge(pull: Pull, squash?: Squash): void;
+  /** Asks for the merge of `pull.head` alone, its branch deleted there or not; whether it happened is read back. */
+  merge(pull: Pull, squash: Squash | undefined, deletes: boolean): void;
   /**
    * Sends comments as one review. `sent` is told each as it goes out, with its URL where the host gives one, so what
    * had gone is known when a later one is refused. What carries the verdict goes last, so none is given twice.

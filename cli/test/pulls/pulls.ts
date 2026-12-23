@@ -283,16 +283,78 @@ Saves a cart, for #142.`;
     assert.ok(said.includes(`\nmoved onto main, since they were stacked on it: ${eight}, ${nine}\nnext, `), said);
   });
 
-  test(`${host}: a merge that doesn't happen puts what was stacked on it back`, () => {
+  test(`${host}: a merge the host refused puts what was stacked on it back`, () => {
     const w = hosted(host);
     w.stacked(8);
     moves(w, 8);
     refusing(w, "HTTP 405: not mergeable\n");
-    refuses(w, ["pr", "merge", ...why], /HTTP 405/);
+    refuses(w, ["pr", "merge", ...why], /HTTP 405[^\n]*\n$/);
     assert.deepEqual(went(w), ["8 onto main", "merge", "8 onto feat/saved-carts"]);
+  });
+
+  const told = /\nmoved onto main, since it was stacked on it: [#!]8 https:\S+8\n$/;
+
+  test(`${host}: one the host queued, or never answered about, leaves them moved and says so, since its branch may go`, () => {
+    const w = hosted(host);
+    w.stacked(8);
+    moves(w, 8);
     merges(w);
     refuses(w, ["pr", "merge", ...why], /only queued it/);
-    assert.deepEqual(went(w).slice(3), ["8 onto main", "merge", "8 onto feat/saved-carts"]);
+    refuses(w, ["pr", "merge", ...why], told);
+    // It may be going in still, so it's asked again before that's said.
+    refusing(w, "HTTP 502: try again\n");
+    refuses(w, ["pr", "merge", ...why], /HTTP 502[^\n]*\nwhether \S+ is merged is unknown/);
+    refuses(w, ["pr", "merge", ...why], told);
+    assert.ok(!went(w).includes("8 onto feat/saved-carts"));
+    w.pull({ state: "merged", mergedAs: "abc123" });
+    // GitLab is asked for its checks too.
+    for (const _ of host === "github" ? [1, 2, 3] : [1, 2, 3, 4]) w.pull({}, true);
+    assert.match(says(w, ["pr", "merge", ...why]), /^merged \S+ into main as abc123/);
+  });
+
+  test(`${host}: one that went in and can't be read after is said as unknown, with what moved`, () => {
+    const w = hosted(host);
+    w.stacked(8);
+    moves(w, 8);
+    merges(w);
+    w.answer(w.cli, host === "github" ? "pr view *" : "api *merge_requests/7 *", "HTTP 502: try again\n", 1);
+    w.pull({}, true);
+    // GitLab is asked for its checks too.
+    if (host === "gitlab") w.pull({}, true);
+    const said = w.wbc(["pr", "merge", ...why]);
+    assert.match(said.stderr, /HTTP 502[^\n]*\nwhether \S+ is merged is unknown/);
+    assert.match(said.stderr, told);
+  });
+
+  test(`${host}: a branch the host keeps, as a protected one, keeps what's stacked on it, and isn't asked to go`, () => {
+    const w = hosted(host);
+    merges(w);
+    w.stacked(8, 9);
+    w.kept();
+    w.pull({ state: "merged", mergedAs: "abc123" });
+    w.pull({}, true);
+    const said = says(w, ["pr", "merge", ...why]);
+    assert.match(said, /\nkept there, since it can't be deleted, with 2 stacked on it: feat\/saved-carts\nnext, /);
+    const [merge = "", ...more] = w.writes();
+    assert.deepEqual(more, []);
+    if (host === "github") assert.doesNotMatch(merge, /--delete-branch/);
+    else assert.equal(handed(merge).should_remove_source_branch, false);
+  });
+
+  test(`${host}: the default branch keeps what's based on it when it's merged into another`, () => {
+    const w = hosted(host);
+    merges(w);
+    w.git(["push", "-q", "origin", "main:next"]);
+    w.answer(w.cli, host === "github" ? "pr list *--base main *" : "api *merge_requests[?]*target_branch=main*", [
+      host === "github"
+        ? { number: 8, url: "https://x/8", title: "feat: Part 8" }
+        : { iid: 8, web_url: "https://x/8", title: "feat: Part 8" },
+    ]);
+    const upward = { branch: "main", base: "next", head: w.git(["rev-parse", "main"]) };
+    w.pull({ ...upward, state: "merged", mergedAs: "abc123" });
+    w.pull(upward, true);
+    assert.match(says(w, ["pr", "merge", "7", "--merge-commit"]), /\nkept there, .* with 1 stacked on it: main\n/);
+    assert.deepEqual(went(w), ["merge"]);
   });
 
   test(`${host}: one that can't be put back is named, with what does it`, () => {
@@ -308,27 +370,27 @@ Saves a cart, for #142.`;
     refuses(
       w,
       ["pr", "merge", ...why],
-      /HTTP 405[\s\S]*[#!]8 is still on main, not feat\/saved-carts: `wbc pr edit 8 --base feat\/saved-carts` puts it back/,
+      /HTTP 405[\s\S]*[#!]8 may still be on main, not feat\/saved-carts: `wbc pr edit 8 --base feat\/saved-carts` puts it back/,
     );
   });
 
-  test(`${host}: nothing merges while one stacked on it can't be moved, and the rest go back`, () => {
+  test(`${host}: nothing merges while one stacked on it can't be moved, and all go back, that one too in case it went`, () => {
     const w = hosted(host);
     merges(w);
     w.stacked(8, 9);
-    moves(w, 8);
+    moves(w, 8, 9);
     w.answer(
       w.cli,
       host === "github" ? "pr edit 9 *" : "api --method PUT */merge_requests/9 *",
-      "HTTP 422: one is open for that branch and base already\n",
-      1,
+      "HTTP 502: try again\n",
+      "1 once",
     );
     refuses(
       w,
       ["pr", "merge", ...why],
-      /^[^\n]*[#!]7 not merged: [#!]9 is stacked on it and couldn't be moved onto main, and would close once feat\/saved-carts is deleted[^\n]*\n[\s\S]*HTTP 422/,
+      /^[^\n]*[#!]7 not merged: [#!]9 is stacked on it and couldn't be moved onto main, and would close once feat\/saved-carts is deleted[^\n]*\n[^\n]*HTTP 502[^\n]*\n$/,
     );
-    assert.deepEqual(went(w), ["8 onto main", "9 onto main", "8 onto feat/saved-carts"]);
+    assert.deepEqual(went(w), ["8 onto main", "9 onto main", "8 onto feat/saved-carts", "9 onto feat/saved-carts"]);
   });
 
   test(`${host}: nothing merges when what's stacked on it can't be told`, () => {
@@ -357,7 +419,7 @@ Saves a cart, for #142.`;
     refuses(
       w,
       ["pr", "merge", ...why],
-      /HTTP 502[^\n]*\nwhether \S+ is merged is unknown[^\n]*\nmoved onto main before it, since it was stacked on it: [#!]8 /,
+      /HTTP 502[^\n]*\nwhether \S+ is merged is unknown[^\n]*\nmoved onto main, since it was stacked on it: [#!]8 /,
     );
   });
 

@@ -115,6 +115,20 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
           ...["--json", "number,url,title,isDraft"],
         ])
         .map(({ number, url, title, isDraft: draft = false }) => ({ number, name: `#${number}`, url, title, draft })),
+    // `protected` is told of a branch under any rule at all, such as one that only asks for a pull request.
+    keeps: (branch) => {
+      const about = (route: string) => [
+        "api",
+        "--hostname",
+        site,
+        `repos/${path}/${route}/${encodeURIComponent(branch)}`,
+      ];
+      const { protection } = gh.json<{ protection?: { enabled?: boolean } }>(about("branches"));
+      return (
+        !!protection?.enabled ||
+        gh.json<{ type: string }[]>(about("rules/branches")).some(({ type }) => type === "deletion")
+      );
+    },
     titles: () =>
       gh
         .json<{ title: string }[]>(["pr", "list", ...here, "--state", "merged", "--limit", "20", "--json", "title"])
@@ -226,10 +240,10 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
       if (draft !== undefined) gh.asks(["pr", "ready", `${number}`, ...here, ...(draft ? ["--undo"] : [])]);
     },
     // With --repo, --delete-branch leaves the local branch and its checkout be, which `wbc branch prune` checks first.
-    merge: ({ number, head }, squash) => {
+    merge: ({ number, head }, squash, deletes) => {
       const how = squash ? ["--squash", "--subject", squash.subject, "--body-file", "-"] : ["--merge"];
       const args = ["pr", "merge", `${number}`, ...here, ...how, "--match-head-commit", head];
-      const ran = gh.tries([...args, "--delete-branch"], squash?.body);
+      const ran = gh.tries([...args, ...(deletes ? ["--delete-branch"] : [])], squash?.body);
       // A base with a merge queue takes it only without that flag, and queues it.
       if (ran.code && /merge queue/i.test(ran.err)) gh.asks(args, squash?.body);
       else if (ran.code) throw gh.failed(ran);

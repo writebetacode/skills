@@ -256,34 +256,49 @@ function whysOf(bullets: string[], why: string[]): string[] {
   });
 }
 
-const listed = (pulls: Stacked[]) => pulls.map(({ name, url }) => `${name} ${url}`).join(", ");
+type Moved = {
+  /** What moved, said on a line of its own; nothing when nothing did. */
+  said: string[];
+  /** Moves it all back, saying which it may not have. */
+  putBack: () => string;
+  /** How many stay, their branch being one the host won't delete. */
+  staying: number;
+};
 
 /**
- * Moves what's stacked on a pull request onto its base, all of it or none. The hosts close one whose base is deleted,
- * and may delete the branch themselves the moment it merges, so this comes before. It gives them, and what puts them
- * back where the merge didn't happen, which says of any it couldn't.
+ * Moves what's stacked on a pull request onto its base, all of it or none: a host closes one whose base is deleted, and
+ * may delete the branch itself the moment it merges, so this comes before. A branch it won't delete keeps its own.
  */
-function moveStacked({ code, pull: { name, branch, base, fork } }: Found): { moved: Stacked[]; putBack: () => string } {
-  const moved: Stacked[] = [];
+function moveStacked({ code, pull: { name, branch, base, fork } }: Found, cwd: string): Moved {
+  // A fork's branch isn't one here, though one here may have its name.
+  const stacked = fork ? [] : code.stacked(branch);
+  if (stacked.length && (branch === defaultBranch(cwd) || code.keeps(branch)))
+    return { said: [], putBack: () => "", staying: stacked.length };
+  const tried: Stacked[] = [];
   const putBack = () =>
-    moved
+    tried
       .filter((each) => triedTo(() => code.edit(each, { base: branch })))
       .map(
-        (each) =>
-          `\n${each.name} is still on ${base}, not ${branch}: \`wbc pr edit ${each.number} --base ${quote(branch)}\` puts it back`,
+        ({ name: its, number }) =>
+          `\n${its} may still be on ${base}, not ${branch}: \`wbc pr edit ${number} --base ${quote(branch)}\` puts it back`,
       )
       .join("");
-  // A fork's branch isn't one here, though one here may have its name.
-  for (const each of fork ? [] : code.stacked(branch)) {
+  for (const each of stacked) {
+    // Counted first, since one the host fails to answer about may have moved.
+    tried.push(each);
     const refused = triedTo(() => code.edit(each, { base }));
     if (refused)
       throw new Refused(
         `${name} not merged: ${each.name} is stacked on it and couldn't be moved onto ${base}, and would close once ${branch} is deleted: ${each.url}\n${refused.message}${putBack()}`,
       );
-    moved.push(each);
   }
-  return { moved, putBack };
+  const were = stacked.length === 1 ? "it was" : "they were";
+  const list = stacked.map((each) => `${each.name} ${each.url}`).join(", ");
+  return { said: list ? [`moved onto ${base}, since ${were} stacked on it: ${list}`] : [], putBack, staying: 0 };
 }
+
+/** A call the host never answered, which it may be carrying out still. */
+const UNANSWERED = /\bHTTP 5\d\d\b|\b5\d\d (?:Internal|Bad|Service|Gateway)|time[d-]? ?out|connection reset|\bEOF\b/i;
 
 /** Merges a pull request there and then, or says why it didn't. */
 export function mergePull(
@@ -312,31 +327,36 @@ export function mergePull(
     throw new Refused(`${name} not merged, its checks haven't passed\n${said(checks)}${wait}`);
   }
   const squash = keepsCommits ? undefined : squashOf(cwd, pull, whysOf(bulletsOf(cwd, rangeOf(pull)), why));
-  const { moved, putBack } = moveStacked(found);
-  const were = moved.length === 1 ? "it was" : "they were";
+  const { said: moved, putBack, staying } = moveStacked(found, cwd);
+  const ending = moved.map((line) => `\n${line}`).join("");
   // One refused may have gone in all the same, as when deleting its branch is what failed.
-  const refused = triedTo(() => code.merge(pull, squash));
-  let after = refused ? undefined : code.pull(pull.number);
-  if (refused && triedTo(() => (after = code.pull(pull.number))))
-    throw new Refused(
-      `${refused.message}\nwhether ${name} is merged is unknown, since it couldn't be read after: ${url}${moved.length ? `\nmoved onto ${base} before it, since ${were} stacked on it: ${listed(moved)}` : ""}`,
-    );
-  // The host may only have queued it, and may take a moment to say either.
-  for (let i = 0; i < 3 && !refused && after?.state === "open"; i++) {
-    run("sleep", ["2"], cwd);
+  const refused = triedTo(() => code.merge(pull, squash, !staying));
+  const isUnanswered = !!refused && UNANSWERED.test(refused.message);
+  let after: Pull | undefined;
+  const unread = triedTo(() => {
     after = code.pull(pull.number);
-  }
-  if (after?.state !== "merged") {
-    const said =
-      refused?.message ??
-      `${name} isn't merged: the host took it, but only queued it, to merge once what it waits for is done. Its branch stays. ${url}`;
-    throw new Refused(`${said}${putBack()}`);
-  }
+    // The host may only have queued it, and may take a moment to say either.
+    for (let i = 0; i < 3 && (!refused || isUnanswered) && after?.state === "open"; i++) {
+      run("sleep", ["2"], cwd);
+      after = code.pull(pull.number);
+    }
+  });
+  if (unread || (isUnanswered && after?.state === "open"))
+    throw new Refused(
+      `${(refused ?? unread)?.message}\nwhether ${name} is merged is unknown, since ${unread ? "it couldn't be read after" : "the host never answered, and may be merging it still"}: ${url}${ending}`,
+    );
+  if (after?.state !== "merged")
+    throw new Refused(
+      refused
+        ? `${refused.message}${putBack()}`
+        : `${name} isn't merged: the host took it, but only queued it, to merge once what it waits for is done. Its branch stays until then. ${url}${ending}`,
+    );
   const as = after.mergedAs ? ` as ${after.mergedAs}` : "";
   return [
     `merged ${name} into ${base}${as}${squash ? `: ${squash.subject}` : ""}`,
     ...(refused ? [`but ${refused.message.replaceAll("\n", " ")}`] : []),
-    ...(moved.length ? [`moved onto ${base}, since ${were} stacked on it: ${listed(moved)}`] : []),
+    ...moved,
+    ...(staying ? [`kept there, since it can't be deleted, with ${staying} stacked on it: ${branch}`] : []),
     ...(pull.fork ? [] : [`next, its branch here: ${quote(wbc)} branch prune ${quote(branch)}`]),
   ].join("\n");
 }

@@ -49,6 +49,7 @@ export type Pulled = Partial<{
   checks: "pass" | "fail" | "pending" | "none";
   mergedAs: string;
   branch: string;
+  base: string;
   /** The commit of its base the host last compared it with. */
   onto: string;
   fork: boolean;
@@ -59,6 +60,7 @@ const AS: Record<HostName, (json: Json, pulled: Pulled) => Json> = {
     ...json,
     isCrossRepository: more.fork ?? false,
     ...(more.branch ? { headRefName: more.branch } : {}),
+    ...(more.base ? { baseRefName: more.base } : {}),
     ...(more.onto ? { baseRefOid: more.onto } : {}),
     ...(more.mergedAs ? { mergeCommit: { oid: more.mergedAs } } : {}),
     state: state.toUpperCase(),
@@ -83,6 +85,7 @@ const AS: Record<HostName, (json: Json, pulled: Pulled) => Json> = {
     source_project_id: more.fork ? 99 : json.project_id,
     target_project_id: json.project_id,
     ...(more.branch ? { source_branch: more.branch } : {}),
+    ...(more.base ? { target_branch: more.base } : {}),
     ...(more.onto ? { diff_refs: { base_sha: more.onto, start_sha: "bbb", head_sha: head } } : {}),
     ...(more.mergedAs ? { merge_commit_sha: more.mergedAs } : {}),
     state: state === "open" ? "opened" : state,
@@ -196,6 +199,24 @@ export function hosted(host: HostName) {
       );
   };
 
+  /** Whether the host lets the branch be deleted. */
+  const kept = (isKept = true) => {
+    if (host === "github") {
+      answer("gh", "api *repos/acme/shop/branches/feat%2Fsaved-carts*", {
+        protected: true,
+        protection: { enabled: false },
+      });
+      answer("gh", "api *repos/acme/shop/rules/branches/feat%2Fsaved-carts*", [
+        { type: "pull_request" },
+        ...(isKept ? [{ type: "deletion" }] : []),
+      ]);
+    } else
+      answer("glab", "api projects/acme%2Fshop/repository/branches/feat%2Fsaved-carts *", {
+        name: "feat/saved-carts",
+        protected: isKept,
+      });
+  };
+
   answer(cli, "auth status *", "Logged in as eval-user\n");
   if (host === "github") {
     answer("gh", "api user *", { login: "eval-user", id: 1 });
@@ -223,6 +244,7 @@ export function hosted(host: HostName) {
 
   pull();
   stacked();
+  kept(false);
 
   const log = () => (existsSync(join(sent, "calls.log")) ? readFileSync(join(sent, "calls.log"), "utf8") : "");
   /** What was sent: each call that would change something there, with the text it handed over. */
@@ -242,6 +264,6 @@ export function hosted(host: HostName) {
       throw new Error(`wbc ${args.join(" ")} changed something on a host, and isn't marked \`sends\``);
     return said;
   };
-  return { ...w, wbc, host, cli, tools, answer, pull, none, stacked, head, log, writes, file, url: PULL[host] };
+  return { ...w, wbc, host, cli, tools, answer, pull, none, stacked, kept, head, log, writes, file, url: PULL[host] };
 }
 export type Hosted = ReturnType<typeof hosted>;
