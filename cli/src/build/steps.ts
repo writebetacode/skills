@@ -263,7 +263,7 @@ export const review = (at: Where, others: Pr[]) =>
     `1. \`review\` skill, in this session, local, from ${at.base}, held to ${at.plan.request ? `the request, word for word, and its criteria in ${join(at.plan.folder, "tasks", `${at.pr.id}.md`)}` : [...at.read, join(at.plan.folder, "tasks", `${at.pr.id}.md`)].join(", ")}.${others.length ? ` Other PRs' work, not missing: ${others.map(({ id, work }) => work?.title ?? id).join("; ")}.` : ""}`,
     "2. Fix every finding, test first, but those marked `possibly withdraw:`, those you think wrong, and those only the user can settle (an approved spec or a criterion to change, a fact only they have): keep them for the stop's reply. No second review.",
     "3. A slower run this repo's own rules ask for once a PR (evals, an end-to-end suite) → now, over the whole branch, fixing what it turns up, test first. They ask for none → on to 4.",
-    "4. Findings kept or not, run a command below, since it runs the repo's checks, closes the review and gives the stop, where the user hears of them: fixes made → the first, naming only their files; none → the second.",
+    "4. Findings kept or not, run a command below, which closes the review and gives the stop: fixes made → the first, naming only their files; none → the second.",
     "",
     MESSAGE,
     "",
