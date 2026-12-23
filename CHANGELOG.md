@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.24.0 — 2026-12-23
+
+**Plans shared between AI tools, skills for Sonnet**
+[v0.23.0...v0.24.0](https://github.com/writebetacode/skills/compare/v0.23.0...v0.24.0)
+
+### Features
+
+- feat: Set up whichever AI tool you run setup in ([a3028e8](https://github.com/writebetacode/skills/commit/a3028e817ff5e408888894df5578163a40e1f44a))
+- feat: Count work from every AI tool you've set up ([9803a53](https://github.com/writebetacode/skills/commit/9803a534aa17fa4a3c54bacd101e46dca466ba14))
+- feat: Share a plan between AI tools ([01fb364](https://github.com/writebetacode/skills/commit/01fb364ecdd6d429e46e59714e7ced72b538828c))
+- feat: Build each pull request in one pass ([6de875b](https://github.com/writebetacode/skills/commit/6de875b6d365b414de260200e010e8d44d3f1270))
+- feat: Word every skill for Sonnet at medium effort ([f106703](https://github.com/writebetacode/skills/commit/f1067030fa90eb28b81990e83ef9001e9ec76282))
+
+### Fixes
+
+- fix: End each eval case's watcher with its case ([552828a](https://github.com/writebetacode/skills/commit/552828a03da05ab278506a0595ff200e19c5b010))
+- fix: Setup shows the lines it would add, and writes them only when told ([84ede58](https://github.com/writebetacode/skills/commit/84ede58127213368ba64e9c225bdaa20a9b303a0))
+- fix: See merged work, tool strengths and vault links right ([eca17f9](https://github.com/writebetacode/skills/commit/eca17f917bc36fe1d8bd885d88820846ace2b6e2))
+- fix: Say how a report reads where the work ends ([3ebd814](https://github.com/writebetacode/skills/commit/3ebd8148d02cc542af9b9565c54100ca762db3f4))
+
 ## 0.23.0 — 2026-12-22
 
 **Parallel plan builds, on any host or tracker**
