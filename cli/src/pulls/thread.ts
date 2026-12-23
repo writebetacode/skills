@@ -1,12 +1,13 @@
 import type { CodeHost, Pull, Thread } from "../hosts/types.ts";
 import { Refused, wordsIn } from "../shell.ts";
-import { type Found, pullOf, whoIs } from "./pull.ts";
+import { type Found, inset, pullOf, whoIs } from "./pull.ts";
 
 /** Text as it reads, so a host's own line endings or trailing spaces don't make the same words new ones. */
 const plain = (text: string) => text.replaceAll(/[ \t]*\r?\n/g, "\n").trim();
+export const isSameText = (one: string, other: string): boolean => plain(one) === plain(other);
 /** Your note that says a text already, wherever on the pull request it is, or in one thread. */
 export const alreadySaid = (threads: Thread[], text: string) =>
-  threads.flatMap(({ notes }) => notes).find(({ mine, body }) => mine && plain(body) === plain(text));
+  threads.flatMap(({ notes }) => notes).find(({ mine, body }) => mine && isSameText(body, text));
 
 export const threadAt = (threads: Thread[], url: string): Thread | undefined =>
   threads.find(({ notes }) => notes.some((note) => note.url === url));
@@ -25,11 +26,8 @@ function shownAs({ url, general, resolved, outdated, path, line, notes, more }: 
   const place = general ? "general" : `on ${path ?? "the whole pull request"}${line ? `:${line}` : ""}`;
   const state = general && !resolved ? "" : `, ${resolved ? "resolved" : "unresolved"}${outdated ? ", outdated" : ""}`;
   const said = notes.map(
-    (note) =>
-      `- ${whoIs(note)}, ${note.at}:\n${note.body
-        .trim()
-        .replaceAll(/\r?\n/g, "\n")
-        .replaceAll(/^(?=.)/gm, "  ")}`,
+    // An edit needs the link of one of yours, and the first has the thread's.
+    (note, i) => `- ${whoIs(note)}, ${note.at}${note.mine && i ? `, ${note.url}` : ""}:\n${inset(note.body)}`,
   );
   return [
     `thread: ${url}`,

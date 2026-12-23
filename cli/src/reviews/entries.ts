@@ -15,6 +15,9 @@ export type Entry = {
   body: string;
 } & ({ kind: "comment"; path: string; from: number; to: number } | { kind: "reply"; thread: string });
 
+/** The line a comment opens with that ties it to its finding, hidden where it's posted. */
+export const MARK = /^<!-- review:\d+ -->\r?\n/;
+
 const KEYS =
   /^(proof|possibly withdraw|walked|reply to|linked|posted|resolve|Thread|The ask|Example|Reply draft|Nothing to add):(?: (.*)|\s*)$/;
 type Key =

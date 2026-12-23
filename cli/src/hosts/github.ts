@@ -1,5 +1,6 @@
+import { Refused } from "../shell.ts";
 import { tool } from "./tool.ts";
-import type { Checks, CodeHost, Comment, Line, Pull, Repo, Standing, Thread } from "./types.ts";
+import type { Checks, CodeHost, Comment, Line, Note, Pull, Repo, Standing, Thread } from "./types.ts";
 
 type Who = { login: string } | null;
 type Check = { __typename?: string; state?: string; status?: string; conclusion?: string };
@@ -70,11 +71,12 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
     login ??= gh.json<{ login: string }>(["api", "user", "--hostname", site]).login;
     return who?.login === login;
   };
-  const post = <T>(route: string, body: unknown): T =>
-    gh.json(
-      ["api", "--method", "POST", "--hostname", site, `repos/${path}/${route}`, "--input", "-"],
-      JSON.stringify(body),
-    );
+  const at = (method: string, route: string) => [
+    ...["api", "--method", method, "--hostname", site, `repos/${path}/${route}`],
+  ];
+  const send = (method: string, route: string, body: unknown): string =>
+    gh.asks([...at(method, route), "--input", "-"], JSON.stringify(body));
+  const post = <T>(route: string, body: unknown): T => gh.read(send("POST", route, body));
 
   const readPull = (json: PullJson): Pull => ({
     number: json.number,
@@ -278,7 +280,28 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
     resolve: (_, { id }) => {
       gh.asks(["api", "graphql", "--hostname", site, "-f", `id=${id}`, "-f", `query=${RESOLVE}`]);
     },
+    editNote: (pull, note, body) => {
+      const { route, isReview } = routeOf(pull, note);
+      send(isReview ? "PUT" : "PATCH", route, { body });
+    },
+    deleteNote: (pull, note) => {
+      const { route, isReview } = routeOf(pull, note);
+      if (isReview)
+        throw new Refused(
+          `GitHub never deletes a review's own words once it's sent: \`wbc comment edit\` rewords them\n${note.url}`,
+        );
+      gh.asks(at("DELETE", route));
+    },
   };
+}
+
+/** Where GitHub keeps a comment, which its link's end tells: on a line, on the pull request, or a review's own words. */
+function routeOf({ number }: Pull, { url }: Note): { route: string; isReview: boolean } {
+  const [, kind, id] = /#(discussion_r|issuecomment-|pullrequestreview-)(\d+)$/.exec(url) ?? [];
+  if (!kind) throw new Refused(`${url} isn't a link to a comment on GitHub`);
+  const isReview = kind === "pullrequestreview-";
+  const folder = isReview ? `pulls/${number}/reviews` : kind === "discussion_r" ? "pulls/comments" : "issues/comments";
+  return { route: `${folder}/${id}`, isReview };
 }
 
 const urlIn = (text: string) => /https:\/\/\S+/.exec(text)?.[0];

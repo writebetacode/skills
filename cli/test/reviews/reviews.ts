@@ -420,7 +420,7 @@ thread: ${w.url}${note.dana}
 on saved.py:5, unresolved
 - dana, 2026-12-15T10:00:00${ms}Z:
   Is a guest's cart saved too?
-- you (eval-user), 2026-12-15T11:00:00${ms}Z:
+- you (eval-user), 2026-12-15T11:00:00${ms}Z, ${w.url}${note.you}:
   Not yet.
 
 thread: ${w.url}${note.own}

@@ -114,6 +114,9 @@ export interface CodeWrites {
   comment(pull: Pull, body: string): string;
   reply(pull: Pull, thread: Thread, body: string): string;
   resolve(pull: Pull, thread: Thread): void;
+  /** Both work on anyone's comment the user's login may change, so whoever calls them sees first that it's theirs. */
+  editNote(pull: Pull, note: Note, body: string): void;
+  deleteNote(pull: Pull, note: Note): void;
   /** Publishes a release under a tag the host has already. Its URL. */
   publish(tag: string, notes: string): string;
 }

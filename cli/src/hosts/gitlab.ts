@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { Refused } from "../shell.ts";
 import { tool } from "./tool.ts";
-import type { CodeHost, Line, Place, Pull, Repo, Stacked, Standing, Thread } from "./types.ts";
+import type { CodeHost, Line, Note, Place, Pull, Repo, Stacked, Standing, Thread } from "./types.ts";
 
 type Pipeline = { id: number; status: string; web_url: string };
 type PullJson = {
@@ -118,6 +118,8 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
     };
   };
   const noteUrl = (pull: Pull, id: number) => `${pull.url}#note_${id}`;
+  const noteAt = ({ number }: Pull, { url }: Note) =>
+    `merge_requests/${number}/notes/${/#note_(\d+)$/.exec(url)?.[1] ?? ""}`;
 
   return {
     pull: (ref) => {
@@ -272,6 +274,12 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
     },
     resolve: ({ number }, { id }) => {
       send("PUT", `merge_requests/${number}/discussions/${id}`, { resolved: true });
+    },
+    editNote: (pull, note, body) => {
+      send("PUT", noteAt(pull, note), { body });
+    },
+    deleteNote: (pull, note) => {
+      send("DELETE", noteAt(pull, note));
     },
   };
 }

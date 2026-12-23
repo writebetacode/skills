@@ -8,7 +8,7 @@ import { ask, git, Refused, writeWhole } from "../shell.ts";
 import { localDay } from "../vault/check.ts";
 import { readNote } from "../vault/files.ts";
 import { hunksOf, placeOf } from "./diff.ts";
-import { type Entry, entriesIn } from "./entries.ts";
+import { type Entry, entriesIn, MARK } from "./entries.ts";
 import { removeCode } from "./file.ts";
 
 type Review = { file: string; found: Found; entries: Entry[]; comments: Map<Entry, Comment>; moved?: string };
@@ -41,8 +41,6 @@ function read(cwd: string, given: string): Review {
   }
   return { file, found, entries, comments, ...(seen === pull.head ? {} : { moved: at }) };
 }
-
-const MARK = /^<!-- review:\d+ -->\n/;
 
 /** What a post would send, entry by entry, each word for word. */
 export function listReview(cwd: string, given: string): string {

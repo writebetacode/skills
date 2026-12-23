@@ -1,6 +1,6 @@
 import { inTracker, type Place, placeOf, ticketAt, trackerFor } from "../hosts/pick.ts";
 import type { Kin, Ticket, TicketEdit, Tracker, Wanted } from "../hosts/types.ts";
-import { whoIs } from "../pulls/pull.ts";
+import { inset, whoIs } from "../pulls/pull.ts";
 import { Refused, triedTo, wordsIn } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 
@@ -51,12 +51,6 @@ export function viewTicket(cwd: string, given: string, comments: boolean): strin
     ...(comments ? [`comments:${said.length ? `\n${said.join("\n")}` : " none"}`] : []),
   ].join("\n\n");
 }
-
-const inset = (text: string) =>
-  text
-    .trim()
-    .replaceAll("\r\n", "\n")
-    .replaceAll(/^(?=.)/gm, "  ");
 
 const MOST = 20;
 export function findTickets(cwd: string, wanted: Wanted, where: string | undefined): string {

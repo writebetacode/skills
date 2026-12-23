@@ -72,6 +72,12 @@ export function viewPull(cwd: string, given?: string): string {
 }
 
 export const whoIs = ({ author, mine }: { author: string; mine: boolean }) => (mine ? `you (${author})` : author);
+/** What someone said, set in under a line saying who. */
+export const inset = (text: string) =>
+  text
+    .trim()
+    .replaceAll("\r\n", "\n")
+    .replaceAll(/^(?=.)/gm, "  ");
 
 /**
  * The tickets a pull request may belong to, each once: the issues its host has it closing, those its title then its
