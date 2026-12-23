@@ -177,6 +177,42 @@ test("pruning keeps a squash-merged branch whose work was taken out again, whene
   assert.equal(takenOut(change, dropB), kept);
 });
 
+test("pruning keeps a squash-merged branch once a file it changed is deleted, or one it deleted is back", () => {
+  const prices = (total: number) => `total = ${total}\n${"# The shop's prices, in cents.\n".repeat(9)}`;
+  const after = (own: (w: World) => void, since: (host: string, w: World) => void) => {
+    const w = world();
+    w.write("shop.py", prices(1));
+    w.commit("feat: Price the shop");
+    w.git(["push", "-q", "origin", "main"]);
+    w.git(["switch", "-qc", "feat/a"]);
+    own(w);
+    w.commit("feat: Work on the shop");
+    land(w, "feat/a", "--squash");
+    later(w, "feat/a", (host) => {
+      since(host, w);
+      w.commit("fix: Change it since", host);
+    });
+    return branch(w, ["prune", "feat/a"]);
+  };
+  const kept = "kept feat/a: not fully merged into origin/main";
+  const raise = (w: World) => w.write("shop.py", prices(5));
+  const drop = (w: World, cwd = w.repo) => void w.git(["rm", "-q", "shop.py"], cwd);
+  assert.equal(
+    after(raise, (host, w) => drop(w, host)),
+    kept,
+  );
+  assert.equal(
+    after(drop, (host, w) => w.write("shop.py", prices(7), host)),
+    kept,
+  );
+  // Moved and changed is changed since, not taken out.
+  const moved = (host: string, w: World) => {
+    w.git(["mv", "shop.py", "store.py"], host);
+    w.write("store.py", prices(6), host);
+  };
+  assert.equal(after(raise, moved), "deleted feat/a");
+});
+
 test("pruning keeps a branch never merged, though its lines changed on the default one", () => {
   const w = world();
   w.git(["switch", "-qc", "feat/a"]);

@@ -201,6 +201,9 @@ test("a line whose words end in its record's link already has it once, and links
   saved(w, "- Refunds go to the card, [[gift-cards]].");
   saved(w, "- Codes expire, [[gift-cards]], [[gift-cards]], 2026-11-02");
   assert.deepEqual(saved(w, "- A line ending in `[[x]], [[x]]` is wrong"), lines);
+  // Another note's link and a day are the claim's own words.
+  const other = "- Tills stopped using [[old-cents]], 2026-11-02";
+  assert.deepEqual(saved(w, other), [...lines, `${other}, [[gift-cards]], ${today}`]);
 });
 
 test("a line ending in its record's link is known when it's saved again, that day or later", () => {
@@ -214,6 +217,7 @@ test("a line ending in its record's link is known when it's saved again, that da
   assert.deepEqual(saved(w, "- Refunds go to the card, [[gift-cards]]"), lines);
   assert.deepEqual(saved(w, "~ Refunds go => Refunds go to the card, [[gift-cards]]"), lines);
   assert.deepEqual(saved(w, "- Codes expire, see [[gift-cards]]"), lines);
+  assert.deepEqual(saved(w, "- Codes expire, see [[gift-cards]], 2026-11-02"), lines);
   assert.deepEqual(saved(w, "- Cards are sold in the shop, [[gift-cards]]"), lines);
   // A line that has it twice from before can still be put right.
   const once = "- Cards are sold in the shop, [[gift-cards]], 2026-11-02";

@@ -215,14 +215,24 @@ export function alreadyIn(cwd: string, onto: string): (commit: string) => boolea
   };
 }
 
-/** Whether merging a commit into a base would change any file; undefined when all it would change conflicts. */
+/**
+ * Whether merging a commit into a base would change any file, one that only one of them still has included; undefined
+ * when all it would change are lines that conflict.
+ */
 function brings(cwd: string, base: string, commit: string): boolean | undefined {
-  const { code, out } = git(["merge-tree", "--write-tree", "--name-only", "-z", base, commit], cwd);
+  const { code, out } = git(["merge-tree", "--write-tree", "-z", base, commit], cwd);
   if (code > 1) return true;
   const [tree = "", ...rest] = out.split("\0");
-  const conflicted = rest.slice(0, rest.indexOf(""));
+  // `<mode> <object> <stage>\t<path>` for each side that has a conflicted file: 1 where they parted, 2 the base, 3 the
+  // commit.
+  const sides = new Map<string, string>();
+  for (const line of rest.slice(0, rest.indexOf(""))) {
+    const [, side = "", path = ""] = /^\d+ \w+ (\d)\t(.*)$/s.exec(line) ?? [];
+    sides.set(path, `${sides.get(path) ?? ""}${side}`);
+  }
+  if ([...sides.values()].some((of) => !of.endsWith("23"))) return true;
   const changed = namesIn(ask(["diff", "--name-only", "-z", "--no-renames", base, tree], cwd));
-  if (changed.some((path) => !conflicted.includes(path))) return true;
+  if (changed.some((path) => !sides.has(path))) return true;
   return code ? undefined : false;
 }
 
