@@ -74,11 +74,11 @@ You see it all as one diff first, worked out again right before it's written, so
 
 ## Writing it all
 
-Every change is shown, file by file, and nothing is written until you confirm. Then it writes in an order that keeps each step safe: git's excludes before any `CLAUDE.local.md`; the vault's folders before your global instructions name it, since a section naming a missing folder would stop every skill that saves; and the vault access before the tool notes, so those writes don't prompt. A failed write stops it there, and a refused write to your global instructions gets you the sections to paste. Its reply covers each check and fix, what was written where, what wasn't and why, and what's left for you.
+Every change is shown, file by file, and nothing is written until you confirm. Then it writes in an order that keeps each step safe: git's excludes before any `CLAUDE.local.md`; the vault's folders before your global instructions name it, since a section naming a missing folder would stop every skill that saves; and the vault access before the tool notes, so those writes don't prompt. A failed write stops it there, and a refused write to your global instructions gets you the sections to paste. Its reply covers each check and fix, what was written where or wasn't and why, and what's left.
 
 A worktree session that can't edit the main checkout's file writes it with a shell command, or stops and says so, never falling back to the worktree's copy.
 
-Lines go into an existing file through a command that adds only what's missing under its heading, so it's never retyped whole, where one slip could change a line you wrote.
+Lines go into an existing file through a command that adds only what's missing under its heading, so a slip can't change a line you wrote. It writes only when told to, since a preview shouldn't change anything.
 
 ## Reruns
 

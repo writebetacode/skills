@@ -10,7 +10,7 @@ import { world } from "../world.ts";
 function filed(text?: string, name = "CLAUDE.local.md") {
   const w = world();
   if (text !== undefined) w.write(name, text);
-  const add = (heading: string, ...lines: string[]) => addLines(w.repo, name, heading, lines);
+  const add = (heading: string, ...lines: string[]) => addLines(w.repo, name, heading, lines, true);
   return { ...w, add, now: () => w.read(join(w.repo, name)) };
 }
 
@@ -35,11 +35,26 @@ test("a line there under another heading, or worded another way, isn't that line
   assert.equal(now(), "## Daily\n- GitHub\n\n## Tools\n- GitHub: `gh`\n- GitHub\n");
 });
 
+test("until it's told to write, it only shows what it would add, and makes no file", () => {
+  const { sh, bin, repo, now } = filed("## Vault\n- Knowledge: ~/vault\n");
+  const lines = (rest: string) =>
+    sh(`printf '%s\\n' '- Knowledge: ~/vault' '- Plans: x' | '${bin}' setup lines ${rest}`).stdout;
+  assert.equal(
+    lines("CLAUDE.local.md Vault"),
+    "to add to CLAUDE.local.md under ## Vault, which --write does:\n- Plans: x\n",
+  );
+  assert.equal(now(), "## Vault\n- Knowledge: ~/vault\n");
+  assert.match(lines("new.md Vault"), /^to add to new\.md under ## Vault, which --write does:\n/);
+  assert.equal(existsSync(join(repo, "new.md")), false);
+  assert.equal(lines("CLAUDE.local.md Vault --write"), "- Plans: x\n");
+  assert.equal(now(), "## Vault\n- Knowledge: ~/vault\n- Plans: x\n");
+});
+
 test("nothing new leaves the file untouched, and makes none", () => {
   const { add, repo, now } = filed("## Daily\n- GitHub");
   assert.equal(add("Daily", "- GitHub", "- GitHub"), "nothing to add: CLAUDE.local.md has it all under ## Daily");
   assert.equal(now(), "## Daily\n- GitHub");
-  assert.equal(addLines(repo, "none.md", "Daily", [" "]), "nothing to add: no lines were given");
+  assert.equal(addLines(repo, "none.md", "Daily", [" "], true), "nothing to add: no lines were given");
   assert.equal(existsSync(join(repo, "none.md")), false);
 });
 
@@ -101,14 +116,14 @@ test("the file keeps its mode, and a link to it is written through", () => {
 
 test("the lines come from stdin, and a file that can't be written is refused, with why", () => {
   const { sh, bin, repo, now } = filed();
-  const { stdout, stderr } = sh(`'${bin}' setup lines CLAUDE.local.md 'Vault' <<'EOF'
+  const { stdout, stderr } = sh(`'${bin}' setup lines CLAUDE.local.md 'Vault' --write <<'EOF'
 - never touch a note's \`## My notes\`, or $HOME
 EOF`);
   assert.equal(stdout, "- never touch a note's `## My notes`, or $HOME\n", stderr);
   assert.equal(now(), "## Vault\n\n- never touch a note's `## My notes`, or $HOME\n");
   mkdirSync(join(repo, "folder"));
-  assert.throws(() => addLines(repo, "gone/x.md", "Daily", ["- a"]), {
+  assert.throws(() => addLines(repo, "gone/x.md", "Daily", ["- a"], true), {
     message: /^couldn't write \S.*gone\/x\.md: ENOENT: no such file or directory$/,
   });
-  assert.throws(() => addLines(repo, "folder", "Daily", ["- a"]), Refused);
+  assert.throws(() => addLines(repo, "folder", "Daily", ["- a"], true), Refused);
 });
