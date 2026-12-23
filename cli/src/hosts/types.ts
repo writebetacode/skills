@@ -45,7 +45,18 @@ export type Job = {
 };
 export type Checks = { standing: Standing; failed: Job[] };
 
-export type Note = { author: string; mine: boolean; body: string; url: string; at: string };
+export type Note = {
+  author: string;
+  mine: boolean;
+  body: string;
+  url: string;
+  at: string;
+  /**
+   * On a ticket, the conversation it's in; none where each comment stands alone. A tracker that has replies and doesn't
+   * tell which they are gives every one the same, since any later one may be a reply.
+   */
+  thread?: string;
+};
 /** A conversation on a pull request. Its first note's URL is what it's called by, there and in a review's file. */
 export type Thread = {
   /** The host's own name for it, for its file alone. */
@@ -186,6 +197,9 @@ export interface TrackerWrites {
   addLine(ticket: Ticket, line: string): void;
   /** Its URL. */
   comment(ticket: Ticket, body: string): string;
+  /** As on a pull request: whoever calls them sees first that it's theirs. */
+  editComment(ticket: Ticket, note: Note, body: string): void;
+  deleteComment(ticket: Ticket, note: Note): void;
   /** `to`: close, reopen, or a status of its tracker's. Whether it moved is read back. */
   move(ticket: Ticket, to: string, duplicateOf?: Ticket): void;
   link(ticket: Ticket, kin: Kin, other: Ticket): void;

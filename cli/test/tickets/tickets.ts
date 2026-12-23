@@ -51,7 +51,7 @@ An empty cart shows no total.`;
     assert.match(
       says(w, ["view", w.key(42), "--comments"]),
       new RegExp(
-        `shows no total\\.\\n\\ncomments:\\n- ${isJira ? "D" : "d"}ana, ${at.replace("+", "\\+")}:\\n  Seen on mobile too\\.$`,
+        `shows no total\\.\\n\\ncomments:\\n- ${isJira ? "D" : "d"}ana, ${at.replace("+", "\\+")}, \\S+:\\n  Seen on mobile too\\.$`,
       ),
     );
     w.ticket({ open: false, assignee: "none", links: [], body: "" });

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hosted } from "../hosts/hosts.ts";
-import { commentTests, posted } from "./comments.ts";
+import { commentTests, posted, ticketCommentTests } from "./comments.ts";
 
 commentTests("github");
+ticketCommentTests("github");
 
 test("a review's own words are reworded, and said to be what GitHub never deletes", () => {
   const w = hosted("github");
@@ -32,6 +33,6 @@ test("a thread GitHub gave only the start of may hold a reply", () => {
   const { finding } = posted(w, { cut: true });
   const { status, stderr } = w.wbc(["comment", "delete", finding]);
   assert.equal(status, 1);
-  assert.match(stderr, /not deleted: others may have replied after it[\s\S]*more the host left out/);
+  assert.match(stderr, /not deleted: others may have written after it[\s\S]*more the host left out/);
   assert.deepEqual(w.writes(), []);
 });

@@ -1,13 +1,25 @@
-import { type Ran, Refused } from "../shell.ts";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { type Ran, Refused, triedTo } from "../shell.ts";
 import { beyondMarkdown, type Doc, fromAdf, type Node, paragraph, toAdf } from "./adf.ts";
 import { once } from "./feeds.ts";
 import { tool } from "./tool.ts";
-import type { Kin, Link, Ticket, Tracker } from "./types.ts";
+import type { Kin, Link, Note, Ticket, Tracker } from "./types.ts";
 
 type Named = { name: string };
 type Person = { accountId?: string; displayName?: string; emailAddress?: string };
 type LinkJson = { id: string; type: Named; inwardIssue?: { key: string }; outwardIssue?: { key: string } };
-type Comments = { comments?: { author?: Person; body: Node | string; created: string }[] };
+type CommentJson = {
+  id: string;
+  author?: Person;
+  body: Node | string;
+  created: string;
+  /** The role or group it's shown to; none, whoever sees the ticket. */
+  visibility?: { value?: string } | null;
+  /** Whether a service desk's customer sees it. */
+  jsdPublic?: boolean;
+};
 export type IssueJson = {
   key: string;
   self?: string;
@@ -22,7 +34,7 @@ export type IssueJson = {
     parent?: { key: string } | null;
     issuelinks?: LinkJson[];
     description?: Node | string | null;
-    comment?: Comments;
+    comment?: { comments?: CommentJson[] };
   };
 };
 const BRIEF = "key,issuetype,summary,status,priority,assignee,labels";
@@ -102,6 +114,19 @@ export function jira(project: string | undefined, cwd: string): Tracker {
     return Array.isArray(json) ? json[0] : json;
   };
 
+  const commentsOf = (key: string) => view(key, "comment")?.fields.comment?.comments ?? [];
+  const notesOf = ({ key, url }: Ticket): Note[] =>
+    commentsOf(key).map(({ id, author = {}, body, created }) => ({
+      author: nameOf(author) || "someone",
+      mine: Boolean(author.emailAddress && author.emailAddress === account().email),
+      body: fromAdf(body),
+      url: `${url}?focusedCommentId=${id}`,
+      at: created,
+      // Jira shows replies on its pages, and its web service doesn't say which those are.
+      thread: key,
+    }));
+  const idOf = ({ url }: Note) => /focusedCommentId=(\d+)$/.exec(url)?.[1] ?? "";
+
   /** The project's own types of ticket, refusing a project it hasn't got with the ones it has. */
   const types = (key: string): string[] => {
     const ran = acli.tries(["jira", "project", "view", "--key", key, "--json"]);
@@ -157,14 +182,7 @@ export function jira(project: string | undefined, cwd: string): Tracker {
       const json = view(key.toUpperCase(), WHOLE);
       return json && readIssue(json);
     },
-    comments: ({ key, url }) =>
-      (view(key, "comment")?.fields.comment?.comments ?? []).map(({ author = {}, body, created }) => ({
-        author: nameOf(author) || "someone",
-        mine: Boolean(author.emailAddress && author.emailAddress === account().email),
-        body: fromAdf(body),
-        url,
-        at: created,
-      })),
+    comments: notesOf,
     find: ({ text = "", state, mine, label, type }, most) => {
       const looked = text.replaceAll(SEARCH_MARKS, " ").trim();
       const jql = [
@@ -228,9 +246,41 @@ export function jira(project: string | undefined, cwd: string): Tracker {
         "--yes",
       );
     },
-    comment: ({ key, url }, body) => {
-      send("workitem", "comment", "create", "--key", key, "--body", JSON.stringify(toAdf(body)));
-      return url;
+    comment: (ticket, body) => {
+      const doc = toAdf(body);
+      send("workitem", "comment", "create", "--key", ticket.key, "--body", JSON.stringify(doc));
+      // acli doesn't say where it went, and one that can't be read back is there all the same.
+      let there: Note | undefined;
+      triedTo(() => {
+        there = notesOf(ticket).findLast((note) => note.mine && note.body === fromAdf(doc));
+      });
+      return there?.url ?? ticket.url;
+    },
+    editComment: ({ key }, note, body) => {
+      const id = idOf(note);
+      const now = commentsOf(key).find((each) => each.id === id);
+      const beyond = beyondMarkdown(now?.body);
+      const seenBy = now?.visibility?.value ?? (now?.jsdPublic === false ? "the team, not the customer" : undefined);
+      const why = seenBy
+        ? `is shown only to ${seenBy}, and an edit from here could show it to everyone`
+        : beyond.length
+          ? `has what new text would lose (${words(beyond)})`
+          : undefined;
+      if (why) throw new Refused(`that comment ${why}: change it in Jira, ${note.url}`);
+      const folder = mkdtempSync(join(tmpdir(), "wbc-comment-"));
+      try {
+        const file = join(folder, "body.json");
+        writeFileSync(file, JSON.stringify(toAdf(body)));
+        send("workitem", "comment", "update", "--key", key, "--id", id, "--body-adf", file);
+      } finally {
+        rmSync(folder, { recursive: true });
+      }
+    },
+    deleteComment: ({ key }, note) => {
+      const id = idOf(note);
+      send("workitem", "comment", "delete", "--key", key, "--id", id);
+      if (commentsOf(key).some((each) => each.id === id))
+        throw new Refused(`acli said it deleted the comment, and it's still there: ${note.url}`);
     },
     move: ({ key }, to, original) => {
       const [, project_ = ""] = /^(.+)-\d+$/.exec(key) ?? [];

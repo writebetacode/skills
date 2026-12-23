@@ -17,7 +17,7 @@ function found(cwd: string, given: string): Found {
 }
 
 /** The same, for all but another's parent, which an epic can be. */
-function own(cwd: string, given: string): Found {
+export function ticketOf(cwd: string, given: string): Found {
   const there = found(cwd, given);
   if (there.ticket.key.includes("&"))
     throw new Refused(`${there.ticket.key} is an epic, which can only be a ticket's parent here: ${there.ticket.url}`);
@@ -30,7 +30,7 @@ const stateOf = ({ open, status }: Ticket) => {
 };
 
 export function viewTicket(cwd: string, given: string, comments: boolean): string {
-  const { tracker, ticket } = own(cwd, given);
+  const { tracker, ticket } = ticketOf(cwd, given);
   const { key, title, url, type, priority, assignees, mine, labels, links, body } = ticket;
   const lines = [
     `${key} ${title}`,
@@ -43,7 +43,7 @@ export function viewTicket(cwd: string, given: string, comments: boolean): strin
     ...(links.length ? [`links: ${links.map((link) => `${link.kin} ${link.key}`).join(", ")}`] : []),
   ];
   const said = comments
-    ? tracker.comments(ticket).map((note) => `- ${whoIs(note)}, ${note.at}:\n${inset(note.body)}`)
+    ? tracker.comments(ticket).map((note) => `- ${whoIs(note)}, ${note.at}, ${note.url}:\n${inset(note.body)}`)
     : [];
   return [
     lines.join("\n"),
@@ -144,7 +144,7 @@ export type Editing = Omit<TicketEdit, "body"> & { file?: string };
 
 export function editTicket(cwd: string, given: string, { file, title, ...edit }: Editing): string {
   const body = file === undefined ? undefined : wordsIn(cwd, file);
-  const { tracker, ticket } = own(cwd, given);
+  const { tracker, ticket } = ticketOf(cwd, given);
   const change: TicketEdit = {
     ...edit,
     ...(title !== undefined && title !== ticket.title ? { title } : {}),
@@ -164,14 +164,14 @@ export function editTicket(cwd: string, given: string, { file, title, ...edit }:
 
 export function commentOn(cwd: string, given: string, file: string): string {
   const body = wordsIn(cwd, file);
-  const { tracker, ticket } = own(cwd, given);
+  const { tracker, ticket } = ticketOf(cwd, given);
   return tracker.comment(ticket, body);
 }
 
 /** Moves a ticket, and says so only once it's read back as moved: a tracker can take a move and not make it. */
 export function moveTicket(cwd: string, given: string, to: string, duplicate: string | undefined): string {
-  const { tracker, ticket } = own(cwd, given);
-  const original = duplicate === undefined ? undefined : own(cwd, duplicate).ticket;
+  const { tracker, ticket } = ticketOf(cwd, given);
+  const original = duplicate === undefined ? undefined : ticketOf(cwd, duplicate).ticket;
   if (original?.url === ticket.url) throw new UsageError("a ticket can't be a duplicate of itself");
   const isThere = (now: Ticket) =>
     to === "close" ? !now.open : to === "reopen" ? now.open : now.status.toLowerCase() === to.toLowerCase();
@@ -201,7 +201,7 @@ const SAYS: Record<Kin, [is: string, isnt: string]> = {
 };
 
 export function linkTicket(cwd: string, given: string, kin: Kin, other: string, remove: boolean): string {
-  const { tracker, ticket, place } = own(cwd, given);
+  const { tracker, ticket, place } = ticketOf(cwd, given);
   const to = found(cwd, other);
   if (to.ticket.url === ticket.url) throw new UsageError("a ticket can't be linked to itself");
   const link = ticket.links.find((each) => each.kin === kin && each.url === to.ticket.url);

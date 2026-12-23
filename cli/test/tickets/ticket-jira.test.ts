@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { commented } from "../comments/comments.ts";
 import { ticketTests } from "./tickets.ts";
 import { tracked } from "./trackers.ts";
 
@@ -96,4 +97,12 @@ test("a link to a ticket on another tracker is a line with its whole address", (
   const { stdout } = w.wbc(["ticket", "link", "SHOP-42", "related", other]);
   assert.match(stdout, new RegExp(`^in its body, since Jira has no such link: Related: ${other}\n`));
   assert.match(w.writes().join("\n"), /"text":"https:\/\/github\.com\/acme\/shop\/issues\/9"/);
+});
+
+test("a comment posted on a Jira ticket is told by its own link, found by reading it back", () => {
+  const w = tracked("jira");
+  const { link } = commented(w, { after: [{ id: 8004, body: "Any news?", by: "dana" }] });
+  const said = w.wbc(["ticket", "comment", "SHOP-42", "--body-file", w.file("c.md", "On it.\n")]);
+  assert.equal(said.stdout.trim(), link(8002));
+  assert.equal(w.writes().length, 1);
 });

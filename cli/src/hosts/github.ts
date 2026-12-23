@@ -61,21 +61,30 @@ const RESOLVE = "mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thr
 const FAILED = ["FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"];
 const PASSED = ["SUCCESS", "NEUTRAL", "SKIPPED"];
 
-/** GitHub, through gh. Every call names its site, so one on GitHub Enterprise goes there and not to github.com. */
-export function github({ site, path }: Repo, cwd: string): CodeHost {
+/** What every call to gh about one repo takes. Each names its site, so one on GitHub Enterprise goes there. */
+export function githubCalls({ site, path }: Repo, cwd: string) {
   const gh = tool("gh", site, cwd);
   const here = ["--repo", `${site}/${path}`];
-  const [owner = "", name = ""] = path.split("/");
+  /** Its web service, for what gh has no command for. */
+  const send = (method: string, route: string, body?: unknown): string =>
+    gh.asks(
+      [
+        ...["api", "--method", method, "--hostname", site, `repos/${path}/${route}`],
+        ...(body === undefined ? [] : ["--input", "-"]),
+      ],
+      body === undefined ? undefined : JSON.stringify(body),
+    );
   let login: string | undefined;
-  const isMe = (who?: Who) => {
-    login ??= gh.json<{ login: string }>(["api", "user", "--hostname", site]).login;
-    return who?.login === login;
-  };
-  const at = (method: string, route: string) => [
-    ...["api", "--method", method, "--hostname", site, `repos/${path}/${route}`],
-  ];
-  const send = (method: string, route: string, body: unknown): string =>
-    gh.asks([...at(method, route), "--input", "-"], JSON.stringify(body));
+  const me = () => (login ??= gh.json<{ login: string }>(["api", "user", "--hostname", site]).login);
+  return { gh, here, send, me };
+}
+
+/** GitHub, through gh. */
+export function github(repo: Repo, cwd: string): CodeHost {
+  const { site, path } = repo;
+  const { gh, here, send, me } = githubCalls(repo, cwd);
+  const [owner = "", name = ""] = path.split("/");
+  const isMe = (who?: Who) => who?.login === me();
   const post = <T>(route: string, body: unknown): T => gh.read(send("POST", route, body));
 
   const readPull = (json: PullJson): Pull => ({
@@ -290,7 +299,7 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
         throw new Refused(
           `GitHub never deletes a review's own words once it's sent: \`wbc comment edit\` rewords them\n${note.url}`,
         );
-      gh.asks(at("DELETE", route));
+      send("DELETE", route);
     },
   };
 }
