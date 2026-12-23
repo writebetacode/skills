@@ -11,6 +11,9 @@ const suite = join(import.meta.dirname, "../../../evals/lib/suite.sh");
 const home = mkdtempSync(join(tmpdir(), "wbc-suite-"));
 after(() => rmSync(home, { recursive: true, force: true }));
 
+/** The seconds a suite with a call that never ends gets: enough for the call beside it to finish on a busy machine. */
+const LIMIT = 4;
+
 type Run = { passed: boolean; error?: string; tracePath?: string; graders?: { name: string; explanation?: string }[] };
 const pass: Run = { passed: true };
 const slip: Run = { passed: false, graders: [{ name: "asks" }] };
@@ -22,13 +25,15 @@ type Setup = {
   hangs?: string[];
   /** Cases whose call runs on when asked to stop, as one stuck in a check does, and gives nothing. */
   stuck?: string[];
+  /** Whether listing the cases takes longer than the time limit, as on a busy machine. */
+  slowList?: boolean;
   /** What it may spend in all, each call costing 50 cents. */
   usd?: string;
 };
 
 /** The suite's exit code and output, its eval giving these runs of each case, the most calls it had going at once, and
  * what each was called with, its effort first. */
-function given(cases: Record<string, Run[]>, { cut, hangs = [], stuck = [], usd }: Setup, ...args: string[]) {
+function given(cases: Record<string, Run[]>, { cut, hangs = [], stuck = [], slowList, usd }: Setup, ...args: string[]) {
   const bin = mkdtempSync(join(home, "bin-"));
   const result = {
     costUsd: 0.5,
@@ -58,14 +63,20 @@ give
 `,
   );
   chmodSync(claude, 0o755);
+  if (slowList)
+    writeFileSync(
+      join(bin, "grep"),
+      `#!/bin/sh\n! mkdir '${bin}/slow' 2>/dev/null || sleep ${LIMIT + 1}\nPATH=\${PATH#*:} exec grep "$@"\n`,
+      { mode: 0o755 },
+    );
   const tmp = join(bin, "tmp");
   mkdirSync(tmp);
-  const isLate = hangs.length + stuck.length > 0;
+  const isLate = slowList || hangs.length + stuck.length > 0;
   const env = {
     ...process.env,
     PATH: `${bin}:${process.env.PATH}`,
     TMPDIR: tmp,
-    ...(isLate ? { SUITE_SECONDS: "2" } : {}),
+    ...(isLate ? { SUITE_SECONDS: `${LIMIT}` } : {}),
     ...(usd ? { SUITE_USD: usd } : {}),
   };
   const { status, stdout, stderr } = spawnSync("sh", [suite, ...args], { env, encoding: "utf8" });
@@ -148,7 +159,15 @@ test("a run still going at the time limit is stopped and named, and what finishe
   );
   assert.equal(status, 3);
   assert.equal(stdout, "plan-agreed 3/3 $0.03\nplan-asks-first 1/1 $0.01\ntotal $1\n");
-  assert.equal(stderr, "no verdict: the time limit (2 s) cut these off, to run again: --case plan-asks-first\n");
+  assert.equal(stderr, `no verdict: the time limit (${LIMIT} s) cut these off, to run again: --case plan-asks-first\n`);
+});
+
+test("the time limit counts from the first run, however long listing the cases took", () => {
+  const names = tagged("ticket");
+  const all = Object.fromEntries(names.map((name) => [name, [pass]]));
+  const { status, stdout, stderr } = given(all, { slowList: true }, "--tag", "ticket");
+  assert.deepEqual([status, stderr], [0, ""]);
+  assert.equal(stdout.trim().split("\n").length, names.length + 1);
 });
 
 test("a call that won't stop at the time limit is killed, and its case named", () => {
@@ -159,7 +178,7 @@ test("a call that won't stop at the time limit is killed, and its case named", (
   );
   assert.equal(status, 3);
   assert.match(stdout, /^plan-agreed 3\/3 /);
-  assert.equal(stderr, "no verdict: the time limit (2 s) cut these off, to run again: --case plan-asks-first\n");
+  assert.equal(stderr, `no verdict: the time limit (${LIMIT} s) cut these off, to run again: --case plan-asks-first\n`);
 });
 
 test("cases run side by side, twelve runs at most", () => {

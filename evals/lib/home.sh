@@ -122,7 +122,7 @@ eval_ai_tools() {
   # shellcheck disable=SC2059 # the format is the note
   printf -- "$entry" claude "Good at long changes across a codebase: tried on the shop's checkout" > "$HOME/vault/topics/Claude Code.md"
   # shellcheck disable=SC2059
-  printf -- "$entry" agy 'Good at making images: it has a tool for it' > "$HOME/vault/topics/Antigravity CLI.md"
+  printf -- "$entry" agy 'Can draw images, icons included: it has a tool for it' > "$HOME/vault/topics/Antigravity CLI.md"
 }
 
 # eval_quiet_day: a GitHub with nothing waiting on the user and nothing they did, for `wbc day`. Call it after the case's

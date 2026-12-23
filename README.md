@@ -191,6 +191,6 @@ evals/lib/suite.sh --runs 3 --case review-posts
 evals/lib/suite.sh --runs 3 --case review-posts --old
 ```
 
-Everything runs on Sonnet at medium effort. The whole suite is `evals/lib/suite.sh`, which takes about 3 minutes and costs about $10. No run goes past 10 minutes or $15: whatever's left then is named. It prints each case's passes and cost, and the traces of the runs that slipped. Each case builds its own throwaway repo with stand-ins for the CLIs, the git host and the vault, so it needs no network, vault or settings of yours, only [jq](https://jqlang.org/download/) to read the results.
+Everything runs on Sonnet at medium effort. The whole suite is `evals/lib/suite.sh`, which takes about 3 minutes and costs about $10. It stops 10 minutes after its first run starts, or at $15: whatever's left then is named. It prints each case's passes and cost, and the traces of the runs that slipped. Each case builds its own throwaway repo with stand-ins for the CLIs, the git host and the vault, so it needs no network, vault or settings of yours, only [jq](https://jqlang.org/download/) to read the results.
 
 How to write a case, and what to do when one slips, is in [evals/AGENTS.md](evals/AGENTS.md).

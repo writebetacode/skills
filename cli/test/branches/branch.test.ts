@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { world } from "../world.ts";
@@ -119,6 +119,17 @@ const work = (w: World, name: string, file: string, from = "main") => {
   }
 };
 
+/** Changes made on origin's main after a branch landed there, each a commit, from the clone that landed it. */
+const later = (w: World, name: string, ...changes: ((host: string) => void)[]) => {
+  const host = join(w.top, `host ${name.replace("/", " ")}`);
+  for (const change of changes) change(host);
+  w.git(["push", "-q", "origin", "main"], host);
+};
+const edit = (w: World, file: string, text: string) => (host: string) => {
+  w.write(file, text, host);
+  w.commit(`fix: Change ${file}`, host);
+};
+
 test("pruning goes back to the default branch and deletes what's merged, squashed or not, and nothing else", () => {
   const w = world();
   work(w, "feat/squashed", "a.py");
@@ -132,6 +143,83 @@ test("pruning goes back to the default branch and deletes what's merged, squashe
   );
   assert.equal(on(w), "main");
   assert.ok(existsSync(join(w.repo, "a.py")));
+});
+
+test("pruning deletes a squash-merged branch though its lines have changed since, more than once", () => {
+  const w = world();
+  work(w, "feat/a", "a.py");
+  land(w, "feat/a", "--squash");
+  later(w, "feat/a", edit(w, "a.py", "one = 1\ntwo = 3\n"), edit(w, "a.py", "one = 4\ntwo = 3\n"));
+  assert.equal(branch(w, ["prune", "feat/a"]), "deleted feat/a");
+});
+
+test("pruning keeps a squash-merged branch whose work was taken out again, whenever its lines changed", () => {
+  const kept = "kept feat/a: not fully merged into origin/main";
+  const takenOut = (...changes: ((w: World) => ((host: string) => void)[])[]) => {
+    const w = world();
+    work(w, "feat/a", "a.py");
+    w.write("b.py", "b = 1\n");
+    w.commit("feat: Add b");
+    land(w, "feat/a", "--squash");
+    later(w, "feat/a", ...changes.flatMap((change) => change(w)));
+    return branch(w, ["prune", "feat/a"]);
+  };
+  const revert = (w: World) => [(host: string) => void w.git(["revert", "--no-edit", "HEAD"], host)];
+  const change = (w: World) => [edit(w, "a.py", "one = 9\n")];
+  const dropB = (w: World) => [
+    (host: string) => {
+      w.git(["rm", "-q", "b.py"], host);
+      w.commit("fix: Drop b", host);
+    },
+  ];
+  assert.equal(takenOut(revert), kept);
+  assert.equal(takenOut(revert, change), kept);
+  assert.equal(takenOut(change, dropB), kept);
+});
+
+test("pruning keeps a squash-merged branch once a file it changed is deleted, or one it deleted is back", () => {
+  const prices = (total: number) => `total = ${total}\n${"# The shop's prices, in cents.\n".repeat(9)}`;
+  const after = (own: (w: World) => void, since: (host: string, w: World) => void) => {
+    const w = world();
+    w.write("shop.py", prices(1));
+    w.commit("feat: Price the shop");
+    w.git(["push", "-q", "origin", "main"]);
+    w.git(["switch", "-qc", "feat/a"]);
+    own(w);
+    w.commit("feat: Work on the shop");
+    land(w, "feat/a", "--squash");
+    later(w, "feat/a", (host) => {
+      since(host, w);
+      w.commit("fix: Change it since", host);
+    });
+    return branch(w, ["prune", "feat/a"]);
+  };
+  const kept = "kept feat/a: not fully merged into origin/main";
+  const raise = (w: World) => w.write("shop.py", prices(5));
+  const drop = (w: World, cwd = w.repo) => void w.git(["rm", "-q", "shop.py"], cwd);
+  assert.equal(
+    after(raise, (host, w) => drop(w, host)),
+    kept,
+  );
+  assert.equal(
+    after(drop, (host, w) => w.write("shop.py", prices(7), host)),
+    kept,
+  );
+  // Moved and changed is changed since, not taken out.
+  const moved = (host: string, w: World) => {
+    w.git(["mv", "shop.py", "store.py"], host);
+    w.write("store.py", prices(6), host);
+  };
+  assert.equal(after(raise, moved), "deleted feat/a");
+});
+
+test("pruning keeps a branch never merged, though its lines changed on the default one", () => {
+  const w = world();
+  w.git(["switch", "-qc", "feat/a"]);
+  w.write("shop.py", "total = 5\n");
+  w.commit("feat: Change the total");
+  elsewhere(w, "shop.py");
+  assert.equal(branch(w, ["prune", "feat/a"]), "kept feat/a: not fully merged into origin/main");
 });
 
 test("pruning leaves a worktree and a checkout with changes where they are, and says why", () => {
@@ -274,6 +362,25 @@ test("rebasing drops the work its base already has, and does nothing when there'
     "feat: Add 2 to b.py",
     "feat: Add 1 to b.py",
   ]);
+});
+
+test("rebasing drops merged work its base has changed since, rather than stopping on it", () => {
+  const w = world();
+  work(w, "feat/a", "a.py");
+  work(w, "feat/b", "b.py", "feat/a");
+  land(w, "feat/a", "--squash");
+  later(w, "feat/a", edit(w, "a.py", "one = 1\ntwo = 3\n"));
+  const inside = join(w.repo, "inside");
+  mkdirSync(inside);
+  assert.match(
+    branch(w, ["rebase", "main"], inside),
+    /^rebased onto origin\/main, dropping \w+ and older: main already has/,
+  );
+  assert.deepEqual(w.git(["log", "--format=%s", "origin/main..HEAD"]).split("\n"), [
+    "feat: Add 2 to b.py",
+    "feat: Add 1 to b.py",
+  ]);
+  assert.equal(w.read(join(w.repo, "a.py")), "one = 1\ntwo = 3\n");
 });
 
 test("a rebase that stops on a conflict stays in progress and says how to go on", () => {

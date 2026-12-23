@@ -102,22 +102,26 @@ export function openingOf(line: string, others: string[]): string {
 
 /** What a save ends a line in: the record it came from and the day, or the day's link. */
 const ENDING = /,\s*(?:\[\[[^\]\n]+\]\],\s*\d{4}-\d{2}-\d{2}|\[\[\d{4}-\d{2}-\d{2}\]\])\.?$/;
+/** Only the day, where the claim's own words end in the record's link: "see [[old-cents]], 2026-11-02". */
+const DAY_ENDING = /(?<=\[\[([^\]\n]+)\]\]),\s*\d{4}-\d{2}-\d{2}\.?$/;
+/** A line that ends in its record's link more than once, with it once. */
+export const linkedOnce = (line: string): string =>
+  line.replace(/(\[\[[^\]\n]+\]\])(?:,\s*\1)+(?=,\s*\d{4}-\d{2}-\d{2}\.?$)/, "$1");
 /** A claim as a hub's line: ending in the record it came from and the day, or the day's link when there's no record. */
 export function asLine(claim: string, record: string | undefined, today: string): string {
   const text = claimOf(claim);
-  if (ENDING.test(text)) return `- ${text}`;
+  const isWhole = ENDING.test(text) || (record !== undefined && DAY_ENDING.exec(text)?.[1] === record);
+  if (isWhole) return linkedOnce(`- ${text}`);
   const own = text.replace(/(?<!\.)\.$/, "");
-  return record ? `- ${own}, [[${record}]], ${today}` : `- ${own}, [[${today}]]`;
+  return record ? linkedOnce(`- ${own}, [[${record}]], ${today}`) : `- ${own}, [[${today}]]`;
 }
 
 /** Whether two lines make one claim, whatever record and day a save ended each in. */
 export const isSameClaim = (a: string, b: string): boolean => bare(a) === bare(b);
-const bare = (line: string) =>
-  plain(
-    claimOf(line)
-      .replace(ENDING, "")
-      .replace(/(?<!\.)\.$/, ""),
-  );
+const bare = (line: string) => {
+  const text = claimOf(line);
+  return plain(text.replace(ENDING.test(text) ? ENDING : DAY_ENDING, "").replace(/(?<!\.)\.$/, ""));
+};
 
 const COMMON_WORDS = new Set(
   "a an and are as at be by do for from go has have in into is it its make new no not of on once or so that the then they this to use was were when with".split(
