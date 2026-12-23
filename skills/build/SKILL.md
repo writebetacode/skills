@@ -15,11 +15,11 @@ A dependency upgrade outgrowing one PR → say so; stop: the user's, never `plan
 
 Plan: build from its specs and the PR's ticket, never `research/`, `findings.md` or the tracker.
 
-The host, whichever it is, only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, never its own tool. An MR `wbc pr view` shows merged → `${CLAUDE_PLUGIN_ROOT}/bin/wbc plan mark <plan> <NN-mr> merged`, never `status.md` by hand: another tool may be writing it.
+The host only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, never its own tool. An MR `wbc pr view` shows merged → `${CLAUDE_PLUGIN_ROOT}/bin/wbc plan mark <plan> <NN-mr> merged`, never `status.md` by hand: another tool may be writing it.
 
-After writing or editing a `.md` file in the plan folder or a spec folder: `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`; fix what it prints, rerun until clean.
+Each `.md` file you write or edit in the plan folder or a spec folder → `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`, fixed until clean.
 
-Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` says none is set): `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says, then this skill's next step in the same turn. Its rules already in context → follow them, reading the file they name for that step; don't invoke it again.
+Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` says none is set): `vault` skill: save, for each record written, moved or finished and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it again.
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 

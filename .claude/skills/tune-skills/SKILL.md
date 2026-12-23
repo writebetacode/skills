@@ -21,9 +21,9 @@ No word target: the evals decide how far a file goes.
 
 Writing: agent text by `skills/prompt-writer/SKILL.md`, for frontier models generally, Claude Code's paths and substitutions still working; docs by `skills/voice/SKILL.md`, specs also by `skills/plan/spec-file.md`; code simpler, with the same output, exit code and effects for every input (run old and new on the same inputs). Read these from this branch, not the installed plugin.
 
-After writing or editing a `.md` file: `bin/wbc lint <file>…`; fix what it prints, rerun until clean.
+Each `.md` file you write or edit → `bin/wbc lint <file>…`, fixed until clean.
 
-Each subagent you start: in the foreground (`run_in_background: false` where offered), its reply before your next step, since one in the background ends your turn and the turn its reply starts drops steps; only the background on offer → end your turn naming the step its reply resumes at.
+Each subagent you start: in the foreground (`run_in_background: false` where offered), its reply before your next step; only the background on offer → end your turn naming the step its reply resumes at.
 
 1. Audit, changing no tracked file. Read every file whole, yourself.
 

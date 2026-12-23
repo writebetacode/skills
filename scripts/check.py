@@ -27,22 +27,22 @@ COMPACT_LINE = ("After a compaction, read again each file your current step name
 # The vault line: VAULT_SAVE_LINE for a skill that keeps records, VAULT_LINE for one that looks things up as well. Like
 # VOICE_LINE, each follows a vault skill already loaded instead of loading it again. It goes by wbc, never by what the
 # session loaded: a vault set up in one AI tool is found from another whose instructions don't name it. "Skip only
-# when": worded as "none set → skip", a run skipped the step without asking wbc.
+# when": worded as "none set → skip", a run skipped the step without asking wbc. That the caller's next step follows is
+# said by `wbc vault save` itself, as it prints what it saved.
 VAULT_OPENER = "Vault ("
 VAULT_SAVE_LINE = ("Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` says none is set): `vault` "
-                   "skill, save, for each record written, moved or finished and each fact that changes what a hub "
-                   "says, then this skill's next step in the same turn. Its rules already in context → follow them, "
-                   "reading the file they name for that step; don't invoke it again.")
-VAULT_LINE = ("Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` says none is set): `vault` skill, "
-              "look up, before reading code or calling tools; `vault` skill, save, for each record written, moved or "
-              "finished and each fact that changes what a hub says; after either, this skill's next step in the same "
-              "turn. Its rules already in context → follow them, reading the file they name for that step; don't "
-              "invoke it again.")
+                   "skill: save, for each record written, moved or finished and each fact that changes what a hub "
+                   "says. Its rules already in context → follow them; don't invoke it again.")
+VAULT_LINE = ("Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` says none is set): `vault` skill: "
+              "look up, before reading code or calling tools; save, for each record written, moved or finished and "
+              "each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it "
+              "again.")
 # A skill that starts a subagent waits for it: Claude Code starts one in the background unless asked to wait, the
-# caller's turn ends there, and the turn its reply starts dropped the steps after it (the review file, the walk).
+# caller's turn ends there, and the turn its reply starts dropped the steps after it (the review file, the walk), on
+# every model tried.
 SUBAGENT_LINE = ("Each subagent you start: in the foreground (`run_in_background: false` where offered), its reply "
-                 "before your next step, since one in the background ends your turn and the turn its reply starts "
-                 "drops steps; only the background on offer → end your turn naming the step its reply resumes at.")
+                 "before your next step; only the background on offer → end your turn naming the step its reply "
+                 "resumes at.")
 SUBAGENT_START = re.compile(r"\bfresh\b[^.\n]{0,40}\bsubagents?\b")
 
 

@@ -9,13 +9,13 @@ An existing plan, named or handed back by `build`: to change → [revise.md](rev
 
 Folder, made once the request is agreed: the one holding the note `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault new plan <name>` prints, `<name>` 2–4 kebab-case words (the name taken → another; else exit 1 → its words; stop). In an idea's folder only when the user asks: `… new plan <name> <that folder>/<name>`.
 
-After writing or editing a `.md` file: `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`; fix what it prints, rerun until clean.
+Each `.md` file you write or edit → `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`, fixed until clean.
 
-Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` says none is set): `vault` skill, look up, before reading code or calling tools; `vault` skill, save, for each record written, moved or finished and each fact that changes what a hub says; after either, this skill's next step in the same turn. Its rules already in context → follow them, reading the file they name for that step; don't invoke it again.
+Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` says none is set): `vault` skill: look up, before reading code or calling tools; save, for each record written, moved or finished and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it again.
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-Each subagent you start: in the foreground (`run_in_background: false` where offered), its reply before your next step, since one in the background ends your turn and the turn its reply starts drops steps; only the background on offer → end your turn naming the step its reply resumes at.
+Each subagent you start: in the foreground (`run_in_background: false` where offered), its reply before your next step; only the background on offer → end your turn naming the step its reply resumes at.
 
 Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo related`. One the request needs that's neither the checkout you're in nor listed, or listed at a path holding nothing → before research, `same-page`, asking only where it's checked out.
 

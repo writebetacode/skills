@@ -1,7 +1,7 @@
-The host, whichever it is, only through `<this skill's base directory>/../../bin/wbc`, below `wbc`, never its own tool; `<pr>` is the PR's number, URL or branch. A URL in another repo → work in its checkout, each command starting `cd <it> &&`: the path `wbc repo related --origin <url>` prints (exit 1 → ask its path).
+The host only through `<this skill's base directory>/../../bin/wbc`, below `wbc`, never its own tool; `<pr>` is the PR's number, URL or branch. A URL in another repo → work in its checkout, each command starting `cd <it> &&`: the path `wbc repo related --origin <url>` prints (exit 1 → ask its path).
 
 - File: `<wbc vault records reviews>/active/<repo>-<number>.md` (exit 1 → its words; stop), `<repo>` that folder's name; not there → `wbc vault new review <number>` makes it, per [file.md](file.md).
-- After writing or editing a `.md` file: `wbc lint <file>…`; fix what it prints, rerun until clean.
+- Each `.md` file you write or edit → `wbc lint <file>…`, fixed until clean.
 - Code: `wbc pr fetch <pr>` checks its head out in a copy of its own; read code only in the `code:` folder it prints.
 
 Each save hands `vault` the file, its repo, the ticket as a full link, and for `about` the research read and the plan whose note lists the PR's exact branch as its own, not after a `from`, which can be another plan's (several → the `active` one, else none), the branch in a quoted heredoc:
