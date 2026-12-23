@@ -183,6 +183,43 @@ test("a claim that differs only in the date or link it ends in is a new one", ()
   assert.equal(w.now().length, 4);
 });
 
+/** Saves a line of the shop's hub with the gift cards plan as its record. */
+const saved = (w: ReturnType<typeof savingWorld>, line: string) => {
+  const { status, stderr } = w.save(["plans/gift-cards"], `## shop\n${line}\n`);
+  assert.equal(status, 0, stderr);
+  return w.now();
+};
+
+test("a line whose words end in its record's link already has it once, and links it quotes stay as they are", () => {
+  const w = savingWorld(shop([]));
+  plan(w);
+  const lines = [
+    `- Refunds go to the card, [[gift-cards]], ${today}`,
+    "- Codes expire, [[gift-cards]], 2026-11-02",
+    `- A line ending in \`[[x]], [[x]]\` is wrong, [[gift-cards]], ${today}`,
+  ];
+  saved(w, "- Refunds go to the card, [[gift-cards]].");
+  saved(w, "- Codes expire, [[gift-cards]], [[gift-cards]], 2026-11-02");
+  assert.deepEqual(saved(w, "- A line ending in `[[x]], [[x]]` is wrong"), lines);
+});
+
+test("a line ending in its record's link is known when it's saved again, that day or later", () => {
+  const lines = [
+    "- Refunds go to the card, [[gift-cards]], 2026-11-02",
+    "- Codes expire, see [[gift-cards]], 2026-11-02",
+    "- Cards are sold in the shop, [[gift-cards]], [[gift-cards]], 2026-11-02",
+  ];
+  const w = savingWorld(shop(lines));
+  plan(w);
+  assert.deepEqual(saved(w, "- Refunds go to the card, [[gift-cards]]"), lines);
+  assert.deepEqual(saved(w, "~ Refunds go => Refunds go to the card, [[gift-cards]]"), lines);
+  assert.deepEqual(saved(w, "- Codes expire, see [[gift-cards]]"), lines);
+  assert.deepEqual(saved(w, "- Cards are sold in the shop, [[gift-cards]]"), lines);
+  // A line that has it twice from before can still be put right.
+  const once = "- Cards are sold in the shop, [[gift-cards]], 2026-11-02";
+  assert.deepEqual(saved(w, `~ Cards are sold => ${once.slice(2)}`), [...lines.slice(0, 2), once]);
+});
+
 test("an event's claim isn't kept by another line that only shares a word with it", () => {
   const event =
     '- "feat: Tills" merged, https://github.com/acme/shop/pull/3: a till holds two drawers since one jams, [[2026-11-03]]';

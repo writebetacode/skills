@@ -100,14 +100,21 @@ export function openingOf(line: string, others: string[]): string {
   return claimOf(line);
 }
 
-/** What a save ends a line in: the record it came from and the day, or the day's link. */
-const ENDING = /,\s*(?:\[\[[^\]\n]+\]\],\s*\d{4}-\d{2}-\d{2}|\[\[\d{4}-\d{2}-\d{2}\]\])\.?$/;
+/**
+ * What a save ends a line in: the record it came from and the day, or the day's link; only the day where the claim's own
+ * words end in the record's link, "see [[old-cents]]".
+ */
+const ENDING =
+  /,\s*(?:\[\[[^\]\n]+\]\],\s*\d{4}-\d{2}-\d{2}|\[\[\d{4}-\d{2}-\d{2}\]\]|(?<=\]\],\s*)\d{4}-\d{2}-\d{2})\.?$/;
+/** A line that ends in its record's link more than once, with it once. */
+export const linkedOnce = (line: string): string =>
+  line.replace(/(\[\[[^\]\n]+\]\])(?:,\s*\1)+(?=,\s*\d{4}-\d{2}-\d{2}\.?$)/, "$1");
 /** A claim as a hub's line: ending in the record it came from and the day, or the day's link when there's no record. */
 export function asLine(claim: string, record: string | undefined, today: string): string {
   const text = claimOf(claim);
-  if (ENDING.test(text)) return `- ${text}`;
+  if (ENDING.test(text)) return linkedOnce(`- ${text}`);
   const own = text.replace(/(?<!\.)\.$/, "");
-  return record ? `- ${own}, [[${record}]], ${today}` : `- ${own}, [[${today}]]`;
+  return record ? linkedOnce(`- ${own}, [[${record}]], ${today}`) : `- ${own}, [[${today}]]`;
 }
 
 /** Whether two lines make one claim, whatever record and day a save ended each in. */

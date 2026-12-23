@@ -8,6 +8,7 @@ import {
   isAbout,
   isBareEvent,
   isSameClaim,
+  linkedOnce,
   linksIn,
   type NowLine,
   nowLines,
@@ -77,7 +78,7 @@ export function planHub(before: string[], past: string[], marks: Mark[], facts: 
   };
   const twice = (words: string) => `"${words}" on [[${hub}]] is changed twice in this save: one \`~\` or \`>\` a line`;
   const hasLeft = (words: string) => past.some((line) => opensWith(line, words));
-  const isKnown = (claim: string) => [...texts, ...news].some((text) => isSameClaim(text, claim));
+  const isKnown = (line: string) => [...texts, ...news].some((text) => isSameClaim(linkedOnce(text), line));
 
   for (const mark of marks) {
     if (mark.kind === "leave") continue;
@@ -90,7 +91,7 @@ export function planHub(before: string[], past: string[], marks: Mark[], facts: 
     }
     if (mark.kind === "correct") {
       const [first, ...repeats] = lineAt(mark.words, () => hasLeft(mark.words));
-      if (first && isSameClaim(first.text, mark.claim)) {
+      if (first && isSameClaim(first.text, line)) {
         known++;
         continue;
       }
@@ -102,7 +103,7 @@ export function planHub(before: string[], past: string[], marks: Mark[], facts: 
       }
       if (first || !hasLeft(mark.words)) continue;
     }
-    if (isKnown(mark.claim)) known++;
+    if (isKnown(line)) known++;
     else news.push(line);
   }
   const added = news.filter((line) => ![...swaps.values()].includes(line));
