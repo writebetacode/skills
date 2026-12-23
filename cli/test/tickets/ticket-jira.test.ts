@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { commented } from "../comments/comments.ts";
 import { ticketTests } from "./tickets.ts";
 import { tracked } from "./trackers.ts";
 
@@ -84,7 +85,7 @@ test("a search is Jira's own words, marks it reads as its own left out, and all 
   w.answer("acli", "jira workitem search *", { issues: [] });
   assert.equal(w.wbc(["ticket", "find", 'cart: "Total" (null)', "--in", "jira", "--type", "Bug"]).stdout, "none\n");
   assert.match(w.log(), /--jql text ~ "cart Total null" AND statusCategory != Done AND issuetype = "Bug" ORDER BY/);
-  const { status, stderr } = w.wbc(["ticket", "find", "--in", "jira"]);
+  const { status, stderr } = w.wbc(["ticket", "find", "--in", "jira", "--type", "Bug"]);
   assert.equal(status, 2);
   assert.match(stderr, /all of Jira is too much to list/);
 });
@@ -96,4 +97,24 @@ test("a link to a ticket on another tracker is a line with its whole address", (
   const { stdout } = w.wbc(["ticket", "link", "SHOP-42", "related", other]);
   assert.match(stdout, new RegExp(`^in its body, since Jira has no such link: Related: ${other}\n`));
   assert.match(w.writes().join("\n"), /"text":"https:\/\/github\.com\/acme\/shop\/issues\/9"/);
+});
+
+test("a comment posted on a Jira ticket is told by its own link, found by reading it back", () => {
+  const w = tracked("jira");
+  const { link } = commented(w, { after: [{ id: 8004, body: "Any news?", by: "dana" }] });
+  const said = w.wbc(["ticket", "comment", "SHOP-42", "--body-file", w.file("c.md", "On it.\n")]);
+  assert.equal(said.stdout.trim(), link(8002));
+  assert.equal(w.writes().length, 1);
+});
+
+test("Jira's tickets are found by a status of its own, whatever that counts as, and by it alone in all of Jira", () => {
+  const w = tracked("jira");
+  w.answer("acli", "jira workitem search *", { issues: [] });
+  const asked = () => /--jql (.*?) ORDER BY/.exec(w.log().trim().split("\n").at(-1) ?? "")?.[1];
+  assert.equal(w.wbc(["ticket", "find", "--in", "jira", "--status", "In Review"]).stdout, "none\n");
+  assert.equal(asked(), 'status = "In Review"');
+  w.wbc(["ticket", "find", "--in", "SHOP", "--status", "Done", "--state", "closed"]);
+  assert.equal(asked(), 'project = "SHOP" AND statusCategory = Done AND status = "Done"');
+  w.wbc(["ticket", "find", "--in", "jira", "--assignee", "dana@example.com"]);
+  assert.equal(asked(), 'statusCategory != Done AND assignee = "dana@example.com"');
 });

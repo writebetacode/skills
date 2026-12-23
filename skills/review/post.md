@@ -15,3 +15,16 @@ Local: its findings are the entries; withdraw drops one. After the last, the kep
 1. Head ≠ `reviewed_at`, or a thread change the file lacks → re-review first. It changed what step 2 sends → walk only the changed entries, naming any gone; stop for a new "post it".
 2. `<this skill's base directory>/../../bin/wbc review post <file>`, plus `--approve` or `--request-changes` only when the user's message says so. It sends what `wbc review list` shows, marks each in the file, resolves the threads its `resolve:` lines name and removes the review's copy of the code. Nothing else posts: no summary, overview or counts.
 3. Entries it can't read → fix them; rerun. Any other exit 1 → report what went and what didn't, in its words; stop, never sending one another way.
+
+## Once posted
+
+Asked to change or take back something on the PR already: do only that, and only to the user's own. `wbc` is `<this skill's base directory>/../../bin/wbc`; never the host's own tool: no command for it → say so; stop. The review's file is where [pr-review.md](pr-review.md)'s `File:` line says, changed per [file.md](file.md); none → leave its parts out.
+
+A comment's link: its finding's `posted:`, else in what `wbc pr threads <pr>` prints.
+
+- Reword: reply with the whole new comment as a quote block, its opening label kept, and stop for the user's go, since people may have read the old one. Then `wbc comment edit <link> --body-file <file>`, and the finding's text in the file to match.
+- Withdraw or delete: being asked is the go. `wbc comment delete <link>`, then its finding under `## Withdrawn`, less its `posted:` line. Refused because others wrote after it → say who and what they said, and offer a reply in the thread saying it's withdrawn; stop. `--leave-replies` only once they say to delete it even so.
+- Reopen a thread: `wbc thread reopen <link>`, then its finding back out of `## Resolved`.
+- Take back an approval or a request for changes: reply with the reason to give, which GitHub shows on the PR, and stop for their go, unless they worded it. Then `wbc review dismiss <pr> --why '<reason>'`.
+
+Reply: what changed, linked, and what `wbc` says still stands.

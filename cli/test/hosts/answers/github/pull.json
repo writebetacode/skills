@@ -12,6 +12,9 @@
   "mergeCommit": null,
   "reviewDecision": "",
   "latestReviews": [{ "id": "PRR_1", "author": { "login": "dana" }, "state": "APPROVED", "body": "" }],
+  "reviewRequests": [],
+  "labels": [],
+  "assignees": [{ "id": "MDQ6VXNlcjE=", "login": "eval-user", "name": "Eval User" }],
   "mergeable": "MERGEABLE",
   "statusCheckRollup": [
     {

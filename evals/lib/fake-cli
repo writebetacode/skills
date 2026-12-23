@@ -60,7 +60,7 @@ filter= prev=
 for a in "$@"; do
   case $prev in
     --jq | -q) filter=$a ;;
-    --body-file | --description-file | --notes-file | --input) hand "$a" ;;
+    --body-file | --body-adf | --description-file | --notes-file | --input) hand "$a" ;;
     --title | -t | --subject) printf '%s\n' "$a" > "$own.title" ;;
     --body | -b | --description | -d | --message | -m | --squash-message) printf '%s\n' "$a" > "$own.body" ;;
     -F | -f | --field | --raw-field) case $a in *=@*) hand "${a#*=@}" ;; *=*) ;; *) hand "$a" ;; esac ;;
@@ -68,7 +68,7 @@ for a in "$@"; do
   case $a in
     --title=* | --subject=*) printf '%s\n' "${a#*=}" > "$own.title" ;;
     --body=* | --description=* | --message=*) printf '%s\n' "${a#*=}" > "$own.body" ;;
-    --body-file=* | --description-file=* | --notes-file=* | --input=*) hand "${a#*=}" ;;
+    --body-file=* | --body-adf=* | --description-file=* | --notes-file=* | --input=*) hand "${a#*=}" ;;
   esac
   prev=$a
 done

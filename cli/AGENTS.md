@@ -18,6 +18,7 @@ One folder per job. Only what every job shares sits loose.
 | `repo/` | `repo`, `lint` | Facts about a repo that every skill needs alike: its main checkout, default branch, name, ticket, related repos. Linting its Markdown |
 | `branches/` | `branch`, `copy` | Making, merging, rebasing and cleaning up branches; throwaway copies of a checkout |
 | `pulls/` | `pr`, `thread` | Pull and merge requests, their checks, squash messages and threads |
+| `comments/` | `comment` | Changing or deleting a comment you posted, on a pull request or a ticket |
 | `reviews/` | `review` | A review: the diff it reads, its file, and posting it |
 | `tickets/` | `ticket` | Tickets on any tracker |
 | `day/` | `day` | What `daily` gathers: what waits on you, what you did, your coding sessions |

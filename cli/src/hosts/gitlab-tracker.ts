@@ -1,7 +1,7 @@
 import { Refused } from "../shell.ts";
 import { withLine } from "./body.ts";
 import { gitlabCalls } from "./gitlab.ts";
-import type { Kin, Link, Repo, Ticket, Tracker } from "./types.ts";
+import type { Kin, Link, Note, Repo, Ticket, Tracker } from "./types.ts";
 
 type Person = { id: number; username: string };
 type IssueJson = {
@@ -20,13 +20,15 @@ const TYPES: Record<Exclude<Kin, "parent">, string> = {
   blocks: "blocks",
   "blocked by": "is_blocked_by",
 };
+type NoteJson = { id: number; body: string; system?: boolean; author: Person; created_at: string };
 const EPIC = /^(.*)&(\d+)$/;
 
 /** GitLab's issues, through its web service. */
 export function gitlabTracker(repo: Repo, cwd: string): Tracker {
   const { site, path } = repo;
-  const { glab, me, find, read, send } = gitlabCalls(repo, cwd);
+  const { glab, me, idOf, find, read, send } = gitlabCalls(repo, cwd);
   const issue = ({ key }: { key: string }) => `issues/${key.replace(/^#/, "")}`;
+  const noteAt = (ticket: Ticket, { url }: Note) => `${issue(ticket)}/notes/${/#note_(\d+)$/.exec(url)?.[1] ?? ""}`;
   const put = (ticket: Ticket, body: unknown) => send("PUT", issue(ticket), body);
 
   const linkTo = (kin: Kin, number: number, url: string, id?: string): Link => {
@@ -72,13 +74,6 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
       id: `${json.id}`,
     };
   };
-  const idOf = (name: string): number => {
-    if (name === "me") return me().id;
-    const username = name.replace(/^@/, "");
-    const [found] = glab.json<Person[]>(["api", `users?username=${encodeURIComponent(username)}`, "--hostname", site]);
-    if (!found) throw new Refused(`GitLab has nobody called ${username}`);
-    return found.id;
-  };
 
   return {
     name: "GitLab",
@@ -89,26 +84,31 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
       return json && readIssue(json, find<LinkJson[]>(`${issue({ key })}/links`));
     },
     comments: (ticket) =>
-      read<{ id: number; body: string; system?: boolean; author: Person; created_at: string }[]>(
-        `${issue(ticket)}/notes?sort=asc&per_page=100`,
-        "--paginate",
-      )
+      read<{ id: string; notes: NoteJson[] }[]>(`${issue(ticket)}/discussions?per_page=100`, "--paginate")
+        .flatMap(({ id: thread, notes }) => notes.map((note) => ({ ...note, thread })))
         // GitLab writes its own there too: a label added, a status changed.
         .filter(({ system }) => !system)
-        .map(({ id, body, author, created_at }) => ({
+        .map(({ id, body, author, created_at, thread }) => ({
           author: author.username,
           mine: author.username === me().username,
           body,
           url: `${ticket.url}#note_${id}`,
           at: created_at,
-        })),
-    find: ({ text, state, mine, label, type }, most) => {
+          thread,
+        }))
+        .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)),
+    find: ({ text, state, mine, assignee, label, parent, type, status }, most) => {
       if (type) throw new Refused("GitLab's tickets have their type in the title: search for `fix:`, say");
+      if (status) throw new Refused("only Jira's tickets have statuses of their own: --state open, closed or all");
+      if (parent && !EPIC.test(parent.key))
+        throw new Refused(`GitLab's tickets have only an epic as their parent, and ${parent.key} isn't one`);
+      const whose = mine ? me().username : assignee;
       const query = [
         ...(text ? [`search=${encodeURIComponent(text)}`] : []),
         ...(state === "all" ? [] : [`state=${state === "open" ? "opened" : "closed"}`]),
-        ...(mine ? [`assignee_username=${encodeURIComponent(me().username)}`] : []),
+        ...(whose ? [`assignee_username=${encodeURIComponent(whose)}`] : []),
         ...(label ? [`labels=${encodeURIComponent(label)}`] : []),
+        ...(parent ? [`epic_id=${parent.id}`] : []),
         `order_by=updated_at&sort=desc&per_page=${most + 1}`,
       ];
       const found = read<IssueJson[]>(`issues?${query.join("&")}`);
@@ -151,6 +151,12 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
     },
     comment: (ticket, body) =>
       `${ticket.url}#note_${glab.read<{ id: number }>(send("POST", `${issue(ticket)}/notes`, { body })).id}`,
+    editComment: (ticket, note, body) => {
+      send("PUT", noteAt(ticket, note), { body });
+    },
+    deleteComment: (ticket, note) => {
+      send("DELETE", noteAt(ticket, note));
+    },
     move: (ticket, to, original) => {
       const goal = to.toLowerCase();
       if (!["close", "closed", "reopen", "open"].includes(goal))

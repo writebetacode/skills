@@ -1,12 +1,13 @@
 import type { CodeHost, Pull, Thread } from "../hosts/types.ts";
 import { Refused, wordsIn } from "../shell.ts";
-import { type Found, pullOf, whoIs } from "./pull.ts";
+import { type Found, inset, pullOf, whoIs } from "./pull.ts";
 
 /** Text as it reads, so a host's own line endings or trailing spaces don't make the same words new ones. */
 const plain = (text: string) => text.replaceAll(/[ \t]*\r?\n/g, "\n").trim();
+export const isSameText = (one: string, other: string): boolean => plain(one) === plain(other);
 /** Your note that says a text already, wherever on the pull request it is, or in one thread. */
 export const alreadySaid = (threads: Thread[], text: string) =>
-  threads.flatMap(({ notes }) => notes).find(({ mine, body }) => mine && plain(body) === plain(text));
+  threads.flatMap(({ notes }) => notes).find(({ mine, body }) => mine && isSameText(body, text));
 
 export const threadAt = (threads: Thread[], url: string): Thread | undefined =>
   threads.find(({ notes }) => notes.some((note) => note.url === url));
@@ -25,11 +26,8 @@ function shownAs({ url, general, resolved, outdated, path, line, notes, more }: 
   const place = general ? "general" : `on ${path ?? "the whole pull request"}${line ? `:${line}` : ""}`;
   const state = general && !resolved ? "" : `, ${resolved ? "resolved" : "unresolved"}${outdated ? ", outdated" : ""}`;
   const said = notes.map(
-    (note) =>
-      `- ${whoIs(note)}, ${note.at}:\n${note.body
-        .trim()
-        .replaceAll(/\r?\n/g, "\n")
-        .replaceAll(/^(?=.)/gm, "  ")}`,
+    // An edit needs the link of one of yours, and the first has the thread's.
+    (note, i) => `- ${whoIs(note)}, ${note.at}${note.mine && i ? `, ${note.url}` : ""}:\n${inset(note.body)}`,
   );
   return [
     `thread: ${url}`,
@@ -59,6 +57,34 @@ export function replyTo(cwd: string, url: string, file: string): string {
 export function resolveThread(cwd: string, url: string): string {
   const { code, pull, thread } = threadOf(cwd, url);
   return resolveOwn(code, pull, thread);
+}
+
+/** Says something on a pull request as a whole, not twice in a row: a run tried again finds its own words last there. */
+export function commentOnPull(cwd: string, given: string | undefined, file: string): string {
+  const body = wordsIn(cwd, file);
+  const { code, pull } = pullOf(cwd, given);
+  const general = code.threads(pull).filter((thread) => thread.general);
+  const last = general.reduce<Thread | undefined>(
+    (late, thread) => ((thread.notes[0]?.at ?? "") >= (late?.notes[0]?.at ?? "") ? thread : late),
+    undefined,
+  );
+  const there = alreadySaid(last ? [last] : [], body);
+  if (there) throw new Refused(`you said that there last already: ${there.url}`);
+  return code.comment(pull, body);
+}
+
+/** Reopens a thread, one you opened or one you resolved: nobody else's word that it's settled is undone. */
+export function reopenThread(cwd: string, url: string): string {
+  const { code, pull, thread } = threadOf(cwd, url);
+  const [first] = thread.notes;
+  if (thread.general) throw new Refused(`${thread.url} is a general comment, with nothing to reopen`);
+  if (!thread.resolved) return `open already: ${thread.url}`;
+  if (!first?.mine && !thread.resolver?.mine)
+    throw new Refused(
+      `${thread.url} was opened by ${first?.author ?? "someone else"} and resolved by ${thread.resolver?.author ?? "someone else"}: theirs to reopen`,
+    );
+  code.reopen(pull, thread);
+  return `reopened ${thread.url}`;
 }
 
 /** Resolves a thread, only one you opened: whoever asked a question says when it's answered. */

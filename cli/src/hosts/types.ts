@@ -6,6 +6,9 @@ export type Repo = { host: "github" | "gitlab"; site: string; path: string };
 /** Where the checks of a pull request stand: `none`, it has none. */
 export type Standing = "pass" | "fail" | "pending" | "none" | "unknown";
 
+/** Who or what is on a pull request, by login or name; `unknown`, the host didn't say. */
+export type Names = string[] | "unknown";
+
 /** A pull request, or GitLab's merge request. */
 export type Pull = {
   number: number;
@@ -30,6 +33,12 @@ export type Pull = {
   fork: boolean;
   checks: Standing;
   review: "approved" | "changes" | "waiting" | "none" | "unknown";
+  /** Whose review is waited for, a team's as org/name. GitLab doesn't tell those from `reviewers`. */
+  asked: Names;
+  /** Those, and whoever has reviewed it. */
+  reviewers: Names;
+  labels: Names;
+  assignees: Names;
   conflicts: "yes" | "no" | "unknown";
   /** The issues the host itself has it closing, by URL. */
   closes: string[];
@@ -38,14 +47,39 @@ export type Pull = {
 /** One whose base is another's branch: what naming it and moving it to a new base take. */
 export type Stacked = Pick<Pull, "number" | "name" | "url" | "title" | "draft">;
 
+/** One in a list of them. */
+export type Seen = Stacked & Pick<Pull, "state" | "author" | "mine">;
+/** What a list of pull requests asks for, `author` and `reviewer` logins, or `me`. */
+export type Sought = {
+  text?: string;
+  state: Pull["state"] | "all";
+  author?: string;
+  /** Whoever was asked to review it or has. GitHub finds a team, as org/name, only while its review is waited for. */
+  reviewer?: string;
+  label?: string;
+};
+
 export type Job = {
   name: string;
   url: string /** What `pr log` finds it by; none when its log isn't on the host. */;
   id?: string;
 };
 export type Checks = { standing: Standing; failed: Job[] };
+/** A failed check that wasn't run again, with why. */
+export type Left = { job: Job; why: string };
 
-export type Note = { author: string; mine: boolean; body: string; url: string; at: string };
+export type Note = {
+  author: string;
+  mine: boolean;
+  body: string;
+  url: string;
+  at: string;
+  /**
+   * On a ticket, the conversation it's in; none where each comment stands alone. A tracker that has replies and doesn't
+   * tell which they are gives every one the same, since any later one may be a reply.
+   */
+  thread?: string;
+};
 /** A conversation on a pull request. Its first note's URL is what it's called by, there and in a review's file. */
 export type Thread = {
   /** The host's own name for it, for its file alone. */
@@ -54,6 +88,8 @@ export type Thread = {
   /** A comment on the pull request as a whole, which nothing resolves. */
   general: boolean;
   resolved: boolean;
+  /** Who resolved it, where the host tells. */
+  resolver?: Pick<Note, "author" | "mine">;
   outdated?: boolean;
   path?: string;
   line?: number;
@@ -68,11 +104,17 @@ export type Line = { kind: "added" | "removed" | "same"; old: number; new: numbe
 export type Place = { path: string; was: string; from: Line; to: Line };
 export type Comment = { place?: Place; body: string };
 export type Verdict = "comment" | "approve" | "request changes";
+/** The user's own verdict on a pull request, as it stands. `id`: the host's own name for it, for its file alone. */
+export type Given = { verdict: Exclude<Verdict, "comment">; id: string };
 
 /** What a host answers. Nothing here changes anything there. */
 export interface CodeReads {
+  /** The user's login there. */
+  me(): string;
   /** A pull request by its number or its branch, the open one first; none → nothing. */
   pull(ref: number | string): Pull | undefined;
+  /** The pull requests touched last first, or those a search fits best. */
+  find(sought: Sought, most: number): Listed<Seen>;
   /** The open pull requests whose base is a branch of this repo, a fork's too. */
   stacked(branch: string): Stacked[];
   /** Whether it refuses to delete a branch, as a protected one. */
@@ -85,6 +127,8 @@ export interface CodeReads {
   threads(pull: Pull): Thread[];
   /** Why comments can't go out as a review now, if they can't: asked before any of a post is sent. */
   blocked(pull: Pull): string | undefined;
+  /** The user's own approval or request for changes, unless it's been taken back or overtaken. */
+  verdict(pull: Pull): Given | undefined;
   /** The ref a pull request's commits can be fetched by, from a fork's too. */
   ref(number: number): string;
   /** Why releases aren't published there, if they aren't. */
@@ -97,12 +141,25 @@ export interface CodeReads {
 
 export type Squash = { subject: string; body: string };
 export type Edit = { title?: string; body?: string; base?: string; draft?: boolean };
+/** Who and what to put on a pull request and take off it, by login and name. */
+export type Tags = Record<"reviewers" | "labels" | "assignees", { on: string[]; off: string[] }>;
+/** What else tagging did, to be told, and who the host won't show on a pull request whether they're on it or not. */
+export type Tagged = { also: string[]; unseen: string[] };
 
 /** What changes something there, each a call or two that nothing else in wbc makes. */
 export interface CodeWrites {
   /** Its URL. */
   open(pull: { title: string; body: string; base: string; branch: string; draft: boolean }): string;
   edit(pull: Stacked, edit: Edit): void;
+  /**
+   * Puts people and labels on it and takes them off, whoever else is on it staying; what came of it is read back. A
+   * reviewer there already is asked again.
+   */
+  tag(pull: Pull, tags: Tags): Tagged;
+  /** Closes it or opens it again, its branch left as it is; whether it went is read back. */
+  move(pull: Pull, to: "open" | "closed"): void;
+  /** Runs its failed checks again, all it can, and gives those it couldn't. */
+  rerun(pull: Pull, failed: Job[]): Left[];
   /** Asks for the merge of `pull.head` alone, its branch deleted there or not; whether it happened is read back. */
   merge(pull: Pull, squash: Squash | undefined, deletes: boolean): void;
   /**
@@ -114,6 +171,12 @@ export interface CodeWrites {
   comment(pull: Pull, body: string): string;
   reply(pull: Pull, thread: Thread, body: string): string;
   resolve(pull: Pull, thread: Thread): void;
+  reopen(pull: Pull, thread: Thread): void;
+  /** Takes the user's own verdict back; whether it went is read back. Says whether the host shows why. */
+  dismiss(pull: Pull, given: Given, why: string): boolean;
+  /** Both work on anyone's comment the user's login may change, so whoever calls them sees first that it's theirs. */
+  editNote(pull: Pull, note: Note, body: string): void;
+  deleteNote(pull: Pull, note: Note): void;
   /** Publishes a release under a tag the host has already. Its URL. */
   publish(tag: string, notes: string): string;
 }
@@ -146,7 +209,19 @@ export type Ticket = {
   links: Link[];
 };
 /** What a list asks for. */
-export type Wanted = { text?: string; state: "open" | "closed" | "all"; mine: boolean; label?: string; type?: string };
+export type Wanted = {
+  text?: string;
+  state: "open" | "closed" | "all";
+  mine: boolean;
+  /** A login; in Jira, an email or a name. */
+  assignee?: string;
+  label?: string;
+  /** What they're under, on the same tracker. */
+  parent?: Ticket;
+  /** Jira's own, both. */
+  type?: string;
+  status?: string;
+};
 export type Filing = { title: string; body: string; labels: string[]; type?: string; parent?: Ticket };
 /** `assign` and `unassign` hold logins, or `me`. */
 export type TicketEdit = {
@@ -183,6 +258,9 @@ export interface TrackerWrites {
   addLine(ticket: Ticket, line: string): void;
   /** Its URL. */
   comment(ticket: Ticket, body: string): string;
+  /** As on a pull request: whoever calls them sees first that it's theirs. */
+  editComment(ticket: Ticket, note: Note, body: string): void;
+  deleteComment(ticket: Ticket, note: Note): void;
   /** `to`: close, reopen, or a status of its tracker's. Whether it moved is read back. */
   move(ticket: Ticket, to: string, duplicateOf?: Ticket): void;
   link(ticket: Ticket, kin: Kin, other: Ticket): void;

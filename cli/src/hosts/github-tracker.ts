@@ -1,7 +1,7 @@
 import { Refused } from "../shell.ts";
 import { withLine } from "./body.ts";
-import { tool } from "./tool.ts";
-import type { Kin, Link, Repo, Ticket, Tracker } from "./types.ts";
+import { githubCalls } from "./github.ts";
+import type { Kin, Link, Note, Repo, Ticket, Tracker } from "./types.ts";
 
 type Other = { number: number; url: string };
 type IssueJson = {
@@ -29,12 +29,10 @@ const FLAGS: Record<Exclude<Kin, "related">, [on: string, off: string]> = {
 };
 
 /** GitHub's issues, through gh. */
-export function githubTracker({ site, path }: Repo, cwd: string): Tracker {
-  const gh = tool("gh", site, cwd);
-  const here = ["--repo", `${site}/${path}`];
+export function githubTracker(repo: Repo, cwd: string): Tracker {
+  const { path } = repo;
+  const { gh, here, send, me } = githubCalls(repo, cwd);
   const numberOf = ({ key }: { key: string }) => key.replace(/^#/, "");
-  let login: string | undefined;
-  const me = () => (login ??= gh.json<{ login: string }>(["api", "user", "--hostname", site]).login);
   const who = (name: string) => (name === "me" ? "@me" : name.replace(/^@/, ""));
 
   const linkTo = (kin: Kin, { number, url }: Other): Link => {
@@ -72,6 +70,7 @@ export function githubTracker({ site, path }: Repo, cwd: string): Tracker {
     if (/\/pull\/\d+$/.test(json.url)) throw new Refused(`#${number} is a pull request, not a ticket: ${json.url}`);
     return json;
   };
+  const commentAt = ({ url }: Note) => `issues/comments/${/#issuecomment-(\d+)$/.exec(url)?.[1] ?? ""}`;
   const editing = (ticket: Ticket, args: string[], input?: string) =>
     gh.asks(["issue", "edit", numberOf(ticket), ...here, ...args], input);
 
@@ -89,11 +88,18 @@ export function githubTracker({ site, path }: Repo, cwd: string): Tracker {
         url,
         at: createdAt,
       })),
-    find: ({ text, state, mine, label, type }, most) => {
+    find: ({ text, state, mine, assignee, label, parent, type, status }, most) => {
       if (type) throw new Refused("GitHub's tickets have their type in the title: search for `fix:`, say");
+      if (status) throw new Refused("only Jira's tickets have statuses of their own: --state open, closed or all");
+      const above = parent?.url.replace(/^https?:\/\/[^/]+\/(.+)\/issues\/(\d+)$/, "$1#$2");
+      const search = [
+        ...(text ? [text] : []),
+        ...(above ? [`parent-issue:${above}`] : []),
+        ...(text ? [] : ["sort:updated-desc"]),
+      ].join(" ");
       const found = gh.json<IssueJson[]>([
-        ...["issue", "list", ...here, "--search", text ?? "sort:updated-desc", "--state", state],
-        ...(mine ? ["--assignee", "@me"] : []),
+        ...["issue", "list", ...here, "--search", search, "--state", state],
+        ...(mine ? ["--assignee", "@me"] : assignee ? ["--assignee", assignee] : []),
         ...(label ? ["--label", label] : []),
         ...["--limit", `${most + 1}`, "--json", BRIEF],
       ]);
@@ -136,6 +142,12 @@ export function githubTracker({ site, path }: Repo, cwd: string): Tracker {
     comment: (ticket, body) =>
       /https:\/\/\S+/.exec(gh.asks(["issue", "comment", numberOf(ticket), ...here, "--body-file", "-"], body))?.[0] ??
       ticket.url,
+    editComment: (_, note, body) => {
+      send("PATCH", commentAt(note), { body });
+    },
+    deleteComment: (_, note) => {
+      send("DELETE", commentAt(note));
+    },
     move: (ticket, to, original) => {
       const goal = to.toLowerCase();
       const closing = original ? ["--duplicate-of", original.url] : goal === "not planned" ? ["--reason", goal] : [];

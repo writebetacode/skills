@@ -133,16 +133,10 @@ export function tracked(tracker: TrackerName) {
     w.answer("glab", `api --method POST projects/acme%2Fshop/issues/4?/notes *`, { id: 9100 });
     w.answer("glab", `api --method POST projects/acme%2Fshop/issues/4?/links *`, {});
     w.answer("glab", `api --method DELETE projects/acme%2Fshop/issues/4?/links/* *`, {});
-    w.answer("glab", `${project}/42/notes[?]*`, [
-      { id: 1, type: null, body: "added bug label", system: true, author: { username: "dana" }, created_at: "" },
-      {
-        id: 8001,
-        type: null,
-        body: "Seen on mobile too.",
-        system: false,
-        author: { username: "dana" },
-        created_at: "2026-12-15T10:00:00.000Z",
-      },
+    const note = { type: null, author: { username: "dana" }, created_at: "2026-12-15T10:00:00.000Z" };
+    w.answer("glab", `${project}/42/discussions[?]*`, [
+      { id: "t0", individual_note: true, notes: [{ ...note, id: 1, body: "added bug label", system: true }] },
+      { id: "t1", individual_note: true, notes: [{ ...note, id: 8001, body: "Seen on mobile too.", system: false }] },
     ]);
   } else {
     w.answer("gh", "issue create *", "https://github.com/acme/shop/issues/43\n");

@@ -54,13 +54,13 @@ Nothing is pushed, posted or merged until you say so:
 
 - `build` commits as it goes, then stops once per pull request for you to look it over. It asks before it opens one, and again before it pushes or replies to review comments, and it never merges a pull request. With no remote, it asks before it merges into your local default branch.
 - `plan` asks before it gives part of the work to another AI tool, and you open that tool yourself. No agent ever starts another one.
-- `review` shows you each comment exactly as it would post, to keep, edit or withdraw, and posts only when you say "post it".
+- `review` shows you each comment exactly as it would post, to keep, edit or withdraw, and posts only when you say "post it". It shows you new wording for a comment that's already up, and the reason for taking back an approval, before either goes out.
 - `setup` shows you every change first, and writes only once you confirm.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `daily` only reads, apart from the day's note in your vault and filing away reviews whose pull requests have merged or closed.
 - `vault` saves without asking, since it never deletes a note, loses a line or changes your words. `/wbc:vault tidy` runs only when you ask, and asks before it changes a note you wrote.
 
-`ticket`, `commit`, `pr` and `release` act as soon as you ask, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
+`ticket`, `commit`, `pr` and `release` act as soon as you ask, since asking is your go. The exception is wording: `pr` and `ticket` show you a rewrite of a comment that's already up before it goes out, and `pr` shows you a comment it wrote itself. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
 
 Plans, findings, reviews and day notes live in your knowledge vault, outside every repo, so every worktree and session sees them. Without a vault, the skills that keep them stop and point you to `/wbc:setup`, which builds one. A research question or a local review writes nothing, so it runs either way. So does a small change you hand straight to `build`, which keeps its place in `~/.local/state/wbc` until its branch is gone.
 
@@ -105,7 +105,7 @@ Use it so your history explains why things changed, without you writing the mess
 
 ### wbc:pr
 
-Use it to open, update or merge a pull request (or GitLab merge request) without hand-writing the title and description. It matches your repo's title style and template, and handles drafts and stacked PRs that have to merge in order. Merging one moves any PR stacked on it onto its base first, so your host doesn't close them along with the branch.
+Use it to open, update or merge a pull request (or GitLab merge request) without hand-writing the title and description, and for the small jobs around one: asking for reviewers, labelling it, commenting, rerunning failed checks, closing it, or finding one. It matches your repo's title style and template, and handles drafts and stacked PRs that have to merge in order. Merging one moves any PR stacked on it onto its base first, so your host doesn't close them along with the branch.
 
 ### wbc:release
 
@@ -117,7 +117,7 @@ Use it to ship a version without putting the changelog together by hand. One run
 
 ### wbc:ticket
 
-Use it to file, find or update a GitHub, GitLab or Jira ticket without leaving your session. It checks for an existing ticket before filing, and writes each kind from a template that says what people see and why, never how to fix it.
+Use it to file, find or update a GitHub, GitLab or Jira ticket, or fix a comment you left on one, without leaving your session. It checks for an existing ticket before filing, and writes each kind from a template that says what people see and why, never how to fix it.
 
 ### wbc:research
 
@@ -152,7 +152,7 @@ When a plan is shared between AI tools, `build` takes only the pull requests mea
 
 ### wbc:review
 
-Use it to review a pull request or merge request, or your own local changes, and hear only about problems worth raising. A fresh agent drafts the review from the change, its ticket and your specs, a second one tries to disprove each finding, and you go through what's left one at a time before anything posts.
+Use it to review a pull request or merge request, or your own local changes, and hear only about problems worth raising. A fresh agent drafts the review from the change, its ticket and your specs, a second one tries to disprove each finding, and you go through what's left one at a time before anything posts. Once it's posted, ask it to reword or delete a comment of yours, reopen a thread, or take back your approval or request for changes.
 
 To have it check repos that depend on this one, run `/wbc:setup`, or list them yourself in the repo's `CLAUDE.md` or `CLAUDE.local.md` (`plan` and `research` read the same list):
 

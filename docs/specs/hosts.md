@@ -32,10 +32,13 @@ A tool that isn't logged in, or isn't installed, is said as that, with the comma
 - It writes only what it was handed. It can't know whether you said go, so the skills keep their stops.
 - A review goes out whole or says exactly what went. Replies go first, then the comments, and an approval or a request for changes last, so trying again after a failure never gives one twice. GitHub takes the comments on lines in a single piece. GitLab takes comments as private drafts and then publishes them, so drafts already waiting there stop the post before anything is sent, and drafts it made are taken back when one fails.
 - Nothing posts twice: each entry is marked in the review file as it goes out.
-- It never resolves a thread someone else opened.
+- It never resolves a thread someone else opened, and reopens only one you opened or resolved.
+- It changes or deletes a comment only when it's yours, whatever the host would let you do: a maintainer's login can rewrite anyone's words. A comment others have replied to isn't deleted until it's told to with that known. The hidden mark that ties a comment to its finding stays through an edit.
+- An approval or a request for changes that's taken back is read back after, since who may do that, and whether it clears the block, differs by host and version. What still stands is said.
 - A merge happens there and then or not at all, only with its checks passed, only at the commit that was checked, and with none of your commits left unpushed. The state is read back after, since a host can accept a merge and only queue it, or report an error, like a branch it couldn't delete, with the merge already in.
 - Only the marked part of a pull request's description changes.
 - A ticket is said to have moved only once it's read back as moved, since a tracker can take a move and not make it.
+- Closing or reopening a pull request, or changing who's on it, is read back too.
 - Tickets are changed one at a time, by key, and never deleted. A project, type or status a tracker rejects comes back to you, never a guess.
 
 ## How it's kept true
@@ -43,6 +46,10 @@ A tool that isn't logged in, or isn't installed, is said as that, with the comma
 Each host is tested against saved answers in the shape the real tool gives, with made-up names, since work data can't go in a public repo. That shows `wbc` reads what it was given; only a real run shows the tool still gives it. GitHub gets that here every day. GitLab's and Jira's answers were written from their documentation, and the maintainer confirms them at work.
 
 Every option and field `wbc` gives a host's tool is also looked up in that tool's own help each time the repo is checked. A new version that drops one fails there first, before it fails in your session.
+
+## Covering everyday use
+
+A skill may go to a host only through `wbc`, so what `wbc` can't do, a session can't do either. That held at first for what the skills themselves needed and no more, and a session asked to fix a posted comment gave up on `wbc` and typed the host's own command, with none of the promises here. So what `wbc` covers is what someone would want done to a pull request or a ticket on an ordinary day. What it leaves to the host's page is left out on purpose, and its skill's spec says so.
 
 ## What it leaves out
 

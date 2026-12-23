@@ -1,5 +1,6 @@
+import { Refused, triedTo } from "../shell.ts";
 import { tool } from "./tool.ts";
-import type { Checks, CodeHost, Comment, Line, Pull, Repo, Standing, Thread } from "./types.ts";
+import type { Checks, CodeHost, Comment, Line, Names, Note, Pull, Repo, Seen, Standing, Thread } from "./types.ts";
 
 type Who = { login: string } | null;
 type Check = { __typename?: string; state?: string; status?: string; conclusion?: string };
@@ -18,13 +19,19 @@ type PullJson = {
   isCrossRepository?: boolean;
   mergeCommit?: { oid: string } | null;
   reviewDecision?: string;
-  latestReviews?: { state: string }[];
+  latestReviews?: { state: string; author?: Who }[];
+  /** A person's login, or a team's org/name. */
+  reviewRequests?: { login?: string; slug?: string }[];
+  labels?: { name: string }[];
+  assignees?: { login: string }[];
   mergeable?: string;
   statusCheckRollup?: Check[];
   closingIssuesReferences?: { url: string }[];
 };
 const PULL =
-  "number,url,title,body,author,state,isDraft,baseRefName,headRefName,headRefOid,baseRefOid,isCrossRepository,mergeCommit,reviewDecision,latestReviews,mergeable,statusCheckRollup,closingIssuesReferences";
+  "number,url,title,body,author,state,isDraft,baseRefName,headRefName,headRefOid,baseRefOid,isCrossRepository,mergeCommit,reviewDecision,latestReviews,reviewRequests,labels,assignees,mergeable,statusCheckRollup,closingIssuesReferences";
+/** GitHub's own reviewer: gh takes it by one name, gives its reviews under another, and never shows it as asked. */
+const COPILOT = /^copilot(-pull-request-reviewer|-swe-agent)?(\[bot\])?$/i;
 const NO_PULL = /no pull requests found|could not resolve to a pullrequest/i;
 
 type Said = { author: Who; body: string; url: string; createdAt?: string; submittedAt?: string };
@@ -36,6 +43,7 @@ type ThreadsJson = {
           nodes: {
             id: string;
             isResolved: boolean;
+            resolvedBy?: Who;
             isOutdated?: boolean;
             path?: string;
             line?: number | null;
@@ -51,31 +59,74 @@ type ThreadsJson = {
 }[];
 // gh follows the one pageInfo it finds, so only the threads have it, and the rest say how many there are.
 const THREADS = `query($owner:String!,$name:String!,$n:Int!,$endCursor:String){repository(owner:$owner,name:$name){pullRequest(number:$n){
-reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{id isResolved isOutdated path line originalLine
+reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{id isResolved resolvedBy{login} isOutdated path line originalLine
 comments(first:100){totalCount nodes{author{login} body url createdAt}}}}
 comments(last:100){totalCount nodes{author{login} body url createdAt}}
 reviews(last:100){totalCount nodes{author{login} body url submittedAt}}}}}`;
 const RESOLVE = "mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}";
+const REOPEN = "mutation($id:ID!){unresolveReviewThread(input:{threadId:$id}){thread{isResolved}}}";
+// Its list of every review keeps the state of one overtaken since; this has each person's as it stands.
+const VERDICTS = `query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){pullRequest(number:$n){
+latestOpinionatedReviews(first:100){nodes{id state author{login}}}}}}`;
+const DISMISS =
+  "mutation($id:ID!,$why:String!){dismissPullRequestReview(input:{pullRequestReviewId:$id,message:$why}){pullRequestReview{state}}}";
+type VerdictsJson = {
+  data: {
+    repository: {
+      pullRequest: { latestOpinionatedReviews: { nodes: { id: string; state: string; author: Who }[] } | null };
+    };
+  };
+};
 
 const FAILED = ["FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"];
 const PASSED = ["SUCCESS", "NEUTRAL", "SKIPPED"];
 
-/** GitHub, through gh. Every call names its site, so one on GitHub Enterprise goes there and not to github.com. */
-export function github({ site, path }: Repo, cwd: string): CodeHost {
+/** What every call to gh about one repo takes. Each names its site, so one on GitHub Enterprise goes there. */
+export function githubCalls({ site, path }: Repo, cwd: string) {
   const gh = tool("gh", site, cwd);
   const here = ["--repo", `${site}/${path}`];
-  const [owner = "", name = ""] = path.split("/");
-  let login: string | undefined;
-  const isMe = (who?: Who) => {
-    login ??= gh.json<{ login: string }>(["api", "user", "--hostname", site]).login;
-    return who?.login === login;
-  };
-  const post = <T>(route: string, body: unknown): T =>
-    gh.json(
-      ["api", "--method", "POST", "--hostname", site, `repos/${path}/${route}`, "--input", "-"],
-      JSON.stringify(body),
+  /** Its web service, for what gh has no command for. */
+  const send = (method: string, route: string, body?: unknown): string =>
+    gh.asks(
+      [
+        ...["api", "--method", method, "--hostname", site, `repos/${path}/${route}`],
+        ...(body === undefined ? [] : ["--input", "-"]),
+      ],
+      body === undefined ? undefined : JSON.stringify(body),
     );
+  let login: string | undefined;
+  const me = () => (login ??= gh.json<{ login: string }>(["api", "user", "--hostname", site]).login);
+  return { gh, here, send, me };
+}
 
+/** GitHub, through gh. */
+export function github(repo: Repo, cwd: string): CodeHost {
+  const { site, path } = repo;
+  const { gh, here, send, me } = githubCalls(repo, cwd);
+  const [owner = "", name = ""] = path.split("/");
+  const isMe = (who?: Who) => who?.login === me();
+  const post = <T>(route: string, body: unknown): T => gh.read(send("POST", route, body));
+  const graphql = ["api", "graphql", "--hostname", site];
+  const about = (pull: Pull) => ["-F", `owner=${owner}`, "-F", `name=${name}`, "-F", `n=${pull.number}`];
+
+  const askedOf = ({ reviewRequests }: PullJson): Names =>
+    reviewRequests?.map(({ login = "", slug }) => slug ?? login) ?? "unknown";
+  const reviewersOf = (json: PullJson): Names => {
+    const asked = askedOf(json);
+    if (asked === "unknown" || !json.latestReviews) return "unknown";
+    const reviewed = json.latestReviews.map(({ author }) => (author?.login ?? "ghost").replace(COPILOT, "copilot"));
+    return [...new Set([...asked, ...reviewed])];
+  };
+  const seenOf = (json: PullJson): Seen => ({
+    number: json.number,
+    name: `#${json.number}`,
+    url: json.url,
+    title: json.title,
+    draft: json.isDraft ?? false,
+    author: json.author?.login ?? "ghost",
+    mine: json.author?.login === me(),
+    state: json.state.toLowerCase() as Pull["state"],
+  });
   const readPull = (json: PullJson): Pull => ({
     number: json.number,
     name: `#${json.number}`,
@@ -94,6 +145,10 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
     fork: json.isCrossRepository ?? false,
     checks: standingOf(json.statusCheckRollup),
     review: reviewOf(json),
+    asked: askedOf(json),
+    reviewers: reviewersOf(json),
+    labels: json.labels?.map((label) => label.name) ?? "unknown",
+    assignees: json.assignees?.map((each) => each.login) ?? "unknown",
     conflicts: json.mergeable === "CONFLICTING" ? "yes" : json.mergeable === "MERGEABLE" ? "no" : "unknown",
     closes: (json.closingIssuesReferences ?? []).map(({ url }) => url),
   });
@@ -102,11 +157,34 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
     urlIn(gh.asks(["pr", "comment", `${pull.number}`, ...here, "--body-file", "-"], body)) ?? pull.url;
 
   return {
+    me,
     pull: (ref) => {
       const ran = gh.tries(["pr", "view", `${ref}`, ...here, "--json", PULL]);
       if (ran.code && NO_PULL.test(ran.err)) return undefined;
       if (ran.code) throw gh.failed(ran);
       return readPull(gh.read(ran.out));
+    },
+    find: ({ text, state, author, reviewer, label }, most) => {
+      const login = (name: string) => (name === "me" ? "@me" : name);
+      // A review that's in takes its request away, and answering a thread on your own counts as reviewing it.
+      const reviewedBy = (who: string) =>
+        who.includes("/")
+          ? `team-review-requested:${who}`
+          : `(review-requested:${who} OR (reviewed-by:${who} -author:${who}))`;
+      const search = [
+        ...(text ? [text] : []),
+        // To GitHub a merged one is closed too.
+        ...(state === "closed" ? ["is:unmerged"] : []),
+        ...(reviewer ? [reviewedBy(login(reviewer))] : []),
+        ...(text ? [] : ["sort:updated-desc"]),
+      ];
+      const found = gh.json<PullJson[]>([
+        ...["pr", "list", ...here, "--search", search.join(" "), "--state", state],
+        ...(author ? ["--author", login(author)] : []),
+        ...(label ? ["--label", label] : []),
+        ...["--limit", `${most + 1}`, "--json", "number,url,title,isDraft,state,author"],
+      ]);
+      return { items: found.slice(0, most).map(seenOf), more: found.length > most };
     },
     stacked: (branch) =>
       gh
@@ -161,17 +239,9 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
       return failed.trim() ? failed : gh.asks(["run", "view", ...here, "--job", job, "--log"]);
     },
     threads: (pull) => {
-      const vars = ["-F", `owner=${owner}`, "-F", `name=${name}`, "-F", `n=${pull.number}`];
       const pages = gh.json<ThreadsJson>([
-        "api",
-        "graphql",
-        "--hostname",
-        site,
-        "--paginate",
-        "--slurp",
-        ...vars,
-        "-f",
-        `query=${THREADS}`,
+        ...[...graphql, "--paginate", "--slurp", ...about(pull)],
+        ...["-f", `query=${THREADS}`],
       ]);
       const read = pages.map(({ data }) => data.repository.pullRequest);
       const note = ({ author, body, url, createdAt, submittedAt }: Said) => ({
@@ -191,6 +261,9 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
             url: nodes[0]?.url ?? pull.url,
             general: false,
             resolved: thread.isResolved,
+            ...(thread.isResolved && thread.resolvedBy
+              ? { resolver: { author: thread.resolvedBy.login, mine: isMe(thread.resolvedBy) } }
+              : {}),
             outdated: thread.isOutdated ?? false,
             ...(thread.path ? { path: thread.path } : {}),
             ...(line ? { line } : {}),
@@ -216,6 +289,12 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
       return [...lines, ...general.sort((a, b) => ((a.notes[0]?.at ?? "") < (b.notes[0]?.at ?? "") ? -1 : 1))];
     },
     blocked: () => undefined,
+    verdict: (pull) => {
+      const { data } = gh.json<VerdictsJson>([...graphql, ...about(pull), "-f", `query=${VERDICTS}`]);
+      const all = data.repository.pullRequest.latestOpinionatedReviews?.nodes ?? [];
+      const own = all.find(({ state, author }) => /^(?:APPROVED|CHANGES_REQUESTED)$/.test(state) && isMe(author));
+      return own && { id: own.id, verdict: own.state === "APPROVED" ? "approve" : "request changes" };
+    },
     ref: (number) => `refs/pull/${number}/head`,
     link: ({ url, head }, file, from, to) =>
       `${url.replace(/\/pull\/\d+$/, "")}/blob/${head}/${file}#L${from}${to !== undefined && to !== from ? `-L${to}` : ""}`,
@@ -238,6 +317,36 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
       ];
       if (args.length) gh.asks(["pr", "edit", `${number}`, ...here, ...args], body);
       if (draft !== undefined) gh.asks(["pr", "ready", `${number}`, ...here, ...(draft ? ["--undo"] : [])]);
+    },
+    tag: ({ number }, { reviewers, labels, assignees }) => {
+      const all = (option: string, names: string[]) =>
+        names.flatMap((each) => [option, each.replace(COPILOT, "@copilot")]);
+      gh.asks([
+        ...["pr", "edit", `${number}`, ...here],
+        ...[...all("--add-reviewer", reviewers.on), ...all("--remove-reviewer", reviewers.off)],
+        ...labels.on.flatMap((label) => ["--add-label", label]),
+        ...labels.off.flatMap((label) => ["--remove-label", label]),
+        ...[...all("--add-assignee", assignees.on), ...all("--remove-assignee", assignees.off)],
+      ]);
+      const people = [...reviewers.on, ...reviewers.off, ...assignees.on, ...assignees.off];
+      const unseen = people.filter((name) => COPILOT.test(name));
+      return { also: unseen.length ? ["whether copilot is on it can't be read back: gh doesn't show it"] : [], unseen };
+    },
+    move: ({ number }, to) => {
+      gh.asks(["pr", to === "closed" ? "close" : "reopen", `${number}`, ...here]);
+    },
+    rerun: (_, failed) => {
+      // A run holds several jobs, and all that failed in it go again at once.
+      const runOf = (url: string) => /\/actions\/runs\/(\d+)\/job\/\d+/.exec(url)?.[1];
+      const runs = new Set(failed.flatMap(({ url }) => runOf(url) ?? []));
+      const refused = new Map(
+        [...runs].map((run) => [run, triedTo(() => gh.asks(["run", "rerun", run, ...here, "--failed"]))]),
+      );
+      return failed.flatMap((job) => {
+        const run = runOf(job.url);
+        const why = run ? refused.get(run)?.message.replaceAll("\n", " ") : "not one GitHub runs";
+        return why ? [{ job, why }] : [];
+      });
     },
     // With --repo, --delete-branch leaves the local branch and its checkout be, which `wbc branch prune` checks first.
     merge: ({ number, head }, squash, deletes) => {
@@ -276,9 +385,37 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
       return urlIn(said) ?? said.trim();
     },
     resolve: (_, { id }) => {
-      gh.asks(["api", "graphql", "--hostname", site, "-f", `id=${id}`, "-f", `query=${RESOLVE}`]);
+      gh.asks([...graphql, "-f", `id=${id}`, "-f", `query=${RESOLVE}`]);
+    },
+    reopen: (_, { id }) => {
+      gh.asks([...graphql, "-f", `id=${id}`, "-f", `query=${REOPEN}`]);
+    },
+    dismiss: (_, { id }, why) => {
+      gh.asks([...graphql, "-f", `id=${id}`, "-f", `why=${why}`, "-f", `query=${DISMISS}`]);
+      return true;
+    },
+    editNote: (pull, note, body) => {
+      const { route, isReview } = routeOf(pull, note);
+      send(isReview ? "PUT" : "PATCH", route, { body });
+    },
+    deleteNote: (pull, note) => {
+      const { route, isReview } = routeOf(pull, note);
+      if (isReview)
+        throw new Refused(
+          `GitHub never deletes a review's own words once it's sent: \`wbc comment edit\` rewords them\n${note.url}`,
+        );
+      send("DELETE", route);
     },
   };
+}
+
+/** Where GitHub keeps a comment, which its link's end tells: on a line, on the pull request, or a review's own words. */
+function routeOf({ number }: Pull, { url }: Note): { route: string; isReview: boolean } {
+  const [, kind, id] = /#(discussion_r|issuecomment-|pullrequestreview-)(\d+)$/.exec(url) ?? [];
+  if (!kind) throw new Refused(`${url} isn't a link to a comment on GitHub`);
+  const isReview = kind === "pullrequestreview-";
+  const folder = isReview ? `pulls/${number}/reviews` : kind === "discussion_r" ? "pulls/comments" : "issues/comments";
+  return { route: `${folder}/${id}`, isReview };
 }
 
 const urlIn = (text: string) => /https:\/\/\S+/.exec(text)?.[0];

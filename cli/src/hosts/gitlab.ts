@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { Refused } from "../shell.ts";
+import { Refused, triedTo } from "../shell.ts";
 import { tool } from "./tool.ts";
-import type { CodeHost, Line, Place, Pull, Repo, Stacked, Standing, Thread } from "./types.ts";
+import type { CodeHost, Line, Note, Place, Pull, Repo, Seen, Stacked, Standing, Thread } from "./types.ts";
 
+type Person = { id: number; username: string };
 type Pipeline = { id: number; status: string; web_url: string };
 type PullJson = {
   iid: number;
@@ -21,7 +22,9 @@ type PullJson = {
   squash_commit_sha?: string | null;
   detailed_merge_status?: string;
   has_conflicts?: boolean;
-  reviewers?: unknown[];
+  reviewers?: Person[];
+  assignees?: Person[];
+  labels?: string[];
   head_pipeline?: Pipeline | null;
   diff_refs?: { base_sha: string; start_sha: string; head_sha: string };
 };
@@ -34,6 +37,7 @@ type NoteJson = {
   system?: boolean;
   resolvable?: boolean;
   resolved?: boolean;
+  resolved_by?: { username: string } | null;
   position?: { new_path?: string; old_path?: string; new_line?: number | null; old_line?: number | null };
 };
 
@@ -68,22 +72,38 @@ export function gitlabCalls({ site, path }: Repo, cwd: string) {
     if (ran.code) throw glab.failed(ran);
     return glab.read(ran.out);
   };
-  let known: { id: number; username: string } | undefined;
-  const me = () => (known ??= glab.json<{ id: number; username: string }>(["api", "user", "--hostname", site]));
-  return { glab, at, read, send, find, me };
+  let known: Person | undefined;
+  const me = () => (known ??= glab.json<Person>(["api", "user", "--hostname", site]));
+  /** GitLab's number for someone, by login or as `me`. */
+  const idOf = (name: string): number => {
+    if (name === "me") return me().id;
+    const username = name.replace(/^@/, "");
+    const [found] = glab.json<Person[]>(["api", `users?username=${encodeURIComponent(username)}`, "--hostname", site]);
+    if (!found) throw new Refused(`GitLab has nobody called ${username}`);
+    return found.id;
+  };
+  return { glab, at, read, send, find, me, idOf };
 }
 
 const NO_RELEASES = "releases are published only on GitHub, and this repo is on GitLab";
 
 /** GitLab, through glab. */
 export function gitlab(repo: Repo, cwd: string): CodeHost {
-  const { glab, at, read, send, find, me } = gitlabCalls(repo, cwd);
+  const { glab, at, read, send, find, me, idOf } = gitlabCalls(repo, cwd);
   const web = `https://${repo.site}/${repo.path}`;
   const single = (number: number) => find<PullJson>(`merge_requests/${number}`);
 
+  type Reviewer = { user: { username: string }; state?: string };
+  const approvalsOf = (number: number) =>
+    find<{ approved_by?: Reviewer[]; approvals_left?: number }>(`merge_requests/${number}/approvals`);
+  const isMe = ({ user }: Reviewer) => user.username === me().username;
+  const asksForChanges = (number: number) =>
+    read<Reviewer[]>(`merge_requests/${number}/reviewers`).some(
+      (each) => isMe(each) && each.state === "requested_changes",
+    );
   const reviewOf = (json: PullJson): Pull["review"] => {
     if (json.detailed_merge_status === "requested_changes") return "changes";
-    const said = find<{ approved_by?: unknown[]; approvals_left?: number }>(`merge_requests/${json.iid}/approvals`);
+    const said = approvalsOf(json.iid);
     if (!said) return "unknown";
     if (said.approved_by?.length && !said.approvals_left) return "approved";
     return said.approved_by?.length || said.approvals_left || json.reviewers?.length ? "waiting" : "none";
@@ -95,16 +115,19 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
     title: json.title.replace(DRAFT, ""),
     draft: json.draft ?? DRAFT.test(json.title),
   });
+  const seenOf = (json: PullJson): Seen => ({
+    ...stackedOf(json),
+    author: json.author.username,
+    mine: json.author.username === me().username,
+    // `locked` is one being merged right now.
+    state: json.state === "merged" || json.state === "closed" ? json.state : "open",
+  });
   const readPull = (json: PullJson): Pull => {
     const mergedAs = json.merge_commit_sha ?? json.squash_commit_sha ?? json.sha;
     const isTold = !["checking", "unchecked", "preparing", undefined].includes(json.detailed_merge_status);
     return {
-      ...stackedOf(json),
+      ...seenOf(json),
       body: json.description ?? "",
-      author: json.author.username,
-      mine: json.author.username === me().username,
-      // `locked` is one being merged right now.
-      state: json.state === "merged" || json.state === "closed" ? json.state : "open",
       base: json.target_branch,
       branch: json.source_branch,
       head: json.sha,
@@ -113,13 +136,28 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
       fork: isFork(json),
       checks: standingOf(json.head_pipeline),
       review: reviewOf(json),
+      asked: json.reviewers?.map(({ username }) => username) ?? "unknown",
+      reviewers: json.reviewers?.map(({ username }) => username) ?? "unknown",
+      labels: json.labels ?? "unknown",
+      assignees: json.assignees?.map(({ username }) => username) ?? "unknown",
       conflicts: json.has_conflicts ? "yes" : isTold ? "no" : "unknown",
       closes: [],
     };
   };
   const noteUrl = (pull: Pull, id: number) => `${pull.url}#note_${id}`;
+  const noteAt = ({ number }: Pull, { url }: Note) =>
+    `merge_requests/${number}/notes/${/#note_(\d+)$/.exec(url)?.[1] ?? ""}`;
+
+  // Publishing a review sends every draft there is, one of the user's own too.
+  const blocked = ({ number, url }: Pull) => {
+    const waiting = read<unknown[]>(`merge_requests/${number}/draft_notes?per_page=100`).length;
+    return waiting
+      ? `${waiting} comments of yours are drafts on ${url} already, and publishing sends every draft: publish or delete them there first`
+      : undefined;
+  };
 
   return {
+    me: () => me().username,
     pull: (ref) => {
       let number = ref;
       if (typeof number === "string") {
@@ -133,6 +171,19 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
       // Only this one tells its pipeline.
       const json = single(number);
       return json && readPull(json);
+    },
+    find: ({ text, state, author, reviewer, label }, most) => {
+      const login = (name: string) => encodeURIComponent(name === "me" ? me().username : name);
+      const query = [
+        ...(text ? [`search=${encodeURIComponent(text)}`] : []),
+        ...(state === "all" ? [] : [`state=${state === "open" ? "opened" : state}`]),
+        ...(author ? [`author_username=${login(author)}`] : []),
+        ...(reviewer ? [`reviewer_username=${login(reviewer)}`] : []),
+        ...(label ? [`labels=${encodeURIComponent(label)}`] : []),
+        `order_by=updated_at&sort=desc&per_page=${most + 1}`,
+      ];
+      const found = read<PullJson[]>(`merge_requests?${query.join("&")}`);
+      return { items: found.slice(0, most).map(seenOf), more: found.length > most };
     },
     stacked: (branch) =>
       read<PullJson[]>(
@@ -176,12 +227,15 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
         const file = position?.new_path ?? position?.old_path;
         const line = position?.new_line ?? position?.old_line;
         const canResolve = notes.filter(({ resolvable }) => resolvable);
+        const resolved = canResolve.length > 0 && canResolve.every((note) => note.resolved);
+        const by = resolved ? canResolve.find((note) => note.resolved_by)?.resolved_by?.username : undefined;
         return [
           {
             id,
             url: noteUrl(pull, first.id),
             general: !position && !canResolve.length,
-            resolved: canResolve.length > 0 && canResolve.every(({ resolved }) => resolved),
+            resolved,
+            ...(by ? { resolver: { author: by, mine: by === me().username } } : {}),
             ...(file ? { path: file } : {}),
             ...(line ? { line } : {}),
             notes: notes.map((note) => ({
@@ -194,12 +248,10 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
           },
         ];
       }),
-    // Publishing a review sends every draft there is, one of the user's own too.
-    blocked: ({ number, url }) => {
-      const waiting = read<unknown[]>(`merge_requests/${number}/draft_notes?per_page=100`).length;
-      return waiting
-        ? `${waiting} comments of yours are drafts on ${url} already, and publishing sends every draft: publish or delete them there first`
-        : undefined;
+    blocked,
+    verdict: ({ number }) => {
+      if (approvalsOf(number)?.approved_by?.some(isMe)) return { id: "", verdict: "approve" };
+      return asksForChanges(number) ? { id: "", verdict: "request changes" } : undefined;
     },
     ref: (number) => `refs/merge-requests/${number}/head`,
     link: ({ url, head }, file, from, to) =>
@@ -221,6 +273,56 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
         ...(body === undefined ? {} : { description: body }),
         ...(base === undefined ? {} : { target_branch: base }),
       });
+    },
+    tag: ({ number, url }, { reviewers, labels, assignees }) => {
+      // GitLab makes a new label of any name it doesn't know, a mistyped one too.
+      const isKnown = (label: string) =>
+        read<{ name: string }[]>(`labels?search=${encodeURIComponent(label)}&per_page=100`).some(
+          ({ name }) => name === label,
+        );
+      const unknown = labels.on.filter((label) => !isKnown(label));
+      if (unknown.length)
+        throw new Refused(
+          `${repo.path} has no label ${unknown.join(" or ")}, and GitLab would make a new one: its own are on ${web}/-/labels`,
+        );
+      const now = single(number);
+      // It takes a list of people whole, so whoever else is on it is named again.
+      const ids = (there: Person[] | undefined, what: string, on: string[], off: string[]) => {
+        if (!there)
+          throw new Refused(`GitLab didn't say who its ${what} are, and takes only the whole list: do it on ${url}`);
+        const has = new Set(there.map(({ id }) => id));
+        for (const name of on) has.add(idOf(name));
+        for (const name of off) has.delete(idOf(name));
+        return has.size ? [...has] : [0];
+      };
+      const isThere = (name: string) =>
+        !!now?.reviewers?.some(({ username }) => username.toLowerCase() === name.toLowerCase());
+      const [again, fresh] = [reviewers.on.filter(isThere), reviewers.on.filter((name) => !isThere(name))];
+      const body = {
+        ...(fresh.length || reviewers.off.length
+          ? { reviewer_ids: ids(now?.reviewers, "reviewers", fresh, reviewers.off) }
+          : {}),
+        ...(labels.on.length ? { add_labels: labels.on.join(",") } : {}),
+        ...(labels.off.length ? { remove_labels: labels.off.join(",") } : {}),
+        ...(assignees.on.length || assignees.off.length
+          ? { assignee_ids: ids(now?.assignees, "assignees", assignees.on, assignees.off) }
+          : {}),
+      };
+      if (Object.keys(body).length) send("PUT", `merge_requests/${number}`, body);
+      if (!again.length) return { also: [], unseen: [] };
+      glab.asks(["mr", "update", `${number}`, "--repo", web, "--re-request-review", again.join(",")]);
+      return { also: [`asked again: ${again.join(", ")}, which takes off an approval they gave`], unseen: [] };
+    },
+    move: ({ number }, to) => {
+      send("PUT", `merge_requests/${number}`, { state_event: to === "closed" ? "close" : "reopen" });
+    },
+    rerun: ({ number }, failed) => {
+      const pipeline = single(number)?.head_pipeline;
+      const why =
+        pipeline?.status === "manual"
+          ? "it didn't fail, it waits"
+          : triedTo(() => send("POST", `pipelines/${pipeline?.id}/retry`))?.message.replaceAll("\n", " ");
+      return why ? failed.map((job) => ({ job, why })) : [];
     },
     merge: ({ number, head }, squash, deletes) => {
       send("PUT", `merge_requests/${number}/merge`, {
@@ -272,6 +374,32 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
     },
     resolve: ({ number }, { id }) => {
       send("PUT", `merge_requests/${number}/discussions/${id}`, { resolved: true });
+    },
+    reopen: ({ number }, { id }) => {
+      send("PUT", `merge_requests/${number}/discussions/${id}`, { resolved: false });
+    },
+    // Neither call takes a reason.
+    dismiss: (pull, { verdict }) => {
+      const route = `merge_requests/${pull.number}`;
+      if (verdict === "approve") {
+        send("POST", `${route}/unapprove`);
+        return false;
+      }
+      const why = blocked(pull);
+      if (why) throw new Refused(why);
+      // An empty review saying only that they've looked again.
+      send("POST", `${route}/draft_notes/bulk_publish`, { reviewer_state: "reviewed" });
+      if (asksForChanges(pull.number))
+        throw new Refused(
+          `your request for changes still stands: a GitLab from before July 2026 clears one only by your approval\n${pull.url}`,
+        );
+      return false;
+    },
+    editNote: (pull, note, body) => {
+      send("PUT", noteAt(pull, note), { body });
+    },
+    deleteNote: (pull, note) => {
+      send("DELETE", noteAt(pull, note));
     },
   };
 }

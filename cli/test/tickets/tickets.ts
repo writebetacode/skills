@@ -51,7 +51,7 @@ An empty cart shows no total.`;
     assert.match(
       says(w, ["view", w.key(42), "--comments"]),
       new RegExp(
-        `shows no total\\.\\n\\ncomments:\\n- ${isJira ? "D" : "d"}ana, ${at.replace("+", "\\+")}:\\n  Seen on mobile too\\.$`,
+        `shows no total\\.\\n\\ncomments:\\n- ${isJira ? "D" : "d"}ana, ${at.replace("+", "\\+")}, \\S+:\\n  Seen on mobile too\\.$`,
       ),
     );
     w.ticket({ open: false, assignee: "none", links: [], body: "" });
@@ -109,6 +109,54 @@ ${w.key(40)} ${title} (${state}, nobody) ${w.link(40)}`,
     refuses(w, ["find", ...w.place, "--state", "done"], /--state: open, closed or all/, 2);
     w.lists([]);
     assert.equal(says(w, ["find", "nothing", ...w.place]), "none");
+    assert.deepEqual(w.writes(), []);
+  });
+
+  test(`${tracker}: tickets are found by who they're assigned to and the parent they're under`, () => {
+    const w = tracked(tracker);
+    w.lists([{ number: 41, assignee: "dana" }]);
+    const asked = () =>
+      w
+        .log()
+        .split("\n")
+        .filter((line) => /issue list|workitem search|issues[?]/.test(line))
+        .at(-1) ?? "";
+    says(w, ["find", ...w.place, "--assignee", "dana"]);
+    const dana = { github: /--assignee dana /, gitlab: /assignee_username=dana&/, jira: /AND assignee = "dana" ORDER/ };
+    assert.match(asked(), dana[tracker]);
+    refuses(w, ["find", ...w.place, "--assignee", "dana", "--mine"], /--mine and --assignee: one or the other/, 2);
+
+    // GitLab's only parents are epics. With no --in, it's looked for where its parent is.
+    if (tracker === "gitlab")
+      w.answer("glab", "api groups/acme/epics/12 *", {
+        ...{ id: 906, title: "Carts", web_url: "https://gitlab.com/groups/acme/-/epics/12" },
+      });
+    else w.there(12);
+    const parent = tracker === "gitlab" ? "&12" : isJira ? "SHOP-12" : "acme/shop#12";
+    const under = {
+      github: /--repo github.com\/acme\/shop --search parent-issue:acme\/shop#12 sort:updated-desc /,
+      gitlab: /projects\/acme%2Fshop\/issues[?].*epic_id=906&/,
+      jira: /project = "SHOP" AND statusCategory != Done AND parent = "SHOP-12" ORDER/,
+    }[tracker];
+    says(w, ["find", "--parent", parent]);
+    assert.match(asked(), under);
+    says(w, ["find", ...w.place, "--parent", parent]);
+    assert.match(asked(), under);
+    const elsewhere = isJira ? "https://github.com/acme/shop/issues/9" : "SHOP-9";
+    if (isJira) w.answer("gh", "issue view 9 *", { number: 9, title: "x", url: elsewhere, state: "OPEN" });
+    else {
+      w.answer("acli", "jira auth status*", "✓ Authenticated\n  Site: acme.atlassian.net\n  Email: eval@example.com\n");
+      w.answer("acli", "jira workitem view SHOP-9 *", {
+        key: "SHOP-9",
+        fields: { summary: "x", status: { name: "To Do" } },
+      });
+    }
+    refuses(
+      w,
+      ["find", ...w.place, "--parent", elsewhere],
+      /9 isn't on (GitHub|GitLab|Jira), so nothing there is under it/,
+    );
+    if (!isJira) refuses(w, ["find", ...w.place, "--status", "Done"], /only Jira's tickets have statuses/);
     assert.deepEqual(w.writes(), []);
   });
 

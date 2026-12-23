@@ -1,6 +1,6 @@
-import { inTracker, type Place, placeOf, ticketAt, trackerFor } from "../hosts/pick.ts";
+import { inTracker, type Place, placeOf, repoOf, ticketAt, trackerFor } from "../hosts/pick.ts";
 import type { Kin, Ticket, TicketEdit, Tracker, Wanted } from "../hosts/types.ts";
-import { whoIs } from "../pulls/pull.ts";
+import { inset, listing, MOST, whoIs } from "../pulls/pull.ts";
 import { Refused, triedTo, wordsIn } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 
@@ -17,7 +17,7 @@ function found(cwd: string, given: string): Found {
 }
 
 /** The same, for all but another's parent, which an epic can be. */
-function own(cwd: string, given: string): Found {
+export function ticketOf(cwd: string, given: string): Found {
   const there = found(cwd, given);
   if (there.ticket.key.includes("&"))
     throw new Refused(`${there.ticket.key} is an epic, which can only be a ticket's parent here: ${there.ticket.url}`);
@@ -30,7 +30,7 @@ const stateOf = ({ open, status }: Ticket) => {
 };
 
 export function viewTicket(cwd: string, given: string, comments: boolean): string {
-  const { tracker, ticket } = own(cwd, given);
+  const { tracker, ticket } = ticketOf(cwd, given);
   const { key, title, url, type, priority, assignees, mine, labels, links, body } = ticket;
   const lines = [
     `${key} ${title}`,
@@ -43,7 +43,7 @@ export function viewTicket(cwd: string, given: string, comments: boolean): strin
     ...(links.length ? [`links: ${links.map((link) => `${link.kin} ${link.key}`).join(", ")}`] : []),
   ];
   const said = comments
-    ? tracker.comments(ticket).map((note) => `- ${whoIs(note)}, ${note.at}:\n${inset(note.body)}`)
+    ? tracker.comments(ticket).map((note) => `- ${whoIs(note)}, ${note.at}, ${note.url}:\n${inset(note.body)}`)
     : [];
   return [
     lines.join("\n"),
@@ -52,24 +52,27 @@ export function viewTicket(cwd: string, given: string, comments: boolean): strin
   ].join("\n\n");
 }
 
-const inset = (text: string) =>
-  text
-    .trim()
-    .replaceAll("\r\n", "\n")
-    .replaceAll(/^(?=.)/gm, "  ");
+/** Where to look when only the parent says so: beside it, or here for an epic, which is a group's and in no repo. */
+const beside = (cwd: string, { ticket, place }: Found): Place => (ticket.key.includes("&") ? repoOf(cwd) : place);
 
-const MOST = 20;
-export function findTickets(cwd: string, wanted: Wanted, where: string | undefined): string {
-  const place = placeOf(cwd, where);
-  if (place.host === "jira" && !place.project && !wanted.text && !wanted.mine && !wanted.label)
+export type Finding = Omit<Wanted, "parent"> & { parent?: string };
+export function findTickets(cwd: string, { parent, ...finding }: Finding, where: string | undefined): string {
+  const above = parent === undefined ? undefined : found(cwd, parent);
+  const place = above && where === undefined ? beside(cwd, above) : placeOf(cwd, where);
+  const tracker = trackerFor(place, cwd);
+  if (above && !inTracker(place, above.place, "site"))
+    throw new Refused(`${above.ticket.key} isn't on ${tracker.name}, so nothing there is under it`);
+  const wanted: Wanted = { ...finding, ...(above ? { parent: above.ticket } : {}) };
+  const { text, mine, assignee, label, status } = finding;
+  const isNarrow = !!(text || mine || assignee || label || status || above);
+  if (place.host === "jira" && !place.project && !isNarrow)
     throw new UsageError("all of Jira is too much to list: say what to look for, or a project");
-  const { items, more } = trackerFor(place, cwd).find(wanted, MOST);
+  const { items, more } = tracker.find(wanted, MOST);
   const lines = items.map(({ key, title, url, status, assignees, mine }) => {
     const whose = mine ? "you" : assignees.join(", ") || "nobody";
     return `${key} ${title} (${status}, ${whose}) ${url}`;
   });
-  const cut = `there may be more: these are the first ${MOST}, so narrow it`;
-  return lines.length ? [...lines, ...(more ? [cut] : [])].join("\n") : "none";
+  return listing(lines, more);
 }
 
 export const KINS: Record<string, Kin> = {
@@ -150,7 +153,7 @@ export type Editing = Omit<TicketEdit, "body"> & { file?: string };
 
 export function editTicket(cwd: string, given: string, { file, title, ...edit }: Editing): string {
   const body = file === undefined ? undefined : wordsIn(cwd, file);
-  const { tracker, ticket } = own(cwd, given);
+  const { tracker, ticket } = ticketOf(cwd, given);
   const change: TicketEdit = {
     ...edit,
     ...(title !== undefined && title !== ticket.title ? { title } : {}),
@@ -170,14 +173,14 @@ export function editTicket(cwd: string, given: string, { file, title, ...edit }:
 
 export function commentOn(cwd: string, given: string, file: string): string {
   const body = wordsIn(cwd, file);
-  const { tracker, ticket } = own(cwd, given);
+  const { tracker, ticket } = ticketOf(cwd, given);
   return tracker.comment(ticket, body);
 }
 
 /** Moves a ticket, and says so only once it's read back as moved: a tracker can take a move and not make it. */
 export function moveTicket(cwd: string, given: string, to: string, duplicate: string | undefined): string {
-  const { tracker, ticket } = own(cwd, given);
-  const original = duplicate === undefined ? undefined : own(cwd, duplicate).ticket;
+  const { tracker, ticket } = ticketOf(cwd, given);
+  const original = duplicate === undefined ? undefined : ticketOf(cwd, duplicate).ticket;
   if (original?.url === ticket.url) throw new UsageError("a ticket can't be a duplicate of itself");
   const isThere = (now: Ticket) =>
     to === "close" ? !now.open : to === "reopen" ? now.open : now.status.toLowerCase() === to.toLowerCase();
@@ -207,7 +210,7 @@ const SAYS: Record<Kin, [is: string, isnt: string]> = {
 };
 
 export function linkTicket(cwd: string, given: string, kin: Kin, other: string, remove: boolean): string {
-  const { tracker, ticket, place } = own(cwd, given);
+  const { tracker, ticket, place } = ticketOf(cwd, given);
   const to = found(cwd, other);
   if (to.ticket.url === ticket.url) throw new UsageError("a ticket can't be linked to itself");
   const link = ticket.links.find((each) => each.kin === kin && each.url === to.ticket.url);

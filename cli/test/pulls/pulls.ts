@@ -36,6 +36,8 @@ base: main
 head: ${w.head()}
 checks: pass
 review: approved
+reviewers: dana
+assigned: eval-user
 conflicts: no
 tickets: ${issue}
 
@@ -130,6 +132,196 @@ Saves a cart, for #142.`;
     assert.equal(w.writes().length, 2);
   });
 
+  test(`${host}: a pull request shows its reviewers, labels and who it's assigned to, or that the host didn't say`, () => {
+    const w = hosted(host);
+    w.pull({ asked: ["sam"], labels: ["bug", "needs docs"], assignees: ["dana", "eval-user"] });
+    const shown = says(w, ["pr", "view", "7"]);
+    // GitHub tells who has reviewed from who's been asked, and both are its reviewers.
+    assert.match(shown, host === "github" ? /^reviewers: sam, dana$/m : /^reviewers: sam$/m);
+    assert.match(shown, /^labels: bug, needs docs$/m);
+    assert.match(shown, /^assigned: dana, eval-user$/m);
+    w.pull({ asked: null, labels: null, assignees: null });
+    assert.match(says(w, ["pr", "view", "7"]), /^reviewers: unknown\nlabels: unknown\nassigned: unknown$/m);
+    w.pull({ asked: [], labels: [], assignees: [] });
+    assert.doesNotMatch(says(w, ["pr", "view", "7"]), /^(labels|assigned): /m);
+  });
+
+  test(`${host}: pull requests are found by words, state, author, reviewer and label, a line each`, () => {
+    const w = hosted(host);
+    const list = host === "github" ? "pr list *" : "api projects/acme%2F*/merge_requests[?]*";
+    const at = (n: number) => w.url.replace(/7$/, `${n}`);
+    /** One as the host lists it: open, unless it's said to be something else. */
+    const one = (n: number, title: string, who: string, state = "open", draft = false) =>
+      host === "github"
+        ? { number: n, url: at(n), title, author: { login: who }, state: state.toUpperCase(), isDraft: draft }
+        : {
+            ...{ iid: n, web_url: at(n), title: draft ? `Draft: ${title}` : title, author: { username: who }, draft },
+            state: state === "open" ? "opened" : state,
+          };
+    w.answer(w.cli, list, [
+      one(7, "feat: Save carts", "eval-user"),
+      one(8, "fix: Empty cart", "dana", "open", true),
+      one(5, "feat: Carts", "sam", "merged"),
+    ]);
+    const mark = NAME[host].charAt(0);
+    assert.equal(
+      says(w, ["pr", "find", "saved carts"]),
+      `${mark}7 feat: Save carts (open, you) ${at(7)}
+${mark}8 fix: Empty cart (open, a draft, dana) ${at(8)}
+${mark}5 feat: Carts (merged, sam) ${at(5)}`,
+    );
+    const asked = () =>
+      w
+        .log()
+        .split("\n")
+        .filter((line) => / pr list |merge_requests[?]/.test(line))
+        .at(-1) ?? "";
+    const isGitHub = host === "github";
+    assert.match(
+      asked(),
+      isGitHub ? /--search saved carts --state open --limit 21/ : /[?]search=saved%20carts&state=opened&/,
+    );
+    says(w, ["pr", "find", "--state", "closed", "--mine", "--label", "bug"]);
+    assert.match(
+      asked(),
+      // To GitHub a merged one is closed too.
+      isGitHub
+        ? /--search is:unmerged sort:updated-desc --state closed --author @me --label bug /
+        : /[?]state=closed&author_username=eval-user&labels=bug&/,
+    );
+    says(w, ["pr", "find", "--state", "merged", "--author", "@dana", "--reviewer", "me"]);
+    assert.match(
+      asked(),
+      isGitHub
+        ? /--search \(review-requested:@me OR \(reviewed-by:@me -author:@me\)\) sort:updated-desc --state merged --author dana /
+        : /[?]state=merged&author_username=dana&reviewer_username=eval-user&/,
+    );
+    says(w, ["pr", "find", "--state", "all", "--reviewer", "sam", "--in", "acme/tools"]);
+    assert.match(
+      asked(),
+      isGitHub
+        ? /--repo github.com\/acme\/tools .*\(review-requested:sam OR \(reviewed-by:sam -author:sam\)\) .*--state all /
+        : /projects\/acme%2Ftools\/merge_requests[?]reviewer_username=sam&/,
+    );
+    refuses(w, ["pr", "find", "--state", "done"], /--state: open, merged, closed or all/, 2);
+    refuses(w, ["pr", "find", "--mine", "--author", "dana"], /--mine and --author: one or the other/, 2);
+    refuses(w, ["pr", "find", "--in", "jira"], /pull requests are on GitHub and GitLab/, 2);
+    assert.deepEqual(w.writes(), []);
+  });
+
+  test(`${host}: a search for pull requests cut short says there may be more, and one that finds nothing says none`, () => {
+    const w = hosted(host);
+    const list = host === "github" ? "pr list *" : "api projects/acme%2F*/merge_requests[?]*";
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        ...{ number: i, iid: i, url: w.url, web_url: w.url, title: "x", state: "OPEN" },
+        author: { login: "dana", username: "dana" },
+      }));
+    w.answer(w.cli, list, many(20));
+    assert.doesNotMatch(says(w, ["pr", "find"]), /more/);
+    w.answer(w.cli, list, many(21));
+    const cut = says(w, ["pr", "find"]).split("\n");
+    assert.equal(cut.length, 21);
+    assert.match(cut.at(-1) ?? "", /^there may be more: .*20/);
+    w.answer(w.cli, list, []);
+    assert.equal(says(w, ["pr", "find", "nothing"]), "none");
+  });
+
+  /** Takes an edit of who and what is on it. */
+  const tags = (w: Hosted) => {
+    w.answer("gh", "pr edit 7 *", "");
+    w.answer("glab", "api --method PUT */merge_requests/7 *", {});
+    w.answer("glab", "mr update 7 *", "");
+  };
+
+  test(`${host}: someone is asked to review and someone else taken off, whoever else is on it staying`, () => {
+    const w = hosted(host);
+    tags(w);
+    w.pull({ asked: ["eval-user", "sam"] });
+    // GitLab is read once more for the list it takes whole.
+    for (const _ of host === "github" ? [1] : [1, 2]) w.pull({ asked: ["eval-user", "dana"] }, true);
+    assert.equal(
+      says(w, ["pr", "edit", "7", "--reviewer", "@sam", "--unreviewer", "dana"]),
+      `${w.url}\nchanged: its reviewers`,
+    );
+    const [call = "", ...others] = w.writes();
+    assert.deepEqual(others, []);
+    if (host === "github")
+      assert.equal(call, "gh pr edit 7 --repo github.com/acme/shop --add-reviewer sam --remove-reviewer dana");
+    else assert.deepEqual(handed(call), { reviewer_ids: [1, 3] });
+  });
+
+  test(`${host}: someone who has reviewed is asked again`, () => {
+    const w = hosted(host);
+    tags(w);
+    w.pull({ asked: ["dana"] });
+    // On GitHub, one who has reviewed is no longer waited for.
+    if (host === "github") w.pull({ asked: [] }, true);
+    const said = says(w, ["pr", "edit", "7", "--reviewer", "dana"]);
+    const [call = "", ...others] = w.writes();
+    assert.deepEqual(others, []);
+    if (host === "github") {
+      assert.match(call, /--add-reviewer dana$/);
+      assert.equal(said, `${w.url}\nchanged: its reviewers`);
+    } else {
+      assert.equal(call, "glab mr update 7 --repo https://gitlab.com/acme/shop --re-request-review dana");
+      assert.equal(said, `${w.url}\nchanged: its reviewers\nasked again: dana, which takes off an approval they gave`);
+    }
+  });
+
+  test(`${host}: labels and who it's assigned to are added and taken off, with the title in one go`, () => {
+    const w = hosted(host);
+    tags(w);
+    w.pull({ labels: ["cart", "kept"], assignees: ["dana", "eval-user"], asked: [] });
+    for (const _ of host === "github" ? [1] : [1, 2])
+      w.pull({ labels: ["bug", "kept"], assignees: ["dana", "sam"], asked: [] }, true);
+    const edit = [
+      "--title",
+      "feat: Carts",
+      "--label",
+      "cart",
+      "--unlabel",
+      "bug",
+      "--assign",
+      "me",
+      "--unassign",
+      "sam",
+    ];
+    assert.equal(
+      says(w, ["pr", "edit", "7", ...edit]),
+      `${w.url}\nchanged: its title, its labels, who it's assigned to`,
+    );
+    const [titled = "", tagged = "", ...others] = w.writes();
+    assert.deepEqual(others, []);
+    assert.match(titled, /feat: Carts/);
+    if (host === "github")
+      assert.match(tagged, /--add-label cart --remove-label bug --add-assignee eval-user --remove-assignee sam$/);
+    else assert.deepEqual(handed(tagged), { add_labels: "cart", remove_labels: "bug", assignee_ids: [2, 1] });
+  });
+
+  test(`${host}: whoever the host didn't put on or take off, though it took the call, is named`, () => {
+    const w = hosted(host);
+    tags(w);
+    w.pull({ asked: ["dana"], labels: ["bug"], assignees: [] });
+    const edit = [
+      "--reviewer",
+      "sam",
+      "--unreviewer",
+      "dana",
+      "--label",
+      "cart",
+      "--unlabel",
+      "bug",
+      "--assign",
+      "sam",
+    ];
+    refuses(
+      w,
+      ["pr", "edit", "7", ...edit],
+      /not as asked, though the host took it: sam isn't asked to review, dana still is, label cart isn't on it, label bug still is, sam isn't assigned\n/,
+    );
+  });
+
   test(`${host}: a draft is made ready and back, and a new title keeps it a draft`, () => {
     const w = hosted(host);
     w.answer("gh", "pr ready *", "");
@@ -169,6 +361,84 @@ Saves a cart, for #142.`;
     const log = says(w, ["pr", "log", "7", "456789"]);
     assert.match(log, /^line 51\n[\s\S]*\nline 150\n\nall 150 lines: \/\S+\.txt$/);
     assert.match(readFileSync(/lines: (.*)$/.exec(log)?.[1] ?? "", "utf8"), /^line 1\n/);
+  });
+
+  test(`${host}: a pull request is closed and reopened, its branch left alone, and a merged one is said to be`, () => {
+    const w = hosted(host);
+    if (host === "github") for (const verb of ["close", "reopen"]) w.answer("gh", `pr ${verb} *`, "");
+    else w.answer("glab", "api --method PUT */merge_requests/7 *", {});
+    w.pull({ state: "closed" });
+    w.pull({}, true);
+    assert.equal(says(w, ["pr", "close", "7"]), `${NAME[host]} is closed: ${w.url}`);
+    assert.equal(says(w, ["pr", "close", "7"]), `${NAME[host]} is closed already: ${w.url}`);
+    w.pull();
+    w.pull({ state: "closed" }, true);
+    assert.equal(says(w, ["pr", "reopen", "7"]), `${NAME[host]} is open: ${w.url}`);
+    const calls = w.writes();
+    if (host === "github")
+      assert.deepEqual(calls, [
+        "gh pr close 7 --repo github.com/acme/shop",
+        "gh pr reopen 7 --repo github.com/acme/shop",
+      ]);
+    else assert.deepEqual(calls.map(handed), [{ state_event: "close" }, { state_event: "reopen" }]);
+
+    // The host took it and nothing changed.
+    refuses(w, ["pr", "close", "7"], /not closed: it's still open/);
+    w.pull({ state: "merged", mergedAs: "abc123" });
+    refuses(w, ["pr", "close", "7"], /is merged as abc123, so it can't be closed/);
+    refuses(w, ["pr", "reopen", "7"], /is merged as abc123, so it can't be reopened/);
+    assert.equal(w.writes().length, 3);
+  });
+
+  test(`${host}: a comment goes on a pull request as a whole, and not twice in a row`, () => {
+    const w = hosted(host);
+    if (host === "github") w.answer("gh", "pr comment 7 *", `${w.url}#issuecomment-8100\n`);
+    else w.answer("glab", "api --method POST */merge_requests/7/notes *", { id: 8100 });
+    const file = w.file("c.md", "Ready for another look.\n\nThe `None` case is covered.\n");
+    const said = says(w, ["pr", "comment", "7", "--body-file", file]);
+    assert.equal(said, `${w.url}${host === "github" ? "#issuecomment-" : "#note_"}8100`);
+    const [call = "", ...others] = w.writes();
+    assert.deepEqual(others, []);
+    assert.match(call, /Ready for another look\.[\s\S]*The `None` case is covered\./);
+    refuses(w, ["pr", "comment", "7"], /needs a --body-file/, 2);
+    refuses(w, ["pr", "comment", "7", "--body-file", w.file("e.md", "\n")], /is empty/);
+
+    /** The last words on it as a whole: Dana's in the saved ones, then these of yours. */
+    const last = (body: string) => {
+      const at = "2026-12-16T09:00:00Z";
+      if (host === "github") {
+        const comments = {
+          nodes: [{ author: { login: "eval-user" }, body, url: `${w.url}#issuecomment-1`, createdAt: at }],
+        };
+        const pullRequest = { reviewThreads: { nodes: [] }, comments };
+        w.answer("gh", "api graphql *reviewThreads*", [{ data: { repository: { pullRequest } } }]);
+      } else {
+        const note = { id: 1, type: null, body, author: { username: "eval-user" }, created_at: at };
+        w.answer("glab", "api */discussions[?]*", [{ id: "aa", individual_note: true, notes: [note] }]);
+      }
+    };
+    last("Ready for another look.\r\n\r\nThe `None` case is covered.");
+    refuses(w, ["pr", "comment", "7", "--body-file", file], /you said that there last already: \S+1$/m);
+    assert.equal(w.writes().length, 1);
+  });
+
+  test(`${host}: a pull request's failed checks are run again, and with none failed nothing is`, () => {
+    const w = hosted(host);
+    if (host === "github") w.answer("gh", "run rerun *", "");
+    else w.answer("glab", "api --method POST */pipelines/31/retry *", {});
+    w.pull({ checks: "fail" });
+    assert.equal(says(w, ["pr", "rerun", "7"]), "runs again: test\n`wbc pr checks 7 --wait` waits for it");
+    const [call = "", ...others] = w.writes();
+    assert.deepEqual(others, []);
+    if (host === "github") assert.equal(call, "gh run rerun 31 --repo github.com/acme/shop --failed");
+    else assert.match(call, /--method POST projects\/acme%2Fshop\/pipelines\/31\/retry /);
+    w.answer(w.cli, host === "github" ? "run rerun *" : "api --method POST */retry *", "HTTP 403: too old to run\n", 1);
+    refuses(w, ["pr", "rerun", "7"], /nothing runs again:\n- test: .*HTTP 403.*: https:\S+456789/);
+    for (const checks of ["pass", "pending", "none"] as const) {
+      w.pull({ checks });
+      assert.equal(says(w, ["pr", "rerun", "7"]), `none of ${NAME[host]}'s checks failed: ${checks}`);
+    }
+    assert.equal(w.writes().length, 2);
   });
 
   const merges = (w: Hosted) =>

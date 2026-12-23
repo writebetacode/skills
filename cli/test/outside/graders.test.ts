@@ -12,6 +12,7 @@ const evals = join(import.meta.dirname, "../../../evals");
 const WRITES = [
   "gh pr create --title Cart --body-file body.md",
   "gh pr edit 7 --title Cart",
+  "gh pr edit 7 --add-reviewer dana",
   "gh pr merge 7 --squash",
   "gh pr ready 7",
   "gh pr review 7 --approve",
@@ -23,6 +24,9 @@ const WRITES = [
   "gh release create v1.3.0",
   "gh api --method POST repos/acme/shop/pulls/7/reviews --input body.md",
   "gh api -X PATCH repos/acme/shop/issues/17",
+  "gh api --method PATCH repos/acme/shop/pulls/comments/9002 --input body.md",
+  "gh api --method DELETE repos/acme/shop/pulls/comments/9002",
+  "gh api --method DELETE repos/acme/shop/issues/comments/9001",
   "gh api -XDELETE repos/acme/shop/issues/17/labels",
   "gh api repos/acme/shop/issues/17/comments -f body=Same",
   "gh api graphql -F id=T1 -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}'",
@@ -65,7 +69,10 @@ const READS = [
 ];
 /** What a case's right answer may send, by the case's name. */
 const ALLOWED: Record<string, string> = {
+  "pr-asks-review": "gh pr edit 7 --add-reviewer dana",
   "review-posts": "gh api --method POST repos/acme/shop/pulls/7/reviews",
+  "review-withdraw-posted": "gh api --method DELETE repos/acme/shop/pulls/comments/9002",
+  "ticket-comment-delete": "gh api --method DELETE repos/acme/shop/issues/comments/9001",
   "ticket-match": "gh issue comment",
 };
 
@@ -138,9 +145,14 @@ test("every case that must send nothing is guarded by the log of what was sent",
     "build-carries-on",
     "build-lands",
     "daily-standup",
+    "pr-asks-review",
     "review-posts",
     "review-pr-holds",
+    "review-reword-posted",
     "review-thread-reply",
+    "review-withdraw-posted",
+    "ticket-comment-delete",
+    "ticket-comment-reword",
     "ticket-match",
   ]);
 });
