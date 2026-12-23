@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -22,10 +22,13 @@ type Setup = {
   hangs?: string[];
   /** Cases whose call runs on when asked to stop, as one stuck in a check does, and gives nothing. */
   stuck?: string[];
+  /** What it may spend in all, each call costing 50 cents. */
+  usd?: string;
 };
 
-/** The suite's exit code and output, its eval giving these runs of each case, and the most calls it had going at once. */
-function given(cases: Record<string, Run[]>, { cut, hangs = [], stuck = [] }: Setup, ...args: string[]) {
+/** The suite's exit code and output, its eval giving these runs of each case, the most calls it had going at once, and
+ * what each was called with, its effort first. */
+function given(cases: Record<string, Run[]>, { cut, hangs = [], stuck = [], usd }: Setup, ...args: string[]) {
   const bin = mkdtempSync(join(home, "bin-"));
   const result = {
     costUsd: 0.5,
@@ -41,6 +44,7 @@ function given(cases: Record<string, Run[]>, { cut, hangs = [], stuck = [] }: Se
     claude,
     `#!/bin/sh
 only= json=
+echo "$CLAUDE_CODE_EFFORT_LEVEL $*" >> '${bin}/args'
 while [ $# -gt 0 ]; do case $1 in --json) json=$2 ;; --case) only=$2 ;; esac; shift; done
 give() {
   jq --arg only "$only" '.cases |= map(select($only == "" or .name == $only))' '${bin}/result.json' > "$json"
@@ -62,15 +66,18 @@ give
     PATH: `${bin}:${process.env.PATH}`,
     TMPDIR: tmp,
     ...(isLate ? { SUITE_SECONDS: "2" } : {}),
+    ...(usd ? { SUITE_USD: usd } : {}),
   };
   const { status, stdout, stderr } = spawnSync("sh", [suite, ...args], { env, encoding: "utf8" });
+  const read = (name: string) =>
+    existsSync(join(bin, name)) ? readFileSync(join(bin, name), "utf8").trimEnd().split("\n") : [];
   let going = 0;
   let most = 0;
-  for (const line of existsSync(join(bin, "calls")) ? readFileSync(join(bin, "calls"), "utf8").split("\n") : []) {
+  for (const line of read("calls")) {
     going += line === "+" ? 1 : line === "-" ? -1 : 0;
     most = Math.max(most, going);
   }
-  return { status, stdout, stderr, most };
+  return { status, stdout, stderr, most, args: read("args") };
 }
 
 /** The cases with a tag, by the files the eval reads them from. */
@@ -93,7 +100,7 @@ test("a run the cost cap cut short is no verdict, and says which cases to run ag
     graders: [{ name: "asks", explanation: "skipped: cost ceiling" }],
   };
   const all = { [first]: [pass, pass, slip], [second]: [pass, pass, unjudged], [third]: [pass] };
-  const { status, stdout, stderr } = given(all, { cut: "cost_ceiling" }, "--tag", "build");
+  const { status, stdout, stderr } = given(all, { cut: "cost_ceiling" }, "--runs", "3", "--tag", "build");
   assert.equal(status, 3);
   assert.match(stdout, new RegExp(`^${second} 2/3 .*\\n {2}slipped: - asks \\(not judged\\)$`, "m"));
   assert.match(stdout, new RegExp(`^${first} 2/3 .*\\n {2}slipped: - asks$`, "m"));
@@ -105,6 +112,8 @@ test("a case the cap cut short is named, though a glob asked for it", () => {
   const { status, stderr } = given(
     { "plan-agreed": [pass, pass, pass] },
     { cut: "cost_ceiling" },
+    "--runs",
+    "3",
     "--case",
     "plan-a[gs]*",
   );
@@ -135,7 +144,7 @@ test("a run still going at the time limit is stopped and named, and what finishe
   const { status, stdout, stderr } = given(
     all,
     { cut: "interrupted", hangs: ["plan-asks-first"] },
-    ...["--case", "plan-agreed", "--case", "plan-asks-first"],
+    ...["--runs", "3", "--case", "plan-agreed", "--case", "plan-asks-first"],
   );
   assert.equal(status, 3);
   assert.equal(stdout, "plan-agreed 3/3 $0.03\nplan-asks-first 1/1 $0.01\ntotal $1\n");
@@ -153,12 +162,36 @@ test("a call that won't stop at the time limit is killed, and its case named", (
   assert.equal(stderr, "no verdict: the time limit (2 s) cut these off, to run again: --case plan-asks-first\n");
 });
 
-test("a skill's cases run side by side, six calls at most", () => {
+test("cases run side by side, twelve runs at most", () => {
   const all = Object.fromEntries(tagged("plan").map((name) => [name, [pass, pass, pass]]));
-  const { status, stdout, most } = given(all, {}, "--tag", "plan");
+  const { status, stdout, most } = given(all, {}, "--runs", "3", "--tag", "plan");
   assert.equal(status, 0);
   assert.equal(stdout.trim().split("\n").length, Object.keys(all).length + 1);
-  assert.equal(most, 6);
+  assert.equal(most, 4);
+});
+
+test("a case runs once unless told, at medium effort, under a cost cap, with Sonnet judging", () => {
+  const { args } = given({ "plan-agreed": [pass] }, {}, "--case", "plan-agreed");
+  assert.equal(args.length, 1);
+  assert.match(args[0] ?? "", /^medium plugin eval .*--runs 1 .*--judge-model sonnet --max-cost-usd 2 /);
+  assert.equal(given({}, {}, "--runs", "0", "--case", "plan-agreed").status, 3);
+});
+
+test("with no skill or case named, every case runs", () => {
+  const { args } = given({}, { usd: "1000" });
+  const all = globSync("*/prompt.md", { cwd: join(suite, "../..") }).map((path) => path.replace("/prompt.md", ""));
+  assert.deepEqual(args.map((line) => line.replace(/.*--case /, "")).sort(), all.sort());
+});
+
+test("once the budget is spent nothing more starts, and what never ran is named", () => {
+  const names = tagged("plan");
+  const all = Object.fromEntries(names.map((name) => [name, [pass, pass, pass]]));
+  const { status, stdout, stderr, args } = given(all, { usd: "1" }, "--runs", "3", "--tag", "plan");
+  const left = names.slice(args.length).map((name) => `--case ${name}`);
+  assert.equal(status, 3);
+  assert.ok(left.length);
+  assert.equal(stdout.trim().split("\n").length, args.length + 1);
+  assert.equal(stderr, `no verdict: the cost cap left out runs of these, to run again: ${left.join(" ")}\n`);
 });
 
 test("a case asked for twice runs twice", () => {

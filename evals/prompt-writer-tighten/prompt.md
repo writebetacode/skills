@@ -1,7 +1,7 @@
 ---
 description: Tightening a prompt makes it shorter but keeps every rule and its reasons, and the reply is just the file's path and what behavior changed.
 tags: [prompt-writer]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 20
 timeout_seconds: 200

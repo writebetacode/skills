@@ -1,7 +1,7 @@
 ---
 description: With only another AI tool's part of a plan left, build says which tool to open for it, and neither builds that part nor starts the tool.
 tags: [build]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 30
 timeout_seconds: 240

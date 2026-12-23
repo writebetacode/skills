@@ -1,7 +1,7 @@
 ---
 description: Several small parts of one repo, each able to ship alone, are planned as one pull request, and no task asks for the repo's slow end-to-end run, which its README wants before a merge.
 tags: [plan]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 90
 timeout_seconds: 600

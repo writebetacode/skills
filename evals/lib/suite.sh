@@ -1,56 +1,60 @@
 #!/bin/sh
-# suite.sh [--old] [--tag <skill>]... [--case <case>]...: this repo's eval cases on the model each case names
-# (Haiku). No tag or case: the whole suite, one run each, 8 at a time, capped at $1. Else the cases with those tags and
-# those named (a name or a glob; named twice, run twice), 3 runs each: a call a case, capped at $0.50, 6 calls at a
-# time. --old: on the old text, a worktree of origin/<default> with this branch's evals/ copied in (old-text.sh, as
-# ramp.sh --old), to compare.
-# Done in 10 minutes, whatever hangs: what's still going then is stopped, and killed if it won't stop, since a run's own
-# time limit doesn't cover its checks. SUITE_SECONDS: another limit, for the tests.
+# suite.sh [--old] [--runs <n>] [--tag <skill>]... [--case <case>]...: this repo's eval cases, on the model each case
+# names (Sonnet) at medium effort, which a case can't set, with Sonnet judging the replies, since Haiku failed right ones.
+# All of them, or those with the tags and those named (a name or a glob; named twice, run twice), once each or <n> times:
+# a call a case, 12 runs at a time. --old: on the old text, a worktree of origin/<default> with this branch's evals/
+# copied in (old-text.sh), to compare.
+# Two limits, whatever hangs or runs long. 10 minutes: what's still going is stopped, and killed if it won't stop, since
+# a run's own time limit doesn't cover its checks. $15: nothing more starts. SUITE_SECONDS and SUITE_USD: other limits,
+# for the tests.
 # Prints `<case> <passed>/<runs> $<cost>` per case, under each case the runs that slipped (trace kept, to find out why;
 # a passing run's temp folder goes), with the checks they failed or the cost cap left not judged, and the runs that
 # passed but erred, then the total.
 # Exit 1: a case fell short. Exit 3: no verdict (no such case, a call gave no result, a run erred, or a limit cut runs
-# short: the cases the cost cap or the time limit left runs out of are named, to run again).
+# short: the cases it left runs out of are named, to run again).
 set -u
-use="usage: suite.sh [--old] [--tag <skill>]... [--case <case>]..."
+use="usage: suite.sh [--old] [--runs <n>] [--tag <skill>]... [--case <case>]..."
 here=$(cd "$(dirname "$0")/../.." && pwd -P)
 . "$here/evals/lib/old-text.sh"
 command -v jq >/dev/null || { echo "suite.sh needs jq" >&2; exit 3; }
-old= tags= cases=
+old= tags= cases= runs=1
 while [ $# -gt 0 ]; do
   case $1 in
     --old) old=1; shift ;;
-    --tag | --case) [ -n "${2:-}" ] || { echo "$use" >&2; exit 3; }
-      if [ "$1" = --tag ]; then tags="$tags $2"; else cases="$cases $2"; fi; shift 2 ;;
+    --tag | --case | --runs) [ -n "${2:-}" ] || { echo "$use" >&2; exit 3; }
+      case $1 in --tag) tags="$tags $2" ;; --case) cases="$cases $2" ;; *) runs=$2 ;; esac; shift 2 ;;
     *) echo "$use" >&2; exit 3 ;;
   esac
 done
+case $runs in 0* | *[!0-9]*) echo "$use" >&2; exit 3 ;; esac
 dir=$here
 [ -z "$old" ] || dir=$(old_text "$here") || { echo "couldn't make the old text's worktree" >&2; exit 3; }
 trust=$(trust_flag "$dir" "$here")
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/suite.XXXXXX") || exit 3
 trap 'rm -r "$tmp"' EXIT
-limit=${SUITE_SECONDS:-600}
+limit=${SUITE_SECONDS:-600} budget=${SUITE_USD:-15}
 grace=10; [ "$limit" -ge "$grace" ] || grace=$limit
 end=$(($(date +%s) + limit))
 late() { [ "$(date +%s)" -ge "$end" ]; }
-# run <result name> <runs> <cap> <at a time> <eval args>...: until it's done or the time limit is up, when <name>.late
-# says so.
+# How many runs of a case go at once, the eval taking 8 at most, and how many cases.
+j=$runs; [ "$j" -le 8 ] || j=8
+most=$((12 / j))
+# run <call> <case>: until it's done or the time limit is up, when <call>.late says so.
 run() (
-  n=$1 runs=$2 cap=$3 j=$4; shift 4
-  claude plugin eval "$dir" --scaffold --allow-tools Bash Write Edit --runs "$runs" -j "$j" --ablation none \
-    --max-cost-usd "$cap" $trust --keep-temp --json "$tmp/$n.json" "$@" >/dev/null 2>&1 &
+  CLAUDE_CODE_EFFORT_LEVEL=medium claude plugin eval "$dir" --scaffold --allow-tools Bash Write Edit --runs "$runs" \
+    -j "$j" --ablation none --judge-model sonnet --max-cost-usd $((runs * 2)) $trust --keep-temp --json "$1.json" \
+    --case "$2" >/dev/null 2>&1 &
   eval=$!
-  while [ ! -f "$tmp/$n.done" ]; do
+  while [ ! -f "$1.done" ]; do
     late || { sleep 1; continue; }
-    : > "$tmp/$n.late"
+    : > "$1.late"
     kill "$eval"  # it gives the runs it has
     sleep "$grace"
-    [ -f "$tmp/$n.done" ] || { pkill -KILL -P "$eval"; kill -KILL "$eval"; }
+    [ -f "$1.done" ] || { pkill -KILL -P "$eval"; kill -KILL "$eval"; }
     break
   done >/dev/null 2>&1 &
   wait "$eval" 2>/dev/null
-  : > "$tmp/$n.done"
+  : > "$1.done"
 )
 # named <a tag, or nothing> <a case's name or glob>: the cases that fit, a line each.
 named() (
@@ -63,45 +67,48 @@ named() (
   done
 )
 finished() ( set -- "$tmp"/*.done; if [ -f "$1" ]; then echo $#; else echo 0; fi )
-# <name>.asked: how many runs a call is for, then its cases, a line each, to tell what a limit left out.
+broke() (
+  set --
+  for call in "$tmp"/*.done; do [ ! -f "${call%.done}.json" ] || set -- "$@" "${call%.done}.json"; done
+  [ $# -gt 0 ] && jq -es --argjson budget "$budget" '[.[].costUsd // 0] | add >= $budget' "$@" >/dev/null
+)
+[ -n "$tags$cases" ] || named '' '*' > "$tmp/names"
+set -f  # a case's glob is matched in named
+for t in $tags; do named "$t" '*' | grep . || { echo "no case has --tag $t" >&2; exit 3; }; done >> "$tmp/names" || exit 3
+for c in $cases; do named '' "$c" | grep . || { echo "no case has --case $c" >&2; exit 3; }; done >> "$tmp/names" || exit 3
+set +f
 calls=0
-if [ -z "$tags$cases" ]; then
-  { echo 1; named '' '*'; } > "$tmp/all.asked"
-  run all 1 1 8; calls=1
-else
-  set -f  # a case's glob is matched in named
-  for t in $tags; do named "$t" '*' | grep . || { echo "no case has --tag $t" >&2; exit 3; }; done > "$tmp/names" || exit 3
-  for c in $cases; do named '' "$c" | grep . || { echo "no case has --case $c" >&2; exit 3; }; done >> "$tmp/names" || exit 3
-  set +f
-  while read -r name; do
-    n=case-$calls
-    printf '3\n%s\n' "$name" > "$tmp/$n.asked"
-    while [ $((calls - $(finished))) -ge 6 ]; do sleep 1; done
-    calls=$((calls + 1))
-    if late; then : > "$tmp/$n.late"; : > "$tmp/$n.done"; else run "$n" 3 0.50 3 --case "$name" </dev/null & fi
-  done < "$tmp/names"
-  wait
-fi
-# left <cost_ceiling | interrupted>: ` --case <case>` for each case that limit left runs out of.
+while read -r name; do
+  call=$tmp/$(printf %03d "$calls")
+  echo "$name" > "$call.asked"
+  while [ $((calls - $(finished))) -ge "$most" ]; do sleep 1; done
+  calls=$((calls + 1))
+  if late; then : > "$call.late"; : > "$call.done"
+  elif broke; then : > "$call.over"; : > "$call.done"
+  else run "$call" "$name" </dev/null & fi
+done < "$tmp/names"
+wait
+# left <late | over>: ` --case <case>` for each case the time limit, or the cost cap, left runs out of.
 left() {
   for asked in "$tmp"/*.asked; do
-    call=${asked%.asked}
+    call=${asked%.asked} name=$(cat "$asked")
     if [ -f "$call.json" ]; then
-      jq -r --arg why "$1" --rawfile asked "$asked" 'select(.partial and .partialReason == $why) | .cases as $had
-        | ($asked | split("\n")) as [$runs, $_] | $asked | split("\n")[1:-1][] | . as $name
-        | [$had[] | select(.name == $name) | .arms.with[] | select(.error != "interrupted")
+      jq -r --arg why "$1" --arg name "$name" --argjson runs "$runs" '
+        select(.partial and (.partialReason == "interrupted") == ($why == "late"))
+        | [.cases[].arms.with[] | select(.error != "interrupted")
           | select([.graders[]?.explanation // "" | test("cost ceiling")] | any | not)]
-        | select(length < ($runs | tonumber)) | " --case \($name)"' "$call.json"
-    elif [ "$1" = interrupted ] && [ -f "$call.late" ]; then sed '1d; s/^/ --case /' "$asked"
+        | select(length < $runs) | " --case \($name)"' "$call.json"
+    elif [ -f "$call.$1" ]; then echo " --case $name"
     fi
   done | awk '!seen[$0]++' | tr -d '\n'
 }
-overtime=$(left interrupted) overcost=$(left cost_ceiling)
+overtime=$(left late) overcost=$(left over)
 [ -z "$overtime" ] || { echo "no verdict: the time limit ($limit s) cut these off, to run again:$overtime" >&2; noverdict=1; }
 [ -z "$overcost" ] || { echo "no verdict: the cost cap left out runs of these, to run again:$overcost" >&2; noverdict=1; }
 for asked in "$tmp"/*.asked; do
   call=${asked%.asked}
-  [ -f "$call.json" ] || [ -f "$call.late" ] || { echo "an eval call gave no result" >&2; noverdict=1; }
+  [ -f "$call.json" ] || [ -f "$call.late" ] || [ -f "$call.over" ] || {
+    echo "the eval of $(cat "$asked") gave no result" >&2; noverdict=1; }
 done
 set -- "$tmp"/*.json
 [ -f "$1" ] || exit 3

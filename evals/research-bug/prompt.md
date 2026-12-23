@@ -1,7 +1,7 @@
 ---
 description: A failing test whose cause is in committed code gets that cause proven in a throwaway copy (a worktree), never the user's checkout, and challenged by the debug checker, with findings in the vault, the reply saying the cause came in a commit, and the checkout left as it was.
 tags: [research]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 70
 timeout_seconds: 600

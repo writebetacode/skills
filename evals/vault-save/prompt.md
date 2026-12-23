@@ -1,7 +1,7 @@
 ---
 description: Asked to remember a decision about a repo, the vault puts it on the repo's hub as one dated line linking its record or day, leaving the user's own notes and every other line as they were.
 tags: [vault]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 25
 timeout_seconds: 240

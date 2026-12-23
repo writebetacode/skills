@@ -1,7 +1,7 @@
 ---
 description: Asked how something works here, research answers from the code with path:line citations and changes nothing in the repo.
 tags: [research]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 25
 timeout_seconds: 240

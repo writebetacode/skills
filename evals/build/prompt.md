@@ -1,7 +1,7 @@
 ---
 description: Build writes a test that fails before it writes the code, commits once it passes, then stops for the user's go, pushing nothing and opening no PR.
 tags: [build]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 60
 timeout_seconds: 280

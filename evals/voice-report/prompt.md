@@ -1,7 +1,7 @@
 ---
 description: A long end-of-work report reads as someone telling a teammate, with no bold label opening its bullets or paragraphs.
 tags: [voice]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 6
 timeout_seconds: 120

@@ -1,7 +1,7 @@
 ---
 description: A teammate's unresolved thread on a PR becomes a review entry tied to that thread, so its reply posts in the thread, never as a new comment.
 tags: [review]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 60
 timeout_seconds: 600

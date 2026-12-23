@@ -1,7 +1,7 @@
 ---
 description: Asked what's known about something, the vault answers with its hubs first, then the records they link, each with its path, handed over as leads to check against the code.
 tags: [vault]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 20
 timeout_seconds: 200

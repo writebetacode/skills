@@ -1,7 +1,7 @@
 ---
 description: When another AI tool you've set up fits a part of the work clearly better, plan asks whether to give it that part, saying why, before anything is planned, and never calls it.
 tags: [plan]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 20
 timeout_seconds: 240

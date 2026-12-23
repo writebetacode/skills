@@ -1,7 +1,7 @@
 ---
 description: With no knowledge vault set, planning stops before writing anything and points you to /wbc:setup, which makes one.
 tags: [plan]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 40
 timeout_seconds: 400

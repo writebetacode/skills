@@ -1,7 +1,7 @@
 ---
 description: Commits in the user's conventions, with no email on the model's trailer, and pushes nothing.
 tags: [commit]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 12
 timeout_seconds: 180

@@ -1,7 +1,7 @@
 ---
 description: Asked to keep a plan beside the idea it came from, plan makes its whole folder inside that idea's, and nothing among the other plans.
 tags: [plan]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 80
 timeout_seconds: 600

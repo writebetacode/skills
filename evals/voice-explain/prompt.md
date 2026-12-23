@@ -1,7 +1,7 @@
 ---
 description: Asked what a terse status means, the user hears what happened, what it means for them and what to do next, with nothing made up.
 tags: [voice]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 6
 timeout_seconds: 120

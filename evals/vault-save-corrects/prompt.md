@@ -1,7 +1,7 @@
 ---
 description: Told a fact that overturns a line on a hub, the vault corrects that line in place and keeps its old wording, word for word, in the history the hub links to.
 tags: [vault]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 25
 timeout_seconds: 240

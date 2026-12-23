@@ -1,7 +1,7 @@
 ---
 description: A save onto a hub that has grown long also condenses it, the merged pull request and the finished plan going to its history while what they changed, every decision and the user's own line stay.
 tags: [vault]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 25
 timeout_seconds: 240

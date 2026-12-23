@@ -1,7 +1,7 @@
 ---
 description: In a session whose app says to write any plan into its own file, the line setup keeps in the user's global CLAUDE.md still gets them the plan skill, and that file is left alone.
 tags: [plan]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 12
 timeout_seconds: 180

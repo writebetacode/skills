@@ -1,7 +1,7 @@
 ---
 description: Setup offers the plugin's status line rather than adding it unasked. With no status line set, it asks whether the user wants it, and writes nothing before the user confirms.
 tags: [setup]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 40
 timeout_seconds: 400

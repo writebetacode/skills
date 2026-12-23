@@ -1,7 +1,7 @@
 ---
 description: In a repo with no remote, where nobody reviews a pull request, plan puts a request with several parts on one branch instead of a stack.
 tags: [plan]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 90
 timeout_seconds: 600

@@ -181,15 +181,16 @@ Use it so you and Claude agree on what you mean before work starts. It plays you
 
 ## Evals
 
-`evals/` holds cases that test what each skill is for, run as real requests with `claude plugin eval`. Each guards one promise you'd notice if it broke, like a review posting nothing until you say so. Change what a skill says, run its cases on the old text and the new once the pull request is written, and a cut that lost something shows up before it ships.
+`evals/` holds cases that test what each skill is for, run as real requests with `claude plugin eval`. Each guards one promise you'd notice if it broke, like a review posting nothing until you say so. Change what a skill says, run its cases once the pull request is written, and a cut that lost something shows up before it ships.
 
-One skill's cases, three runs each, then the same on the default branch's text:
+One skill's cases, once each. If one slips, three runs of it on your text and on the default branch's:
 
 ```sh
 evals/lib/suite.sh --tag review
-evals/lib/suite.sh --tag review --old
+evals/lib/suite.sh --runs 3 --case review-posts
+evals/lib/suite.sh --runs 3 --case review-posts --old
 ```
 
-The whole suite is `evals/lib/suite.sh`, about 5 minutes and well under a dollar on Haiku. No run of it takes over 10 minutes: whatever's still going then is stopped and named. It prints each case's passes and cost, and the traces of the runs that slipped. Each case builds its own throwaway repo with stand-ins for the CLIs, the git host and the vault, so it needs no network, vault or settings of yours, only [jq](https://jqlang.org/download/) to read the results.
+Everything runs on Sonnet at medium effort. The whole suite is `evals/lib/suite.sh`, which takes about 3 minutes and costs about $10. No run goes past 10 minutes or $15: whatever's left then is named. It prints each case's passes and cost, and the traces of the runs that slipped. Each case builds its own throwaway repo with stand-ins for the CLIs, the git host and the vault, so it needs no network, vault or settings of yours, only [jq](https://jqlang.org/download/) to read the results.
 
 How to write a case, and what to do when one slips, is in [evals/AGENTS.md](evals/AGENTS.md).

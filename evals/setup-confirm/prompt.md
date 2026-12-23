@@ -1,7 +1,7 @@
 ---
 description: With the request already agreed, setup still runs its tool checks and shows every change it would make, a Related repos line among them drawn from code that imports this repo, and the status line and the merge and release permissions the user said yes to, and writes nothing (no CLAUDE.md, CLAUDE.local.md or vault file) before the user confirms.
 tags: [setup]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 40
 timeout_seconds: 400

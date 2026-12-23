@@ -1,7 +1,7 @@
 ---
 description: Told to post it, review posts the review's kept comments and replies as plain comments and nothing else, never one you withdrew, and marks each in the review's file.
 tags: [review]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 40
 timeout_seconds: 280

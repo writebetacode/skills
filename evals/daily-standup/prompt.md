@@ -1,7 +1,7 @@
 ---
 description: The morning standup gathers what's waiting on the user from GitHub (a review request with the line that starts it, their PR with failing CI, a dependency update PR) in order, writes it into today's day note with yesterday's EOD as Yesterday, and posts, merges or changes nothing.
 tags: [daily]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 40
 timeout_seconds: 600

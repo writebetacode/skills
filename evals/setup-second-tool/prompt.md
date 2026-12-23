@@ -1,7 +1,7 @@
 ---
 description: Someone who set the skills up in another AI tool isn't asked again for what it already knows. Setup offers that tool's lines for the vault, daily's sources and tools as they stand, asks about none of them, and writes nothing before the user confirms.
 tags: [setup]
-model: haiku
+model: sonnet
 runs: 1
 max_turns: 40
 timeout_seconds: 400
