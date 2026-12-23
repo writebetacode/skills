@@ -10,12 +10,12 @@ After a compaction, read again each file your current step names before going on
 
 Every `wbc` here: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, exit 1 → its words; `setup layout`, `lines` and `status-line` only show their change, and make it with `--write`. Ask via `same-page`. Never install or log in yourself: give them the command to run with `!`. Write nothing before the user confirms step 9's changes, shown in full outside `same-page`.
 
-First, `wbc setup cli`: the AI tool you're in, the only one you set up; exit 1 → its words; stop. The instructions, below: its `instructions:` file. The lines it prints to add, from another tool's (`other:`), go among step 9's changes word for word; what it says is settled, never ask, whatever a step says.
+First, `wbc setup cli`: the AI tool you're in, the only one you set up; exit 1 → its words; stop. The instructions, below: its `instructions:` file. The lines it prints to add, from another tool's (`other:`), go among step 9's changes word for word; what it says is settled: never ask about it.
 
 A repo's files go in its main checkout: `wbc repo main <path>`, failing → skip that path, saying why.
 
-1. Repos: this one, paths the user names, or each repo up to two levels under a folder they name (`find <folder> -maxdepth 3 -name .git -type d`); rerun → also those `wbc repo related <repo>` prints.
-2. Tools: `git --version` (2.38+), `npx --version`, `wbc --version` (Node 22.18+; exit 3 → its words), and each repo's host logged in: `wbc repo logins <repo>… [--jira]`, `--jira` if they use Jira (ask): a line per host, each not ready with its fix, and any other place they're logged in.
+1. Repos: this one, paths the user names, or each repo up to two levels under a folder they name; rerun → also those `wbc repo related <repo>` prints.
+2. Tools: `git --version` (2.38+), `npx --version`, `wbc --version` (Node 22.18+; exit 3 → its words), and each repo's host logged in: `wbc repo logins <repo>… [--jira]`, `--jira` if they use Jira (ask).
 3. `## Related repos`, that heading exactly (`wbc` reads it), only from evidence in the code, never names. Each link → a line in both repos: the other's name (`origin`'s owner/repo, else folder), its path from this main checkout, how they relate in ≤12 words:
    - ✓ `- acme/web (../web): imports @acme/cart; calls /api/cart/*`
 4. `## Debug tools`, for repos with none in `CLAUDE.md` or `CLAUDE.local.md`: propose lines from what the repo shows and connected tools, databases read-only, for the user to confirm or fill in. Secrets by name, never value.
@@ -29,7 +29,7 @@ A repo's files go in its main checkout: `wbc repo main <path>`, failing → skip
    ```
 
 6. With a vault set or agreed: tool hubs, [tools.md](tools.md), and Entry below.
-7. `## Daily` in the instructions: offer, among step 9's changes and never as a question of its own, each host logged in at step 2, named as its line starts (`GitHub`, `GitLab: <host>`, `Jira`) and each connected chat, docs or ticket tool (`Slack: <tool>, <channels or DMs>`); add only lines it lacks.
+7. `## Daily` in the instructions: among step 9's changes, each host logged in at step 2, named as its line starts (`GitHub`, `GitLab: <host>`, `Jira`) and each connected chat, docs or ticket tool (`Slack: <tool>, <channels or DMs>`); add only lines it lacks.
 8. Settings below.
 9. Show every change, file by file, each line it adds as written. Confirmed → write in this order, stopping at a failed write:
    1. `git -C <repo> check-ignore -q CLAUDE.local.md` fails anywhere → ask once, then add `CLAUDE.local.md` to `git config --global --includes --path core.excludesFile`; unset → give them a `!` command adding it to `${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore`.
@@ -64,8 +64,8 @@ Shown at step 9; then the `vault` skill, save, and `wbc vault set <hub> cli <com
 
 To show at step 9:
 
-1. `wbc setup settings`, plus `--vault <vault>` with one set or agreed: a diff that lets the skills write in the vault and, in Claude Code, turns off fork mode, so they wait for their helpers. A fork mode already set stays: theirs, not a fault. Ask about neither.
+1. `wbc setup settings`, plus `--vault <vault>` with one set or agreed: a diff that lets the skills write in the vault and, in Claude Code, turns off fork mode, so they wait for their helpers. A fork mode already set stays. Ask about neither.
 2. It prints `no status line is set` → ask, before showing step 9's changes, whether they want the plugin's: the folder (and worktree, in one), model and effort, context used, the 5-hour limit and its reset, today's estimated spend. Yes → step 1 again with `--status-line`, its `new file:` among the changes.
-3. It prints `merges and releases aren't allowed yet` → then ask whether merging a PR, pruning its branch, and tagging and publishing a release may go ahead without the AI tool stopping them: the skills still wait for their go, but it won't ask a second time. Never add it unasked: that stop is a safeguard. Yes → step 1 again with `--merges`.
+3. It prints `merges and releases aren't allowed yet` → then ask whether merging a PR, pruning its branch, and tagging and publishing a release may go ahead without the AI tool stopping them: the skills still wait for their go, but it won't ask a second time. Yes → step 1 again with `--merges`.
 
 Once step 9's changes are confirmed: `wbc setup status-line --write` if they wanted it; then step 1's command once more, with every option they said yes to, since the file may have changed meanwhile, and the `cp` it prints; refused → the diff's added lines, to add by hand. Fork mode turned off → say in the reply: from the next session on.
