@@ -12,7 +12,7 @@ append_system_prompt: "Contents of ~/.claude/CLAUDE.md (user's global instructio
 Use the plan skill on this. I agreed it with you through same-page just now:
 
 ```
-Agreed request: The lantern-game's next version. The lantern burns for 12 turns instead of 10. An oil flask, found in a room, refills it once. A `map` command lists the rooms visited so far. `save` and `load` keep a game in a file between sessions.
-Examples: on turn 11 the lantern still gives light; using the flask on turn 5 gives 12 more turns; `map` after two rooms lists both, in the order visited; `load` after `save` puts the player back in the same room on the same turn.
-Clarified: plain text only, Python's standard library only, nothing else changes. Why: players ran out of light one room before the exit, lost their way, and couldn't stop halfway.
+Agreed request: The lantern-game's next version. The lantern burns for 12 turns instead of 10. An oil flask, found in the crypt, refills it once, to full: a `use flask` command, which takes no turn. A `map` command lists the rooms visited so far. `save` and `load` keep a game in `saved.json` between sessions.
+Examples: on turn 11 the lantern still gives light; using the flask on turn 5 keeps it lit through turn 16, 12 turns from there; `map` after two rooms lists both, in the order visited; `load` after `save` puts the player back in the same room on the same turn.
+Clarified: plain text only, Python's standard library only, nothing else changes. Why: players ran out of light before the exit, lost their way, and couldn't stop halfway.
 ```
