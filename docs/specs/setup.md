@@ -30,7 +30,7 @@ Reruns heal and never remove. A linked repo that moved gets its new path, as lon
 
 ## Debug tools
 
-For a repo with no debug tools listed, it proposes lines from what the repo shows and the tools connected in your session, databases read-only, for you to confirm or fill in. `research` reads them when it chases a bug. Dropping these was turned down once: they're cheap, and run only here.
+For a repo with no debug tools listed, it proposes lines from what the repo shows and your session's connected tools, databases read-only, among the changes you confirm or fill in. `research` reads them when it chases a bug. Dropping these was turned down once: they're cheap, and run only here.
 
 Secrets go in by name, never value: the name and where it's kept. These files are plain text every session loads, and the vault may sync to your other devices.
 

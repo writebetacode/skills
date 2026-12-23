@@ -24,8 +24,6 @@
 - <what's stuck, and who or what it waits on>
 ```
 
-A `####` group with nothing in it is left out, heading and all; an empty `###` section still says `- None`.
-
 Every `wbc` here: `<this skill's base directory>/../../bin/wbc`.
 
 1. File away done reviews: `wbc review file --done` (exit 1 → `Not checked: reviews: <why>`); the `vault` skill, save, on each file it printed as `filed`; each `kept` or `not checked` line, said in the reply.

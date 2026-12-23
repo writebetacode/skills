@@ -42,7 +42,7 @@ A line of yours is never moved or reworded. Nothing marks who wrote a line, so i
 
 ## Looking things up
 
-A lookup finds the hubs for each name it's asked about, then the records they link that bear on the question, and hands back each one's path, what it says and its date, hubs first. These are leads, not facts: a note can go stale, so the caller checks against the code whatever it's going to rely on. A lookup says where to start, never where to stop. Called from another skill's step, it hands its list back and that skill goes on, both the lookup and the caller's vault line saying so: Haiku otherwise took the list for its whole reply and stopped a plan or a review there. A save called that way adds no reply of its own, for the same reason: its one line had become a plan's last word.
+A lookup finds the hubs for each name it's asked about, then the records they link that bear on the question, and hands back each one's path, what it says and its date, hubs first. These are leads, not facts: a note can go stale, so the caller checks against the code whatever it's going to rely on. A lookup says where to start, never where to stop. Called from another skill's step, a lookup hands back its list and a save adds no reply of its own, and that skill goes on: a save's one line had once become a plan's last word.
 
 A lookup never checks whether a hub's claims still hold, and never marks a hub as checked. Callers already check what they rely on, and checking on every lookup cost a fetch and a log per hub on every run. Checking is the tidy's job.
 

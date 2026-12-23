@@ -28,7 +28,7 @@ Asking, or giving feedback, sounds like a warm mentor: say what you noticed, the
 
 It's a recipe of what good text is, not a list of what to avoid. For a long time `voice` was mostly a list of things never to write. A model told what not to write still writes it under load, and a list of bans says nothing about what to write instead. Skill sets that tested both found the recipe held better, and in one set's tests a list of bans trended worse than no guidance at all. So `voice` describes good text, and the tells it most needs to rule out stay only as the contrast inside it: em dashes, bold lead-ins, openers and praise, closers and hand-offs like "Your call", preambles before a question, "not just X, but Y", lists of three for rhythm and stacked hedges.
 
-Two of those tells earned their place by showing up. Bold labels kept opening bullets in long replies even with `voice` loaded, long after everything else on the list had stopped appearing. Hand-off closers like "Your call" read as AI tells in every skill they turned up in.
+Two of those tells earned their place by showing up. Bold labels kept opening bullets in long replies even with `voice` loaded, long after everything else on the list had stopped appearing. So the shape of a report is told as what it is, paragraphs that each open with their point, right after the rule on starting with the point. Hand-off closers like "Your call" read as AI tells in every skill they turned up in.
 
 There's no list of banned words. An early version listed puffed-up words to avoid, but newer models stopped using them, so the list changed nothing and went. It isn't coming back while none show up.
 

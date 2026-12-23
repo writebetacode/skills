@@ -8,13 +8,13 @@ It works with `research`, which finds out what it needs to know; the spec checke
 
 ## Why it exists
 
-Code written before you agree on what to build gets rewritten. A request read one way and built another costs a whole round of work, and a misunderstanding found in review costs more than one found in conversation. Planning first moves the disagreement to where it's cheap.
+Code written before you agree on what to build gets rewritten. A request read one way and built another costs a whole round of work, and a misunderstanding costs more found in review than in conversation. Planning first moves disagreement to where it's cheap.
 
-The second need is memory. Whoever changes an area later needs to know what it's for and why it's shaped that way, long after that conversation is gone, or they undo a choice nobody remembered making. `plan` keeps that intent in one living spec per area, updated each time, and the checkable detail in its tickets.
+The second need is memory. Whoever changes an area later needs to know what it's for and why it's shaped that way, or they undo a choice nobody remembered making. `plan` keeps that intent in one living spec per area, updated each time, and the checkable detail in its tickets.
 
 ## How a plan comes together
 
-It starts by agreeing the request with you. Before that it reads only what you handed it, like a ticket or a bug's findings, plus what your set-up AI tools are good at: research done before you agree chases whichever reading it started with, and code read first tilts the playback toward how things work today. The agreed request is kept with the plan word for word, with who agreed it, when and how. Later changes are added with their date, so the plan never drifts from what you asked without a trace. A secret mentioned in it is kept by name and where it lives, never its value, since the plan sits in your vault.
+It starts by agreeing the request with you. Before that it reads only what you handed it, like a ticket or a bug's findings, plus what your set-up AI tools are good at: research done before you agree chases whichever reading it started with, and code read first tilts the playback toward how things work today. A bug is no exception, however clear it looks. The agreed request is kept with the plan word for word, with who agreed it, when and how. Later changes are added with their date, so the plan never drifts from what you asked without a trace. A secret mentioned in it is kept by name and where it lives, never its value, since the plan sits in your vault.
 
 Then it looks up what your vault already knows about the repos, features and topics involved, and hands that, with every question the specs and tasks raise, upgrades included, to a single `research` run. One run, because a plan's topics share most of what they read. A repo the request needs with no checkout it can find is asked about first, through `same-page`, a question of its own: left to it, every model tried asked in a plain list, or planned the repo blind. Findings you bring for a bug hold theirs already.
 
@@ -85,4 +85,4 @@ A plan left unfinished carries on at its first step not done. A change to a fini
 
 ## What it leaves out
 
-It doesn't track down causes or try things out: that's `research`'s job. When you bring a bug's findings, the plan builds on them; a bug with none goes to `research` first, so the fix is planned at the proven cause not wherever the symptom shows. It doesn't spec an area as it stands with no change to it, or plan an upgrade on its own; both were paths nobody took. It doesn't group plans into epics: a plan per feature does the same.
+It doesn't track down causes or try things out: that's `research`'s job. When you bring a bug's findings, the plan builds on them; one with none goes to `research` before any spec, so the fix lands at the proven cause, not wherever the symptom shows. It doesn't spec an area as it stands with no change to it, or plan an upgrade on its own; both were paths nobody took. It doesn't group plans into epics: a plan per feature does the same.

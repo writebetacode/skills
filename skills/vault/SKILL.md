@@ -22,11 +22,11 @@ A to-do or an idea, to add, change or list → [todos-ideas.md](todos-ideas.md).
 
 ## Look up
 
-`${CLAUDE_PLUGIN_ROOT}/bin/wbc vault find <name>…` for each thing asked about; read its hubs, then the records they link that bear on it. What a hub used to say: `--type history <hub>`. Reply with each note's path, gist and date, hubs first: leads, not facts; called from another skill's step, then in the same turn make that skill's next tool call, never a closing line. Never check freshness or move `verified`.
+`${CLAUDE_PLUGIN_ROOT}/bin/wbc vault find <name>…` for each thing asked about; read its hubs, then the records they link that bear on it. What a hub used to say: `--type history <hub>`. Reply with each note's path, gist and date, hubs first: leads, not facts. Never check freshness or move `verified`.
 
 ## Save
 
-One call files it all: the day, properties, links, hubs, history and checks. What's yours: which facts, on which hub, in what words, and which line each overturns.
+One call files it all: the day, properties, links, hubs, history and checks. Yours: which facts, on which hub, in what words, and which line each overturns.
 
 ```sh
 ${CLAUDE_PLUGIN_ROOT}/bin/wbc vault save --repo <a checkout's path> - <<'EOF'
@@ -46,4 +46,4 @@ EOF
 - Facts: only what changes what a hub says, each on the hub it's about; never an event (a PR opened or merged, a release: git and the host keep those) but what's true since.
 - `~` and `>` keep the old line in the hub's history. `>`: `event` for a line that only says something happened, `done` for a finished plan's; any other leaves only for a newer line on that hub that makes it untrue or says it all.
 
-Exit 1 → nothing was saved: fix what it says and call again. Else do all its reply asks before you reply, without asking: condensing a hub grown long is part of this save, whatever the user asked to keep.
+Exit 1 → nothing was saved: fix what it says and call again. Else do all its reply asks before you reply, condensing a hub included, without asking.
