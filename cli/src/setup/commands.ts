@@ -8,11 +8,12 @@ import { copyStatusLine, settingsSaid } from "./settings.ts";
 export const SETUP: Record<string, Command> = {
   "setup cli": command({ usage: "setup cli", run: (caller) => toolSaid(caller) }),
   "setup lines": command({
-    usage: "setup lines <file> '<heading>' < <lines>",
+    usage: "setup lines <file> '<heading>' [--write] < <lines>",
+    options: { write: flag },
     least: 2,
     most: 2,
-    run: ({ cwd }, { words: [file = "", heading = ""] }) =>
-      addLines(cwd, file, heading, readFileSync(0, "utf8").split("\n")),
+    run: ({ cwd }, { words: [file = "", heading = ""], flags }) =>
+      addLines(cwd, file, heading, readFileSync(0, "utf8").split("\n"), flags.write),
   }),
   "setup settings": command({
     usage: "setup settings [--vault <vault>] [--status-line] [--merges]",

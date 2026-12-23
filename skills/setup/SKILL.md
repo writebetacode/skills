@@ -8,18 +8,18 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-Every `wbc` here: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, exit 1 → its words. Ask via `same-page`. Never install or log in yourself: give them the command to run with `!`. Write nothing before the user confirms step 9's changes, shown in full outside `same-page`.
+Every `wbc` here: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, exit 1 → its words; `setup layout`, `lines` and `status-line` only show their change, and make it with `--write`. Ask via `same-page`. Never install or log in yourself: give them the command to run with `!`. Write nothing before the user confirms step 9's changes, shown in full outside `same-page`.
 
 First, `wbc setup cli`: the AI tool you're in, the only one you set up; exit 1 → its words; stop. The instructions, below: its `instructions:` file. The lines it prints to add, from another tool's (`other:`), go among step 9's changes word for word; what it says is settled, never ask, whatever a step says.
 
 A repo's files go in its main checkout: `wbc repo main <path>`, failing → skip that path, saying why.
 
 1. Repos: this one, paths the user names, or each repo up to two levels under a folder they name (`find <folder> -maxdepth 3 -name .git -type d`); rerun → also those `wbc repo related <repo>` prints.
-2. Tools: git 2.38+, npx, Node 22.18+ (`wbc --version`; exit 3 → its words), and each repo's host logged in: `wbc repo logins <repo>… [--jira]`, `--jira` if they use Jira (ask): a line per host, each not ready with its fix, and any other place they're logged in.
+2. Tools: `git --version` (2.38+), `npx --version`, `wbc --version` (Node 22.18+; exit 3 → its words), and each repo's host logged in: `wbc repo logins <repo>… [--jira]`, `--jira` if they use Jira (ask): a line per host, each not ready with its fix, and any other place they're logged in.
 3. `## Related repos`, that heading exactly (`wbc` reads it), only from evidence in the code, never names. Each link → a line in both repos: the other's name (`origin`'s owner/repo, else folder), its path from this main checkout, how they relate in ≤12 words:
    - ✓ `- acme/web (../web): imports @acme/cart; calls /api/cart/*`
 4. `## Debug tools`, for repos with none in `CLAUDE.md` or `CLAUDE.local.md`: propose lines from what the repo shows and connected tools, databases read-only, for the user to confirm or fill in. Secrets by name, never value.
-5. Vault: `wbc vault root`; it prints one → Rerun below; one is set but can't be reached → say so, in its words, and skip this step; none set → ask where the skills should keep their records (a new or empty folder outside every repo, not notes they keep), and whether they use Obsidian and want its command-line tool, which keeps links right. Obsidian → [obsidian.md](obsidian.md). The changes: `wbc setup layout <vault>` (`--obsidian` for Obsidian; `--write` to write), Hubs, and this for the instructions, bracketed `(Obsidian, with its command-line tool)` only when they want the tool and `--app` printed `tool: yes`, else `(Obsidian)` or `(plain Markdown)`:
+5. Vault: `wbc vault root`; it prints one → Rerun below; one is set but can't be reached → say so, in its words, and skip this step; none set → ask where the skills should keep their records (a new or empty folder outside every repo, not notes they keep), and whether they use Obsidian and want its command-line tool, which keeps links right. Obsidian → [obsidian.md](obsidian.md). The changes: `wbc setup layout <vault>` (`--obsidian` for Obsidian), Hubs, and this for the instructions, bracketed `(Obsidian, with its command-line tool)` only when they want the tool and `--app` printed `tool: yes`, else `(Obsidian)` or `(plain Markdown)`:
 
    ```md
    ## Vault
@@ -33,9 +33,9 @@ A repo's files go in its main checkout: `wbc repo main <path>`, failing → skip
 8. Settings below.
 9. Show every change, file by file, each line it adds as written. Confirmed → write in this order, stopping at a failed write:
    1. `git -C <repo> check-ignore -q CLAUDE.local.md` fails anywhere → ask once, then add `CLAUDE.local.md` to `git config --global --includes --path core.excludesFile`; unset → give them a `!` command adding it to `${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore`.
-   2. Each main checkout's `CLAUDE.local.md`, a section at a time: `wbc setup lines <file> '<heading>'`, its lines in a quoted heredoc. A repo listed by name there or in `CLAUDE.md` gets no line; a listed path that no longer resolves → the same-named repo's path from this run, by Edit (none, or stale in `CLAUDE.md` → tell them). Then `wbc lint <file>` until clean.
+   2. Each main checkout's `CLAUDE.local.md`, a section at a time: `wbc setup lines <file> '<heading>' --write`, its lines in a quoted heredoc. A repo listed by name there or in `CLAUDE.md` gets no line; a listed path that no longer resolves → the same-named repo's path from this run, by Edit (none, or stale in `CLAUDE.md` → tell them). Then `wbc lint <file>` until clean.
    3. The vault's layout and hubs.
-   4. The instructions; refused → its sections to paste.
+   4. The instructions, the same way; refused → its sections to paste.
    5. Settings, then tool hubs and the entry.
 
    A write refused → say so, and for a refused Edit the line to fix; stop.

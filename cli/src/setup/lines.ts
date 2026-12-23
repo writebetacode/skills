@@ -15,9 +15,10 @@ function opening(file: string): string {
 
 /**
  * Adds each line that a file's `## <heading>` lacks, word for word, at that section's end; a heading it lacks goes at its
- * end. What's there is never reworded, moved or removed. Says each line it added.
+ * end. What's there is never reworded, moved or removed. Says each line it added; without `write`, only what it would
+ * add, making nothing.
  */
-export function addLines(cwd: string, given: string, heading: string, lines: string[]): string {
+export function addLines(cwd: string, given: string, heading: string, lines: string[], write: boolean): string {
   const wanted = [...new Set(lines.filter((line) => line.trim()))];
   if (!wanted.length) return "nothing to add: no lines were given";
   const file = resolve(cwd, given);
@@ -34,6 +35,7 @@ export function addLines(cwd: string, given: string, heading: string, lines: str
   const have = new Set(at < 0 ? [] : now.slice(at + 1, end));
   const added = wanted.filter((line) => !have.has(line));
   if (!added.length) return `nothing to add: ${given} has it all under ## ${heading}`;
+  if (!write) return `to add to ${given} under ## ${heading}, which --write does:\n${added.join("\n")}`;
 
   const gap = (needed: boolean) => (needed ? [""] : []);
   if (at < 0) now.push(...gap(Boolean(now.at(-1)?.trim())), `## ${heading}`, "", ...added);
