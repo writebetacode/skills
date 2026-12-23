@@ -14,8 +14,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 errors = []
-# Budgets: AGENTS.md says where each comes from. The descriptions total skips user-only skills'
-# (disable-model-invocation), since only theirs stay out of Claude's context.
+# Budgets. The description ones are this repo's own, far tighter than Anthropic's 1,024-character limit: every
+# description sits in each session's context, Claude Code drops the least-used ones once they outgrow its listing (1% of
+# the context window, per https://code.claude.com/docs/en/skills), and a skill without its description stops triggering.
+# The total skips user-only skills' (disable-model-invocation), since only theirs stay out of Claude's context. The
+# body's length, and reading a file only through a sibling, which Claude may read only part of, both only warn:
+# https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
 DESC_MAX, DESCS_MAX, BODY_LINES = 55, 520, 500
 SPEC_WORDS = 2500  # a 10-minute read: plan/spec-file.md's cap on a spec
 VOICE_LINE = ("Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its "
