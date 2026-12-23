@@ -8,7 +8,7 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-`standup` or no argument → read `${CLAUDE_SKILL_DIR}/standup.md`; `eod [day]` (default today; days in local time) → `${CLAUDE_SKILL_DIR}/eod.md`; else name the two commands; stop. Format exactly as the file shows. `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` exit 1 → its words, saying `daily` needs a vault; stop.
+`standup` or no argument → read `${CLAUDE_SKILL_DIR}/standup.md`; `eod [day]` (default today; days in local time) → `${CLAUDE_SKILL_DIR}/eod.md`; else name the two commands; stop. Format exactly as the file shows, but leave out an empty `####` group, heading and all; an empty `###` section says `- None`. `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` exit 1 → its words, saying `daily` needs a vault; stop.
 
 Groups, where the format shows them: `#### For others`, work for someone else (reviews, reviewed PRs with new pushes, replies owed but those on their own PRs), then `#### Mine`, their own (update PRs, their PRs, tickets, work with no PR or ticket).
 

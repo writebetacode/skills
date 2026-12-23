@@ -24,8 +24,6 @@
 - <what's stuck, and who or what it waits on>
 ```
 
-A `####` group with nothing in it is left out, heading and all; an empty `###` section still says `- None`.
-
 Every `wbc` here: `<this skill's base directory>/../../bin/wbc`.
 
 1. The day's work: that day's note, read whole (its path per SKILL.md's Notes); records `wbc vault find --day <YYYY-MM-DD>` lists (not to-dos), `wbc day sessions <YYYY-MM-DD>`, `wbc day activity <YYYY-MM-DD>` and the sources only you can read.
