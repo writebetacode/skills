@@ -8,7 +8,7 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-One run, start to published release, with no stop for a go: running it is the user's go. Stop only when a step fails; say why.
+One run, start to published release: running it is the user's go. Stop only when a step fails; say why.
 
 Read [prepare.md](prepare.md) and [publish.md](publish.md). Every `wbc` in them: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`; exit 1 → its words; stop.
 
