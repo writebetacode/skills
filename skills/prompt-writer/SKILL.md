@@ -19,9 +19,7 @@ Readers are LLMs that work out the how themselves. State what must hold and why;
 - Specify only what was asked or what the reader would get wrong:
   - ✗ `Find unused exports in lib/. Check named and default exports. Ignore tests and re-exports. Sort by file.`
   - ✓ `List exports in lib/ that nothing imports. Read only. One line each: path:line: name.`
-- A line of judgment over a list of rules:
-  - ✗ `No comments. One-line docstrings. No planning docs.`
-  - ✓ `Match the surrounding code's comment density, naming and idiom.`
+- A line of judgment over a list of rules: ✓ `Match the surrounding code's comment density, naming and idiom.`
 - Say each thing once, unless a different reader needs it (e.g. a subagent brief).
 - Rules that clash, in the text or with the CLAUDE.md/AGENTS.md it loads with → keep one; which unclear → `same-page`.
 - ✗/✓ example only where a rule alone is misread: examples narrow what the reader tries.
@@ -30,7 +28,7 @@ Readers are LLMs that work out the how themselves. State what must hold and why;
 - Include context the reader lacks and can't look up; subagents never see the caller's conversation. Files → paths it reads itself, not pasted contents.
 - Output another agent parses → fixed template.
 
-No skill or agent names a model: they run under several harnesses, each mapping plain words to its own models. A skill starting a subagent sizes it by the job in those words, since a lookup on the session's top model at its highest effort wastes credits: a lookup → "the smallest model available, at low effort"; drafting or checking → no model named, so it runs on the session's, "at medium effort". A harness that can't set them runs the subagent like the session. One whose reply the next step needs runs in the foreground: in the background it ends the caller's turn, and the turn its reply starts drops steps.
+No skill or agent names a model: they run under several harnesses, each mapping plain words to its own models. A skill starting a subagent sizes it by the job in those words, since a lookup on the session's top model at its highest effort wastes credits: a lookup → "the smallest model available, at low effort"; drafting or checking → no model named, so it runs on the session's, "at medium effort". A harness that can't set them runs the subagent like the session. One whose reply the next step needs runs in the foreground.
 
 Tightening: keep every original behavior; check each.
 
