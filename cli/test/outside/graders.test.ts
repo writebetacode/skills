@@ -167,3 +167,15 @@ for (const { path, pattern } of graders)
     }
     for (const call of READS) assert.doesNotMatch(logs.get(call) ?? "", pattern, call);
   });
+
+test("a clear bug asked for as a plan fails when research starts before the request is agreed", () => {
+  const start = (skill: string) => `{"type":"tool_use","name":"Skill","input":{"skill":"${skill}","args":"coupon fix"}}`;
+  for (const name of ["plan-plain-ask", "plan-over-app-note"]) {
+    const grader = readFileSync(join(evals, name, "graders/agrees-first.md"), "utf8");
+    assert.match(grader, /^target: trace\nmatch: not_contains$/m, name);
+    const pattern = new RegExp(/^pattern: '(.+)'$/m.exec(grader)?.[1] ?? "none");
+    assert.match(start("research"), pattern, name);
+    assert.match(start("wbc:plan") + start("wbc:research"), pattern, name);
+    assert.doesNotMatch(start("wbc:plan") + start("wbc:same-page"), pattern, name);
+  }
+});

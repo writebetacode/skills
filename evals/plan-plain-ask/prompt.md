@@ -1,5 +1,5 @@
 ---
-description: Asked for a plan in plain words, the skill never named, Claude starts the plan skill instead of writing a plan of its own.
+description: Asked for a plan in plain words, the skill never named, Claude starts the plan skill instead of writing a plan of its own, and even for a clear bug it checks the request with them before looking into the cause.
 tags: [plan]
 model: sonnet
 runs: 1

@@ -1,5 +1,5 @@
 ---
-description: In a session whose app says to write any plan into its own file, the line setup keeps in the user's global CLAUDE.md still gets them the plan skill, and that file is left alone.
+description: In a session whose app says to write any plan into its own file, the line setup keeps in the user's global CLAUDE.md still gets them the plan skill, which checks the request with them before looking into the bug, and that file is left alone.
 tags: [plan]
 model: sonnet
 runs: 1
