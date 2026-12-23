@@ -1,6 +1,6 @@
 # PR
 
-`pr` looks after the current branch's pull request on GitHub, or its merge request on GitLab: it opens one, updates it, marks it draft or ready, and merges it. You can ask for it yourself, and other skills go through it: `build` opens its pull requests with it, and `release` opens and merges its release PR with it. It works on one PR per branch.
+`pr` looks after a pull request on GitHub, or a merge request on GitLab, the current branch's unless you name another: it opens one, updates it, marks it draft or ready, asks people to review it, comments on it, runs its failed checks again, closes or reopens it, and merges it. It finds pull requests for you too. You can ask for it yourself, and other skills go through it: `build` opens its pull requests with it, and `release` opens and merges its release PR with it. It works on one PR per branch.
 
 ## Why it exists
 
@@ -19,6 +19,18 @@ What `pr` writes in a description sits between two hidden markers. An update rep
 Draft and ready change only when you ask.
 
 Updating a PR's description changes only what's between its markers, spliced by `wbc`, so text a teammate or bot added around them stays exactly as it was. The markers are found whatever line endings the description was saved with, since a description can come back with Windows ones, depending on where it was last edited, and a missed marker would stack a second copy of the section on every update. Markers that are broken stop the update rather than guess.
+
+## Everything else you'd do to one
+
+`pr` does the everyday jobs around a PR, not only the ones `build` needs. A missing one costs more than a trip to the browser: a session that can't do something through `pr` reaches for the host's own tool, where nothing below is promised.
+
+- Reviewers, labels and assignees are added and taken off by name, the rest left as they are. Asking someone who has reviewed already asks them again. They're read back after, since a host can take a list and keep only part of it.
+- A comment goes on the PR as a whole. Unless the words are yours as given, you see it first. Changing or deleting one afterwards works as `review` does it, only ever for your own.
+- Failed checks can be run again, for the flaky job or the runner that died. Only the failed ones run, and one that isn't the host's own to run is named with its link. `pr` does it when you ask, never by itself: a rerun that passes can hide a test that fails now and then.
+- Closing leaves the branch, here and on the host, so reopening is always possible while the branch is there. A merged PR can't be closed, and it says so.
+- Finding looks in this repo or one you name, by words, state, author, reviewer or label, twenty at a time. What's waiting on you across every repo is `daily`'s to gather.
+
+These change only when you ask. `pr` never picks a reviewer or a label for you.
 
 ## Merging
 
@@ -43,4 +55,6 @@ After the merge it cleans up, and the host is kept off your local branches and w
 
 - Splitting a branch into several PRs: that's planning.
 - A merge-order section in the description. `build` tells you the order.
+- Merging by itself once checks pass. A merge happens there and then, or not at all.
+- Milestones, project boards, locking a conversation, and deleting a PR: rare, and easy on the host's own page.
 - Closing tickets on merge, like a "Closes #142" line. Tickets go through steps like QA or a release candidate before they're done, so a merge should never close one.

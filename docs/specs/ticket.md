@@ -2,7 +2,7 @@
 
 ## What it is
 
-`ticket` is how you and the other skills work with a team's tracker without leaving the session: GitHub issues, GitLab issues and Jira work items. You can ask it to file a bug, feature or task, to find tickets, or to view, edit, comment on, assign, link, close or reopen one, in the repo you're in or one you name.
+`ticket` is how you and the other skills work with a team's tracker without leaving the session: GitHub issues, GitLab issues and Jira work items. You can ask it to file a bug, feature or task, to find tickets, or to view, edit, comment on, assign, link, close or reopen one, in the repo you're in or one you name. A comment of yours can be reworded or deleted too.
 
 Other skills lean on it. `plan` writes each of its tickets by `ticket`'s templates and files them through it when you ask, so a planned ticket and a hand-filed one look the same. `review` reads the ticket a PR names, to know what the change is meant to solve. `vault` asks it for a ticket's title or parent when it needs to know which feature a ticket belongs to.
 
@@ -44,13 +44,19 @@ It searches only before a new ticket, never before an edit, comment or other wri
 
 Which tracker a ticket goes to starts from the branch's ticket, read by the same shared command `commit` and `pr` use.
 
+## Finding tickets
+
+Tickets are found by words, state, label and whose they are, yours or a teammate's, and by the parent they sit under, since a ticket shows its parent but not what's beneath it. Jira's can be found by type and status too, which the others don't have. A list stops at twenty and says there may be more.
+
 ## How it writes
 
-It writes straight away, with a draft first only when you ask for one. It asks only for what it can't work out and mustn't guess: on Jira, a project key, work item type or status it doesn't know, or one the tracker rejects. New tickets are assigned to you.
+It writes straight away, with a draft first only when you ask for one, or when it's rewording a comment that's already posted. It asks only for what it can't work out and mustn't guess: on Jira, a project key, work item type or status it doesn't know, or one the tracker rejects. New tickets are assigned to you.
 
 Every write reaches only a ticket you named or the match its search found, one ticket at a time, never a batch through a query, which could reach tickets nobody meant to touch. An edit changes only what you named and leaves the rest as it was. Jira keeps a ticket's text in a format of its own, which can hold more than Markdown can say: panels, tables, mentions, attached files, underlined or colored words. A new body for a ticket holding one of those, or anything else a trip through Markdown would change, is refused, naming what it would lose, and you change that ticket in Jira. It never deletes a ticket, and it closes one only when you ask: a merged PR doesn't make a ticket done, since tickets go through steps like QA or a release candidate first.
 
 Links (parent, blocks, blocked by, related) use the tracker's own link where it has one, so the tracker shows the dependency. Where it has none, or refuses one, a line at the end of the body says it instead, like `Parent: #40`. It adds links and labels only when you ask, with two exceptions that need no asking: the related link to a match, and a new child's link to its parent.
+
+A comment you've posted is reworded in place or deleted, only ever one of your own, though the trackers would let some people change anyone's. You see the new wording first, since a teammate may have read the old. If someone has answered in the same thread, you're told who before it's deleted. A Jira comment only some people can see, or one holding what Markdown can't say, is left for you to change there: a rewrite could show it to everyone, or lose part of it.
 
 Its reply says what it did and links every ticket it touched.
 
@@ -62,4 +68,5 @@ When you keep a knowledge vault, each ticket it files or links goes onto its fea
 
 - Deleting tickets, and changing several at once through a query.
 - Moving a ticket because its work merged. You ask for that, or do it yourself.
+- A Jira ticket's priority, sprint, due date and attachments. Its command-line tool can't set them, so you do that in Jira.
 - Links between two trackers. Neither can show the other's, so the link is a line in the body.
