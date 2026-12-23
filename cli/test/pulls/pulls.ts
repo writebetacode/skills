@@ -193,14 +193,14 @@ ${mark}5 feat: Carts (merged, sam) ${at(5)}`,
     assert.match(
       asked(),
       isGitHub
-        ? /--search review-requested:@me sort:updated-desc --state merged --author dana /
+        ? /--search \(review-requested:@me OR \(reviewed-by:@me -author:@me\)\) sort:updated-desc --state merged --author dana /
         : /[?]state=merged&author_username=dana&reviewer_username=eval-user&/,
     );
     says(w, ["pr", "find", "--state", "all", "--reviewer", "sam", "--in", "acme/tools"]);
     assert.match(
       asked(),
       isGitHub
-        ? /--repo github.com\/acme\/tools .*review-requested:sam .*--state all /
+        ? /--repo github.com\/acme\/tools .*\(review-requested:sam OR \(reviewed-by:sam -author:sam\)\) .*--state all /
         : /projects\/acme%2Ftools\/merge_requests[?]reviewer_username=sam&/,
     );
     refuses(w, ["pr", "find", "--state", "done"], /--state: open, merged, closed or all/, 2);

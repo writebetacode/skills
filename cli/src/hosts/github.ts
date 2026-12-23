@@ -166,11 +166,16 @@ export function github(repo: Repo, cwd: string): CodeHost {
     },
     find: ({ text, state, author, reviewer, label }, most) => {
       const login = (name: string) => (name === "me" ? "@me" : name);
+      // A review that's in takes its request away, and answering a thread on your own counts as reviewing it.
+      const reviewedBy = (who: string) =>
+        who.includes("/")
+          ? `team-review-requested:${who}`
+          : `(review-requested:${who} OR (reviewed-by:${who} -author:${who}))`;
       const search = [
         ...(text ? [text] : []),
         // To GitHub a merged one is closed too.
         ...(state === "closed" ? ["is:unmerged"] : []),
-        ...(reviewer ? [`${reviewer.includes("/") ? "team-" : ""}review-requested:${login(reviewer)}`] : []),
+        ...(reviewer ? [reviewedBy(login(reviewer))] : []),
         ...(text ? [] : ["sort:updated-desc"]),
       ];
       const found = gh.json<PullJson[]>([

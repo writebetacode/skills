@@ -275,6 +275,16 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
       });
     },
     tag: ({ number, url }, { reviewers, labels, assignees }) => {
+      // GitLab makes a new label of any name it doesn't know, a mistyped one too.
+      const isKnown = (label: string) =>
+        read<{ name: string }[]>(`labels?search=${encodeURIComponent(label)}&per_page=100`).some(
+          ({ name }) => name === label,
+        );
+      const unknown = labels.on.filter((label) => !isKnown(label));
+      if (unknown.length)
+        throw new Refused(
+          `${repo.path} has no label ${unknown.join(" or ")}, and GitLab would make a new one: its own are on ${web}/-/labels`,
+        );
       const now = single(number);
       // It takes a list of people whole, so whoever else is on it is named again.
       const ids = (there: Person[] | undefined, what: string, on: string[], off: string[]) => {

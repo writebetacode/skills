@@ -40,7 +40,7 @@ The host only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, below `wbc`, never its ow
 - Reviewers, labels, assignees: `wbc pr edit [<pr>] [--reviewer <login | me>]… [--unreviewer <login | me>]… [--label <label>]… [--unlabel <label>]… [--assign <login | me>]… [--unassign <login | me>]…`; `--reviewer` asks one who has reviewed again. A login or label the host rejects → ask, never a guess.
 - Close or reopen: `wbc pr close [<pr>]`, `wbc pr reopen [<pr>]`.
 - Failed checks, run again: `wbc pr rerun [<pr>]`.
-- Find: `wbc pr find ['<words>'] [--in <owner/repo or its link>] [--state open|merged|closed|all] [--mine | --author <login>] [--reviewer <login | me>] [--label <label>]`: ≤20, a line each, or `none`.
+- Find: `wbc pr find ['<words>'] [--in <owner/repo or its link>] [--state open|merged|closed|all] [--mine | --author <login>] [--reviewer <login | me>] [--label <label>]`: ≤20, a line each, or `none`. `--reviewer`: asked to review it or has; a GitHub team (`org/team`), only while it's still asked.
 - Comment on it as a whole: `wbc pr comment [<pr>] --body-file <file>`. The user's own words go up as given; words you wrote → reply with them as a quote block and stop for the user's go.
 - Reword or delete a comment that's up → [../review/post.md](../review/post.md)'s `## Once posted`.
 

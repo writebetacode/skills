@@ -238,6 +238,11 @@ export function hosted(host: HostName) {
     answer("gh", "api graphql *reviewThreads*", saved("github/threads.json"));
   } else {
     answer("glab", "api user *", { id: 1, username: "eval-user" });
+    answer(
+      "glab",
+      "api projects/acme%2Fshop/labels[?]search=* *",
+      ["bug", "cart", "kept"].map((name) => ({ name })),
+    );
     for (const [username, id] of Object.entries(IDS))
       answer("glab", `api users[?]username=${username} *`, [{ id, username }]);
     answer("glab", "api */merge_requests/7/approvals *", {

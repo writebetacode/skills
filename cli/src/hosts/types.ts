@@ -54,7 +54,7 @@ export type Sought = {
   text?: string;
   state: Pull["state"] | "all";
   author?: string;
-  /** Whose review is waited for; on GitLab, whoever was asked for one. */
+  /** Whoever was asked to review it or has. GitHub finds a team, as org/name, only while its review is waited for. */
   reviewer?: string;
   label?: string;
 };

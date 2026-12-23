@@ -37,6 +37,15 @@ test("the last reviewer is taken off, and nobody of that name is said", () => {
   for (const _ of [1, 2]) w.pull({ asked: ["dana"] }, true);
   assert.equal(w.wbc(["pr", "edit", "7", "--unreviewer", "dana"]).status, 0);
   assert.match(w.writes()[0] ?? "", /"reviewer_ids":\[0\]/);
-  assert.match(w.wbc(["pr", "edit", "7", "--label", "x", "--reviewer", "nobody"]).stderr, /nobody called nobody/);
+  assert.match(w.wbc(["pr", "edit", "7", "--label", "bug", "--reviewer", "nobody"]).stderr, /nobody called nobody/);
   assert.equal(w.writes().length, 1);
+});
+
+test("a label GitLab doesn't have is refused, since adding it would make a new one for the whole project", () => {
+  const w = hosted("gitlab");
+  w.answer("glab", "api --method PUT *", {});
+  const { status, stderr } = w.wbc(["pr", "edit", "7", "--label", "cart", "--label", "bgu", "--reviewer", "sam"]);
+  assert.equal(status, 1);
+  assert.match(stderr, /acme\/shop has no label bgu, and GitLab would make a new one: /);
+  assert.deepEqual(w.writes(), []);
 });
