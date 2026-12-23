@@ -8,7 +8,7 @@ With `<this skill's base directory>/../../bin/wbc`, each body in a temp file out
 
 Before each create, search for it (`wbc ticket find '<its 2–3 telling words>' --state all`, the create's `--in`), skipping tickets this request names or files. Closest match open and the same → comment the new case there, changing nothing else; file nothing. Closed, or only related → file with `--related <its key>`; so too when the comment is refused. Search failed → file, giving its error.
 
-Links and labels only when asked, plus the match's and a new child's parent. A link the tracker lacks or refuses, `wbc` writes as a line in the body and says so.
+Links and labels only when asked, plus the match's and a new child's parent. One the tracker lacks or refuses, `wbc` writes in the body, saying so.
 
 Write only to a ticket named or matched, one per command; never delete. Edits change only what's named: a body → `view` it, change that part. No AI attribution. Reply: what you did, linking each ticket touched.
 
