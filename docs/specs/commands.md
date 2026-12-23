@@ -18,6 +18,7 @@ These were shell scripts once, and a step only one skill needed was a script in 
 - It gives one answer or does one job. What it won't do, it says why and what to do about it, in words that can be passed on to you as they stand.
 - Where you'd act differently on them, it tells apart nothing being set from something set but broken: no vault from a vault it can't reach, or no remote from a host it can't recognize.
 - A skill can only name a command that exists, with options it takes. This repo's tests read every skill for that.
+- One that work tends to end on, like a merge or a save to the vault, also says how a report to you reads, for the reason the `voice` spec gives. It says so apart from its answer, so whatever reads the answer gets nothing extra. `build`'s stop for you to look the work over says it among its own steps.
 
 ## Repo facts
 
