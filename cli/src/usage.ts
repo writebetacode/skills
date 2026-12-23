@@ -15,6 +15,8 @@ export type Command = {
   options: Options;
   /** Whether it can change something on a host or a tracker, where other people see it. */
   sends: boolean;
+  /** Whether work often ends on it, so a report to the user comes next. */
+  ends: boolean;
   read: (args: string[]) => Given;
   run: (caller: Caller, given: Given) => string;
 };
@@ -29,6 +31,7 @@ type Shape<T extends Options> = {
   /** Whether it takes files after `--`, so a word is never taken for one. */
   files?: boolean;
   sends?: boolean;
+  ends?: boolean;
   run: (caller: Caller, given: Given<T>) => string;
 };
 
@@ -42,7 +45,7 @@ function plain<T>(value: T): T {
 
 /** A command, its options typed for the code that runs it and no one else. */
 export function command<const T extends Options = Record<never, never>>(shape: Shape<T>): Command {
-  const { usage, options = {} as T, most = 0, least = 0, files = false, sends = false, run } = shape;
+  const { usage, options = {} as T, most = 0, least = 0, files = false, sends = false, ends = false, run } = shape;
   const read = (args: string[]): Given<T> => {
     const split = args.indexOf("--");
     if (split >= 0 && !files) throw new UsageError("this one takes no files after --");
@@ -57,8 +60,15 @@ export function command<const T extends Options = Record<never, never>>(shape: S
     return { words, flags: flags as Values<T>, files: split < 0 ? [] : args.slice(split + 1) };
   };
   const lines = typeof usage === "string" ? [usage] : usage;
-  return { usage: lines, options, sends, read: read as Command["read"], run: run as Command["run"] };
+  return { usage: lines, options, sends, ends, read: read as Command["read"], run: run as Command["run"] };
 }
+
+/**
+ * `voice`'s rule on labels, said again where a report is about to be written: `voice` loads once, early, and by then its
+ * rules are too far back to hold. Kept short, since its own longer paragraph held less well here.
+ */
+export const REPORT =
+  "Your reply to the user: per the `voice` skill's rules, prose, no bold label opening a bullet or paragraph.";
 
 /** An option given any number of times, one given once, and one that's there or not. */
 export const many = { type: "string", multiple: true, default: [] as string[] } as const;

@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { runningIn } from "../ai/pick.ts";
 import { type Caller, PLUGIN, quote, same } from "../shell.ts";
+import { REPORT } from "../usage.ts";
 import type { Waiting } from "./needs.ts";
 import type { Plan, Pr, Task, Work } from "./plan.ts";
 import type { Theirs } from "./tools.ts";
@@ -293,6 +294,7 @@ export function stop(at: Where, { next, others, left, mergeInto }: Then): string
     others.length && !mergeInto
       ? `End with: "Look it over, then open ${toolsOf(others)} for the rest."`
       : `End with: "Look it over; say go to ${say}."`,
+    REPORT,
     "",
   ];
   const go = `On their go, the build skill's Go (${at.work.branch}, onto ${mergeInto ?? at.base}, in ${at.top})`;

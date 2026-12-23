@@ -81,6 +81,7 @@ export const COMMANDS: Record<string, Command> = {
     run: (caller, { words: [plan = ""] }) => openPlan(caller, plan),
   }),
   "plan approve": command({
+    ends: true,
     usage: ["plan approve <plan> --model '<name>' [--effort <level>] [-- <spec>…]", "plan approve --undo <plan>"],
     options: { model: text, effort: text, undo: flag },
     least: 1,

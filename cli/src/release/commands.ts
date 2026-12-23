@@ -28,6 +28,7 @@ export const RELEASE: Record<string, Command> = {
   }),
   "release publish": command({
     sends: true,
+    ends: true,
     usage: "release publish <version>",
     least: 1,
     most: 1,

@@ -14,6 +14,7 @@ export const PULL: Record<string, Command> = {
   "pr titles": command({ usage: "pr titles", run: ({ cwd }) => titles(cwd) }),
   "pr open": command({
     sends: true,
+    ends: true,
     usage: "pr open --title '<title>' --body-file <file> [--base <branch>] [--draft]",
     options: { title: text, "body-file": text, base: text, draft: flag },
     run: ({ cwd }, { flags: { title, "body-file": file, base, draft } }) => {
@@ -52,6 +53,7 @@ export const PULL: Record<string, Command> = {
   }),
   "pr merge": command({
     sends: true,
+    ends: true,
     usage: `pr merge [${PR}] (--why <bullet's number>… | --merge-commit)`,
     options: { why: many, "merge-commit": flag },
     most: 1,

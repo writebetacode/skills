@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { hosted } from "../hosts/hosts.ts";
+import { errors } from "../world.ts";
 import { reviewed, reviewTests } from "./reviews.ts";
 
 const handed = (call = "") => JSON.parse(call.slice(call.indexOf("\n")).trim());
@@ -82,7 +83,7 @@ test("a comment on an unchanged line names it on both sides, and one in a delete
     `---\ntype: review\nreviewed_at: ${w.head()}\n---\n\n# [MR !7](${w.url}): Carts\n\n${finding(1, "new.py:3")}${finding(2, "gone file.py:1")}${finding(3, "new.py:9")}`,
     "/",
   );
-  assert.equal(w.wbc(["review", "post", file]).stderr, "");
+  assert.equal(errors(w.wbc(["review", "post", file]).stderr), "");
   const [same, gone, far] = w.writes().map((call) => handed(call).position);
   assert.deepEqual([same.old_path, same.new_path, same.old_line, same.new_line], ["old.py", "new.py", 2, 3]);
   assert.deepEqual([gone.new_path, gone.old_line, gone.new_line], ["gone file.py", 1, undefined]);
