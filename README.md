@@ -190,6 +190,6 @@ evals/lib/suite.sh --tag review
 evals/lib/suite.sh --tag review --old
 ```
 
-The whole suite is `evals/lib/suite.sh`, about 5 minutes and well under a dollar on Haiku. It prints each case's passes and cost, and the traces of the runs that slipped. Each case builds its own throwaway repo with stand-ins for the CLIs, the git host and the vault, so it needs no network, vault or settings of yours, only [jq](https://jqlang.org/download/) to read the results.
+The whole suite is `evals/lib/suite.sh`, about 5 minutes and well under a dollar on Haiku. No run of it takes over 10 minutes: whatever's still going then is stopped and named. It prints each case's passes and cost, and the traces of the runs that slipped. Each case builds its own throwaway repo with stand-ins for the CLIs, the git host and the vault, so it needs no network, vault or settings of yours, only [jq](https://jqlang.org/download/) to read the results.
 
 How to write a case, and what to do when one slips, is in [evals/AGENTS.md](evals/AGENTS.md).

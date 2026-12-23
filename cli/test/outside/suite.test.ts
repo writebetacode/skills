@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -15,12 +15,21 @@ type Run = { passed: boolean; error?: string; tracePath?: string; graders?: { na
 const pass: Run = { passed: true };
 const slip: Run = { passed: false, graders: [{ name: "asks" }] };
 
-/** The suite's exit code and output, its eval giving these runs of each case and whether its cost cap cut it short. */
-function given(cases: Record<string, Run[]>, isCut: boolean, ...args: string[]) {
+type Setup = {
+  /** What cut its eval calls short, if anything did. */
+  cut?: "cost_ceiling" | "interrupted";
+  /** Cases whose call runs until it's stopped, then gives what it has. */
+  hangs?: string[];
+  /** Cases whose call runs on when asked to stop, as one stuck in a check does, and gives nothing. */
+  stuck?: string[];
+};
+
+/** The suite's exit code and output, its eval giving these runs of each case, and the most calls it had going at once. */
+function given(cases: Record<string, Run[]>, { cut, hangs = [], stuck = [] }: Setup, ...args: string[]) {
   const bin = mkdtempSync(join(home, "bin-"));
   const result = {
     costUsd: 0.5,
-    ...(isCut ? { partial: true, partialReason: "cost_ceiling" } : {}),
+    ...(cut ? { partial: true, partialReason: cut } : {}),
     cases: Object.entries(cases).map(([name, runs]) => ({
       name,
       arms: { with: runs.map((run) => ({ error: null, graders: [], ...run, costUsd: 0.01 })) },
@@ -30,14 +39,38 @@ function given(cases: Record<string, Run[]>, isCut: boolean, ...args: string[]) 
   const claude = join(bin, "claude");
   writeFileSync(
     claude,
-    `#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" != --json ] || cp '${bin}/result.json' "$2"; shift; done\n`,
+    `#!/bin/sh
+only= json=
+while [ $# -gt 0 ]; do case $1 in --json) json=$2 ;; --case) only=$2 ;; esac; shift; done
+give() {
+  jq --arg only "$only" '.cases |= map(select($only == "" or .name == $only))' '${bin}/result.json' > "$json"
+  echo - >> '${bin}/calls'
+}
+echo + >> '${bin}/calls'
+case " ${hangs.join(" ")} " in *" $only "*) trap 'give; exit 143' TERM; sleep 60 & wait ;; esac
+case " ${stuck.join(" ")} " in *" $only "*) trap '' TERM; sleep 60; exit ;; esac
+sleep 0.2
+give
+`,
   );
   chmodSync(claude, 0o755);
   const tmp = join(bin, "tmp");
   mkdirSync(tmp);
-  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, TMPDIR: tmp };
+  const isLate = hangs.length + stuck.length > 0;
+  const env = {
+    ...process.env,
+    PATH: `${bin}:${process.env.PATH}`,
+    TMPDIR: tmp,
+    ...(isLate ? { SUITE_SECONDS: "2" } : {}),
+  };
   const { status, stdout, stderr } = spawnSync("sh", [suite, ...args], { env, encoding: "utf8" });
-  return { status, stdout, stderr };
+  let going = 0;
+  let most = 0;
+  for (const line of existsSync(join(bin, "calls")) ? readFileSync(join(bin, "calls"), "utf8").split("\n") : []) {
+    going += line === "+" ? 1 : line === "-" ? -1 : 0;
+    most = Math.max(most, going);
+  }
+  return { status, stdout, stderr, most };
 }
 
 /** The cases with a tag, by the files the eval reads them from. */
@@ -60,7 +93,7 @@ test("a run the cost cap cut short is no verdict, and says which cases to run ag
     graders: [{ name: "asks", explanation: "skipped: cost ceiling" }],
   };
   const all = { [first]: [pass, pass, slip], [second]: [pass, pass, unjudged], [third]: [pass] };
-  const { status, stdout, stderr } = given(all, true, "--tag", "build");
+  const { status, stdout, stderr } = given(all, { cut: "cost_ceiling" }, "--tag", "build");
   assert.equal(status, 3);
   assert.match(stdout, new RegExp(`^${second} 2/3 .*\\n {2}slipped: - asks \\(not judged\\)$`, "m"));
   assert.match(stdout, new RegExp(`^${first} 2/3 .*\\n {2}slipped: - asks$`, "m"));
@@ -68,15 +101,20 @@ test("a run the cost cap cut short is no verdict, and says which cases to run ag
   assert.equal(stderr, `no verdict: the cost cap left out runs of these, to run again: ${again}\n`);
 });
 
-test("a case the cap cut short is named by the glob it was asked by", () => {
-  const { status, stderr } = given({ "plan-agreed": [pass, pass, pass] }, true, "--case", "plan-a[gs]*");
+test("a case the cap cut short is named, though a glob asked for it", () => {
+  const { status, stderr } = given(
+    { "plan-agreed": [pass, pass, pass] },
+    { cut: "cost_ceiling" },
+    "--case",
+    "plan-a[gs]*",
+  );
   assert.equal(status, 3);
   assert.match(stderr, /to run again: --case plan-asks-first --case plan-asks-same-page\n$/);
 });
 
 test("a run that wasn't cut short passes or falls short as its cases did", () => {
-  assert.equal(given({ "plan-agreed": [pass, pass, pass] }, false, "--case", "plan-agreed").status, 0);
-  const { status, stderr } = given({ "plan-agreed": [pass, slip, pass] }, false, "--case", "plan-agreed");
+  assert.equal(given({ "plan-agreed": [pass, pass, pass] }, {}, "--case", "plan-agreed").status, 0);
+  const { status, stderr } = given({ "plan-agreed": [pass, slip, pass] }, {}, "--case", "plan-agreed");
   assert.deepEqual([status, stderr], [1, ""]);
 });
 
@@ -85,8 +123,55 @@ test("a run that erred is no verdict, named with its error and its trace kept, t
   mkdirSync(join(home, "e-1/out"), { recursive: true });
   writeFileSync(trace, "{}\n");
   const late: Run = { passed: true, error: "timed out after 600s", tracePath: trace };
-  const { status, stdout } = given({ "plan-agreed": [pass, late, pass] }, false, "--case", "plan-agreed");
+  const { status, stdout } = given({ "plan-agreed": [pass, late, pass] }, {}, "--case", "plan-agreed");
   assert.equal(status, 3);
   assert.match(stdout, new RegExp(`^plan-agreed 3/3 .*\\n {2}erred: ${trace} timed out after 600s$`, "m"));
   assert.ok(existsSync(trace));
+});
+
+test("a run still going at the time limit is stopped and named, and what finished still counts", () => {
+  const stopped: Run = { passed: false, error: "interrupted", graders: [{ name: "asks" }] };
+  const all = { "plan-agreed": [pass, pass, pass], "plan-asks-first": [pass, stopped, stopped] };
+  const { status, stdout, stderr } = given(
+    all,
+    { cut: "interrupted", hangs: ["plan-asks-first"] },
+    ...["--case", "plan-agreed", "--case", "plan-asks-first"],
+  );
+  assert.equal(status, 3);
+  assert.equal(stdout, "plan-agreed 3/3 $0.03\nplan-asks-first 1/1 $0.01\ntotal $1\n");
+  assert.equal(stderr, "no verdict: the time limit (2 s) cut these off, to run again: --case plan-asks-first\n");
+});
+
+test("a call that won't stop at the time limit is killed, and its case named", () => {
+  const { status, stdout, stderr } = given(
+    { "plan-agreed": [pass, pass, pass] },
+    { stuck: ["plan-asks-first"] },
+    ...["--case", "plan-a[gs]*first", "--case", "plan-agreed"],
+  );
+  assert.equal(status, 3);
+  assert.match(stdout, /^plan-agreed 3\/3 /);
+  assert.equal(stderr, "no verdict: the time limit (2 s) cut these off, to run again: --case plan-asks-first\n");
+});
+
+test("a skill's cases run side by side, six calls at most", () => {
+  const all = Object.fromEntries(tagged("plan").map((name) => [name, [pass, pass, pass]]));
+  const { status, stdout, most } = given(all, {}, "--tag", "plan");
+  assert.equal(status, 0);
+  assert.equal(stdout.trim().split("\n").length, Object.keys(all).length + 1);
+  assert.equal(most, 6);
+});
+
+test("a case asked for twice runs twice", () => {
+  const { stdout } = given({ "plan-agreed": [pass, pass, slip] }, {}, "--case", "plan-agreed", "--case", "plan-agreed");
+  assert.match(stdout, /^plan-agreed 4\/6 /);
+});
+
+test("a skill or case there's none of is said, running nothing", () => {
+  for (const args of [
+    ["--tag", "nothing"],
+    ["--case", "plan-nothing*"],
+  ]) {
+    const { status, stderr, most } = given({}, {}, "--case", "plan-agreed", ...args);
+    assert.deepEqual([status, stderr, most], [3, `no case has ${args.join(" ")}\n`, 0]);
+  }
 });

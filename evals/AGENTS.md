@@ -2,13 +2,13 @@
 
 - A case (`evals/<case>/`) tests intent: one job or promise of the skill it's tagged with, as the user would notice it, never wording. At least one per shipped skill (`scripts/check.py` checks), a few for the bigger ones.
 - Each scaffolds its own repo, with made-up names, through `evals/lib/home.sh`: stand-ins for `gh`, `glab`, `acli`, a chat command in place of a connector, `npx`, origin and the vault, and no network. Results go to `evals/results/` (gitignored).
-- A check that fails a right reply worded another way is the check's fault: a pattern only where it covers every way to say it, else an `llm` check.
+- A check that fails a right reply worded another way is the check's fault: a pattern only where it covers every way to say it, else an `llm` check. One opening with a lookahead (`(?=`) starts with `^` (a test checks): without it, a transcript it doesn't match is tried again from every character, which hung runs for 20 minutes, past their time limit.
 - Every case runs on Haiku, never moved off it (`scripts/check.py` checks). Passing there is the goal: a skill that holds on the cheapest model runs anywhere, and the suite stays fast and cheap (all of it, `evals/lib/suite.sh`: about 5 minutes, well under $1).
 - Never a run without `--max-cost-usd` (the scripts here set it).
 
 ## Adding, cutting or changing what a skill says
 
-Once a PR, after its review's fixes, never in a task: the cases of every skill it touched, on the new text and the old: `evals/lib/suite.sh --tag <skill>…`, a `--tag` each in one call, then with `--old`.
+Once a PR, after its review's fixes, never in a task: the cases of every skill it touched, on the new text and the old: `evals/lib/suite.sh --tag <skill>…`, a `--tag` each in one call, and beside it the same with `--old`. Each stops at 10 minutes, naming the cases left to run again.
 
 - A line goes only if its cases still pass without it, and comes back if one fails without it.
 - A cut or new behavior no case covers → its case first, in the same task; one no local case can show → the user's call.

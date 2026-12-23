@@ -124,6 +124,13 @@ const guards = globSync("*/graders/*.md", { cwd: evals }).flatMap((path) => {
 const starts = guards.filter(({ pattern }) => pattern.source.includes("agy"));
 const graders = guards.filter((guard) => !starts.includes(guard));
 
+test("a pattern opening with a lookahead is tried only from the start, so a long transcript can't hang it", () => {
+  const loose = globSync("*/graders/*.md", { cwd: evals }).filter((path) =>
+    /^pattern: ['"]?\(\?[=!]/m.test(readFileSync(join(evals, path), "utf8")),
+  );
+  assert.deepEqual(loose, []);
+});
+
 test("every case that must send nothing is guarded by the log of what was sent", () => {
   const cases = graders.map(({ path }) => dirname(dirname(path))).sort();
   assert.deepEqual(cases, [
