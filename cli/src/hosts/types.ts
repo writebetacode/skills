@@ -35,6 +35,9 @@ export type Pull = {
   closes: string[];
 };
 
+/** One whose base is another's branch: what naming it and moving it to a new base take. */
+export type Stacked = Pick<Pull, "number" | "name" | "url" | "title" | "draft">;
+
 export type Job = {
   name: string;
   url: string /** What `pr log` finds it by; none when its log isn't on the host. */;
@@ -70,6 +73,8 @@ export type Verdict = "comment" | "approve" | "request changes";
 export interface CodeReads {
   /** A pull request by its number or its branch, the open one first; none → nothing. */
   pull(ref: number | string): Pull | undefined;
+  /** The open pull requests whose base is a branch of this repo, a fork's too. */
+  stacked(branch: string): Stacked[];
   /** The titles merged last, newest first. */
   titles(): string[];
   checks(pull: Pull): Checks;
@@ -95,7 +100,7 @@ export type Edit = { title?: string; body?: string; base?: string; draft?: boole
 export interface CodeWrites {
   /** Its URL. */
   open(pull: { title: string; body: string; base: string; branch: string; draft: boolean }): string;
-  edit(pull: Pull, edit: Edit): void;
+  edit(pull: Stacked, edit: Edit): void;
   /** Asks for the merge of `pull.head` alone, its branch deleted there; whether it happened is read back. */
   merge(pull: Pull, squash?: Squash): void;
   /**

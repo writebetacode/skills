@@ -179,6 +179,23 @@ export function hosted(host: HostName) {
     else answer("glab", "api projects/acme%2Fshop/merge_requests[?]source_branch=*", []);
   };
 
+  /** The open pull requests whose base is the branch, by number. */
+  const stacked = (...numbers: number[]) => {
+    const link = (number: number) => PULL[host].replace(/7$/, `${number}`);
+    if (host === "github")
+      answer(
+        "gh",
+        "pr list *--base feat/saved-carts *",
+        numbers.map((number) => ({ number, url: link(number), title: `feat: Part ${number}`, isDraft: false })),
+      );
+    else
+      answer(
+        "glab",
+        "api projects/acme%2Fshop/merge_requests[?]*target_branch=feat%2Fsaved-carts*",
+        numbers.map((iid) => ({ iid, web_url: link(iid), title: `feat: Part ${iid}`, draft: false })),
+      );
+  };
+
   answer(cli, "auth status *", "Logged in as eval-user\n");
   if (host === "github") {
     answer("gh", "api user *", { login: "eval-user", id: 1 });
@@ -205,6 +222,7 @@ export function hosted(host: HostName) {
   }
 
   pull();
+  stacked();
 
   const log = () => (existsSync(join(sent, "calls.log")) ? readFileSync(join(sent, "calls.log"), "utf8") : "");
   /** What was sent: each call that would change something there, with the text it handed over. */
@@ -224,6 +242,6 @@ export function hosted(host: HostName) {
       throw new Error(`wbc ${args.join(" ")} changed something on a host, and isn't marked \`sends\``);
     return said;
   };
-  return { ...w, wbc, host, cli, tools, answer, pull, none, head, log, writes, file, url: PULL[host] };
+  return { ...w, wbc, host, cli, tools, answer, pull, none, stacked, head, log, writes, file, url: PULL[host] };
 }
 export type Hosted = ReturnType<typeof hosted>;

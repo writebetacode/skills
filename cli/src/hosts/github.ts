@@ -108,6 +108,13 @@ export function github({ site, path }: Repo, cwd: string): CodeHost {
       if (ran.code) throw gh.failed(ran);
       return readPull(gh.read(ran.out));
     },
+    stacked: (branch) =>
+      gh
+        .json<Pick<PullJson, "number" | "url" | "title" | "isDraft">[]>([
+          ...["pr", "list", ...here, "--state", "open", "--base", branch, "--limit", "1000"],
+          ...["--json", "number,url,title,isDraft"],
+        ])
+        .map(({ number, url, title, isDraft: draft = false }) => ({ number, name: `#${number}`, url, title, draft })),
     titles: () =>
       gh
         .json<{ title: string }[]>(["pr", "list", ...here, "--state", "merged", "--limit", "20", "--json", "title"])
