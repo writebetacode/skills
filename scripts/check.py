@@ -32,7 +32,8 @@ COMPACT_LINE = ("After a compaction, read again each file your current step name
 # VOICE_LINE, each follows a vault skill already loaded instead of loading it again. It goes by wbc, never by what the
 # session loaded: a vault set up in one AI tool is found from another whose instructions don't name it. "Skip only
 # when": worded as "none set → skip", a run skipped the step without asking wbc. That the caller's next step follows is
-# said by `wbc vault save` itself, as it prints what it saved.
+# said by `wbc vault save` itself, as it prints what it saved. Nothing says it after a look up: both lines did, and the
+# `vault` skill too, while Haiku took the notes it found for its whole reply and stopped a plan or a review there.
 VAULT_OPENER = "Vault ("
 VAULT_SAVE_LINE = ("Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` says none is set): `vault` "
                    "skill: save, for each record written, moved or finished and each fact that changes what a hub "

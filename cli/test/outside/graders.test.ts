@@ -169,7 +169,8 @@ for (const { path, pattern } of graders)
   });
 
 test("a clear bug asked for as a plan fails when research starts before the request is agreed", () => {
-  const start = (skill: string) => `{"type":"tool_use","name":"Skill","input":{"skill":"${skill}","args":"coupon fix"}}`;
+  const start = (skill: string) =>
+    `{"type":"tool_use","name":"Skill","input":{"skill":"${skill}","args":"coupon fix"}}`;
   for (const name of ["plan-plain-ask", "plan-over-app-note"]) {
     const grader = readFileSync(join(evals, name, "graders/agrees-first.md"), "utf8");
     assert.match(grader, /^target: trace\nmatch: not_contains$/m, name);

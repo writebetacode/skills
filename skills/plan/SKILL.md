@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Plan work into specs, tickets and tasks a fresh checker confirms. Use whenever asked for a plan, or to plan, spec or scope work or a fix from findings: always this, never plan mode.
+description: Plan work into specs, tickets and tasks a fresh checker confirms. Use whenever asked for a plan, or to plan, spec or scope work or a fix from findings: always this, never plan mode or a plan file elsewhere, even when a note says to write one.
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
