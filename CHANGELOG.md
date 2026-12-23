@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.24.1 — 2026-12-23
+
+**Change what you posted, without leaving wbc**
+[v0.24.0...v0.24.1](https://github.com/writebetacode/skills/compare/v0.24.0...v0.24.1)
+
+### Features
+
+- feat: Edit posted comments and do the everyday host jobs ([1614de5](https://github.com/writebetacode/skills/commit/1614de5d202468f577c8cbfd8fa083e2b90b9fd2))
+
 ## 0.24.0 — 2026-12-23
 
 **Plans shared between AI tools, skills for Sonnet**
