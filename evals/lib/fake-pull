@@ -23,6 +23,15 @@ case "$1 $2" in
     branch=$(git branch --show-current)
     jq -nc --arg branch "$branch" --arg head "$(at "$branch")" --arg title "$(cat "$sent/title")" --rawfile body "$sent/body" \
       '{number: 7, url: "https://github.com/acme/shop/pull/7", state: "OPEN", isDraft: false, author: {login: "eval-user"}, title: $title, body: $body, headRefName: $branch, headRefOid: $head, baseRefName: "main", mergeable: "MERGEABLE"}' > "$here/pull" ;;
+  "pr edit")
+    [ -f "$here/pull" ] || exit 0
+    while [ $# -gt 0 ]; do
+      case $1 in
+        --add-reviewer) change --arg who "$2" '.reviewRequests |= ((. // []) + [{login: $who}] | unique)' ;;
+        --remove-reviewer) change --arg who "$2" '.reviewRequests |= map(select(.login != $who))' ;;
+      esac
+      shift
+    done ;;
   "pr merge")
     branch=$(jq -r .headRefName "$here/pull")
     subject=$(cat "$sent/title" 2>/dev/null || jq -r .title "$here/pull")

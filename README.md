@@ -60,7 +60,7 @@ Nothing is pushed, posted or merged until you say so:
 - `daily` only reads, apart from the day's note in your vault and filing away reviews whose pull requests have merged or closed.
 - `vault` saves without asking, since it never deletes a note, loses a line or changes your words. `/wbc:vault tidy` runs only when you ask, and asks before it changes a note you wrote.
 
-`ticket`, `commit`, `pr` and `release` act as soon as you ask, since asking is your go. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
+`ticket`, `commit`, `pr` and `release` act as soon as you ask, since asking is your go. The exception is wording: `pr` and `ticket` show you a rewrite of a comment that's already up before it goes out, and `pr` shows you a comment it wrote itself. If you'd like to see a ticket before it's filed, ask `ticket` for a draft. Claude never starts `setup`, `daily` or `release` on its own.
 
 Plans, findings, reviews and day notes live in your knowledge vault, outside every repo, so every worktree and session sees them. Without a vault, the skills that keep them stop and point you to `/wbc:setup`, which builds one. A research question or a local review writes nothing, so it runs either way. So does a small change you hand straight to `build`, which keeps its place in `~/.local/state/wbc` until its branch is gone.
 
@@ -105,7 +105,7 @@ Use it so your history explains why things changed, without you writing the mess
 
 ### wbc:pr
 
-Use it to open, update or merge a pull request (or GitLab merge request) without hand-writing the title and description. It matches your repo's title style and template, and handles drafts and stacked PRs that have to merge in order. Merging one moves any PR stacked on it onto its base first, so your host doesn't close them along with the branch.
+Use it to open, update or merge a pull request (or GitLab merge request) without hand-writing the title and description, and for the small jobs around one: asking for reviewers, labelling it, commenting, rerunning failed checks, closing it, or finding one. It matches your repo's title style and template, and handles drafts and stacked PRs that have to merge in order. Merging one moves any PR stacked on it onto its base first, so your host doesn't close them along with the branch.
 
 ### wbc:release
 
@@ -117,7 +117,7 @@ Use it to ship a version without putting the changelog together by hand. One run
 
 ### wbc:ticket
 
-Use it to file, find or update a GitHub, GitLab or Jira ticket without leaving your session. It checks for an existing ticket before filing, and writes each kind from a template that says what people see and why, never how to fix it.
+Use it to file, find or update a GitHub, GitLab or Jira ticket, or fix a comment you left on one, without leaving your session. It checks for an existing ticket before filing, and writes each kind from a template that says what people see and why, never how to fix it.
 
 ### wbc:research
 
