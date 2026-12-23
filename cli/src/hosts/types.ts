@@ -47,6 +47,18 @@ export type Pull = {
 /** One whose base is another's branch: what naming it and moving it to a new base take. */
 export type Stacked = Pick<Pull, "number" | "name" | "url" | "title" | "draft">;
 
+/** One in a list of them. */
+export type Seen = Stacked & Pick<Pull, "state" | "author" | "mine">;
+/** What a list of pull requests asks for, `author` and `reviewer` logins, or `me`. */
+export type Sought = {
+  text?: string;
+  state: Pull["state"] | "all";
+  author?: string;
+  /** Whose review is waited for; on GitLab, whoever was asked for one. */
+  reviewer?: string;
+  label?: string;
+};
+
 export type Job = {
   name: string;
   url: string /** What `pr log` finds it by; none when its log isn't on the host. */;
@@ -101,6 +113,8 @@ export interface CodeReads {
   me(): string;
   /** A pull request by its number or its branch, the open one first; none → nothing. */
   pull(ref: number | string): Pull | undefined;
+  /** The pull requests touched last first, or those a search fits best. */
+  find(sought: Sought, most: number): Listed<Seen>;
   /** The open pull requests whose base is a branch of this repo, a fork's too. */
   stacked(branch: string): Stacked[];
   /** Whether it refuses to delete a branch, as a protected one. */
@@ -195,7 +209,19 @@ export type Ticket = {
   links: Link[];
 };
 /** What a list asks for. */
-export type Wanted = { text?: string; state: "open" | "closed" | "all"; mine: boolean; label?: string; type?: string };
+export type Wanted = {
+  text?: string;
+  state: "open" | "closed" | "all";
+  mine: boolean;
+  /** A login; in Jira, an email or a name. */
+  assignee?: string;
+  label?: string;
+  /** What they're under, on the same tracker. */
+  parent?: Ticket;
+  /** Jira's own, both. */
+  type?: string;
+  status?: string;
+};
 export type Filing = { title: string; body: string; labels: string[]; type?: string; parent?: Ticket };
 /** `assign` and `unassign` hold logins, or `me`. */
 export type TicketEdit = {

@@ -106,3 +106,10 @@ test("a team is asked by the name gh takes, and Copilot, which gh never shows as
   assert.match(w.wbc(["pr", "edit", "7", "--reviewer", "copilot-fan"]).stderr, /copilot-fan isn't asked to review/);
   assert.match(w.writes()[1] ?? "", /--add-reviewer copilot-fan$/);
 });
+
+test("a team's reviews are searched for as a team's", () => {
+  const w = hosted("github");
+  w.answer("gh", "pr list *", []);
+  assert.equal(w.wbc(["pr", "find", "--reviewer", "acme/front-end"]).stdout, "none\n");
+  assert.match(w.log(), /--search team-review-requested:acme\/front-end sort:updated-desc /);
+});

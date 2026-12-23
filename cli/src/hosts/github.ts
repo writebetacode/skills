@@ -1,6 +1,6 @@
 import { Refused, triedTo } from "../shell.ts";
 import { tool } from "./tool.ts";
-import type { Checks, CodeHost, Comment, Line, Names, Note, Pull, Repo, Standing, Thread } from "./types.ts";
+import type { Checks, CodeHost, Comment, Line, Names, Note, Pull, Repo, Seen, Standing, Thread } from "./types.ts";
 
 type Who = { login: string } | null;
 type Check = { __typename?: string; state?: string; status?: string; conclusion?: string };
@@ -117,6 +117,16 @@ export function github(repo: Repo, cwd: string): CodeHost {
     const reviewed = json.latestReviews.map(({ author }) => (author?.login ?? "ghost").replace(COPILOT, "copilot"));
     return [...new Set([...asked, ...reviewed])];
   };
+  const seenOf = (json: PullJson): Seen => ({
+    number: json.number,
+    name: `#${json.number}`,
+    url: json.url,
+    title: json.title,
+    draft: json.isDraft ?? false,
+    author: json.author?.login ?? "ghost",
+    mine: json.author?.login === me(),
+    state: json.state.toLowerCase() as Pull["state"],
+  });
   const readPull = (json: PullJson): Pull => ({
     number: json.number,
     name: `#${json.number}`,
@@ -153,6 +163,23 @@ export function github(repo: Repo, cwd: string): CodeHost {
       if (ran.code && NO_PULL.test(ran.err)) return undefined;
       if (ran.code) throw gh.failed(ran);
       return readPull(gh.read(ran.out));
+    },
+    find: ({ text, state, author, reviewer, label }, most) => {
+      const login = (name: string) => (name === "me" ? "@me" : name);
+      const search = [
+        ...(text ? [text] : []),
+        // To GitHub a merged one is closed too.
+        ...(state === "closed" ? ["is:unmerged"] : []),
+        ...(reviewer ? [`${reviewer.includes("/") ? "team-" : ""}review-requested:${login(reviewer)}`] : []),
+        ...(text ? [] : ["sort:updated-desc"]),
+      ];
+      const found = gh.json<PullJson[]>([
+        ...["pr", "list", ...here, "--search", search.join(" "), "--state", state],
+        ...(author ? ["--author", login(author)] : []),
+        ...(label ? ["--label", label] : []),
+        ...["--limit", `${most + 1}`, "--json", "number,url,title,isDraft,state,author"],
+      ]);
+      return { items: found.slice(0, most).map(seenOf), more: found.length > most };
     },
     stacked: (branch) =>
       gh

@@ -97,13 +97,18 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
           thread,
         }))
         .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)),
-    find: ({ text, state, mine, label, type }, most) => {
+    find: ({ text, state, mine, assignee, label, parent, type, status }, most) => {
       if (type) throw new Refused("GitLab's tickets have their type in the title: search for `fix:`, say");
+      if (status) throw new Refused("only Jira's tickets have statuses of their own: --state open, closed or all");
+      if (parent && !EPIC.test(parent.key))
+        throw new Refused(`GitLab's tickets have only an epic as their parent, and ${parent.key} isn't one`);
+      const whose = mine ? me().username : assignee;
       const query = [
         ...(text ? [`search=${encodeURIComponent(text)}`] : []),
         ...(state === "all" ? [] : [`state=${state === "open" ? "opened" : "closed"}`]),
-        ...(mine ? [`assignee_username=${encodeURIComponent(me().username)}`] : []),
+        ...(whose ? [`assignee_username=${encodeURIComponent(whose)}`] : []),
         ...(label ? [`labels=${encodeURIComponent(label)}`] : []),
+        ...(parent ? [`epic_id=${parent.id}`] : []),
         `order_by=updated_at&sort=desc&per_page=${most + 1}`,
       ];
       const found = read<IssueJson[]>(`issues?${query.join("&")}`);

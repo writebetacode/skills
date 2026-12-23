@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { Refused, triedTo } from "../shell.ts";
 import { tool } from "./tool.ts";
-import type { CodeHost, Line, Note, Place, Pull, Repo, Stacked, Standing, Thread } from "./types.ts";
+import type { CodeHost, Line, Note, Place, Pull, Repo, Seen, Stacked, Standing, Thread } from "./types.ts";
 
 type Person = { id: number; username: string };
 type Pipeline = { id: number; status: string; web_url: string };
@@ -115,16 +115,19 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
     title: json.title.replace(DRAFT, ""),
     draft: json.draft ?? DRAFT.test(json.title),
   });
+  const seenOf = (json: PullJson): Seen => ({
+    ...stackedOf(json),
+    author: json.author.username,
+    mine: json.author.username === me().username,
+    // `locked` is one being merged right now.
+    state: json.state === "merged" || json.state === "closed" ? json.state : "open",
+  });
   const readPull = (json: PullJson): Pull => {
     const mergedAs = json.merge_commit_sha ?? json.squash_commit_sha ?? json.sha;
     const isTold = !["checking", "unchecked", "preparing", undefined].includes(json.detailed_merge_status);
     return {
-      ...stackedOf(json),
+      ...seenOf(json),
       body: json.description ?? "",
-      author: json.author.username,
-      mine: json.author.username === me().username,
-      // `locked` is one being merged right now.
-      state: json.state === "merged" || json.state === "closed" ? json.state : "open",
       base: json.target_branch,
       branch: json.source_branch,
       head: json.sha,
@@ -168,6 +171,19 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
       // Only this one tells its pipeline.
       const json = single(number);
       return json && readPull(json);
+    },
+    find: ({ text, state, author, reviewer, label }, most) => {
+      const login = (name: string) => encodeURIComponent(name === "me" ? me().username : name);
+      const query = [
+        ...(text ? [`search=${encodeURIComponent(text)}`] : []),
+        ...(state === "all" ? [] : [`state=${state === "open" ? "opened" : state}`]),
+        ...(author ? [`author_username=${login(author)}`] : []),
+        ...(reviewer ? [`reviewer_username=${login(reviewer)}`] : []),
+        ...(label ? [`labels=${encodeURIComponent(label)}`] : []),
+        `order_by=updated_at&sort=desc&per_page=${most + 1}`,
+      ];
+      const found = read<PullJson[]>(`merge_requests?${query.join("&")}`);
+      return { items: found.slice(0, most).map(seenOf), more: found.length > most };
     },
     stacked: (branch) =>
       read<PullJson[]>(

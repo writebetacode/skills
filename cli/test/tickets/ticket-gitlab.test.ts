@@ -44,3 +44,11 @@ test("whoever else a GitLab ticket is assigned to stays, since it takes them all
   assert.match(w.wbc(["ticket", "edit", "42", "--assign", "sam"]).stderr, /GitLab has nobody called sam/);
   assert.equal(w.writes().length, 1);
 });
+
+test("only an epic has GitLab tickets under it", () => {
+  const w = tracked("gitlab");
+  w.there(12);
+  const { status, stderr } = w.wbc(["ticket", "find", "--parent", "#12"]);
+  assert.equal(status, 1);
+  assert.match(stderr, /GitLab's tickets have only an epic as their parent, and #12 isn't one/);
+});

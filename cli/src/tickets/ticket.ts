@@ -1,6 +1,6 @@
-import { inTracker, type Place, placeOf, ticketAt, trackerFor } from "../hosts/pick.ts";
+import { inTracker, type Place, placeOf, repoOf, ticketAt, trackerFor } from "../hosts/pick.ts";
 import type { Kin, Ticket, TicketEdit, Tracker, Wanted } from "../hosts/types.ts";
-import { inset, whoIs } from "../pulls/pull.ts";
+import { inset, listing, MOST, whoIs } from "../pulls/pull.ts";
 import { Refused, triedTo, wordsIn } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 
@@ -52,18 +52,27 @@ export function viewTicket(cwd: string, given: string, comments: boolean): strin
   ].join("\n\n");
 }
 
-const MOST = 20;
-export function findTickets(cwd: string, wanted: Wanted, where: string | undefined): string {
-  const place = placeOf(cwd, where);
-  if (place.host === "jira" && !place.project && !wanted.text && !wanted.mine && !wanted.label)
+/** Where to look when only the parent says so: beside it, or here for an epic, which is a group's and in no repo. */
+const beside = (cwd: string, { ticket, place }: Found): Place => (ticket.key.includes("&") ? repoOf(cwd) : place);
+
+export type Finding = Omit<Wanted, "parent"> & { parent?: string };
+export function findTickets(cwd: string, { parent, ...finding }: Finding, where: string | undefined): string {
+  const above = parent === undefined ? undefined : found(cwd, parent);
+  const place = above && where === undefined ? beside(cwd, above) : placeOf(cwd, where);
+  const tracker = trackerFor(place, cwd);
+  if (above && !inTracker(place, above.place, "site"))
+    throw new Refused(`${above.ticket.key} isn't on ${tracker.name}, so nothing there is under it`);
+  const wanted: Wanted = { ...finding, ...(above ? { parent: above.ticket } : {}) };
+  const { text, mine, assignee, label, status } = finding;
+  const isNarrow = !!(text || mine || assignee || label || status || above);
+  if (place.host === "jira" && !place.project && !isNarrow)
     throw new UsageError("all of Jira is too much to list: say what to look for, or a project");
-  const { items, more } = trackerFor(place, cwd).find(wanted, MOST);
+  const { items, more } = tracker.find(wanted, MOST);
   const lines = items.map(({ key, title, url, status, assignees, mine }) => {
     const whose = mine ? "you" : assignees.join(", ") || "nobody";
     return `${key} ${title} (${status}, ${whose}) ${url}`;
   });
-  const cut = `there may be more: these are the first ${MOST}, so narrow it`;
-  return lines.length ? [...lines, ...(more ? [cut] : [])].join("\n") : "none";
+  return listing(lines, more);
 }
 
 export const KINS: Record<string, Kin> = {

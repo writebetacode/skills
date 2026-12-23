@@ -183,15 +183,17 @@ export function jira(project: string | undefined, cwd: string): Tracker {
       return json && readIssue(json);
     },
     comments: notesOf,
-    find: ({ text = "", state, mine, label, type }, most) => {
+    find: ({ text = "", state, mine, assignee, label, parent, type, status }, most) => {
       const looked = text.replaceAll(SEARCH_MARKS, " ").trim();
       const jql = [
         ...(project ? [`project = ${quoted(project)}`] : []),
         ...(looked ? [`text ~ ${quoted(looked)}`] : []),
         ...(state === "all" ? [] : [`statusCategory ${state === "open" ? "!=" : "="} Done`]),
-        ...(mine ? ["assignee = currentUser()"] : []),
+        ...(mine ? ["assignee = currentUser()"] : assignee ? [`assignee = ${quoted(assignee)}`] : []),
         ...(label ? [`labels = ${quoted(label)}`] : []),
         ...(type ? [`issuetype = ${quoted(type)}`] : []),
+        ...(parent ? [`parent = ${quoted(parent.key)}`] : []),
+        ...(status ? [`status = ${quoted(status)}`] : []),
       ];
       const found = search(`${jql.join(" AND ")} ORDER BY updated DESC`, BRIEF, most + 1);
       return { items: found.slice(0, most).map(readIssue), more: found.length > most };

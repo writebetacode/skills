@@ -146,6 +146,87 @@ Saves a cart, for #142.`;
     assert.doesNotMatch(says(w, ["pr", "view", "7"]), /^(labels|assigned): /m);
   });
 
+  test(`${host}: pull requests are found by words, state, author, reviewer and label, a line each`, () => {
+    const w = hosted(host);
+    const list = host === "github" ? "pr list *" : "api projects/acme%2F*/merge_requests[?]*";
+    const at = (n: number) => w.url.replace(/7$/, `${n}`);
+    /** One as the host lists it: open, unless it's said to be something else. */
+    const one = (n: number, title: string, who: string, state = "open", draft = false) =>
+      host === "github"
+        ? { number: n, url: at(n), title, author: { login: who }, state: state.toUpperCase(), isDraft: draft }
+        : {
+            ...{ iid: n, web_url: at(n), title: draft ? `Draft: ${title}` : title, author: { username: who }, draft },
+            state: state === "open" ? "opened" : state,
+          };
+    w.answer(w.cli, list, [
+      one(7, "feat: Save carts", "eval-user"),
+      one(8, "fix: Empty cart", "dana", "open", true),
+      one(5, "feat: Carts", "sam", "merged"),
+    ]);
+    const mark = NAME[host].charAt(0);
+    assert.equal(
+      says(w, ["pr", "find", "saved carts"]),
+      `${mark}7 feat: Save carts (open, you) ${at(7)}
+${mark}8 fix: Empty cart (open, a draft, dana) ${at(8)}
+${mark}5 feat: Carts (merged, sam) ${at(5)}`,
+    );
+    const asked = () =>
+      w
+        .log()
+        .split("\n")
+        .filter((line) => / pr list |merge_requests[?]/.test(line))
+        .at(-1) ?? "";
+    const isGitHub = host === "github";
+    assert.match(
+      asked(),
+      isGitHub ? /--search saved carts --state open --limit 21/ : /[?]search=saved%20carts&state=opened&/,
+    );
+    says(w, ["pr", "find", "--state", "closed", "--mine", "--label", "bug"]);
+    assert.match(
+      asked(),
+      // To GitHub a merged one is closed too.
+      isGitHub
+        ? /--search is:unmerged sort:updated-desc --state closed --author @me --label bug /
+        : /[?]state=closed&author_username=eval-user&labels=bug&/,
+    );
+    says(w, ["pr", "find", "--state", "merged", "--author", "@dana", "--reviewer", "me"]);
+    assert.match(
+      asked(),
+      isGitHub
+        ? /--search review-requested:@me sort:updated-desc --state merged --author dana /
+        : /[?]state=merged&author_username=dana&reviewer_username=eval-user&/,
+    );
+    says(w, ["pr", "find", "--state", "all", "--reviewer", "sam", "--in", "acme/tools"]);
+    assert.match(
+      asked(),
+      isGitHub
+        ? /--repo github.com\/acme\/tools .*review-requested:sam .*--state all /
+        : /projects\/acme%2Ftools\/merge_requests[?]reviewer_username=sam&/,
+    );
+    refuses(w, ["pr", "find", "--state", "done"], /--state: open, merged, closed or all/, 2);
+    refuses(w, ["pr", "find", "--mine", "--author", "dana"], /--mine and --author: one or the other/, 2);
+    refuses(w, ["pr", "find", "--in", "jira"], /pull requests are on GitHub and GitLab/, 2);
+    assert.deepEqual(w.writes(), []);
+  });
+
+  test(`${host}: a search for pull requests cut short says there may be more, and one that finds nothing says none`, () => {
+    const w = hosted(host);
+    const list = host === "github" ? "pr list *" : "api projects/acme%2F*/merge_requests[?]*";
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        ...{ number: i, iid: i, url: w.url, web_url: w.url, title: "x", state: "OPEN" },
+        author: { login: "dana", username: "dana" },
+      }));
+    w.answer(w.cli, list, many(20));
+    assert.doesNotMatch(says(w, ["pr", "find"]), /more/);
+    w.answer(w.cli, list, many(21));
+    const cut = says(w, ["pr", "find"]).split("\n");
+    assert.equal(cut.length, 21);
+    assert.match(cut.at(-1) ?? "", /^there may be more: .*20/);
+    w.answer(w.cli, list, []);
+    assert.equal(says(w, ["pr", "find", "nothing"]), "none");
+  });
+
   /** Takes an edit of who and what is on it. */
   const tags = (w: Hosted) => {
     w.answer("gh", "pr edit 7 *", "");

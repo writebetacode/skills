@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { reach } from "../branches/branch.ts";
-import { hostFor, isSame, linked, repoOf } from "../hosts/pick.ts";
-import type { Checks, CodeHost, Edit, Names, Pull, Stacked, Tagged, Tags } from "../hosts/types.ts";
+import { hostFor, isSame, linked, placeOf, repoOf } from "../hosts/pick.ts";
+import type { Checks, CodeHost, Edit, Names, Pull, Sought, Stacked, Tagged, Tags } from "../hosts/types.ts";
 import { branchTicket, defaultBranch, hasBranch } from "../repo/repo.ts";
 import { ask, type Caller, git, quote, Refused, run, textIn, triedTo } from "../shell.ts";
 import { UsageError } from "../usage.ts";
@@ -72,6 +72,25 @@ export function viewPull(cwd: string, given?: string): string {
     `tickets: ${ticketsOf(pull).join(" ") || "none"}`,
   ];
   return `${lines.join("\n")}${pull.body.trim() ? `\n\n${pull.body.replaceAll("\r\n", "\n").trimEnd()}` : ""}`;
+}
+
+/** How many a list shows. */
+export const MOST = 20;
+export const listing = (lines: string[], more: boolean) => {
+  const cut = `there may be more: these are the first ${MOST}, so narrow it`;
+  return lines.length ? [...lines, ...(more ? [cut] : [])].join("\n") : "none";
+};
+
+/** Pull requests of this repo, or of one that's named. */
+export function findPulls(cwd: string, sought: Sought, where?: string): string {
+  const place = where === undefined ? repoOf(cwd) : placeOf(cwd, where);
+  if (place.host === "jira") throw new UsageError("pull requests are on GitHub and GitLab: --in takes a repo there");
+  const { items, more } = hostFor(place, cwd).find(sought, MOST);
+  const lines = items.map(({ name, title, state, draft, author, mine, url }) => {
+    const words = [state, ...(draft ? ["a draft"] : []), mine ? "you" : author];
+    return `${name} ${title} (${words.join(", ")}) ${url}`;
+  });
+  return listing(lines, more);
 }
 
 const named = (what: string, names: Names) =>

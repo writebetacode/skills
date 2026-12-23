@@ -23,14 +23,28 @@ export const TICKET: Record<string, Command> = {
     run: ({ cwd }, { words: [given = ""], flags }) => viewTicket(cwd, given, flags.comments),
   }),
   "ticket find": command({
-    usage: `ticket find ['<words>'] ${IN} [--state open|closed|all] [--mine] [--label <label>] [--type <Jira type>]`,
-    options: { in: text, state: text, mine: flag, label: text, type: text },
+    usage: `ticket find ['<words>'] ${IN} [--state open|closed|all] [--mine | --assignee <login>] [--label <label>] [--parent <key>] [--type <Jira type>] [--status '<Jira status>']`,
+    options: {
+      ...{ in: text, state: text, mine: flag, assignee: text, label: text },
+      ...{ parent: text, type: text, status: text },
+    },
     most: 1,
-    run: ({ cwd }, { words: [words], flags: { in: where, state = "open", mine, label, type } }) => {
+    run: ({ cwd }, { words: [words], flags: { in: where, mine, assignee, label, parent, type, status, ...more } }) => {
+      // A status says whether it's open by itself.
+      const { state = status ? "all" : "open" } = more;
       const known = STATES.find((each) => each === state);
       if (!known) throw new UsageError("--state: open, closed or all");
-      const wanted = { state: known, mine, ...(words ? { text: words } : {}), ...(label ? { label } : {}) };
-      return findTickets(cwd, { ...wanted, ...(type ? { type } : {}) }, where);
+      if (mine && assignee) throw new UsageError("--mine and --assignee: one or the other");
+      const wanted = {
+        ...{ state: known, mine: mine || assignee === "me" },
+        ...(words ? { text: words } : {}),
+        ...(assignee && assignee !== "me" ? { assignee: assignee.replace(/^@/, "") } : {}),
+        ...(label ? { label } : {}),
+        ...(parent ? { parent } : {}),
+        ...(type ? { type } : {}),
+        ...(status ? { status } : {}),
+      };
+      return findTickets(cwd, wanted, where);
     },
   }),
   "ticket create": command({

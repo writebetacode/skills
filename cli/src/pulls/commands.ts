@@ -2,6 +2,7 @@ import { fetchReview } from "../reviews/file.ts";
 import { type Command, command, flag, many, text, UsageError } from "../usage.ts";
 import {
   editPull,
+  findPulls,
   mergePull,
   movePull,
   openPull,
@@ -15,12 +16,33 @@ import {
 import { commentOnPull, reopenThread, replyTo, resolveThread, showThreads } from "./thread.ts";
 
 const PR = "<number, link or branch>";
+const STATES = ["open", "merged", "closed", "all"] as const;
 
 export const PULL: Record<string, Command> = {
   "pr view": command({
     usage: `pr view [${PR}]`,
     most: 1,
     run: ({ cwd }, { words: [given] }) => viewPull(cwd, given),
+  }),
+  "pr find": command({
+    usage:
+      "pr find ['<words>'] [--in <owner/repo or its link>] [--state open|merged|closed|all] [--mine | --author <login>] [--reviewer <login | me>] [--label <label>]",
+    options: { in: text, state: text, mine: flag, author: text, reviewer: text, label: text },
+    most: 1,
+    run: ({ cwd }, { words: [words], flags: { in: where, state = "open", mine, author, reviewer, label } }) => {
+      const known = STATES.find((each) => each === state);
+      if (!known) throw new UsageError("--state: open, merged, closed or all");
+      if (mine && author) throw new UsageError("--mine and --author: one or the other");
+      const whose = mine ? "me" : author?.replace(/^@/, "");
+      const sought = {
+        state: known,
+        ...(words ? { text: words } : {}),
+        ...(whose ? { author: whose } : {}),
+        ...(reviewer ? { reviewer: reviewer.replace(/^@/, "") } : {}),
+        ...(label ? { label } : {}),
+      };
+      return findPulls(cwd, sought, where);
+    },
   }),
   "pr titles": command({ usage: "pr titles", run: ({ cwd }) => titles(cwd) }),
   "pr open": command({

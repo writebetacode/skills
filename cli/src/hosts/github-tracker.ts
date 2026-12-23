@@ -88,11 +88,18 @@ export function githubTracker(repo: Repo, cwd: string): Tracker {
         url,
         at: createdAt,
       })),
-    find: ({ text, state, mine, label, type }, most) => {
+    find: ({ text, state, mine, assignee, label, parent, type, status }, most) => {
       if (type) throw new Refused("GitHub's tickets have their type in the title: search for `fix:`, say");
+      if (status) throw new Refused("only Jira's tickets have statuses of their own: --state open, closed or all");
+      const above = parent?.url.replace(/^https?:\/\/[^/]+\/(.+)\/issues\/(\d+)$/, "$1#$2");
+      const search = [
+        ...(text ? [text] : []),
+        ...(above ? [`parent-issue:${above}`] : []),
+        ...(text ? [] : ["sort:updated-desc"]),
+      ].join(" ");
       const found = gh.json<IssueJson[]>([
-        ...["issue", "list", ...here, "--search", text ?? "sort:updated-desc", "--state", state],
-        ...(mine ? ["--assignee", "@me"] : []),
+        ...["issue", "list", ...here, "--search", search, "--state", state],
+        ...(mine ? ["--assignee", "@me"] : assignee ? ["--assignee", assignee] : []),
         ...(label ? ["--label", label] : []),
         ...["--limit", `${most + 1}`, "--json", BRIEF],
       ]);
