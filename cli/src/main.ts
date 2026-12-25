@@ -1,6 +1,9 @@
 import { type Answer, wbc } from "./wbc.ts";
 
 // bin/wbc starts this with the path it was called by, then its own arguments.
+// The cache bin/wbc gave Node is for wbc's own code, not for the checks and tools it runs; one the user set stays.
+if (process.env.NODE_COMPILE_CACHE?.endsWith("/wbc/node")) delete process.env.NODE_COMPILE_CACHE;
+
 const [called = "wbc", ...args] = process.argv.slice(2);
 const { status, stdout, stderr } = answer();
 process.stdout.write(stdout);
