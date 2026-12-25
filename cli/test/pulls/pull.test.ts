@@ -113,3 +113,78 @@ test("a team's reviews are searched for as a team's", () => {
   assert.equal(w.wbc(["pr", "find", "--reviewer", "acme/front-end"]).stdout, "none\n");
   assert.match(w.log(), /--search team-review-requested:acme\/front-end sort:updated-desc /);
 });
+
+const read = () => JSON.parse(readFileSync(join(import.meta.dirname, "../hosts/answers/github/pull.json"), "utf8"));
+
+test("on a branch named only by digits, or like a number's name, nothing acts on the pull request of that number", () => {
+  for (const branch of ["15", "#15"]) {
+    const w = hosted("github");
+    w.git(["switch", "-q", "-c", branch, "main"]);
+    w.answer("gh", "pr view 15 *", { ...read(), number: 15, headRefOid: w.head() });
+    w.answer("gh", `pr list *--head ${branch} *`, []);
+    assert.equal(w.wbc(["pr", "view"]).stdout, "none\n");
+    assert.match(w.wbc(["pr", "merge", "--why", "1"]).stderr, new RegExp(`no pull request for ${branch}`));
+    // Its own, over a fork's branch of that name and one that's closed.
+    const own = { ...read(), headRefName: branch, headRefOid: w.head() };
+    w.answer("gh", `pr list *--head ${branch} *`, [
+      { ...own, number: 9, isCrossRepository: true },
+      { ...own, number: 8, state: "CLOSED" },
+      own,
+    ]);
+    assert.match(w.wbc(["pr", "view"]).stdout, /^#7 /);
+    assert.deepEqual(w.writes(), []);
+  }
+});
+
+test("a second account logged out, or a login that can't be checked, hides nothing GitHub said", () => {
+  const w = hosted("github");
+  const second =
+    "github.com\n  ✓ Logged in to github.com account eval-user (keyring)\n\n  X Failed to log in to github.com account eval-work (keyring)\n";
+  w.answer("gh", "auth status *", second, 1);
+  w.answer("gh", "auth status *--active*", "Logged in as eval-user\n");
+  w.answer("gh", "pr merge *", "GraphQL: At least 1 approving review is required (mergePullRequest)\n", 1);
+  assert.match(w.wbc(["pr", "merge", "--why", "1"]).stderr, /approving review is required/);
+  // A server that fails one call fails the login's too.
+  w.answer("gh", "auth status *", "X Failed to log in to github.com account eval-user (keyring)\n", 1);
+  w.answer("gh", "pr merge *", "HTTP 502: Bad Gateway (https://api.github.com/graphql)\n", 1);
+  w.answer("gh", "pr edit *", "");
+  w.stacked(8);
+  const { stderr } = w.wbc(["pr", "merge", "--why", "1"]);
+  assert.match(stderr, /HTTP 502[\s\S]*whether #7 is merged is unknown/);
+  assert.doesNotMatch(stderr, /logged in/);
+  assert.doesNotMatch(w.writes().join("\n"), /pr edit 8 .*--base feat\/saved-carts/);
+});
+
+test("a check run again counts by its latest run, whichever order GitHub gives them in", () => {
+  const w = hosted("github");
+  const run = (conclusion: string, hour: number, name = "title") => ({
+    ...{ __typename: "CheckRun", name, workflowName: "PR title", status: "COMPLETED", conclusion },
+    startedAt: `2026-12-14T1${hour}:00:00Z`,
+  });
+  const context = (state: string, hour: number) => ({
+    ...{ __typename: "StatusContext", context: "deploy", state, startedAt: `2026-12-14T1${hour}:00:00Z` },
+  });
+  const shows = (...statusCheckRollup: object[]) => {
+    w.answer("gh", "pr view *", { ...read(), headRefOid: w.head(), statusCheckRollup });
+    return /^checks: (.*)$/m.exec(w.wbc(["pr", "view", "7"]).stdout)?.[1];
+  };
+  assert.equal(shows(run("FAILURE", 0), run("SUCCESS", 1), context("SUCCESS", 2), context("ERROR", 1)), "pass");
+  assert.equal(shows(run("SUCCESS", 1), run("FAILURE", 2)), "fail");
+  assert.equal(shows(run("FAILURE", 0, "lint"), run("SUCCESS", 1)), "fail");
+});
+
+test("a title that went before its draft state was refused is said to have gone", () => {
+  const w = hosted("github");
+  w.answer("gh", "pr edit *", "");
+  w.answer("gh", "pr ready *", "GraphQL: Draft pull requests aren't supported here\n", 1);
+  const { status, stderr } = w.wbc(["pr", "edit", "7", "--title", "feat: Keep carts", "--draft"]);
+  assert.equal(status, 1);
+  assert.match(stderr, /aren't supported here\nthe rest of it is changed already/);
+});
+
+test("a repo named only by digits is asked for by its name, never as a number", () => {
+  const w = hosted("github");
+  w.git(["remote", "set-url", "origin", "git@github.com:acme/2048.git"]);
+  w.wbc(["pr", "threads", "7"]);
+  assert.match(w.log(), /-f owner=acme -f name=2048 -F n=7/);
+});

@@ -25,9 +25,9 @@ function blocks(lines: string[]): Node[] {
   for (let i = 0; i < lines.length; ) {
     const line = lines[i] ?? "";
     /** The lines from here on that go on being the same thing. */
-    const take = (goesOn: (line: string) => boolean) => {
+    const take = (goesOn: (line: string, next: string) => boolean) => {
       const from = i++;
-      while (i < lines.length && goesOn(lines[i] ?? "")) i++;
+      while (i < lines.length && goesOn(lines[i] ?? "", lines[i + 1] ?? "")) i++;
       return lines.slice(from, i);
     };
     const [, hashes, title = ""] = HEADING.exec(line) ?? [];
@@ -51,8 +51,10 @@ function blocks(lines: string[]): Node[] {
     } else if (QUOTE.test(line)) {
       const inside = blocks(take((each) => QUOTE.test(each)).map((each) => each.replace(QUOTE, "")));
       if (inside.length) made.push({ type: "blockquote", content: inside.flatMap(plainBlock) });
-    } else if (ITEM.test(line)) made.push(...lists(take((each) => ITEM.test(each) || /^\s+\S/.test(each))));
-    else made.push(paragraph(take((each) => isText(each)).join("\n")));
+    } else if (ITEM.test(line)) {
+      const isIn = (each: string) => /^\s+\S/.test(each);
+      made.push(...lists(take((each, next) => ITEM.test(each) || isIn(each) || (!each.trim() && isIn(next)))));
+    } else made.push(paragraph(take((each) => isText(each)).join("\n")));
   }
   return made;
 }
@@ -70,16 +72,20 @@ function plainBlock(node: Node): Node | Node[] {
 /** The lines of a list and of the lists in its items, each made of the ones set further in than its first. */
 function lists(lines: string[]): Node[] {
   const made: Node[] = [];
-  const indent = /^\s*/.exec(lines[0] ?? "")?.[0].length ?? 0;
+  const setIn = (line = "") => (line.trim() ? line.length - line.trimStart().length : Number.POSITIVE_INFINITY);
+  const indent = setIn(lines[0]);
   for (let i = 0; i < lines.length; ) {
     const [, , number, text = ""] = ITEM.exec(lines[i] ?? "") ?? [];
     const from = ++i;
-    while (i < lines.length && (/^\s*/.exec(lines[i] ?? "")?.[0].length ?? 0) > indent) i++;
-    const inside = lines.slice(from, i);
-    const deeper = Math.min(...inside.map((line) => /^\s*/.exec(line)?.[0].length ?? 0));
-    const nested = inside.length ? blocks(inside.map((line) => line.slice(deeper))).flatMap(plainBlock) : [];
+    while (i < lines.length && setIn(lines[i]) > indent) i++;
+    const deeper = Math.min(...lines.slice(from, i).map(setIn));
+    const inside = lines.slice(from, i).map((line) => line.slice(deeper));
+    // Its text goes on until a blank line, or another block.
+    const end = inside.findIndex((line) => !isText(line));
+    const more = inside.splice(0, end < 0 ? inside.length : end);
+    const nested = blocks(inside).flatMap(plainBlock);
     // A box to tick shows as bare brackets there.
-    const own = paragraph(text.replace(/^\[ \]\s+/, ""));
+    const own = paragraph([text.replace(/^\[ \]\s+/, ""), ...more].join("\n"));
     const type = number === undefined ? "bulletList" : "orderedList";
     const last = made.at(-1);
     const list: Node = last?.type === type ? last : { type, content: [] };
@@ -92,18 +98,36 @@ function lists(lines: string[]): Node[] {
   return made;
 }
 
-const INLINE =
-  /`([^`\n]+)`|\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*([^*\n]+)\*\*|~~([^~\n]+)~~|(?<![\w*])\*([^*\s][^*\n]*)\*(?![\w*])|(?<!\w)_([^_\s][^_\n]*)_(?!\w)|(https?:\/\/[^\s<>)\]]*[^\s<>)\].,;:!?'"])|(\n)/g;
+const raw = String.raw;
+/** Brackets inside a link's words or address, in pairs. */
+const PAIR = raw`\([^\s<>()]*\)`;
+const URL = raw`https?:\/\/(?:[^\s<>()\]]|${PAIR})*(?:[^\s<>()\].,;:!?'"]|${PAIR})`;
+const PLAIN = raw`(?:[^\s<>()]|${PAIR})+`;
+const INLINE = new RegExp(
+  [
+    "`([^`\\n]+)`",
+    raw`\[((?:[^[\]\n]|\[[^[\]\n]*\])+)\]\((?:<([^<>\n]+)>|(${PLAIN}))\)`,
+    raw`\*\*([^*\n]+)\*\*|~~([^~\n]+)~~`,
+    raw`(?<![\w*])\*([^*\s][^*\n]*)\*(?![\w*])|(?<!\w)_([^_\s][^_\n]*)_(?!\w)`,
+    raw`(${URL})|(\n)`,
+  ].join("|"),
+  "g",
+);
+const IS_URL = new RegExp(`^${URL}$`);
+const IS_PLAIN = new RegExp(`^${PLAIN}$`);
 
 function inline(text: string, marks: Mark[] = []): Node[] {
   const made: Node[] = [];
   const say = (words: string, with_: Mark[] = marks) => {
-    if (words) made.push({ type: "text", text: words, ...(with_.length ? { marks: with_ } : {}) });
+    const last = made.at(-1);
+    if (!words) return;
+    if (last?.type === "text" && JSON.stringify(last.marks ?? []) === JSON.stringify(with_)) last.text += words;
+    else made.push({ type: "text", text: words, ...(with_.length ? { marks: with_ } : {}) });
   };
   const link = (href: string): Mark => ({ type: "link", attrs: { href } });
   let at = 0;
   for (const found of text.matchAll(INLINE)) {
-    const [whole, code, label, href = "", strong, strike, star, bar, url, brk] = found;
+    const [whole, code, label, odd, href = odd ?? "", strong, strike, star, bar, url, brk] = found;
     say(text.slice(at, found.index));
     at = found.index + whole.length;
     // Code goes with a link and with no other mark.
@@ -146,7 +170,11 @@ function shown(node: Node): string {
     case "orderedList":
       return items((i) => `${(Number(attr(node, "order")) || 1) + i}. `);
     case "listItem":
-      return under("\n");
+      // Two paragraphs with no line between them would be one.
+      return content
+        .map((each, i) => `${i && each.type === "paragraph" ? "\n" : ""}${shown(each)}`)
+        .filter(Boolean)
+        .join("\n");
     case "taskList":
       return content.map((item) => `- [${attr(item, "state") === "DONE" ? "x" : " "}] ${shown(item)}`).join("\n");
     case "codeBlock":
@@ -192,7 +220,9 @@ function marked({ text = "", marks = [] }: Node): string {
   const around = { code: "`", em: has("strong") ? "_" : "*", strike: "~~", strong: "**" };
   const said = Object.entries(around).reduce((all, [type, sign]) => (has(type) ? sign + all + sign : all), text);
   const link = has("link");
-  return !link || link.attrs?.href === said ? said : `[${said}](${link.attrs?.href ?? ""})`;
+  const href = link?.attrs?.href ?? "";
+  if (!link || (href === said && IS_URL.test(href))) return said;
+  return `[${said}](${IS_PLAIN.test(href) ? href : `<${href}>`})`;
 }
 
 const KEPT =

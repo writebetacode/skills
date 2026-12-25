@@ -26,7 +26,7 @@ const EPIC = /^(.*)&(\d+)$/;
 /** GitLab's issues, through its web service. */
 export function gitlabTracker(repo: Repo, cwd: string): Tracker {
   const { site, path } = repo;
-  const { glab, me, idOf, find, read, send } = gitlabCalls(repo, cwd);
+  const { glab, me, idOf, find, read, send, needLabels } = gitlabCalls(repo, cwd);
   const issue = ({ key }: { key: string }) => `issues/${key.replace(/^#/, "")}`;
   const noteAt = (ticket: Ticket, { url }: Note) => `${issue(ticket)}/notes/${/#note_(\d+)$/.exec(url)?.[1] ?? ""}`;
   const put = (ticket: Ticket, body: unknown) => send("PUT", issue(ticket), body);
@@ -120,6 +120,7 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
 
     file: ({ title, body, labels, type }) => {
       if (type) throw new Refused("GitLab's tickets have their type in the title, as `fix: …`: leave --type out");
+      needLabels(labels);
       const made = send("POST", "issues", {
         title,
         description: body,
@@ -131,6 +132,7 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
     },
     edit: (ticket, { title, body, type, labels, unlabels, assign, unassign }) => {
       if (type) throw new Refused("GitLab's tickets have their type in the title, as `fix: …`: change that");
+      needLabels(labels);
       const ids = () => {
         // It takes them all at once, so whoever else it's assigned to is named again.
         const has = new Set((find<IssueJson>(issue(ticket))?.assignees ?? []).map(({ id }) => id));

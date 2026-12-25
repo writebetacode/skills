@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hosted } from "../hosts/hosts.ts";
-import { reviewTests } from "./reviews.ts";
+import { reviewed, reviewTests } from "./reviews.ts";
 
 reviewTests("gitlab");
 
@@ -15,4 +15,25 @@ test("a request for changes isn't taken back while drafts of yours wait, since t
   assert.equal(status, 1);
   assert.match(stderr, /1 comments of yours are drafts/);
   assert.deepEqual(w.writes(), []);
+});
+
+test("comments published though GitLab never answered are marked as posted, and only what's left is called a draft", () => {
+  const publishing = (after: unknown, code: 0 | 1 = 0) => {
+    const w = hosted("gitlab");
+    w.answer("glab", "api */draft_notes[?]*", after, code);
+    w.answer("glab", "api */draft_notes[?]*", [], "0 once");
+    w.answer("glab", "api --method POST */draft_notes *", { id: 51 });
+    w.answer("glab", "api --method POST */discussions/*/notes *", { id: 9100 });
+    w.answer("glab", "api --method POST *bulk_publish*", "502 Bad Gateway (HTTP 502)\n", 1);
+    w.answer("glab", "api --method DELETE *draft_notes/*", "404 Not found (HTTP 404)\n", 1);
+    return w.wbc(["review", "post", reviewed(w)]);
+  };
+  const went = publishing([]);
+  assert.equal(went.status, 0, went.stderr);
+  assert.match(went.stdout, /^posted on .*\n- 1.*\n- 2/);
+  const { stderr: left } = publishing([{ id: 51 }]);
+  assert.match(left, /HTTP 502[\s\S]*drafts are still there, seen only by you/);
+  const { stderr: unread } = publishing("502 Bad Gateway (HTTP 502)\n", 1);
+  assert.match(unread, /HTTP 502[\s\S]*whether its comments were published is unknown: look on \S+merge_requests\/7/);
+  assert.doesNotMatch(unread, /seen only by you/);
 });

@@ -49,3 +49,20 @@ test("a label GitLab doesn't have is refused, since adding it would make a new o
   assert.match(stderr, /acme\/shop has no label bgu, and GitLab would make a new one: /);
   assert.deepEqual(w.writes(), []);
 });
+
+test("changes someone asked for show as that, whatever else holds up the merge", () => {
+  const w = hosted("gitlab");
+  w.answer("glab", "api *merge_requests/7/reviewers *", [{ user: { username: "dana" }, state: "requested_changes" }]);
+  w.pull({ asked: ["dana"] });
+  assert.match(w.wbc(["pr", "view", "7"]).stdout, /^review: changes$/m);
+});
+
+test("what went before asking someone to look again was refused is said to have gone", () => {
+  const w = hosted("gitlab");
+  w.answer("glab", "api --method PUT *", {});
+  w.answer("glab", "mr update *", "403 Forbidden\n", 1);
+  w.pull({ asked: ["dana"] });
+  const { status, stderr } = w.wbc(["pr", "edit", "7", "--label", "cart", "--reviewer", "dana"]);
+  assert.equal(status, 1);
+  assert.match(stderr, /403 Forbidden\nthe rest of it is changed already/);
+});

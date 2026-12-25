@@ -88,7 +88,9 @@ export function inTracker(place: Place, other: Place, within: "repo" | "site" = 
 }
 
 const JIRA_KEY = /^([A-Za-z][A-Za-z0-9_]+)-\d+$/;
-const JIRA_LINK = /^https?:\/\/[^/]+\/(?:.*\/browse\/|browse\/|.*[?&]selectedIssue=)([A-Za-z][A-Za-z0-9_]+-\d+)/;
+/** A ticket's own page, or one of a board, a queue or a service desk's customers with it open. */
+const JIRA_LINK =
+  /^https?:\/\/[^/]+\/(?:(?:[^?#]*\/)?(?:browse|projects\/[^/]+\/issues|(?:jira|servicedesk)\/[^?#]+)\/|.*[?&]selectedIssue=)([A-Za-z][A-Za-z0-9_]+-\d+)(?![\w-])/;
 const EPIC_LINK = /^https?:\/\/([^/]+)\/groups\/(.+?)\/-\/epics\/(\d+)/;
 
 /** The place and key of a ticket named by its key or its link; nothing when it's neither. */

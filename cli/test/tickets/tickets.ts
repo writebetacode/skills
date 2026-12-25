@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fromAdf, toAdf } from "../../src/hosts/adf.ts";
+import { commented } from "../comments/comments.ts";
 import { type Tracked, type TrackerName, tracked } from "./trackers.ts";
 
 const NAMED = { github: "GitHub", gitlab: "GitLab", jira: "Jira" };
@@ -332,6 +334,43 @@ ${w.key(40)} ${title} (${state}, nobody) ${w.link(40)}`,
     refuses(w, ["comment", w.key(42)], /needs a --body-file/, 2);
     refuses(w, ["comment", w.key(42), "--body-file", w.file("e.md", " \n")], /is empty/);
     assert.equal(w.writes().length, 1);
+  });
+
+  test(`${tracker}: a comment of yours that's the last one there already isn't posted again`, () => {
+    const w = tracked(tracker);
+    const body = "See [the **cart**](https://e.co/r):\n\n* one\n* two";
+    const { link } = commented(w, { after: [{ id: 8003, body: tracker === "jira" ? fromAdf(toAdf(body)) : body }] });
+    const comment = (text: string) => ["comment", w.key(42), "--body-file", w.file("c.md", `${text}\n`)];
+    assert.equal(says(w, comment(body)), `${link(8003)}\nthere already, so not posted again`);
+    assert.deepEqual(w.writes(), []);
+    // Said by you before, and not last.
+    says(w, comment("On it."));
+    assert.equal(w.writes().length, 1);
+  });
+
+  test(`${tracker}: a line that links in a body is added once`, () => {
+    const w = tracked(tracker);
+    const other = isJira ? "https://github.com/acme/shop/issues/9" : "SHOP-9";
+    w.answer("gh", "issue view 9 *", { number: 9, title: "Refunds", url: other, state: "OPEN" });
+    w.answer("acli", "jira auth status*", "✓ Authenticated\n  Site: acme.atlassian.net\n  Email: eval@example.com\n");
+    if (!isJira) w.answer("acli", "jira workitem view SHOP-9 *", { key: "SHOP-9", fields: { summary: "Refunds" } });
+    const line = `Related: ${isJira ? other : "https://acme.atlassian.net/browse/SHOP-9"}`;
+    w.ticket({ body: `Carts.\n\n${line}` });
+    assert.match(says(w, ["link", w.key(42), "related", other]), new RegExp(`^in its body already: ${line}\n`));
+    assert.deepEqual(w.writes(), []);
+  });
+
+  test(`${tracker}: close and reopen are read however they're typed`, () => {
+    const w = tracked(tracker);
+    w.lists([{ open: false, status: "Done" }]);
+    w.ticket({ open: false });
+    w.ticket({}, true);
+    assert.match(says(w, ["move", w.key(42), "Close"]), / is closed/);
+    w.lists([{ status: "To Do" }]);
+    w.ticket({ status: "To Do" });
+    w.ticket({ open: false }, true);
+    assert.match(says(w, ["move", w.key(42), "REOPEN"]), / is open/);
+    assert.equal(w.writes().length, 2);
   });
 
   test(`${tracker}: a ticket is closed and reopened, and one there already is left alone`, () => {

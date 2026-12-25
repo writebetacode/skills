@@ -251,6 +251,7 @@ export function hosted(host: HostName) {
       approvals_left: 0,
       approved_by: [{ user: { id: 2, username: "dana" } }],
     });
+    answer("glab", "api */merge_requests/7/reviewers *", [{ user: { id: 2, username: "dana" }, state: "approved" }]);
     answer("glab", "api */merge_requests/7/discussions[?]*", saved("gitlab/discussions.json"));
     answer("glab", "api */pipelines/31/jobs[?]*", [
       { id: 456789, name: "test", status: "failed", web_url: "https://gitlab.com/acme/shop/-/jobs/456789" },

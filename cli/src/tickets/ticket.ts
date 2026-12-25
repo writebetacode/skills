@@ -95,6 +95,7 @@ function join(tracker: Tracker, place: Place, ticket: Ticket, wish: Wish): strin
   const isAfter = canTake(tracker, place, wish) === "after";
   const refused = isAfter ? triedTo(() => tracker.link(ticket, wish.kin, wish.to.ticket)) : undefined;
   if (isAfter && !refused) return `linked: ${wish.kin} ${calledFrom(place, wish.to)}`;
+  if (ticket.body.split("\n").includes(line)) return `in its body already: ${line}`;
   const failed = triedTo(() => tracker.addLine(ticket, line));
   if (failed)
     return `not linked, so do it by hand: ${line}\n${[refused, failed]
@@ -174,11 +175,16 @@ export function editTicket(cwd: string, given: string, { file, title, ...edit }:
 export function commentOn(cwd: string, given: string, file: string): string {
   const body = wordsIn(cwd, file);
   const { tracker, ticket } = ticketOf(cwd, given);
+  // One whose answer was lost, so the same command came again.
+  const last = tracker.comments(ticket).at(-1);
+  if (last?.mine && last.body.trim() === (tracker.asKept?.(body) ?? body).trim())
+    return `${last.url}\nthere already, so not posted again`;
   return tracker.comment(ticket, body);
 }
 
 /** Moves a ticket, and says so only once it's read back as moved: a tracker can take a move and not make it. */
-export function moveTicket(cwd: string, given: string, to: string, duplicate: string | undefined): string {
+export function moveTicket(cwd: string, given: string, where: string, duplicate: string | undefined): string {
+  const to = /^(?:close|reopen)$/i.test(where) ? where.toLowerCase() : where;
   const { tracker, ticket } = ticketOf(cwd, given);
   const original = duplicate === undefined ? undefined : ticketOf(cwd, duplicate).ticket;
   if (original?.url === ticket.url) throw new UsageError("a ticket can't be a duplicate of itself");

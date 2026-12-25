@@ -1,9 +1,19 @@
 import { Refused, triedTo } from "../shell.ts";
-import { tool } from "./tool.ts";
+import { atLast, REST, tool } from "./tool.ts";
 import type { Checks, CodeHost, Comment, Line, Names, Note, Pull, Repo, Seen, Standing, Thread } from "./types.ts";
 
 type Who = { login: string } | null;
-type Check = { __typename?: string; state?: string; status?: string; conclusion?: string };
+type Check = {
+  __typename?: string;
+  /** A run's, with its workflow's, or a status's own. */
+  name?: string;
+  workflowName?: string;
+  context?: string;
+  startedAt?: string;
+  state?: string;
+  status?: string;
+  conclusion?: string;
+};
 type PullJson = {
   number: number;
   url: string;
@@ -107,7 +117,7 @@ export function github(repo: Repo, cwd: string): CodeHost {
   const isMe = (who?: Who) => who?.login === me();
   const post = <T>(route: string, body: unknown): T => gh.read(send("POST", route, body));
   const graphql = ["api", "graphql", "--hostname", site];
-  const about = (pull: Pull) => ["-F", `owner=${owner}`, "-F", `name=${name}`, "-F", `n=${pull.number}`];
+  const about = (pull: Pull) => ["-f", `owner=${owner}`, "-f", `name=${name}`, "-F", `n=${pull.number}`];
 
   const askedOf = ({ reviewRequests }: PullJson): Names =>
     reviewRequests?.map(({ login = "", slug }) => slug ?? login) ?? "unknown";
@@ -159,6 +169,13 @@ export function github(repo: Repo, cwd: string): CodeHost {
   return {
     me,
     pull: (ref) => {
+      // gh takes a branch named by digits for the number.
+      if (typeof ref === "string" && /^#?\d+$/.test(ref)) {
+        const list = ["pr", "list", ...here, "--head", ref, "--state", "all", "--json", PULL];
+        const own = gh.json<PullJson[]>(list).filter(({ isCrossRepository }) => !isCrossRepository);
+        const json = own.find(({ state }) => state === "OPEN") ?? own[0];
+        return json && readPull(json);
+      }
       const ran = gh.tries(["pr", "view", `${ref}`, ...here, "--json", PULL]);
       if (ran.code && NO_PULL.test(ran.err)) return undefined;
       if (ran.code) throw gh.failed(ran);
@@ -316,7 +333,10 @@ export function github(repo: Repo, cwd: string): CodeHost {
         ...(base === undefined ? [] : ["--base", base]),
       ];
       if (args.length) gh.asks(["pr", "edit", `${number}`, ...here, ...args], body);
-      if (draft !== undefined) gh.asks(["pr", "ready", `${number}`, ...here, ...(draft ? ["--undo"] : [])]);
+      if (draft === undefined) return;
+      const ready = () => gh.asks(["pr", "ready", `${number}`, ...here, ...(draft ? ["--undo"] : [])]);
+      if (args.length) atLast(REST, ready);
+      else ready();
     },
     tag: ({ number }, { reviewers, labels, assignees }) => {
       const all = (option: string, names: string[]) =>
@@ -422,7 +442,13 @@ const urlIn = (text: string) => /https:\/\/\S+/.exec(text)?.[0];
 
 function standingOf(checks?: Check[]): Standing {
   if (!checks) return "unknown";
-  const states = checks.map((check) =>
+  // One run again is there twice, and the latest counts.
+  const latest = new Map<string, Check>();
+  for (const check of checks) {
+    const key = [check.workflowName, check.name, check.context].join("\0");
+    if ((latest.get(key)?.startedAt ?? "") <= (check.startedAt ?? "")) latest.set(key, check);
+  }
+  const states = [...latest.values()].map((check) =>
     check.__typename === "StatusContext" || check.status === undefined
       ? check.state
       : check.status === "COMPLETED"

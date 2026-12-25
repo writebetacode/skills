@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { Refused, triedTo } from "../shell.ts";
-import { tool } from "./tool.ts";
+import { atLast, REST, tool, UNANSWERED } from "./tool.ts";
 import type { CodeHost, Line, Note, Place, Pull, Repo, Seen, Stacked, Standing, Thread } from "./types.ts";
 
 type Person = { id: number; username: string };
@@ -82,14 +82,26 @@ export function gitlabCalls({ site, path }: Repo, cwd: string) {
     if (!found) throw new Refused(`GitLab has nobody called ${username}`);
     return found.id;
   };
-  return { glab, at, read, send, find, me, idOf };
+  /** Refuses a label the project lacks: GitLab makes a new one of any name it doesn't know, a mistyped one too. */
+  const needLabels = (labels: string[]) => {
+    const isKnown = (label: string) =>
+      read<{ name: string }[]>(`labels?search=${encodeURIComponent(label)}&per_page=100`).some(
+        ({ name }) => name === label,
+      );
+    const unknown = labels.filter((label) => !isKnown(label));
+    if (unknown.length)
+      throw new Refused(
+        `${path} has no label ${unknown.join(" or ")}, and GitLab would make a new one: its own are on https://${site}/${path}/-/labels`,
+      );
+  };
+  return { glab, at, read, send, find, me, idOf, needLabels };
 }
 
 const NO_RELEASES = "releases are published only on GitHub, and this repo is on GitLab";
 
 /** GitLab, through glab. */
 export function gitlab(repo: Repo, cwd: string): CodeHost {
-  const { glab, at, read, send, find, me, idOf } = gitlabCalls(repo, cwd);
+  const { glab, at, read, send, find, me, idOf, needLabels } = gitlabCalls(repo, cwd);
   const web = `https://${repo.site}/${repo.path}`;
   const single = (number: number) => find<PullJson>(`merge_requests/${number}`);
 
@@ -97,12 +109,12 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
   const approvalsOf = (number: number) =>
     find<{ approved_by?: Reviewer[]; approvals_left?: number }>(`merge_requests/${number}/approvals`);
   const isMe = ({ user }: Reviewer) => user.username === me().username;
-  const asksForChanges = (number: number) =>
-    read<Reviewer[]>(`merge_requests/${number}/reviewers`).some(
-      (each) => isMe(each) && each.state === "requested_changes",
-    );
+  /** Those who ask for changes still. */
+  const askers = (number: number) =>
+    read<Reviewer[]>(`merge_requests/${number}/reviewers`).filter(({ state }) => state === "requested_changes");
   const reviewOf = (json: PullJson): Pull["review"] => {
-    if (json.detailed_merge_status === "requested_changes") return "changes";
+    // Its merge status names only the first thing in the way.
+    if (json.reviewers?.length && askers(json.iid).length) return "changes";
     const said = approvalsOf(json.iid);
     if (!said) return "unknown";
     if (said.approved_by?.length && !said.approvals_left) return "approved";
@@ -251,7 +263,7 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
     blocked,
     verdict: ({ number }) => {
       if (approvalsOf(number)?.approved_by?.some(isMe)) return { id: "", verdict: "approve" };
-      return asksForChanges(number) ? { id: "", verdict: "request changes" } : undefined;
+      return askers(number).some(isMe) ? { id: "", verdict: "request changes" } : undefined;
     },
     ref: (number) => `refs/merge-requests/${number}/head`,
     link: ({ url, head }, file, from, to) =>
@@ -275,16 +287,7 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
       });
     },
     tag: ({ number, url }, { reviewers, labels, assignees }) => {
-      // GitLab makes a new label of any name it doesn't know, a mistyped one too.
-      const isKnown = (label: string) =>
-        read<{ name: string }[]>(`labels?search=${encodeURIComponent(label)}&per_page=100`).some(
-          ({ name }) => name === label,
-        );
-      const unknown = labels.on.filter((label) => !isKnown(label));
-      if (unknown.length)
-        throw new Refused(
-          `${repo.path} has no label ${unknown.join(" or ")}, and GitLab would make a new one: its own are on ${web}/-/labels`,
-        );
+      needLabels(labels.on);
       const now = single(number);
       // It takes a list of people whole, so whoever else is on it is named again.
       const ids = (there: Person[] | undefined, what: string, on: string[], off: string[]) => {
@@ -308,9 +311,12 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
           ? { assignee_ids: ids(now?.assignees, "assignees", assignees.on, assignees.off) }
           : {}),
       };
-      if (Object.keys(body).length) send("PUT", `merge_requests/${number}`, body);
+      const isMore = Object.keys(body).length > 0;
+      if (isMore) send("PUT", `merge_requests/${number}`, body);
       if (!again.length) return { also: [], unseen: [] };
-      glab.asks(["mr", "update", `${number}`, "--repo", web, "--re-request-review", again.join(",")]);
+      const ask = () => glab.asks(["mr", "update", `${number}`, "--repo", web, "--re-request-review", again.join(",")]);
+      if (isMore) atLast(REST, ask);
+      else ask();
       return { also: [`asked again: ${again.join(", ")}, which takes off an approval they gave`], unseen: [] };
     },
     move: ({ number }, to) => {
@@ -351,11 +357,17 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
             verdict === "request changes" ? { reviewer_state: "requested_changes" } : {},
           );
         } catch (error) {
-          const left = made.filter((id) => glab.tries(["api", "--method", "DELETE", ...at(`${drafts}/${id}`)]).code);
-          const kept = left.length
-            ? `\n${left.length} drafts are still there, seen only by you: delete them on ${pull.url}`
-            : "";
-          throw new Refused(`${error instanceof Error ? error.message : error}${kept}`);
+          if (!(error instanceof Refused)) throw error;
+          // With no answer, they may be published all the same, and are drafts no longer.
+          const isLost = made.length === comments.length && UNANSWERED.test(error.message);
+          let there: { id: number }[] = [];
+          if (isLost && triedTo(() => (there = read(`${drafts}?per_page=100`))))
+            throw new Refused(`${error.message}\nwhether its comments were published is unknown: look on ${pull.url}`);
+          if (!isLost || there.length) {
+            const left = made.filter((id) => glab.tries(["api", "--method", "DELETE", ...at(`${drafts}/${id}`)]).code);
+            const kept = `\n${left.length} drafts are still there, seen only by you: delete them on ${pull.url}`;
+            throw new Refused(`${error.message}${left.length ? kept : ""}`);
+          }
         }
         sent(comments);
       }
@@ -389,7 +401,7 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
       if (why) throw new Refused(why);
       // An empty review saying only that they've looked again.
       send("POST", `${route}/draft_notes/bulk_publish`, { reviewer_state: "reviewed" });
-      if (asksForChanges(pull.number))
+      if (askers(pull.number).some(isMe))
         throw new Refused(
           `your request for changes still stands: a GitLab from before July 2026 clears one only by your approval\n${pull.url}`,
         );

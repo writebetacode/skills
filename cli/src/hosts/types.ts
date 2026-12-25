@@ -241,6 +241,8 @@ export interface TrackerReads {
   /** A ticket by its key there; none → nothing. */
   ticket(key: string): Ticket | undefined;
   comments(ticket: Ticket): Note[];
+  /** How a comment reads once it's there, where that isn't as it was written. */
+  asKept?(text: string): string;
   /** The tickets touched last first, or those a search fits best. */
   find(wanted: Wanted, most: number): Listed<Ticket>;
   /** How it takes a link to a ticket of its own: as the new one is filed, on one that's there, or not at all. */

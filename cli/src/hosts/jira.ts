@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { type Ran, Refused, triedTo } from "../shell.ts";
 import { beyondMarkdown, type Doc, fromAdf, type Node, paragraph, toAdf } from "./adf.ts";
 import { once } from "./feeds.ts";
-import { tool } from "./tool.ts";
+import { atLast, REST, tool } from "./tool.ts";
 import type { Kin, Link, Note, Ticket, Tracker } from "./types.ts";
 
 type Named = { name: string };
@@ -213,6 +213,7 @@ export function jira(project: string | undefined, cwd: string): Tracker {
       if (!key) throw new Refused(`acli didn't say what it filed, so look before filing it again: ${made.trim()}`);
       return { key, url: browse(key) };
     },
+    asKept: (text) => fromAdf(toAdf(text)),
     edit: ({ key }, { title, body, type, labels, unlabels, assign, unassign }) => {
       if (body !== undefined) {
         const beyond = beyondMarkdown(view(key, "description")?.fields.description);
@@ -230,10 +231,20 @@ export function jira(project: string | undefined, cwd: string): Tracker {
         ...(unlabels.length ? ["--remove-labels", unlabels.join(",")] : []),
       ];
       if (assign.length > 1) throw new Refused("Jira assigns a ticket to one person");
-      if (args.length) send("workitem", "edit", "--key", key, ...args, "--yes");
       const [name] = assign;
-      if (name) send("workitem", "assign", "--key", key, "--assignee", name === "me" ? "@me" : name, "--yes");
-      else if (unassign.length) send("workitem", "assign", "--key", key, "--remove-assignee", "--yes");
+      if (!name && unassign.length) {
+        // acli takes off whoever it is.
+        const who = view(key, "assignee")?.fields.assignee ?? {};
+        const names = [who.displayName, who.emailAddress, who.accountId].map((each) => each?.toLowerCase());
+        const isWho = (each: string) => names.includes((each === "me" ? account().email : each).toLowerCase());
+        if (!unassign.some(isWho))
+          throw new Refused(`${key} is assigned to ${nameOf(who) || "nobody"}, not ${unassign.join(" or ")}`);
+      }
+      const whose = name ? ["--assignee", name === "me" ? "@me" : name] : unassign.length ? ["--remove-assignee"] : [];
+      const assigns = () => send("workitem", "assign", "--key", key, ...whose, "--yes");
+      if (args.length) send("workitem", "edit", "--key", key, ...args, "--yes");
+      if (args.length && whose.length) atLast(REST, assigns);
+      else if (whose.length) assigns();
     },
     addLine: ({ key }, line) => {
       // Onto what's there as it stands, since Jira's format holds more than Markdown.
@@ -288,8 +299,10 @@ export function jira(project: string | undefined, cwd: string): Tracker {
       const [, project_ = ""] = /^(.+)-\d+$/.exec(key) ?? [];
       const word = to.toLowerCase();
       const status = word === "close" ? goal(project_, "Done") : word === "reopen" ? goal(project_, "To Do") : to;
-      if (original) link(key, original.key, linkType(/^duplicate/i, "a duplicate"));
-      send("workitem", "transition", "--key", key, "--status", status, "--yes");
+      const goes = () => send("workitem", "transition", "--key", key, "--status", status, "--yes");
+      if (!original) return void goes();
+      link(key, original.key, linkType(/^duplicate/i, "a duplicate"));
+      atLast(`it's linked as a duplicate of ${original.key}`, goes);
     },
     link: ({ key }, kin, other) => {
       if (kin === "related") link(key, other.key, linkType(/^relate/i, "related"));

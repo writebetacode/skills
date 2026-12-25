@@ -466,23 +466,16 @@ They'll share this code.`,
       w.answer("gh", "api graphql *latestOpinionatedReviews*", { data: { repository: { pullRequest } } }, code);
     } else {
       // Reading the pull request asks for these too.
-      for (const _ of once ? ["pull request", "verdict"] : ["both"])
-        w.answer(
-          "glab",
-          "api */merge_requests/7/approvals *",
-          { approvals_left: 0, approved_by: verdict === "approve" ? [dana, you] : [dana] },
-          code,
-        );
       const state = { approve: "approved", "request changes": "requested_changes", none: "reviewed" }[verdict];
-      w.answer(
-        "glab",
-        "api */merge_requests/7/reviewers *",
-        [
+      for (const _ of once ? ["pull request", "verdict"] : ["both"]) {
+        const approved_by = verdict === "approve" ? [dana, you] : [dana];
+        w.answer("glab", "api */merge_requests/7/approvals *", { approvals_left: 0, approved_by }, code);
+        const reviewers = [
           { ...dana, state: "approved" },
           { ...you, state },
-        ],
-        code,
-      );
+        ];
+        w.answer("glab", "api */merge_requests/7/reviewers *", reviewers, code);
+      }
     }
   };
   const taking = (w: Hosted) => {

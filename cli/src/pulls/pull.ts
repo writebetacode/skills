@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { reach } from "../branches/branch.ts";
 import { hostFor, isSame, linked, placeOf, repoOf } from "../hosts/pick.ts";
+import { UNANSWERED } from "../hosts/tool.ts";
 import type { Checks, CodeHost, Edit, Names, Pull, Sought, Stacked, Tagged, Tags } from "../hosts/types.ts";
 import { branchTicket, defaultBranch, hasBranch } from "../repo/repo.ts";
 import { ask, type Caller, git, quote, Refused, run, textIn, triedTo } from "../shell.ts";
@@ -404,9 +405,6 @@ function moveStacked({ code, pull: { name, branch, base, fork } }: Found, cwd: s
   const list = stacked.map((each) => `${each.name} ${each.url}`).join(", ");
   return { said: list ? [`moved onto ${base}, since ${were} stacked on it: ${list}`] : [], putBack, staying: 0 };
 }
-
-/** A call the host never answered, which it may be carrying out still. */
-const UNANSWERED = /\bHTTP 5\d\d\b|\b5\d\d (?:Internal|Bad|Service|Gateway)|time[d-]? ?out|connection reset|\bEOF\b/i;
 
 /** Merges a pull request there and then, or says why it didn't. */
 export function mergePull(

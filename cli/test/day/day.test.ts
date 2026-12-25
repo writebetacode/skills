@@ -261,6 +261,7 @@ test("GitLab: reviews never answered or pushed to since, to-dos, your merge requ
   get("merge_requests[?]scope=created_by_me*", [mr(7, "Speed up checkout", "eval-user")]);
   w.answer("glab", "api projects/acme%2Fshop/merge_requests/7 *", mr(7, "Speed up checkout", "eval-user"));
   w.answer("glab", "api projects/acme%2Fshop/merge_requests/7/approvals *", { approved_by: [], approvals_left: 1 });
+  w.answer("glab", "api projects/acme%2Fshop/merge_requests/7/reviewers *", []);
   w.answer("glab", "api projects/acme%2Fshop/merge_requests/7/discussions[?]*", [
     {
       id: "d",

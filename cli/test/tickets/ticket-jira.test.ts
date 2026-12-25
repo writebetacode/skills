@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { rmSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { commented } from "../comments/comments.ts";
 import { ticketTests } from "./tickets.ts";
@@ -117,4 +119,43 @@ test("Jira's tickets are found by a status of its own, whatever that counts as, 
   assert.equal(asked(), 'project = "SHOP" AND statusCategory = Done AND status = "Done"');
   w.wbc(["ticket", "find", "--in", "jira", "--assignee", "dana@example.com"]);
   assert.equal(asked(), 'statusCategory != Done AND assignee = "dana@example.com"');
+});
+
+test("taking someone off a Jira ticket leaves it with anyone else it's assigned to", () => {
+  const w = tracked("jira");
+  w.ticket({ assignee: "dana" });
+  for (const who of ["me", "sam@example.com"])
+    assert.match(w.wbc(["ticket", "edit", "SHOP-42", "--unassign", who]).stderr, /SHOP-42 is assigned to Dana, not /);
+  // Nor does the rest of the change go without it.
+  assert.equal(w.wbc(["ticket", "edit", "SHOP-42", "--title", "New", "--unassign", "me"]).status, 1);
+  assert.deepEqual(w.writes(), []);
+  for (const who of ["dana", "Dana@example.com"])
+    assert.equal(w.wbc(["ticket", "edit", "SHOP-42", "--unassign", who]).status, 0);
+  assert.equal(w.writes().length, 2);
+  w.ticket({ assignee: "none" });
+  assert.match(w.wbc(["ticket", "edit", "SHOP-42", "--unassign", "me"]).stderr, /SHOP-42 is assigned to nobody/);
+});
+
+test("with acli missing, that's what is said, never that there's no ticket", () => {
+  const w = tracked("jira");
+  rmSync(join(w.tools, "acli"));
+  w.env.PATH = `${w.tools}:/usr/bin:/bin`;
+  assert.match(w.wbc(["ticket", "view", "SHOP-42"]).stderr, /acli isn't installed: https:/);
+});
+
+test("a change Jira took half of says which half", () => {
+  const w = tracked("jira");
+  w.there(43);
+  w.lists([{ status: "Done", open: false }]);
+  w.answer("acli", "jira workitem transition *", "✗ Error: No allowed transitions found\n", 1);
+  w.answer("acli", "jira workitem assign *", "✗ Error: User 'dana' not found\n", 1);
+  assert.match(
+    w.wbc(["ticket", "move", "SHOP-42", "close", "--duplicate-of", "SHOP-43"]).stderr,
+    /No allowed transitions found\nit's linked as a duplicate of SHOP-43 already/,
+  );
+  assert.match(
+    w.wbc(["ticket", "edit", "SHOP-42", "--title", "New", "--assign", "dana"]).stderr,
+    /'dana' not found\nthe rest of it is changed already/,
+  );
+  assert.doesNotMatch(w.wbc(["ticket", "edit", "SHOP-42", "--assign", "dana"]).stderr, /changed already/);
 });
