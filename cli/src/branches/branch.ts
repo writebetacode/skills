@@ -1,6 +1,7 @@
 import { dirname, join } from "node:path";
 import { defaultBranch, hasBranch, mainCheckout, originOf } from "../repo/repo.ts";
 import { ask, changes, git, quote, type Ran, Refused, runCheck, same } from "../shell.ts";
+import { hunksOf, literal, namesSince, takesOut } from "./taken-out.ts";
 
 /**
  * git, for a command that reads the remote: two sessions fetching at once can trip over each other's lock on a branch's
@@ -192,8 +193,9 @@ function catchUp(cwd: string, name: string, base: string, checks: string[] | und
 
 /**
  * Tells whether a base has a commit's changes already, squashed or not, though someone changed the same lines since:
- * where merging it now conflicts, the versions of its files the base has had since they parted say, newest first. Never
- * so once the work was taken out again, since whoever puts it back needs the branch.
+ * where merging it now conflicts, the versions of its files the base has had since they parted say, newest first, under
+ * whatever name. Never so once any of the work was taken out again, by a version since the one that had it all too, since
+ * whoever puts it back needs the branch.
  */
 export function alreadyIn(cwd: string, onto: string): (commit: string) => boolean {
   // From the top, since git merge-tree names files from the folder it runs in and git diff from the top. A bare repo has
@@ -205,11 +207,17 @@ export function alreadyIn(cwd: string, onto: string): (commit: string) => boolea
     const from = git(["merge-base", onto, commit], top).out.trim();
     if (!from) return false;
     const paths = namesIn(ask(["diff", "--name-only", "-z", "--no-renames", from, commit], top));
-    const its = paths.map((path) => `:(literal)${path}`);
-    const versions = ask(["log", "--first-parent", "--format=%H", `${from}..${onto}`, "--", ...its], top);
-    for (const version of versions.split("\n").filter(Boolean)) {
+    const names = namesSince(top, from, onto, paths);
+    const log = ["log", "--first-parent", "--format=%H", `${from}..${onto}`, "--", ...names.map(literal)];
+    const since: string[] = [];
+    for (const version of ask(log, top).split("\n").filter(Boolean)) {
       const then = brings(top, version, commit);
-      if (then !== undefined) return !then;
+      if (then) return false;
+      if (then === false) {
+        const work = hunksOf(top, from, commit, paths);
+        return !since.some((each) => takesOut(top, each, work, names));
+      }
+      since.push(version);
     }
     return false;
   };

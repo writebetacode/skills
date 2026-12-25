@@ -213,6 +213,76 @@ test("pruning keeps a squash-merged branch once a file it changed is deleted, or
   assert.equal(after(raise, moved), "deleted feat/a");
 });
 
+/** What pruning says of a branch squash-merged into a shop that has a file already, after changes made since. */
+const prunedAfter = (from: string, to: string, ...since: ((w: World) => (host: string) => void)[]) => {
+  const w = world();
+  w.write("shop.py", from);
+  w.commit("chore: Start");
+  w.git(["push", "-q", "origin", "main"]);
+  w.git(["switch", "-qc", "feat/a"]);
+  w.write("shop.py", to);
+  w.commit("feat: Change the shop");
+  land(w, "feat/a", "--squash");
+  later(w, "feat/a", ...since.map((change) => change(w)));
+  return branch(w, ["prune", "feat/a"]);
+};
+const KEPT = "kept feat/a: not fully merged into origin/main";
+const set =
+  (text: string, file = "shop.py") =>
+  (w: World) =>
+    edit(w, file, text);
+const rename = (w: World) => (host: string) => {
+  w.git(["mv", "shop.py", "store.py"], host);
+  w.commit("refactor: Rename the shop", host);
+};
+const SHOP = "# The shop's prices, in cents.\n".repeat(20);
+
+test("pruning keeps a squash-merged branch whose work was taken out after a line was added beside it", () => {
+  // All of it, half of it, and a line put back as it was.
+  const all = [set("a = 1\none = 1\ntwo = 2\nthree = 3\n"), set("a = 1\nthree = 3\n")];
+  assert.equal(prunedAfter("a = 1\n", "a = 1\none = 1\ntwo = 2\n", ...all), KEPT);
+  const half = [set("a = 1\none = 1\ntwo = 2\nthree = 3\n"), set("a = 1\none = 1\nthree = 3\n")];
+  assert.equal(prunedAfter("a = 1\n", "a = 1\none = 1\ntwo = 2\n", ...half), KEPT);
+  const back = [set("price = 5\ntax = 1\n"), set("price = 1\ntax = 1\n")];
+  assert.equal(prunedAfter("price = 1\n", "price = 5\n", ...back), KEPT);
+  const w = world();
+  work(w, "feat/a", "a.py");
+  land(w, "feat/a", "--squash");
+  later(w, "feat/a", edit(w, "a.py", "one = 1\ntwo = 2\nthree = 3\n"), edit(w, "a.py", "three = 3\n"));
+  assert.equal(branch(w, ["prune", "feat/a"]), KEPT);
+  assert.ok(has(w, "feat/a"));
+});
+
+test("pruning keeps a squash-merged branch whose work was taken out after its file was renamed", () => {
+  const total = (is: number) => `${SHOP}total = ${is}\n`;
+  const out = [rename, set(total(1), "store.py"), set(total(9), "store.py")];
+  assert.equal(prunedAfter(total(1), total(5), ...out), KEPT);
+  // Only changed since, under either name, is still merged.
+  assert.equal(prunedAfter(total(1), total(5), rename, set(total(9), "store.py")), "deleted feat/a");
+});
+
+test("pruning deletes a squash-merged branch whose lines were changed or moved since, not taken out", () => {
+  // A line it dropped turns up again in someone's new code, which puts none of its work back.
+  assert.equal(
+    prunedAfter(
+      "load(\n  tree,\n)\na = 1\n",
+      "load(tree)\na = 2\n",
+      set("load(tree)\na = 3\n"),
+      set("load(tree)\na = 4\nsave(\n  tree,\n)\n"),
+    ),
+    "deleted feat/a",
+  );
+  const two = "a = 1\none = 1\ntwo = 2\n";
+  assert.equal(
+    prunedAfter("a = 1\n", two, set(`${two}three = 3\n`), set("a = 1\none = 7\ntwo = 8\nthree = 3\n")),
+    "deleted feat/a",
+  );
+  assert.equal(
+    prunedAfter("a = 1\n", two, set("a = 1\ntwo = 2\none = 1\n"), set("a = 1\ntwo = 2\none = 4\n")),
+    "deleted feat/a",
+  );
+});
+
 test("pruning keeps a branch never merged, though its lines changed on the default one", () => {
   const w = world();
   w.git(["switch", "-qc", "feat/a"]);
