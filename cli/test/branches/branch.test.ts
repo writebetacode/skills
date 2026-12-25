@@ -213,6 +213,89 @@ test("pruning keeps a squash-merged branch once a file it changed is deleted, or
   assert.equal(after(raise, moved), "deleted feat/a");
 });
 
+/** What pruning says of a branch squash-merged into a shop that has a file already, after changes made since. */
+const prunedAfter = (from: string, to: string, ...since: ((w: World) => (host: string) => void)[]) => {
+  const w = world();
+  w.write("shop.py", from);
+  w.commit("chore: Start");
+  w.git(["push", "-q", "origin", "main"]);
+  w.git(["switch", "-qc", "feat/a"]);
+  w.write("shop.py", to);
+  w.commit("feat: Change the shop");
+  land(w, "feat/a", "--squash");
+  later(w, "feat/a", ...since.map((change) => change(w)));
+  return branch(w, ["prune", "feat/a"]);
+};
+const KEPT = "kept feat/a: not fully merged into origin/main";
+const set =
+  (text: string, file = "shop.py") =>
+  (w: World) =>
+    edit(w, file, text);
+const rename = (w: World) => (host: string) => {
+  w.git(["mv", "shop.py", "store.py"], host);
+  w.commit("refactor: Rename the shop", host);
+};
+const SHOP = "# The shop's prices, in cents.\n".repeat(20);
+
+test("pruning keeps a squash-merged branch whose work was taken out after a line was added beside it", () => {
+  // All of it, half of it, and a line put back as it was.
+  const all = [set("a = 1\none = 1\ntwo = 2\nthree = 3\n"), set("a = 1\nthree = 3\n")];
+  assert.equal(prunedAfter("a = 1\n", "a = 1\none = 1\ntwo = 2\n", ...all), KEPT);
+  const half = [set("a = 1\none = 1\ntwo = 2\nthree = 3\n"), set("a = 1\none = 1\nthree = 3\n")];
+  assert.equal(prunedAfter("a = 1\n", "a = 1\none = 1\ntwo = 2\n", ...half), KEPT);
+  const back = [set("price = 5\ntax = 1\n"), set("price = 1\ntax = 1\n")];
+  assert.equal(prunedAfter("price = 1\n", "price = 5\n", ...back), KEPT);
+  const w = world();
+  work(w, "feat/a", "a.py");
+  land(w, "feat/a", "--squash");
+  later(w, "feat/a", edit(w, "a.py", "one = 1\ntwo = 2\nthree = 3\n"), edit(w, "a.py", "three = 3\n"));
+  assert.equal(branch(w, ["prune", "feat/a"]), KEPT);
+  assert.ok(has(w, "feat/a"));
+});
+
+test("pruning keeps a squash-merged branch whose work was taken out after its file was renamed", () => {
+  const total = (is: number) => `${SHOP}total = ${is}\n`;
+  const out = [rename, set(total(1), "store.py"), set(total(9), "store.py")];
+  assert.equal(prunedAfter(total(1), total(5), ...out), KEPT);
+  // Only changed since, under either name, is still merged.
+  assert.equal(prunedAfter(total(1), total(5), rename, set(total(9), "store.py")), "deleted feat/a");
+});
+
+test("pruning keeps a squash-merged branch whose work was put back as it was, or taken out once changed", () => {
+  const two = "a = 1\none = 1\ntwo = 2\n";
+  const cases: [string, string, string, ...string[]][] = [
+    ["one edit of two put back", "a = 1\nb = 1\n", "a = 2\nb = 2\n", "a = 2\nb = 2\nd = 4\n", "a = 1\nb = 2\nd = 4\n"],
+    ["changed, then taken out", "a = 1\n", two, "a = 1\none = 7\ntwo = 8\nthree = 3\n", "a = 1\nthree = 3\n"],
+    ["changed, then put back", "p = 1\n", "p = 5\n", "p = 7\nt = 1\n", "p = 1\nt = 1\n"],
+    ["a line it dropped is back", "a = 1\nb = 1\nc = 1\n", "a = 1\nc = 1\n", "a = 1\nc = 2\n", "a = 1\nb = 1\nc = 2\n"],
+    ["not in English", "начало\n", "начало\nпервая\nвторая\n", "начало\nпервая\nвторая\nтретья\n", "начало\nтретья\n"],
+  ];
+  for (const [what, from, to, ...since] of cases)
+    assert.equal(prunedAfter(from, to, ...since.map((text) => set(text))), KEPT, what);
+  // The same line, new in another file, isn't this one moved.
+  const swap = (w: World) => (host: string) => {
+    w.write("other.py", "def f():\n  return x\n", host);
+    edit(w, "shop.py", "a = 1\nthree = 3\n")(host);
+  };
+  assert.equal(prunedAfter("a = 1\n", "a = 1\nreturn x\n", set("a = 1\nreturn x\nthree = 3\n"), swap), KEPT);
+});
+
+test("pruning deletes a squash-merged branch whose lines were changed or moved since, not taken out", () => {
+  // A line it dropped turns up again in someone's new code further down, which puts none of its work back.
+  const loads = (a: number, more = "") => `load(tree)\na = ${a}\nb = 1\n${more}`;
+  const from = "load(\n  tree,\n)\na = 1\nb = 1\n";
+  assert.equal(prunedAfter(from, loads(2), set(loads(3)), set(loads(4, "save(\n  tree,\n)\n"))), "deleted feat/a");
+  const two = "a = 1\none = 1\ntwo = 2\n";
+  assert.equal(
+    prunedAfter("a = 1\n", two, set(`${two}three = 3\n`), set("a = 1\none = 7\ntwo = 8\nthree = 3\n")),
+    "deleted feat/a",
+  );
+  assert.equal(
+    prunedAfter("a = 1\n", two, set("a = 1\ntwo = 2\none = 1\n"), set("a = 1\ntwo = 2\none = 4\n")),
+    "deleted feat/a",
+  );
+});
+
 test("pruning keeps a branch never merged, though its lines changed on the default one", () => {
   const w = world();
   w.git(["switch", "-qc", "feat/a"]);
@@ -381,6 +464,36 @@ test("rebasing drops merged work its base has changed since, rather than stoppin
     "feat: Add 1 to b.py",
   ]);
   assert.equal(w.read(join(w.repo, "a.py")), "one = 1\ntwo = 3\n");
+});
+
+test("rebasing drops merged work whose lines were folded into fewer since", () => {
+  const w = world();
+  work(w, "feat/a", "a.py");
+  work(w, "feat/b", "b.py", "feat/a");
+  land(w, "feat/a", "--squash");
+  later(w, "feat/a", edit(w, "a.py", "both = (1, 2)\n"));
+  assert.match(branch(w, ["rebase", "main"]), /^rebased onto origin\/main, dropping \w+ and older: main already has/);
+});
+
+/** Moves some lines out of one file into a new one, leaving the rest. */
+const move = (lines: string, rest: string, file: string) => (w: World) => (host: string) => {
+  w.write("moved.py", `import shop\n${lines}`, host);
+  edit(w, file, rest)(host);
+};
+
+test("merged work whose lines all moved to another file still counts, until they're taken out of there", () => {
+  const w = world();
+  work(w, "feat/a", "a.py");
+  work(w, "feat/b", "b.py", "feat/a");
+  land(w, "feat/a", "--squash");
+  const own = "one = 1\ntwo = 2\n";
+  later(w, "feat/a", edit(w, "a.py", `${own}three = 3\n`), move(own, "three = 3\n", "a.py")(w));
+  assert.match(branch(w, ["rebase", "main"]), /^rebased onto origin\/main, dropping \w+ and older: main already has/);
+
+  const since = [set(`a = 1\n${own}three = 3\n`), move(own, "a = 1\nthree = 3\n", "shop.py")];
+  const gone = (at: World) => edit(at, "moved.py", "import shop\n");
+  assert.equal(prunedAfter("a = 1\n", `a = 1\n${own}`, ...since), "deleted feat/a");
+  assert.equal(prunedAfter("a = 1\n", `a = 1\n${own}`, ...since, gone), KEPT);
 });
 
 test("a rebase that stops on a conflict stays in progress and says how to go on", () => {
