@@ -18,8 +18,9 @@ export function bulletsOf(cwd: string, range: string): string[] {
   let isIn = false;
   for (const line of said(cwd, range, "%b")) {
     if (line.startsWith("- ")) bullets.push(line.trimEnd());
-    // It goes on until a blank line, a point under it or a trailer.
-    else if (isIn && /^\s*(?![-*+] |[A-Z][\w-]*: )\S/.test(line)) bullets.push(`${bullets.pop()} ${line.trim()}`);
+    // It goes on until a blank line, a point under it or a trailer, which is never set in.
+    else if (isIn && /^(?:\s+(?![-*+] )|(?![-*+] |[A-Z][\w-]*: |BREAKING CHANGE: ))\S/.test(line))
+      bullets.push(`${bullets.pop()} ${line.trim()}`);
     else isIn = false;
     isIn ||= line.startsWith("- ");
   }

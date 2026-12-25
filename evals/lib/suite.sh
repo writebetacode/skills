@@ -119,7 +119,8 @@ why="the time limit ($limit s) cut"; [ ! -f "$tmp/stop" ] || why="it was stopped
 [ -z "$overcost" ] || { echo "no verdict: the cost cap left out runs of these, to run again:$overcost" >&2; noverdict=1; }
 for asked in "$tmp"/*.asked; do
   call=${asked%.asked}
-  [ -f "$call.json" ] || [ -f "$call.late" ] || [ -f "$call.over" ] || [ -f "$call.torn" ] || {
+  # With no case in it, though nothing cut it short, the case couldn't be loaded.
+  jq -e '.partial or (.cases | length > 0)' "$call.json" >/dev/null 2>&1 || [ -f "$call.late" ] || [ -f "$call.over" ] || [ -f "$call.torn" ] || {
     echo "the eval of $(cat "$asked") gave no result" >&2; noverdict=1; }
 done
 set -- "$tmp"/*.json

@@ -334,3 +334,18 @@ test("one published already isn't published twice, and what can't be published i
   assert.match(stderr, /releases are published only on GitHub, and this repo is on GitLab/);
   assert.deepEqual(none.writes(), []);
 });
+
+test("a deploy's date tag is no release", () => {
+  const w = hosted("github");
+  w.git(["switch", "-q", "main"]);
+  w.git(["tag", "-a", "v1.2.0", "-m", "v1.2.0"]);
+  const lands = (subject: string) => {
+    w.write(`${subject}.txt`, "");
+    w.commit(subject);
+    w.git(["push", "-q", "origin", "main", "--tags"]);
+  };
+  lands("fix: A");
+  w.git(["tag", "2026.12.01"]);
+  lands("feat: B");
+  assert.match(w.wbc(["release", "next"]).stdout, /^last: v1\.2\.0\nversion: 1\.3\.0\n/);
+});

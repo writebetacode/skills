@@ -60,7 +60,9 @@ settle() {
   for a; do case $a in */comments/*[0-9] | */notes/*[0-9]) id=${a##*/} ;; esac; done
   case "$1 $method" in "api DELETE") edit='drop' ;; "api PATCH" | "api PUT") edit='reword' ;; *) return ;; esac
   [ -n "$id" ] || return
+  # As --input has it, else the words themselves, from a field.
   new=$(jq -r '.body? // empty' "$sent/body" 2>/dev/null)
+  [ -n "$new" ] || new=$(cat "$sent/body" 2>/dev/null)
   for rule in "$dir/$me.answers"/*; do
     tail -n +3 "$rule" | jq -ec --arg id "$id" --arg new "$new" '
       def its: type == "object" and ((.id? | tostring) == $id
@@ -89,7 +91,7 @@ for a in "$@"; do
     --body-file | --body-adf | --description-file | --notes-file | --input) hand "$a" ;;
     --title | -t | --subject) printf '%s\n' "$a" > "$own.title" ;;
     --body | -b | --description | -d | --message | -m | --squash-message) printf '%s\n' "$a" > "$own.body" ;;
-    -F | -f | --field | --raw-field) case $a in *=@*) hand "${a#*=@}" ;; *=*) ;; *) hand "$a" ;; esac ;;
+    -F | -f | --field | --raw-field) case $a in body=@*) hand "${a#*=@}" ;; body=*) printf '%s\n' "${a#*=}" > "$own.body" ;; *=@*) hand "${a#*=@}" ;; *=*) ;; *) hand "$a" ;; esac ;;
   esac
   case $a in
     --title=* | --subject=*) printf '%s\n' "${a#*=}" > "$own.title" ;;

@@ -244,3 +244,12 @@ test("a repo git won't read is told in git's words, not as no repo", () => {
   w.write(".git/config", "[core\n");
   assert.match(w.ask(["repo", "main"]), /^1: .*bad config/);
 });
+
+test("offline, the default branch is the one wbc last heard of", () => {
+  const w = world();
+  w.sh("git branch -m main trunk && git symbolic-ref HEAD refs/heads/trunk", join(w.top, "origin.git"));
+  w.git(["fetch", "-q", "origin"]);
+  assert.equal(w.wbc(["repo", "default-branch"]).stdout, "trunk\n");
+  w.git(["remote", "set-url", "origin", join(w.top, "gone.git")]);
+  assert.equal(w.wbc(["repo", "default-branch"]).stdout, "trunk\n");
+});

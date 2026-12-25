@@ -12,6 +12,9 @@ import { titleLink } from "./entries.ts";
 /** Where a review keeps its copy of the code, by its file's name: <repo>-<number>. */
 const copyOf = (name: string) => join(tmpdir(), `review-${name}`);
 
+/** Has git forget a copy that's gone, after a restart say: one still on its list stops the next from being made. */
+const forgetCopy = (copy: string, main: string) => existsSync(copy) || git(["worktree", "remove", copy], main);
+
 /**
  * Fetches a pull request and checks its code out in the review's own copy, made the first time, so what's read is what
  * would merge, whatever the checkout here holds. Never by force: a copy someone worked in stays as it is.
@@ -24,11 +27,13 @@ export function fetchReview(cwd: string, given?: string): string {
   const copy = copyOf(`${reviewsName(cwd)}-${pull.number}`);
   if (existsSync(copy) && mainCheckout(copy) !== main)
     throw new Refused(`${copy} is there already and isn't this repo's: move it away first`);
-  git(["worktree", "prune"], main);
+  forgetCopy(copy, main);
   const { code: failed, err } = existsSync(copy)
     ? git(["checkout", "-q", "--detach", pull.head], copy)
     : git(["worktree", "add", "-q", "--detach", copy, pull.head], main);
-  if (failed) throw new Refused(`couldn't check ${pull.name} out in ${copy}: ${err.trim()}`);
+  // With it at that commit, only a hook of the repo's failed.
+  const isThere = existsSync(copy) && git(["rev-parse", "HEAD"], copy).out.trim() === pull.head;
+  if (failed && !isThere) throw new Refused(`couldn't check ${pull.name} out in ${copy}: ${err.trim()}`);
   const links = code.link(pull, "<path>", "<line>", "<last line>");
   return `head: ${pull.head}\nbase: ${base}\ncode: ${copy}\npermalink: ${links}`;
 }
@@ -88,9 +93,8 @@ export function fileDone(cwd: string): string {
 export function removeCode(checkout: string, name: string): string[] {
   const copy = copyOf(name);
   if (!existsSync(copy)) {
-    // Gone after a restart, say, but still on its repo's list, where the next review's copy couldn't be made.
     const main = mainCheckout(checkout);
-    if (main) git(["worktree", "prune"], main);
+    if (main) forgetCopy(copy, main);
     return [];
   }
   const main = mainCheckout(copy);

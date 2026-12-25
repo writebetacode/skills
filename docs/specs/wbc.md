@@ -20,7 +20,7 @@ So they became part of `wbc`, each with tests, and the shell went. What stays in
 
 ## Keeping the place
 
-It works out where things stand from what's already there: the plan's own files, the branch, its commits and any uncommitted work. It keeps no second record of a plan, since two records can disagree, and the plan's files are ones you can read and correct yourself. So a new session, a compacted one or a different agent asks the same question and gets the same answer. Stopped halfway through the second of three tasks, the next session is told to carry on with the second, and which uncommitted work is already there.
+It works out where things stand from what's already there: the plan's own files, the branch, its commits and any uncommitted work. It keeps no second record of a plan, since two records can disagree, and the plan's files are ones you can read and correct yourself. So a new session, a compacted one or a different agent asks the same question and gets the same answer. Stopped halfway through the second of three tasks, the next session is told to carry on with the second, and which uncommitted work is already there. Stopped halfway through a rebase, it's told to finish that first, since nothing can be committed to the branch till then.
 
 A small request with no plan has no files to read. It gets the same steps, with its place kept outside the repo and the vault, so it works for someone with no vault. Each checkout has places of its own, so two clones of one repo never touch each other's.
 

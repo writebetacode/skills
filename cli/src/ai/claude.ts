@@ -104,7 +104,9 @@ function read(log: string, _: Places, isIn?: (moment: string) => boolean): Sessi
     ({ isSidechain, timestamp }) => !isSidechain && (!isIn || (isText(timestamp) && isIn(timestamp))),
   );
   const placed = entries.filter((entry) => entry.cwd);
-  const last = placed.findLast(({ cwd = "" }) => !isTemp(cwd));
+  const isWork = ({ cwd = "" }: Entry) => cwd !== "" && !isTemp(cwd);
+  // One that had moved to a temp folder by the day before is told by where it was till then.
+  const last = placed.findLast(isWork) ?? all.findLast((entry) => !entry.isSidechain && isWork(entry));
   if (placed.length && !last) return undefined;
   const { cwd = "", gitBranch = "no branch" } = last ?? {};
   const turns = entries.flatMap((entry): Turn[] => {

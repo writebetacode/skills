@@ -214,6 +214,7 @@ test("a skill that starts a subagent is known by any way it says so", () => {
     "hand it to a second subagent",
     "split by area among fresh subagents",
     "Spawn one subagent per area",
+    "Start a subagent to check it",
   ];
   const none = [
     "A skill starting a subagent sizes it by the job",
@@ -257,6 +258,19 @@ test("a link to a heading that isn't there is broken, in the file itself or anot
     "skills/pr/SKILL.md: links to #squash, no heading of skills/pr/merge.md",
     "skills/pr/SKILL.md: links to #gone, no heading of skills/pr/SKILL.md",
     "skills/pr/SKILL.md: links to missing skills/pr/no.md",
+  ]);
+});
+
+test("a skill file linked only from its own headings is said to never load", () => {
+  const skill = join(temp, "orphan/skills/pr");
+  mkdirSync(skill, { recursive: true });
+  mkdirSync(join(temp, "orphan/.claude-plugin"));
+  writeFileSync(join(temp, "orphan/.claude-plugin/plugin.json"), '{ "name": "wbc" }');
+  writeFileSync(join(skill, "SKILL.md"), "# Top\n");
+  writeFileSync(join(skill, "orphan.md"), "# Top\n\n[back](#top)\n");
+  const root = `setattr(check, "ROOT", check.Path(${JSON.stringify(join(temp, "orphan"))}))`;
+  assert.deepEqual(asked(`${root} or check.check_skills() or check.errors`), [
+    "skills/pr/orphan.md: no skill file links to it, so it never loads",
   ]);
 });
 

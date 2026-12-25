@@ -79,6 +79,8 @@ export type Note = {
    * tell which they are gives every one the same, since any later one may be a reply.
    */
   thread?: string;
+  /** The comment it answers, on a host that keeps an answer to a general comment as one of its own. */
+  answers?: string;
 };
 /** A conversation on a pull request. Its first note's URL is what it's called by, there and in a review's file. */
 export type Thread = {
@@ -106,9 +108,9 @@ export type Comment = { place?: Place; body: string };
 export type Verdict = "comment" | "approve" | "request changes";
 /**
  * The user's own verdict on a pull request, as it stands. `id`: the host's own name for it, for its file alone. `of`:
- * the commit it was given on, where the host tells.
+ * the commit it was given on, where the host tells. `lapses`: new comments of theirs take it away.
  */
-export type Given = { verdict: Exclude<Verdict, "comment">; id: string; of?: string };
+export type Given = { verdict: Exclude<Verdict, "comment">; id: string; of?: string; lapses?: boolean };
 
 /** What a host answers. Nothing here changes anything there. */
 export interface CodeReads {

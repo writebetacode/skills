@@ -86,7 +86,8 @@ export const TICKET: Record<string, Command> = {
     options: { "duplicate-of": text },
     least: 2,
     run: ({ cwd }, { words: [given = "", to = ""], flags: { "duplicate-of": original } }) => {
-      if (original !== undefined && to !== "close") throw new UsageError("--duplicate-of goes with close");
+      if (original !== undefined && to.toLowerCase() !== "close")
+        throw new UsageError("--duplicate-of goes with close");
       return moveTicket(cwd, given, to, original);
     },
   }),

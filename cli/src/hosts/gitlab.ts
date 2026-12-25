@@ -126,7 +126,8 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
   const askers = (number: number) =>
     read<Reviewer[]>(`merge_requests/${number}/reviewers`).filter(({ state }) => state === "requested_changes");
   const reviewOf = (json: PullJson): Pull["review"] => {
-    // Its merge status names only the first thing in the way.
+    // Its merge status names only the first thing in the way, and its reviewers only those still on it.
+    if (json.detailed_merge_status === "requested_changes") return "changes";
     if (json.reviewers?.length && askers(json.iid).length) return "changes";
     const said = approvalsOf(json.iid);
     if (!said) return "unknown";
@@ -272,7 +273,7 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
     blocked,
     verdict: ({ number }) => {
       if (approvalsOf(number)?.approved_by?.some(isMe)) return { id: "", verdict: "approve" };
-      return askers(number).some(isMe) ? { id: "", verdict: "request changes" } : undefined;
+      return askers(number).some(isMe) ? { id: "", verdict: "request changes", lapses: true } : undefined;
     },
     ref: (number) => `refs/merge-requests/${number}/head`,
     link: ({ url, head }, file, from, to) =>
@@ -372,6 +373,10 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
             const kept = `\n${left.length} drafts are still there, seen only by you: delete them on ${pull.url}`;
             throw new Refused(`${error.message}${left.length ? kept : ""}`);
           }
+          sent(comments);
+          // The verdict goes in after them, so it may not have.
+          if (verdict === "request changes" && !attempt(() => askers(pull.number).some(isMe)).got) throw error;
+          return;
         }
         sent(comments);
       }

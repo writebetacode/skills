@@ -172,8 +172,8 @@ function shown(node: Node): string {
     case "listItem":
       // Two paragraphs with no line between them would be one.
       return content
+        .filter((each) => shown(each))
         .map((each, i) => `${i && each.type === "paragraph" ? "\n" : ""}${shown(each)}`)
-        .filter(Boolean)
         .join("\n");
     case "taskList":
       return content.map((item) => `- [${attr(item, "state") === "DONE" ? "x" : " "}] ${shown(item)}`).join("\n");

@@ -55,7 +55,7 @@ SUBAGENT_LINE = ("Each subagent you start: in the foreground (`run_in_background
                  "before your next step; only the background on offer → end your turn naming the step its reply "
                  "resumes at.")
 SUBAGENT_START = re.compile(r"\b(?:fresh|new|another|second)\b[^.\n]{0,40}\bsubagents?\b"
-                            r"|\b(?:start|spawn|launch) (?!a subagent\b)[^.\n]{0,30}\bsubagents?\b", re.I)
+                            r"|\b(?:start|spawn|launch) [^.\n]{0,30}\bsubagents?\b", re.I)
 
 
 def check_cli_flags(calls):
@@ -148,7 +148,8 @@ def check_skills():
                 errors.append(f"{rel}: links to missing {os.path.relpath(target, root)}")
             elif target in run and target.suffix != ".md" and not os.access(target, os.X_OK):
                 errors.append(f"{rel}: runs {os.path.relpath(target, root)}, which isn't executable")
-            linked.add(target.resolve())
+            if target != f:  # one to a heading of its own makes nobody load it
+                linked.add(target.resolve())
         if "docs/specs" in t:  # repos keep specs elsewhere too: docs/superpowers/specs, openspec/specs…
             errors.append(f"{rel}: names docs/specs: find a repo's spec folders with wbc repo specs")
         if m := re.search(r"(?:as|per) the `[\w-]+` skill \w+", t):

@@ -1,10 +1,11 @@
 import { mkdirSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { address, mainCheckout, originOf, repoName } from "../repo/repo.ts";
+import { titleLink } from "../reviews/entries.ts";
 import { Refused, same } from "../shell.ts";
 import { notesIn, readNote } from "./files.ts";
 import { nameOf } from "./find.ts";
-import { cleanName, findName, isHub, keyOf, newNote, setProperty, Taken } from "./note.ts";
+import { cleanName, findName, isHub, keyOf, linesOf, newNote, setProperty, Taken } from "./note.ts";
 import { vaultIfSet, vaultOrRefuse } from "./root.ts";
 
 /** The hub a name leads to, by its own or another it goes by; one a tidy found a repeat leads to the one that stayed. */
@@ -13,6 +14,7 @@ export function hubNamed(vault: string, given: string): string | undefined {
   const byName = (name: string) => {
     const key = keyOf(name);
     return (
+      hubs.find((path) => nameOf(path) === name) ??
       hubs.find((path) => keyOf(nameOf(path)) === key) ??
       hubs.find((path) => readNote(path).properties.aliases?.some((alias) => keyOf(alias) === key))
     );
@@ -49,14 +51,17 @@ export function repoHub(cwd: string, path = ".", name?: string, folder?: string)
   return origin ? setProperty(cwd, hub, "origin", [origin]) : hub;
 }
 
-/** The hub `repoHub` would give, its path only when it's there: nothing is made, and what it would refuse is refused. */
-export function hubOfRepo(cwd: string, path: string): { name: string; path?: string } {
+/** A repo's hub: its path only when it's there, and whether it's the repo's already. */
+type RepoHub = { name: string; path?: string; isOwn?: boolean };
+
+/** The hub `repoHub` would give: nothing is made, and what it would refuse is refused. */
+export function hubOfRepo(cwd: string, path: string): RepoHub {
   const vault = vaultOrRefuse();
   const hubs = join(vault, "repos");
   const own = repoName(cwd, path, hubs);
   if (own.hub) {
     const path = whoStayed(join(hubs, `${own.name}.md`));
-    return { name: nameOf(path), path };
+    return { name: nameOf(path), path, isOwn: true };
   }
   const there = findName(vault, own.name);
   if (!there) return { name: cleanName(own.name) };
@@ -67,11 +72,11 @@ export function hubOfRepo(cwd: string, path: string): { name: string; path?: str
   return { name: own.name, path: there };
 }
 
-/** Refuses two repos that would each get a new hub of one name: the second would claim the first's. */
-export function refuseTwins(cwd: string, hubs: { name: string; path?: string; repo: string }[]): void {
+/** Refuses two repos that would each get a hub of one name, new or not claimed yet: the second would take the first's. */
+export function refuseTwins(cwd: string, hubs: (RepoHub & { repo: string })[]): void {
   const news = new Map<string, string>();
-  for (const { name, path, repo } of hubs) {
-    if (path !== undefined) continue;
+  for (const { name, isOwn, repo } of hubs) {
+    if (isOwn) continue;
     const root = mainCheckout(resolve(cwd, repo)) ?? resolve(cwd, repo);
     const origin = originOf(root);
     const own = origin ? address(origin) : root;
@@ -104,15 +109,24 @@ const RECORDS = { plan: "plans", research: "research", reviews: "reviews" } as c
 export type Records = keyof typeof RECORDS;
 export const isRecords = (area: string): area is Records => Object.hasOwn(RECORDS, area);
 
-/** What a repo's reviews go by: its name, its owner's before it when another repo's hub has that name. */
+/**
+ * What a repo's reviews go by: its name, its owner's before it when another repo's hub has that name. Those it had under
+ * its name alone, before the other got its hub, keep it there. Cleaned, since a review's folder, its file and its copy of
+ * the code are each found by it.
+ */
 export function reviewsName(cwd: string, path?: string): string {
-  const { name, hub } = repoName(cwd, path);
+  const { name: given, hub } = repoName(cwd, path);
+  const name = cleanName(given);
   const vault = vaultIfSet();
   const there = hub || !vault ? undefined : findName(vault, name);
   if (!vault || !there || dirname(there) !== join(vault, "repos") || isFree(there, dirname(there))) return name;
   const root = mainCheckout(resolve(cwd, path ?? ".")) ?? resolve(cwd, path ?? ".");
   const origin = originOf(root);
-  return `${basename(dirname(origin ? address(origin) : root))}-${name}`;
+  const own = origin ? address(origin) : root;
+  const isOwn = (review: string) => address(titleLink(linesOf(review)) ?? "").startsWith(`${own}/`);
+  if (notesIn(vault).some((path) => path.startsWith(`${join(vault, RECORDS.reviews, name)}/`) && isOwn(path)))
+    return name;
+  return cleanName(`${basename(dirname(own))}-${name}`);
 }
 
 /** The folder where a skill keeps its records of one area, a repo's own for reviews, made when `make` says so. */

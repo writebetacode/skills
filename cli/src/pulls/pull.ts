@@ -120,7 +120,7 @@ export function ticketsOf({
 }: Pick<Pull, "url" | "title" | "body" | "branch" | "closes">): string[] {
   const named = (text: string) =>
     text.match(
-      /https?:\/\/[^\s)\]>]+\/(?:issues|work_items)\/\d+|(?<![\w./:-])[\w.-]+(?:\/[\w.-]+)+#\d+|(?<![&\w])#\d+|\b[A-Z]{2,10}-\d+\b/g,
+      /https?:\/\/[^\s)\]>]+\/(?:issues|work_items)\/\d+|(?<![\w./:-])[\w.-]+(?:\/[\w.-]+)+#\d+(?!-?\w)|(?<![&\w])#\d+(?!-?\w)|\b[A-Z]{2,10}-\d+\b/g,
     ) ?? [];
   const issues = url.replace(/(?:pull|merge_requests)\/\d+$/, "issues/");
   const inRepo = (repo: string) => issues.replace(/^(https?:\/\/[^/]+\/).+?(\/-)?\/issues\/$/, `$1${repo}$2/issues/`);

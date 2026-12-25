@@ -102,7 +102,8 @@ export function postReview(cwd: string, given: string, verdict: Verdict): string
   const asks = verdict === "request changes";
   // Given already, by a run whose answer was lost, unless that was of older code.
   const own = verdict === "comment" ? undefined : code.verdict(pull);
-  let isGiven = verdict === "comment" || (own?.verdict === verdict && (own.of ?? pull.head) === pull.head);
+  const stands = own?.verdict === verdict && (own.of ?? pull.head) === pull.head && !(own.lapses && fresh.size);
+  let isGiven = verdict === "comment" || stands;
   if (asks && !isGiven && !fresh.size)
     throw new Refused("asking for changes takes a comment saying which: nothing here is left to post as one");
 
@@ -130,9 +131,12 @@ export function postReview(cwd: string, given: string, verdict: Verdict): string
     const went = done.size ? `sent, and marked in the file:\n${outcome().join("\n")}` : "nothing was sent";
     const numbers = entries.filter(isLeft).map(({ number }) => number);
     const left = [...numbers, ...(isGiven ? [] : [asks ? "the request for changes" : "the approval"])].join(", ");
-    throw new Refused(
-      `${error.message}\n\n${went}${left && `\nnot sent: ${left}. The same command again sends only those`}`,
-    );
+    // With no comment left there's nothing to ask for changes with.
+    const next =
+      asks && !numbers.length
+        ? `The comments are in, so look on ${pull.url} and ask for changes there`
+        : "The same command again sends only those";
+    throw new Refused(`${error.message}\n\n${went}${left && `\nnot sent: ${left}. ${next}`}`);
   }
 
   const verdicts = { comment: [], approve: ["approved"], "request changes": ["changes requested"] }[verdict];

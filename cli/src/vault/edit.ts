@@ -63,8 +63,12 @@ export const withProperty = (lines: string[], name: string, values: string[]): s
 
 /** The note with a value added to a property's list, unless it's there. */
 export function withListed(lines: string[], name: string, value: string): string[] {
-  const { values = [] } = propertiesIn(lines).find((each) => each.name === name) ?? {};
-  return values.includes(value) ? lines : putProperty(lines, name, [...new Set([...values, value])], true);
+  const { values = [], at = 0, end = 0 } = propertiesIn(lines).find((each) => each.name === name) ?? {};
+  if (values.includes(value)) return lines;
+  // One with a line per item gets its own, the others left as they are, an item's second line and a comment included.
+  const [, mark] = (/:\s*$/.test(lines[at] ?? "") && /^([ \t]*- )/.exec(lines[at + 1] ?? "")) || [];
+  if (mark) return [...lines.slice(0, end), mark + quoted(value), ...lines.slice(end)];
+  return putProperty(lines, name, [...new Set([...values, value])], true);
 }
 
 function putProperty(lines: string[], name: string, values: string[], isList: boolean): string[] {

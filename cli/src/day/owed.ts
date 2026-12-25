@@ -1,3 +1,4 @@
+import { UsageError } from "../usage.ts";
 import { sectionAt } from "../vault/edit.ts";
 import { findNotes, nameOf } from "../vault/find.ts";
 import { linesOf } from "../vault/note.ts";
@@ -57,7 +58,15 @@ export function waitsOn(today: string): (link: string, asked?: string) => Wait {
 
 export const sinceSaid = ({ since }: Wait): string => `(since ${since})`;
 
-export function owedSince(links: string[], today: string): string {
+/** The same for replies a skill read itself: each a link, then the day it was asked where that's known. */
+export function owedSince(given: string[], today: string): string {
+  const asks: { link: string; asked?: string }[] = [];
+  for (const word of given) {
+    const last = asks.at(-1);
+    if (!DAY.test(word)) asks.push({ link: word });
+    else if (last) last.asked = word;
+    else throw new UsageError(`${word}: a day goes after the link it's of`);
+  }
   const waitOn = waitsOn(today);
   const said = (wait: Wait) =>
     ({
@@ -65,5 +74,5 @@ export function owedSince(links: string[], today: string): string {
       name: "aged out: named once in the reply, not listed",
       drop: "left out: aged out before today",
     })[wait.do];
-  return links.map((link) => `${link}\t${said(waitOn(link))}`).join("\n");
+  return asks.map(({ link, asked }) => `${link}\t${said(waitOn(link, asked))}`).join("\n");
 }

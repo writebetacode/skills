@@ -235,3 +235,10 @@ test("a session file untouched since before the day isn't opened", () => {
   // Today, when no day is given.
   assert.match(w.said("sessions"), new RegExp(`^No sessions on ${localDay()}\\.\n\n# Commits on ${localDay()}`));
 });
+
+test("a session that went on past midnight in a temp folder is shown", () => {
+  const w = working();
+  const temp = { cwd: "/private/tmp/x" };
+  w.claude("overnight", [w.typed("2026-11-02", "start"), w.typed("2026-11-03", "go on", temp)]);
+  assert.match(w.said("sessions", "2026-11-03"), /> go on/);
+});

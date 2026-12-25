@@ -37,3 +37,27 @@ test("comments published though GitLab never answered are marked as posted, and 
   assert.match(unread, /HTTP 502[\s\S]*whether its comments were published is unknown: look on \S+merge_requests\/7/);
   assert.doesNotMatch(unread, /seen only by you/);
 });
+
+test("a second round of changes asks for them again", () => {
+  const w = hosted("gitlab");
+  w.answer("glab", "api */draft_notes[?]*", []);
+  w.answer("glab", "api --method POST */draft_notes *", { id: 51 });
+  w.answer("glab", "api --method POST */discussions/*/notes *", { id: 9100 });
+  w.answer("glab", "api --method POST *bulk_publish*", "");
+  w.answer("glab", "api */merge_requests/7/approvals *", { approved_by: [] });
+  w.answer("glab", "api */merge_requests/7/reviewers *", [
+    { user: { username: "eval-user" }, state: "requested_changes" },
+  ]);
+  w.wbc(["review", "post", reviewed(w), "--request-changes"]);
+  assert.match(w.writes().find((call) => /bulk_publish/.test(call)) ?? "", /requested_changes/);
+});
+
+test("changes aren't said to be asked for when only the comments were published", () => {
+  const w = hosted("gitlab");
+  w.answer("glab", "api */draft_notes[?]*", []);
+  w.answer("glab", "api --method POST */draft_notes *", { id: 51 });
+  w.answer("glab", "api --method POST */discussions/*/notes *", { id: 9100 });
+  w.answer("glab", "api --method POST *bulk_publish*", "502 Bad Gateway (HTTP 502)\n", 1);
+  w.answer("glab", "api */merge_requests/7/reviewers *", [{ user: { username: "eval-user" }, state: "reviewed" }]);
+  assert.doesNotMatch(w.wbc(["review", "post", reviewed(w), "--request-changes"]).stdout, /changes requested/);
+});

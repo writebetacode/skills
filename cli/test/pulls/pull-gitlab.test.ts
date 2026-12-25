@@ -66,3 +66,19 @@ test("what went before asking someone to look again was refused is said to have 
   assert.equal(status, 1);
   assert.match(stderr, /403 Forbidden\nthe rest of it is changed already/);
 });
+
+test("changes asked for by someone no longer a reviewer still show", () => {
+  const w = hosted("gitlab");
+  w.answer("glab", "api projects/acme%2Fshop/merge_requests/7 *", {
+    ...{ iid: 7, web_url: w.url, title: "t", author: { username: "eval-user" }, state: "opened" },
+    ...{ target_branch: "main", source_branch: "feat/saved-carts", source_project_id: 1, target_project_id: 1 },
+    ...{ sha: w.head(), detailed_merge_status: "requested_changes", reviewers: [] },
+  });
+  assert.match(w.wbc(["pr", "view", "7"]).stdout, /^review: changes$/m);
+});
+
+test("a link to a heading is no ticket", () => {
+  const w = hosted("gitlab");
+  w.pull({ body: "See [setup](docs/setup.md#1-install)." });
+  assert.match(w.wbc(["pr", "view", "7"]).stdout, /^tickets: none$/m);
+});

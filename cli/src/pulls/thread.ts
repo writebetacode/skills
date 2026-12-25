@@ -49,9 +49,8 @@ function threadOf(cwd: string, url: string): Found & { thread: Thread; threads: 
 export function replyTo(cwd: string, url: string, file: string): string {
   const body = wordsIn(cwd, file);
   const { code, pull, thread, threads } = threadOf(cwd, url);
-  // Some hosts take an answer to a general comment as one of its own, after it.
-  const after = threads.filter(({ general, notes }) => general && (notes[0]?.at ?? "") > (thread.notes[0]?.at ?? ""));
-  const there = alreadySaid([thread, ...(thread.general ? after : [])], body);
+  const answers = threads.filter(({ notes }) => notes[0]?.answers === thread.url);
+  const there = alreadySaid([thread, ...answers], body);
   if (there) throw new Refused(`you said that there already: ${there.url}`);
   return code.reply(pull, thread, body);
 }

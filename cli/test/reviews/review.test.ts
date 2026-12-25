@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { hosted } from "../hosts/hosts.ts";
@@ -196,4 +196,36 @@ test("a posted finding is marked under its heading, whatever keys its test's cod
   assert.match(left, /\nproof: ran: x\nposted: \d{4}-\d\d-\d\d/);
   assert.ok(left.includes(code));
   assert.match(w.wbc(["review", "list", file]).stdout, /^nothing would post/);
+});
+
+test("a review's code is fetched though a checkout hook fails", () => {
+  const w = hosted("github");
+  w.env.TMPDIR = join(w.top, "tmp");
+  mkdirSync(w.env.TMPDIR);
+  writeFileSync(join(w.repo, ".git/hooks/post-checkout"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  const { status, stderr } = w.wbc(["pr", "fetch", "7"]);
+  assert.equal(status, 0, stderr);
+});
+
+test("a low rename limit moves no comment", () => {
+  const w = hosted("github");
+  const lines = (name: string) => Array.from({ length: 40 }, (_, i) => `${name} line ${i + 1}`);
+  w.git(["switch", "-q", "main"]);
+  for (const name of ["a", "b"]) w.write(`${name}-old.txt`, `${lines(name).join("\n")}\n`);
+  w.commit("feat: Long");
+  w.git(["push", "-q", "origin", "main"]);
+  w.git(["switch", "-q", "feat/saved-carts"]);
+  w.git(["merge", "-q", "main", "-m", "Merge"]);
+  for (const name of ["a", "b"]) {
+    w.git(["mv", `${name}-old.txt`, `${name}-new.txt`]);
+    w.write(`${name}-new.txt`, `${lines(name).with(4, "changed").join("\n")}\n`);
+  }
+  w.commit("feat: Move");
+  w.git(["push", "-q"]);
+  w.pull();
+  w.git(["config", "diff.renameLimit", "1"]);
+  const file = "reviews/shop/active/shop-7.md";
+  const entry = "## 1. question (blocking): a-new.txt:30\n\nThe ask: Why?\n";
+  w.write(file, `---\nreviewed_at: ${w.head()}\n---\n\n# [PR #7](${w.url}): Carts\n\n${entry}`, w.vault);
+  assert.match(w.wbc(["review", "list", join(w.vault, file)]).stdout, /a general comment/);
 });

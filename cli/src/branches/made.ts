@@ -3,12 +3,13 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileS
 import { basename, dirname, join } from "node:path";
 import { isWritten, readPlan } from "../build/plan.ts";
 import { stateFolder } from "../build/request.ts";
-import { same } from "../shell.ts";
+import { attemptAt, same } from "../shell.ts";
 import { findNotes } from "../vault/find.ts";
 import { vaultIfSet } from "../vault/root.ts";
 
 // Which worktrees wbc made itself, so that it clears away no other. A file for each, outside the repo: when git made it,
-// so one made again in its place starts afresh, then each command that has set it up.
+// so one made again in its place starts afresh, then each command that has set it up. One the user made has a file too,
+// once a command has set it up, which says so.
 
 /** Where each PR of a plan has a checkout of its own, inside the repo's main one. */
 export const PLAN_FOLDER = ".worktrees";
@@ -18,20 +19,24 @@ const fileFor = (main: string, top: string): string => {
   const hash = createHash("sha256").update(realpathSync(top)).digest("hex").slice(0, 8);
   return join(stateFolder(main), `setup-${hash}`);
 };
-const madeAt = (top: string) => `made ${statSync(join(top, ".git")).mtimeMs}`;
+const madeAt = (top: string) => statSync(join(top, ".git")).mtimeMs;
 
-/** What has set up a checkout wbc made, or nothing when it has no record of making it. */
-export function setUpBy(main: string, top: string): string[] | undefined {
+/** What wbc keeps of a checkout: whether it made it, or the user did, and what has set it up. */
+type Kept = { isMade: boolean; ran: string[] };
+
+export function recordOf(main: string, top: string): Kept {
   const file = fileFor(main, top);
-  const [made, ...ran] = existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : [];
-  return made === madeAt(top) ? ran : undefined;
+  const [head, ...ran] = existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : [];
+  const [by, at] = head?.split(" ") ?? [];
+  return at === `${madeAt(top)}` ? { isMade: by === "made", ran } : { isMade: false, ran: [] };
 }
 
-/** Records a checkout as wbc's own, with what has set it up. */
-export function noteMade(main: string, top: string, ran: string[]): void {
+export function keepRecord(main: string, top: string, { isMade, ran }: Kept): void {
   const file = fileFor(main, top);
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, `${[madeAt(top), ...ran].join("\n")}\n`);
+  attemptAt(file, () => {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `${[`${isMade ? "made" : "found"} ${madeAt(top)}`, ...ran].join("\n")}\n`);
+  });
 }
 
 /**
@@ -40,7 +45,7 @@ export function noteMade(main: string, top: string, ran: string[]): void {
  */
 export function isOurs(main: string, top: string, branch: string): boolean {
   if (!isPlanFolder(main, top)) return false;
-  if (setUpBy(main, top)) return true;
+  if (recordOf(main, top).isMade) return true;
   const vault = vaultIfSet();
   const plans = vault ? findNotes(vault, { names: [], type: "plan" }).map(({ path }) => dirname(path)) : [];
   return plans.filter(isWritten).some((folder) => {

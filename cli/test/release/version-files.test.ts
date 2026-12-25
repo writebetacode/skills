@@ -189,9 +189,39 @@ test("pnpm's and Yarn's lockfiles follow a need that names the version, and any 
   sets(
     files(
       "yarn.lock",
-      '"@shop/a@workspace:*, @shop/a@workspace:a, @shop/a@workspace:~1.2.0>":\n  version: 0.0.0-use.local\n\n"b@workspace:b":\n  dependencies:\n    "@shop/a": "workspace:~1.2.0>"\n\n"left@npm:^1.2.0":\n  version: 1.2.0\n',
+      '"@shop/a@workspace:*, @shop/a@workspace:a, @shop/a@workspace:~1.2.0>":\n  version: 0.0.0-use.local\n\n"b@workspace:b":\n  version: 0.0.0-use.local\n  dependencies:\n    "@shop/a": "workspace:~1.2.0>"\n\n"left@npm:^1.2.0":\n  version: 1.2.0\n',
     ),
   );
+});
+
+test("a need met by a copy from the registry stays, and is pointed out", () => {
+  const files = {
+    "a/package.json": json({ name: "@shop/a", version: "1.2.0>" }),
+    "b/package.json": json({ dependencies: { "@shop/a": "^1.2.0" } }),
+  };
+  sets({
+    ...files,
+    "pnpm-lock.yaml":
+      "importers:\n\n  b:\n    dependencies:\n      '@shop/a':\n        specifier: ^1.2.0\n        version: 1.2.0\n",
+  });
+  sets({
+    ...files,
+    "yarn.lock": '"@shop/a@^1.2.0":\n  version "1.2.0"\n  resolved "https://registry.yarnpkg.com/a-1.2.0.tgz"\n',
+  });
+  const b = { dependencies: { "@shop/a": "^1.2.0" } };
+  const bought = { version: "1.2.0", resolved: "https://registry.npmjs.org/@shop/a/-/a-1.2.0.tgz" };
+  sets({ ...files, "package-lock.json": json({ packages: { b, "node_modules/@shop/a": bought } }) });
+  sets({ ...files, "bun.lock": json({ workspaces: { b }, packages: { "@shop/a": ["@shop/a@1.2.0", ""] } }) });
+});
+
+test("a Python package's pinned need of another here is pointed out", () => {
+  const w = shop({
+    "pyproject.toml":
+      '[project]\nname = "shop"\nversion = "1.2.0"\ndependencies = ["Shop_Core==1.2.0", "left==1.2.0"]\n',
+    "core/pyproject.toml": '[project]\nname = "shop-core"\nversion = "1.2.0"\n',
+  });
+  assert.match(w.set("1.3.0"), /^check: pyproject\.toml:4:dependencies = \["Shop_Core==1\.2\.0"/m);
+  assert.doesNotMatch(w.set("1.3.0"), /core\/pyproject\.toml:/);
 });
 
 test("a Cargo workspace moves whole: its own version, its crates', their needs of each other and its lockfile", () => {
@@ -245,4 +275,76 @@ test("a file that can't be written puts back the ones that were", () => {
   chmodSync(join(w.repo, "b"), 0o755);
   assert.match(said, /^1: couldn't write b\/package\.json, so nothing was set: /);
   assert.equal(w.git(["status", "--porcelain"]), "");
+});
+
+test("a package's need of its own last release stays", () => {
+  const w = world();
+  const own = { name: "shop", version: "1.2.0", devDependencies: { shop: "^1.2.0" } };
+  w.write("package.json", JSON.stringify(own));
+  w.commit("chore: Set it up");
+  w.git(["tag", "v1.2.0"]);
+  w.wbc(["release", "version", "1.3.0"]);
+  assert.equal(JSON.parse(w.read(join(w.repo, "package.json"))).devDependencies.shop, "^1.2.0");
+});
+
+test("a published copy in pnpm's lockfile stays as it is", () => {
+  const w = world();
+  const lock = `packages:
+
+  core@1.2.0:
+    resolution: {integrity: sha512-x}
+
+  plugin@3.0.0:
+    resolution: {integrity: sha512-y}
+    peerDependencies:
+      core: ^1.2.0
+`;
+  w.write("package.json", JSON.stringify({ name: "core", version: "1.2.0", devDependencies: { plugin: "3.0.0" } }));
+  w.write("pnpm-lock.yaml", lock);
+  w.commit("chore: Set it up");
+  w.git(["tag", "v1.2.0"]);
+  w.wbc(["release", "version", "1.3.0"]);
+  assert.equal(w.read(join(w.repo, "pnpm-lock.yaml")), lock);
+});
+
+test("a linked crate with a need here gets its version", () => {
+  const w = world();
+  w.write(
+    "shared/core.toml",
+    '[package]\nname = "cli"\nversion = "1.2.0"\n\n[dependencies]\ncore = { path = "../core", version = "1.2.0" }\n',
+  );
+  w.write("core/Cargo.toml", '[package]\nname = "core"\nversion = "1.2.0"\n');
+  w.sh("mkdir cli && ln -s ../shared/core.toml cli/Cargo.toml");
+  w.commit("chore: Set it up");
+  w.git(["tag", "v1.2.0"]);
+  w.wbc(["release", "version", "1.3.0"]);
+  assert.match(w.read(join(w.repo, "shared/core.toml")), /name = "cli"\nversion = "1\.3\.0"/);
+});
+
+test("a pinned need of a package here is moved or pointed out", () => {
+  const w = world();
+  w.write(
+    "pyproject.toml",
+    '[project]\nname = "shop"\nversion = "1.2.0"\ndependencies = ["shop-core==1.2.0"]\n\n[tool.uv.workspace]\nmembers = ["core"]\n',
+  );
+  w.write("core/pyproject.toml", '[project]\nname = "shop-core"\nversion = "1.2.0"\n');
+  w.commit("chore: Set it up");
+  w.git(["tag", "v1.2.0"]);
+  assert.match(w.wbc(["release", "version", "1.3.0"]).stdout, /check: pyproject\.toml/);
+});
+
+test("a crate's version is set in each lockfile that has it", () => {
+  const w = world();
+  const entry = (name: string) => `[[package]]\nname = "${name}"\nversion = "1.2.0"\n`;
+  w.write("Cargo.toml", '[package]\nname = "shop"\nversion = "1.2.0"\n');
+  w.write("Cargo.lock", `version = 4\n\n${entry("shop")}`);
+  w.write(
+    "py/Cargo.toml",
+    '[package]\nname = "shop-py"\nversion = "1.2.0"\n\n[dependencies.shop]\npath = ".."\n\n[workspace]\n',
+  );
+  w.write("py/Cargo.lock", `version = 4\n\n${entry("shop")}\n${entry("shop-py")}`);
+  w.commit("chore: Set it up");
+  w.git(["tag", "v1.2.0"]);
+  w.wbc(["release", "version", "1.3.0"]);
+  assert.doesNotMatch(w.read(join(w.repo, "py/Cargo.lock")), /1\.2\.0/);
 });

@@ -60,9 +60,9 @@ Which day counts as the last one worked is a command's call, a week back at most
 
 ## Replies you owe
 
-A reply you owe in a conversation shows when a standup first listed it, like "(since Dec 2)", so you can see how long someone has waited, wherever it sits in the list. The date comes from the earliest standup that listed it as a reply owed, not just yesterday's: otherwise a reply that aged out but that its source still returns would come back as new, and a PR's link listed as a review or one of your PRs would start a reply's clock. Asked again after a standup that no longer listed it, it's a new wait.
+A reply you owe in a conversation shows when a standup first listed it, like "(since Dec 2)", so you can see how long someone has waited. The date comes from the earliest standup that listed it as a reply owed: otherwise a reply that aged out but that its source still returns would come back as new, and a PR's link listed as a review or one of your PRs would start a reply's clock. Asked again after a standup that no longer listed it, it's a new wait. GitHub says only when a thread last moved, so any new comment there counts as asking.
 
-After 21 weekdays it ages out: by then you weren't going to answer, and the asker has usually moved on, where before month-old questions kept coming back. Plain weekdays are simpler to count than days you ran a standup. The first standup past the line names it once in its reply, linked, so nothing disappears unseen.
+After 21 weekdays it ages out: by then you weren't going to answer and the asker has usually moved on. Plain weekdays are simpler to count than days you ran a standup. The first standup past the line names it once in its reply, linked, so nothing disappears unseen.
 
 Only conversations age. An assignment, an approval someone asked of you, or a to-do in one of your sources stays until it's dealt with.
 

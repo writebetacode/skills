@@ -170,3 +170,31 @@ test("a plan that isn't approved goes back to planning", () => {
   assert.ok(stdout.includes(folder));
   assert.doesNotMatch(stdout, /wbc' (start|done)/);
 });
+
+test("a checkout halfway through a rebase is said to be, by next and done alike", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: [cart()] });
+  w.wbc(["start", "cart-extras", "--check", "true"]);
+  const tree = w.tree("cart-extras");
+  w.write("shop.py", "total = 2\n", tree);
+  w.commit("feat: Two", tree);
+  w.write("shop.py", "total = 3\n");
+  w.git(["commit", "-qam", "feat: Three"]);
+  w.sh("git rebase main", tree);
+  const { stdout } = w.wbc(["next", "cart-extras"]);
+  assert.match(stdout, /^cart-extras, PR 1 of 1, halfway through a rebase, on feat\/cart-extras\n/);
+  const done = [
+    "done",
+    "--plan",
+    "cart-extras",
+    "--task",
+    "2",
+    "--no-test",
+    "feat: Two",
+    "--model",
+    "X",
+    "--",
+    "shop.py",
+  ];
+  assert.match(w.wbc(done, tree).stderr, /halfway through a rebase/);
+});

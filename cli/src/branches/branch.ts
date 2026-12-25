@@ -1,7 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { defaultBranch, hasBranch, mainCheckout, originOf } from "../repo/repo.ts";
-import { ask, askEach, git, quote, type Ran, Refused, runCheck, same, uncommitted } from "../shell.ts";
+import { ask, askEach, git, isFolder, quote, type Ran, Refused, runCheck, same, uncommitted } from "../shell.ts";
 import { isOurs } from "./made.ts";
 import { mayHave, namesSince, only, wasTakenOut } from "./taken-out.ts";
 
@@ -23,10 +23,11 @@ export function reach(args: string[], cwd: string): Ran {
 export const fetchBranch = (cwd: string, name: string): Ran =>
   reach(["fetch", "-q", "origin", `+${headOf(name)}:refs/remotes/origin/${name}`], cwd);
 
-/** What takes a checkout back to where it is now, for git. */
-export function wayBack(top: string): string[] {
+/** Takes a checkout back to where it is now, and says whether it did. */
+export function wayBack(top: string): () => boolean {
   const was = ask(["branch", "--show-current"], top);
-  return was ? ["switch", "-q", was] : ["switch", "-q", "--detach", ask(["rev-parse", "HEAD"], top)];
+  const at = was ? [was] : ["--detach", ask(["rev-parse", "HEAD"], top)];
+  return () => switched(top, was, ...at).code === 0;
 }
 
 /** Switches a checkout to a branch. A hook of the repo's that fails after it changes nothing of that. */
@@ -35,19 +36,22 @@ export function switched(cwd: string, to: string, ...args: string[]): Ran {
   return ran.code && git(["branch", "--show-current"], cwd).out.trim() === to ? { ...ran, code: 0 } : ran;
 }
 
-type Tree = { path: string; branch: string | undefined };
+type Tree = { path: string; branch: string | undefined; isRebasing: boolean };
 
-/** A repo's worktrees, the main checkout first, or a bare repo's folder: each one's folder and the branch it's on. */
+/**
+ * A repo's worktrees, the main checkout first, or a bare repo's folder: each one's folder and the branch it's on, or
+ * halfway through rebasing.
+ */
 export function worktrees(cwd: string): Tree[] {
-  const [first, ...linked] = ask(["worktree", "list", "--porcelain", "-z"], cwd)
-    .split("\0\0")
-    .filter(Boolean)
-    .map((entry): Tree => {
-      const [path = "", ...rest] = entry.split("\0");
-      const on = rest.find((line) => line.startsWith("branch "));
-      const tree = path.replace(/^worktree /, "");
-      return { path: tree, branch: on ? on.replace("branch refs/heads/", "") : rebasing(tree) };
-    });
+  const entries = ask(["worktree", "list", "--porcelain", "-z"], cwd).split("\0\0").filter(Boolean);
+  const halfway = entries.some((entry) => entry.includes("\0detached")) ? rebases(cwd) : undefined;
+  const [first, ...linked] = entries.map((entry, i): Tree => {
+    const [named = "", ...rest] = entry.split("\0");
+    const on = rest.find((line) => line.startsWith("branch "))?.replace("branch refs/heads/", "");
+    const path = named.replace(/^worktree /, "");
+    const rebased = on === undefined ? halfway?.get(i ? path : "") : undefined;
+    return { path, branch: on ?? rebased, isRebasing: rebased !== undefined };
+  });
   if (!first) return [];
   // Git gives the main one by its git folder when that's kept elsewhere. Asked from a linked one, nothing says where the
   // main one is then, nor is there one in a bare repo: the git folder stands for it, there whatever is removed.
@@ -55,14 +59,28 @@ export function worktrees(cwd: string): Tree[] {
   return [main && !linked.some(({ path }) => same(path, main)) ? { ...first, path: main } : first, ...linked];
 }
 
-/** The branch a checkout is halfway through rebasing, which git says is on none. */
-function rebasing(top: string): string | undefined {
-  if (!existsSync(top)) return undefined;
-  const files = ["rebase-merge", "rebase-apply"].map((state) =>
-    git(["rev-parse", "--path-format=absolute", "--git-path", `${state}/head-name`], top).out.trimEnd(),
-  );
-  const file = files.find((path) => path && existsSync(path));
-  return file && /^refs\/heads\/(.+)$/m.exec(readFileSync(file, "utf8"))?.[1];
+/** The branch each checkout halfway through a rebase had, which git says is on none: by its folder, "" for the main one. */
+function rebases(cwd: string): Map<string, string> {
+  const main = ask(["rev-parse", "--path-format=absolute", "--git-common-dir"], cwd);
+  const linked = join(main, "worktrees");
+  const own = isFolder(linked) ? readdirSync(linked).map((id) => join(linked, id)) : [];
+  const found = new Map<string, string>();
+  for (const folder of [main, ...own]) {
+    const file = ["rebase-merge", "rebase-apply"].map((state) => join(folder, state, "head-name")).find(existsSync);
+    const [, branch] = (file && /^refs\/heads\/(.+)$/m.exec(readFileSync(file, "utf8"))) || [];
+    const top = () => dirname(resolve(folder, readFileSync(join(folder, "gitdir"), "utf8").trim()));
+    if (branch) found.set(folder === main ? "" : top(), branch);
+  }
+  return found;
+}
+
+/**
+ * Has git forget a checkout deleted by hand that still holds one of these branches. No other: its folder may only be
+ * out of reach, on a disk that isn't plugged in.
+ */
+export function forgetGone(cwd: string, names: string[]): void {
+  for (const { path, branch = "" } of worktrees(cwd).slice(1))
+    if (names.includes(branch) && !existsSync(path)) git(["worktree", "remove", path], cwd);
 }
 
 const tried = (ran: Ran, instead?: string) => {
@@ -124,8 +142,7 @@ export function pruneBranches(from: string, names: string[], base = defaultBranc
     const { code, err } = reach(["fetch", "-q", "--prune", "origin"], cwd);
     if (code) throw new Refused(`${all}: fetch failed: ${err.trim()}`);
   }
-  // One deleted by hand still holds its branch, as git has it.
-  git(["worktree", "prune"], cwd);
+  forgetGone(cwd, branches);
   // Never the one this runs in, which may go.
   const main = worktrees(cwd)[0]?.path ?? cwd;
   const isIn = alreadyIn(main, onto);
@@ -139,7 +156,12 @@ export function pruneBranches(from: string, names: string[], base = defaultBranc
   };
   const stays = new Map(branches.map((name) => [name, staying(name)]));
   const here = current();
-  const stay = stays.has(here) && !stays.get(here) ? switchTo(cwd, base) : undefined;
+  const isGoing = stays.has(here) && !stays.get(here);
+  // Known before anything is switched, so a refusal leaves the checkout where it was.
+  if (hasOrigin && (isGoing || here === base) && !hasEdits(cwd) && hasBranch(base, cwd))
+    if (git(["merge-base", "--is-ancestor", headOf(base), onto], cwd).code)
+      throw new Refused(`${all}: ${base} here can't move up to ${onto}: it has commits ${onto} lacks`);
+  const stay = isGoing ? switchTo(cwd, base) : undefined;
   // Not a pull, which needs a branch that tracks origin's, and may rebase or merge; nor under uncommitted changes.
   const isUnder = hasOrigin && current() === base && !hasEdits(cwd);
   const moved = isUnder ? git(["merge", "-q", "--ff-only", onto], cwd) : undefined;
@@ -147,7 +169,9 @@ export function pruneBranches(from: string, names: string[], base = defaultBranc
   const outcome = (name: string): string => {
     const why = stays.get(name);
     if (why) return why;
-    const at = worktrees(main).find(({ branch }) => branch === name)?.path;
+    const { path: at, isRebasing } = worktrees(main).find(({ branch }) => branch === name) ?? {};
+    // What it has committed since is on no branch yet.
+    if (isRebasing) return `kept ${name}: ${at} is halfway through rebasing it`;
     if (at && !isOurs(main, at, name))
       return stay && same(at, ask(["rev-parse", "--show-toplevel"], cwd))
         ? `kept ${name}: still checked out in ${at} (${stay})`
@@ -186,7 +210,12 @@ export function mergeBranch(cwd: string, name: string, base: string, checks: str
   if (originOf(cwd)) throw new Refused(`this repo has an origin remote, so ${name} goes through a PR`);
   for (const each of [name, base]) if (!hasBranch(each, cwd)) throw new Refused(`no local branch ${each}`);
   if (name === base) throw new Refused(`${name} is its own base: nothing to merge`);
-  git(["worktree", "prune"], cwd);
+  forgetGone(cwd, [name, base]);
+  const halfway = worktrees(cwd).find(({ branch, isRebasing }) => isRebasing && (branch === name || branch === base));
+  if (halfway)
+    throw new Refused(
+      `${halfway.path} is halfway through rebasing ${halfway.branch}: finish that there (\`git rebase --continue\`), or drop it (\`git rebase --abort\`), then the same command`,
+    );
   const [onto, head] = [headOf(base), headOf(name)];
   const isBehind = git(["merge-base", "--is-ancestor", onto, head], cwd).code !== 0;
   const caught = isBehind ? `${catchUp(cwd, name, base, checks)}\n` : "";
@@ -196,20 +225,21 @@ export function mergeBranch(cwd: string, name: string, base: string, checks: str
   return `${caught}merged ${name} into ${base}, now at ${now}\n${pruneBranches(cwd, [name], base)}`;
 }
 
-/** What a base stands for: origin's own version of the default branch, `fresh` fetching it, else the branch here. */
+/**
+ * What a base stands for: origin's own version of the default branch, fetched when it's `fresh` that's wanted or none is
+ * here yet, else the branch here, by its whole name.
+ */
 export function baseRef(cwd: string, base: string, fresh = false): string {
   const onOrigin = `origin/${base}`;
   const isHere = hasBranch(base, cwd);
   const none = new Refused(`no branch ${base} here or on origin`);
-  if (isHere && (!originOf(cwd) || base !== defaultBranch(cwd))) return base;
+  if (isHere && (!originOf(cwd) || base !== defaultBranch(cwd))) return headOf(base);
   if (!originOf(cwd)) throw none;
-  if (fresh) {
-    const { code, err } = fetchBranch(cwd, base);
-    if (code) throw /couldn't find remote ref/i.test(err) ? none : new Refused(`can't fetch ${onOrigin}`);
-  }
-  if (git(["rev-parse", "-q", "--verify", onOrigin], cwd).code === 0) return onOrigin;
-  if (!isHere) throw none;
-  return base;
+  if (!fresh && git(["rev-parse", "-q", "--verify", `refs/remotes/${onOrigin}`], cwd).code === 0) return onOrigin;
+  const { code, err } = fetchBranch(cwd, base);
+  if (!code) return onOrigin;
+  if (isHere && !fresh) return headOf(base);
+  throw /couldn't find remote ref/i.test(err) ? none : new Refused(`can't fetch ${onOrigin}`);
 }
 
 /** Rebases a branch onto its base where it's checked out and runs its checks, or leaves it as it was, saying why. */

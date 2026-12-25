@@ -61,6 +61,15 @@ export const switchTo = (at: Where) =>
     inside(at, `git switch ${quote(at.work.branch)} && ${wbc(at.caller, `next ${quote(at.plan.folder)}`)}`),
   );
 
+export const rebasing = (at: Where) =>
+  step(
+    heading(at, "halfway through a rebase"),
+    "",
+    "Nothing can be finished there until it's over: `git status` there says where it stands. Settle each conflict with both sides' intent kept, then `git rebase --continue`; a side you can't be sure of → stop, and tell the user. Once it's over:",
+    "",
+    inside(at, wbc(at.caller, `next ${quote(at.plan.folder)}`)),
+  );
+
 const FIND =
   "Find the commands this repo runs its full test suite, its formatter and its linter with (README, CI, package files, hooks): one that changes files in the form that only checks. One it doesn't have → left out, and said in your reply; none of them → `--no-checks` instead.";
 const SETUP =

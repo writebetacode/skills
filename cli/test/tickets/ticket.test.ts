@@ -94,3 +94,12 @@ test("where a ticket goes: the place named, else where the branch's ticket is, e
   w.git(["remote", "remove", "origin"]);
   assert.throws(() => placeOf(w.repo), /this repo has no origin: --in the tracker the user named, else ask/);
 });
+
+test("Close takes --duplicate-of", () => {
+  const w = tracked("github");
+  w.there(12);
+  w.ticket({ open: false });
+  w.ticket({}, true);
+  const { status, stderr } = w.wbc(["ticket", "move", w.key(42), "Close", "--duplicate-of", w.key(12)]);
+  assert.equal(status, 0, stderr);
+});

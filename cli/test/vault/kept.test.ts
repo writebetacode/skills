@@ -227,6 +227,15 @@ test("a second repo of a name keeps its reviews apart from the first's", () => {
   assert.equal(w.vault(["records", "reviews", w.other]), "reviews/other-web");
 });
 
+test("reviews a repo has already stay where they are once another of its name gets a hub", () => {
+  const w = twoWebs();
+  const first = w.vault(["new", "review", "12", w.other]);
+  assert.equal(first, "reviews/web/active/web-12.md");
+  w.put(first, `${w.text(first)}\n# [PR #12](https://github.com/other/web/pull/12): Carts\n`);
+  w.vault(["repo", w.acme]);
+  assert.equal(w.vault(["records", "reviews", w.other]), "reviews/web");
+});
+
 test("a template's dates are filled in the forms Obsidian takes, and one it doesn't know stays", () => {
   const w = vaultWorld();
   const [year = "", month = "", day = ""] = today.split("-");

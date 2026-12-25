@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { world } from "../world.ts";
+import { cart, world } from "../world.ts";
 
 type World = ReturnType<typeof world>;
 /** What a branch command says, or why it won't. */
@@ -698,4 +698,77 @@ test("a branch that changes more files than one command line holds is judged lik
   land(w, "feat/a", "--squash");
   later(w, "feat/a", edit(w, `${folder}1.py`, "x = -1\n"));
   assert.equal(branch(w, ["prune", "feat/a"]), "deleted feat/a");
+});
+
+test("merging into a base halfway through a rebase isn't said to be done", () => {
+  const w = world({ origin: false });
+  w.write("b.py", "b = 1\n");
+  w.commit("feat: Add b");
+  const x = join(w.top, "x");
+  w.git(["worktree", "add", "-q", "-b", "feat/x", x, "main"]);
+  w.write("x.py", "x = 1\n", x);
+  w.commit("feat: Add x", x);
+  w.sh(`GIT_SEQUENCE_EDITOR="sed -i.bak 's/^pick/edit/'" git rebase -i HEAD~1`);
+  const { stdout } = w.wbc(["branch", "merge", "feat/x", "main"], x);
+  const isIn = w.sh("git merge-base --is-ancestor feat/x main").status === 0;
+  assert.equal(/^merged feat\/x into main/.test(stdout), isIn, stdout);
+});
+
+test("a rebase in progress isn't thrown away by a merge", () => {
+  const w = world({ origin: false });
+  w.plan({ name: "cart-extras", prs: [cart({ checks: ["true"] })] });
+  w.wbc(["start", "cart-extras", "--check", "true"]);
+  const tree = w.tree("cart-extras");
+  w.write("shop.py", "total = 2\n", tree);
+  w.commit("feat: Two", tree);
+  w.write("shop.py", "total = 3\n");
+  w.git(["commit", "-qam", "feat: Three"]);
+  w.sh("git rebase main", tree);
+  w.write("shop.py", "total = 5\n", tree);
+  w.commit("feat: Both", tree);
+  w.wbc(["branch", "merge", "feat/cart-extras", "main"]);
+  assert.equal(w.read(join(tree, "shop.py")), "total = 5\n");
+});
+
+test("commits made halfway through a rebase keep their checkout", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: [cart()] });
+  w.wbc(["start", "cart-extras", "--check", "true"]);
+  const tree = w.tree("cart-extras");
+  w.write("a.py", "a = 1\n", tree);
+  w.commit("feat: A", tree);
+  w.git(["push", "-q", "origin", "feat/cart-extras:main"], tree);
+  w.sh(`GIT_SEQUENCE_EDITOR="sed -i.bak 's/^pick/edit/'" git rebase -i HEAD~1`, tree);
+  w.write("b.py", "b = 1\n", tree);
+  w.commit("feat: B", tree);
+  w.wbc(["branch", "prune", "feat/cart-extras"]);
+  assert.ok(existsSync(join(tree, "b.py")));
+});
+
+test("a worktree on a disk that's away outlives the clean-up of another branch", () => {
+  const w = world();
+  const disk = join(w.top, "disk");
+  mkdirSync(disk);
+  w.git(["worktree", "add", "-q", "--detach", join(disk, "exp")]);
+  w.write("exp.py", "x = 1\n", join(disk, "exp"));
+  w.commit("wip: Try it", join(disk, "exp"));
+  w.git(["branch", "feat/a"]);
+  renameSync(disk, `${disk}-away`);
+  w.wbc(["branch", "prune", "feat/a"]);
+  renameSync(`${disk}-away`, disk);
+  assert.equal(w.sh("git status", join(disk, "exp")).status, 0);
+});
+
+test("the main checkout stays when the default branch can't move up", () => {
+  const w = world();
+  w.git(["switch", "-qc", "feat/a"]);
+  w.write("a.py", "a = 1\n");
+  w.commit("feat: Add a");
+  w.git(["push", "-q", "origin", "feat/a:main"]);
+  w.git(["switch", "-q", "main"]);
+  w.write("own.py", "");
+  w.commit("chore: Mine");
+  w.git(["switch", "-q", "feat/a"]);
+  assert.match(w.wbc(["branch", "prune", "feat/a"]).stderr, /^kept feat\/a/);
+  assert.equal(w.git(["branch", "--show-current"]), "feat/a");
 });

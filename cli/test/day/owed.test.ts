@@ -47,6 +47,19 @@ test("after 21 weekdays one is named once more, then left out", () => {
   assert.equal(w.owed("2026-12-02", LINK), `${LINK}\tleft out: aged out before today`);
 });
 
+test("asked again since a standup that no longer listed it, it's a new wait", () => {
+  const w = standups();
+  w.standup("2026-11-02", `- [Refunds](${LINK}): mention (since Nov 2)`);
+  w.standup("2026-11-03", "- None");
+  assert.equal(w.owed("2026-11-10", LINK, "2026-11-09"), `${LINK}\t(since Nov 10)`);
+  assert.equal(
+    w.owed("2026-12-10", LINK, "2026-12-09", "https://x.co/new"),
+    `${LINK}\t(since Dec 10)\nhttps://x.co/new\t(since Dec 10)`,
+  );
+  assert.equal(w.owed("2026-12-10", LINK, "2026-11-02"), `${LINK}\tleft out: aged out before today`);
+  assert.match(w.owed("2026-12-10", "2026-12-09", LINK), /^2: .*a day goes after the link/);
+});
+
 test("it needs a link and a day that is one", () => {
   const w = standups();
   assert.match(w.owed("2026-12-01"), /^2: /);

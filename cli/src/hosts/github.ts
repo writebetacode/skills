@@ -1,4 +1,4 @@
-import { having, Refused, triedTo } from "../shell.ts";
+import { attempt, having, Refused, triedTo } from "../shell.ts";
 import { atLast, options, REST, tool, upTo } from "./tool.ts";
 import type { Checks, CodeHost, Comment, Line, Names, Note, Pull, Repo, Seen, Standing, Thread } from "./types.ts";
 
@@ -9,7 +9,6 @@ type Check = {
   name?: string;
   workflowName?: string;
   context?: string;
-  startedAt?: string;
   state?: string;
   status?: string;
   conclusion?: string;
@@ -140,6 +139,32 @@ export function github(repo: Repo, cwd: string): CodeHost {
     mine: isMe(json.author),
     state: json.state.toLowerCase() as Pull["state"],
   });
+  const checksOf = ({ number }: { number: number }): Checks => {
+    const ran = gh.tries(["pr", "checks", `${number}`, ...here, "--json", "name,bucket,link"]);
+    if (/^no checks reported/m.test(ran.err)) return { standing: "none", failed: [] };
+    if (ran.code && !ran.out.startsWith("[")) throw gh.failed(ran);
+    const checks: { name: string; bucket: string; link: string }[] = gh.read(ran.out);
+    const failed = checks.filter(({ bucket }) => bucket === "fail" || bucket === "cancel");
+    const isRunning = checks.some(({ bucket }) => bucket === "pending");
+    return {
+      standing: failed.length ? "fail" : isRunning ? "pending" : checks.length ? "pass" : "none",
+      // Only GitHub's own jobs have a log there.
+      failed: failed.map(({ name, link }) => {
+        const [, id] = /\/actions\/runs\/\d+\/job\/(\d+)/.exec(link) ?? [];
+        return { name, url: link, ...having({ id }) };
+      }),
+    };
+  };
+  /**
+   * Where its checks stand by what came with it, unless one that's in there twice may be in the way: run again, only its
+   * last run counts, and run for a push and for the pull request, both do. Only gh's own list tells which it is.
+   */
+  const standingIn = (json: PullJson): Standing => {
+    const standing = standingOf(json.statusCheckRollup);
+    const names = json.statusCheckRollup?.map((each) => [each.workflowName, each.name, each.context].join("\0")) ?? [];
+    if (!/fail|pending/.test(standing) || new Set(names).size === names.length) return standing;
+    return attempt(() => checksOf(json)).got?.standing ?? standing;
+  };
   const readPull = (json: PullJson): Pull => ({
     ...seenOf(json),
     body: json.body ?? "",
@@ -148,7 +173,7 @@ export function github(repo: Repo, cwd: string): CodeHost {
     head: json.headRefOid,
     ...having({ mergedAs: json.mergeCommit?.oid, onto: json.baseRefOid }),
     fork: json.isCrossRepository ?? false,
-    checks: standingOf(json.statusCheckRollup),
+    checks: standingIn(json),
     review: reviewOf(json),
     asked: askedOf(json),
     reviewers: reviewersOf(json),
@@ -223,22 +248,7 @@ export function github(repo: Repo, cwd: string): CodeHost {
     unreleasable: () => undefined,
     release: (tag) =>
       gh.find<{ url: string }>(["release", "view", tag, ...here, "--json", "url"], /release not found/i)?.url,
-    checks: (pull): Checks => {
-      const ran = gh.tries(["pr", "checks", `${pull.number}`, ...here, "--json", "name,bucket,link"]);
-      if (/^no checks reported/m.test(ran.err)) return { standing: "none", failed: [] };
-      if (ran.code && !ran.out.startsWith("[")) throw gh.failed(ran);
-      const checks: { name: string; bucket: string; link: string }[] = gh.read(ran.out);
-      const failed = checks.filter(({ bucket }) => bucket === "fail" || bucket === "cancel");
-      const isRunning = checks.some(({ bucket }) => bucket === "pending");
-      return {
-        standing: failed.length ? "fail" : isRunning ? "pending" : checks.length ? "pass" : "none",
-        // Only GitHub's own jobs have a log there.
-        failed: failed.map(({ name, link }) => {
-          const [, id] = /\/actions\/runs\/\d+\/job\/(\d+)/.exec(link) ?? [];
-          return { name, url: link, ...having({ id }) };
-        }),
-      };
-    },
+    checks: checksOf,
     log: (job) => {
       const failed = gh.asks(["run", "view", ...here, "--job", job, "--log-failed"]);
       return failed.trim() ? failed : gh.asks(["run", "view", ...here, "--job", job, "--log"]);
@@ -252,7 +262,8 @@ export function github(repo: Repo, cwd: string): CodeHost {
       const note = ({ author, body, url, createdAt, submittedAt }: Said) => ({
         author: author?.login ?? "ghost",
         mine: isMe(author),
-        body,
+        body: body.replace(ANSWERS, ""),
+        ...having({ answers: ANSWERS.exec(body)?.[1] }),
         url,
         at: createdAt ?? submittedAt ?? "",
       });
@@ -374,10 +385,10 @@ export function github(repo: Repo, cwd: string): CodeHost {
       else sent(placed);
     },
     comment,
-    // A general comment has no thread to answer in.
+    // A general comment has no thread to answer in, so the answer says which it's for.
     reply: (pull, thread, body) => {
       const [, id] = /#discussion_r(\d+)$/.exec(thread.url) ?? [];
-      if (!id) return comment(pull, body);
+      if (!id) return comment(pull, `${body}\n\n<!-- answers ${thread.url} -->`);
       return post<{ html_url: string }>(`pulls/${pull.number}/comments/${id}/replies`, { body }).html_url;
     },
     publish: (tag, notes) => {
@@ -420,17 +431,14 @@ function routeOf({ number }: Pull, { url }: Note): { route: string; isReview: bo
   return { route: `${folder}/${id}`, isReview };
 }
 
+/** What an answer to a general comment ends with, hidden where it's posted: the comment's link. */
+const ANSWERS = /\s*<!-- answers (\S+) -->\s*$/;
+
 const urlIn = (text: string) => /https:\/\/\S+/.exec(text)?.[0];
 
 function standingOf(checks?: Check[]): Standing {
   if (!checks) return "unknown";
-  // One run again is there twice, and the latest counts.
-  const latest = new Map<string, Check>();
-  for (const check of checks) {
-    const key = [check.workflowName, check.name, check.context].join("\0");
-    if ((latest.get(key)?.startedAt ?? "") <= (check.startedAt ?? "")) latest.set(key, check);
-  }
-  const states = [...latest.values()].map((check) =>
+  const states = checks.map((check) =>
     check.__typename === "StatusContext" || check.status === undefined
       ? check.state
       : check.status === "COMPLETED"

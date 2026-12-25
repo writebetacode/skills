@@ -54,15 +54,18 @@ export const keyOf = (name: string): string => cleanName(name).toLowerCase();
 
 /** The most a name takes on disk, where a file's may be 255: a finished record's date and a note's lock add to it. */
 const LONGEST = 200;
-/** A new note's name as its file has it, refused when no note can have it. `record`: the kind of folder record it's for. */
-export function nameFor(given: string, record?: string): string {
+/**
+ * A new note's name as its file has it, refused when no note can have it. `kind`: a folder record's, or a history's,
+ * which is its hub's name and more.
+ */
+export function nameFor(given: string, kind?: string): string {
   const name = cleanName(given);
   if (!name) throw new Refused("a note needs a name");
-  if (Buffer.byteLength(name) > LONGEST)
+  if (Buffer.byteLength(name) > LONGEST + (kind === "history" ? " history".length : 0))
     throw new Refused(`"${name.slice(0, 40)}…" is too long for a note's name: a shorter one, the rest in its text`);
-  if (record && undated(name) !== name)
+  if (kind && kind !== "history" && undated(name) !== name)
     throw new Refused(
-      `${name}: a name for ${record === "idea" ? "an" : "a"} ${record} can't open with a date, since archiving puts one there: \`${undated(name)}\``,
+      `${name}: a name for ${kind === "idea" ? "an" : "a"} ${kind} can't open with a date, since archiving puts one there: \`${undated(name)}\``,
     );
   return name;
 }
@@ -147,7 +150,7 @@ function dayFolder(vault: string, name: string): string {
 /** Makes a note from the vault's template for its kind, else the plugin's, and returns its path. */
 export function newNote(cwd: string, kind: string, given: string, folder?: string): string {
   const vault = vaultIfSet();
-  const name = nameFor(given, /^(plan|research|idea)$/.test(kind) ? kind : undefined);
+  const name = nameFor(given, /^(plan|research|idea|history)$/.test(kind) ? kind : undefined);
   if (kind === "idea" && vault && !existsSync(join(vault, "templates/idea.md")))
     throw new Refused("this vault has no idea kind yet: a rerun of /wbc:setup adds it");
   const asked = folder === undefined ? ownFolder(kind, name) : placeInVault(cwd, folder, vault);

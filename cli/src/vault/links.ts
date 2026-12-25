@@ -85,8 +85,12 @@ export function relinked(text: string, was: string, lead: Leads, moved: (file: s
   const lines = text.split("\n");
   const code = inCode(lines, lines.length);
   const folder = dirname(was);
-  const link = new RegExp(`\`[^\`\n]*\`|\\[\\[([^\\]|#\n]+?)(?=\\\\?[\\]|#])|${ADDRESS.source}`, "g");
-  const anew = (whole: string, name?: string, inside?: string) => {
+  // Code ends at as many backticks as it opened with.
+  const link = new RegExp(
+    `(?<!\`)(\`+)(?!\`).*?(?<!\`)\\1(?!\`)|\\[\\[([^\\]|#\n]+?)(?=\\\\?[\\]|#])|${ADDRESS.source}`,
+    "g",
+  );
+  const anew = (whole: string, _code?: string, name?: string, inside?: string) => {
     if (name !== undefined) {
       const file = named(name, lead);
       const goal = file && moved(file);

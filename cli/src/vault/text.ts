@@ -19,7 +19,8 @@ export function parseNote(text: string): { properties: Properties; body: string[
   return { properties, body: lines.slice(end ? end + 1 : 0) };
 }
 
-const KEY = /^("[^"]*"|'[^']*'|[^\s#-][^:]*):(.*)$/;
+// A name ends at the first colon with a space or nothing after it, so one can hold a colon of its own.
+const KEY = /^("[^"]*"|'[^']*'|[^\s#-](?:[^:]|:(?=\S))*):(?=\s|$)(.*)$/;
 type Property = { name: string; at: number; end: number; values: string[]; isList: boolean };
 
 /** Each property a note has: its name, the lines it takes, and what it holds, a list in brackets or a line each. */

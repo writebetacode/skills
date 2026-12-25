@@ -215,8 +215,10 @@ function blocksIn(text: string): Block[] {
 
 function markOf(sign: string, rest: string): Mark {
   if (sign === "-") return { kind: "add", claim: rest };
-  // One in code is the code's own.
-  const at = rest.replaceAll(/`[^`]*`/g, (code) => "`".repeat(code.length)).indexOf(" => ");
+  // One in code is the code's own, unless it's the only one: the words before it can stop inside code.
+  const arrows = [...rest.matchAll(/ => /g)].map(({ index }) => index);
+  const isInCode = (at: number) => rest.slice(0, at).split("`").length % 2 === 0;
+  const at = arrows.find((each) => !isInCode(each)) ?? arrows[0] ?? -1;
   const [words, to] = [rest.slice(0, at).trim(), rest.slice(at + 4).trim()];
   if (at < 1 || !to)
     throw new UsageError(
@@ -230,8 +232,8 @@ function markOf(sign: string, rest: string): Mark {
 const KINDS = HUBS.filter((kind) => kind !== "repo");
 
 function addTo(hubs: Hub[], vault: string, { name: given, kind, opening, marks }: Block): void {
-  const name = nameFor(given);
-  const path = hubNamed(vault, name);
+  const path = hubNamed(vault, given);
+  const name = path ? nameOf(path) : nameFor(given);
   const already = hubs.find((hub) => (path ? hub.path === path : hub.name.toLowerCase() === name.toLowerCase()));
   if (already) {
     already.marks.push(...marks);

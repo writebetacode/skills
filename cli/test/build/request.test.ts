@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { lastLine, world } from "../world.ts";
@@ -68,4 +68,21 @@ test("a follow-up starts on its branch once the request before it is reviewed, n
   assert.equal(status, 0, stderr);
   assert.match(stdout, /- \[ \] Second/);
   assert.match(stdout, /task 1 of 1/);
+});
+
+test("a refused start leaves no branch, though a checkout hook fails", () => {
+  const w = world();
+  writeFileSync(join(w.repo, ".git/hooks/post-checkout"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  const { stderr } = w.wbc(["start", "feat/x", "--criterion", "It ships", "--check", "false"]);
+  assert.doesNotMatch(stderr, /git wouldn't go back/);
+  assert.equal(w.git(["branch", "--list", "feat/x"]), "");
+});
+
+test("a request cut from trunk goes back into trunk", () => {
+  const w = world({ origin: false });
+  w.git(["branch", "-qm", "main", "trunk"]);
+  w.git(["branch", "backup"]);
+  w.wbc(["branch", "new", "feat/more"]);
+  w.wbc(["start", "feat/more", "--criterion", "More", "--check", "true"]);
+  assert.match(w.sh(`cat "$HOME"/.local/state/wbc/*/feat-more/tasks/*.md`).stdout, /^base: trunk$/m);
 });

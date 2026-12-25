@@ -182,7 +182,7 @@ function onBranch<T>(top: string, branch: string, before: string | undefined, wo
   try {
     return work(from);
   } catch (error) {
-    const left = git(back, top).code === 0 && git(["branch", "-q", "-D", branch], top).code === 0;
+    const left = back() && git(["branch", "-q", "-D", branch], top).code === 0;
     if (!left && error instanceof Refused) error.message += `\n${branch} is still here: git wouldn't go back.`;
     throw error;
   }
@@ -190,13 +190,19 @@ function onBranch<T>(top: string, branch: string, before: string | undefined, wo
 
 /**
  * What a branch checked out already goes back into: the default one. With no origin, and a default branch of a name of its
- * own, that can be the branch itself: then what its request `before` went into, else the branch it has the least over.
+ * own, that can be the branch itself: then what its request `before` went into, else the one git says it was made from,
+ * else the branch it has the least over.
  */
 function cutFrom(top: string, branch: string, before: string | undefined): string {
   const main = defaultBranch(top);
   if (main !== branch) return main;
   const [had] = before ? readPlan(before).prs.map(({ work }) => work?.base) : [];
   if (had && had !== branch && hasBranch(had, top)) return had;
+  const [, made] =
+    /^branch: Created from (?:refs\/heads\/)?(.+)$/m.exec(
+      git(["reflog", "show", "--format=%gs", `refs/heads/${branch}`], top).out,
+    ) ?? [];
+  if (made && made !== branch && hasBranch(made, top)) return made;
   const all = askEach(["for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads"], top);
   const over = (name: string) => Number(ask(["rev-list", "--count", `refs/heads/${name}..refs/heads/${branch}`], top));
   const [nearest] = all.filter((name) => name !== branch).sort((a, b) => over(a) - over(b));

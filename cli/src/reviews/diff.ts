@@ -9,7 +9,14 @@ import { ask, askEach, changes, git, Refused } from "../shell.ts";
 const PLAIN = ["-c", "core.quotePath=false"];
 const DIFF = [
   ...["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-relative", "--src-prefix=a/", "--dst-prefix=b/"],
-  ...["--unified=3", "--inter-hunk-context=0", "--find-renames", "--diff-algorithm=default", "--indent-heuristic"],
+  ...[
+    "--unified=3",
+    "--inter-hunk-context=0",
+    "--find-renames",
+    "-l1000",
+    "--diff-algorithm=default",
+    "--indent-heuristic",
+  ],
   "--submodule=short",
 ];
 

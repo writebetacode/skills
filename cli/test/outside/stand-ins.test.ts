@@ -63,6 +63,18 @@ printf '' | eval_answer glab 'api *'`);
   ]);
 });
 
+test("a comment reworded through a field is so in what's read next", () => {
+  const issue = { comments: [{ url: `${at}/issues/17#issuecomment-8001`, body: "x" }] };
+  for (const field of ["-f body=kinder", "-F body=kinder", "-F body=@b.md", "--raw-field body=kinder"]) {
+    const { sh, said } = scaffold(`eval_fake gh
+printf 'kinder' > b.md
+echo '${JSON.stringify(issue)}' | eval_answer gh 'issue view*'
+echo '{}' | eval_answer gh 'api *'`);
+    sh(`gh api --method PATCH repos/acme/shop/issues/comments/8001 ${field}`);
+    assert.equal(said("gh issue view 17").comments[0].body, "kinder", field);
+  }
+});
+
 test("a pull request shows every edit it took, and none that was refused", () => {
   const pull = {
     number: 7,

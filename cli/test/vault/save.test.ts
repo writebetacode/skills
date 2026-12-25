@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { savingWorld, shop } from "./saving.ts";
 import { today } from "./vault.ts";
@@ -477,4 +479,79 @@ test("two hubs for one thing are joined, every line of both still on the hub tha
   assert.doesNotMatch(w.vault(["check"]), /duplicate/);
   assert.match(w.vault(["join", "tills", "tills"]), /^1: /);
   assert.match(w.vault(["join", "till", "tills"]), /^1: .*replaced itself/);
+});
+
+const webs = (w: ReturnType<typeof savingWorld>) =>
+  ["acme", "other"].map((owner) => {
+    const at = join(w.top, owner, "web");
+    mkdirSync(at, { recursive: true });
+    w.git(["init", "-q"], at);
+    w.git(["remote", "add", "origin", `https://github.com/${owner}/web.git`], at);
+    return at;
+  }) as [string, string];
+
+test("two repos and a hub none has claimed", () => {
+  const w = savingWorld(shop([]));
+  const [acme, other] = webs(w);
+  w.vault(["new", "research", "slow"]);
+  w.note("repos/web.md", "repo");
+  assert.equal(w.save(["slow", "--repo", acme, "--repo", other]).status, 1);
+});
+
+test("the same for a to-do", () => {
+  const w = savingWorld(shop([]));
+  const [acme, other] = webs(w);
+  w.note("repos/web.md", "repo");
+  const before = w.all();
+  assert.equal(w.save(["--todo", "Share it", "--repo", acme, "--repo", other], "x\n").status, 1);
+  assert.deepEqual(w.all(), before);
+});
+
+test("an opening that stops inside code still finds its line", () => {
+  const w = savingWorld(
+    shop([
+      "- The till runs `npm run build --prod` first, [[old]], 2026-11-02",
+      "- The till runs `npm run test --all` last, [[old]], 2026-11-02",
+    ]),
+  );
+  const { status, stderr } = w.save(
+    [],
+    "## shop\n~ The till runs `npm run build => The till runs `make build` first\n",
+  );
+  assert.equal(status, 0, stderr);
+});
+
+test("filing a review of .github removes its copy", () => {
+  const w = savingWorld(shop([]));
+  const at = join(w.top, "x", ".github");
+  mkdirSync(at, { recursive: true });
+  w.git(["init", "-q"], at);
+  w.git(["remote", "add", "origin", "https://github.com/acme/.github.git"], at);
+  w.git(["commit", "-q", "--allow-empty", "-m", "x"], at);
+  // Where `wbc pr fetch 12` puts it.
+  const copy = join(w.env.TMPDIR ?? "", "review-github-12");
+  w.git(["worktree", "add", "-q", "--detach", copy], at);
+  const file = w.vault(["new", "review", "12", at]);
+  assert.equal(file, "reviews/github/active/github-12.md");
+  assert.equal(w.vault(["records", "reviews", at]), "reviews/github");
+  w.wbc(["review", "file", join(w.root, file), "merged"], at);
+  assert.equal(existsSync(copy), false);
+});
+
+test("a line can leave a hub with the longest name", () => {
+  const w = savingWorld(shop([]));
+  const name = "n".repeat(195);
+  w.save([], `## ${name} (topic): Drift.\n- It does\n`);
+  w.vault(["new", "research", "slow"]);
+  const before = w.all();
+  const { status } = w.save(["slow"], `## ${name}\n~ It does => It doesn't\n`);
+  if (status) assert.deepEqual(w.all(), before);
+});
+
+test("a fact goes on the hub it names", () => {
+  const w = savingWorld(shop([]));
+  w.note("topics/What.md", "topic");
+  w.note("topics/What?.md", "topic");
+  w.save([], "## What?\n- It drifts\n");
+  assert.match(w.text("topics/What?.md"), /It drifts/);
 });

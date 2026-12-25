@@ -392,12 +392,18 @@ They'll share this code.`,
     ["--request-changes", "request changes", "changes requested"],
   ] as const)
     test(`${host}: a verdict there already, its answer lost, is said and not given again: ${verdict}`, () => {
-      const w = hosted(host);
-      takes(w);
-      landed(w);
-      standing(w, verdict);
-      assert.match(says(w, ["review", "post", reviewed(w), flag]), new RegExp(`\n${words}$`));
-      assert.equal(verdicts(w), 0);
+      for (const isMore of [true, false]) {
+        const w = hosted(host);
+        takes(w);
+        landed(w);
+        standing(w, verdict);
+        const file = reviewed(w);
+        const whole = readFileSync(file, "utf8");
+        w.write(file, isMore ? whole : whole.replace(/## 2\.[\s\S]*(?=## 4\.)/, ""), "/");
+        assert.match(says(w, ["review", "post", file, flag]), new RegExp(`\n${words}$`));
+        // On GitLab a new comment takes a request for changes away, so it goes with that comment again.
+        assert.equal(verdicts(w), isMore && host === "gitlab" && verdict === "request changes" ? 1 : 0);
+      }
     });
 
   test(`${host}: changes are never said to be asked for when only the comments went`, () => {
@@ -631,7 +637,11 @@ general
     // On GitHub an answer to a general comment is one of its own.
     const all = JSON.parse(readFileSync(join(import.meta.dirname, "../hosts/answers/github/threads.json"), "utf8"));
     all[0].data.repository.pullRequest.comments.nodes.push({
-      ...{ author: { login: "eval-user" }, body: readFileSync(file, "utf8"), createdAt: "2026-12-24T10:00:00Z" },
+      ...{
+        author: { login: "eval-user" },
+        body: `Friday it is.\n\n<!-- answers ${w.url}${note.general} -->`,
+        createdAt: "2026-12-24T10:00:00Z",
+      },
       url: `${w.url}#issuecomment-8100`,
     });
     w.answer("gh", "api graphql *reviewThreads*", all);

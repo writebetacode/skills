@@ -1,8 +1,8 @@
 import { existsSync, lstatSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import { branchStart, startOf, switched, wayBack, worktrees } from "../branches/branch.ts";
+import { branchStart, forgetGone, startOf, switched, wayBack, worktrees } from "../branches/branch.ts";
 import { copyAsIs } from "../branches/copy.ts";
-import { isPlanFolder, noteMade, PLAN_FOLDER, setUpBy } from "../branches/made.ts";
+import { isPlanFolder, keepRecord, PLAN_FOLDER, recordOf } from "../branches/made.ts";
 import { hasBranch, mainCheckout } from "../repo/repo.ts";
 import { ask, type Caller, git, Refused, run, runCheck, same } from "../shell.ts";
 import { activePlans, isWritten, type Plan, type Pr, readPlan, type Work, workOf } from "./plan.ts";
@@ -32,6 +32,10 @@ const standing = (main: string) => worktrees(main).filter(({ path }) => existsSy
 /** The checkout that has a PR's branch out, the main one included: git lets only one have it. */
 export const checkoutWith = (work: Work): string | undefined =>
   standing(repoOf(work)).find(({ branch }) => branch === work.branch)?.path;
+
+/** Whether a checkout is halfway through a rebase. */
+export const isRebasing = (top: string): boolean =>
+  worktrees(top).some((tree) => tree.isRebasing && same(tree.path, top));
 
 /** Whether a branch is one an active plan builds on in this repo. */
 export const isPlansBranch = (main: string, branch: string): boolean => plansBranches(main).includes(branch);
@@ -90,8 +94,7 @@ export function takeCheckout(cwd: string, plan: Plan, pr: Pr, base: string, fres
   const { branch } = work;
   const already = checkoutWith(work);
   if (already) return { top: already, undo: () => {} };
-  // One deleted by hand still holds its branch, as git has it.
-  git(["worktree", "prune"], main);
+  forgetGone(main, [branch]);
   const free = freeCheckout(cwd, plan, work, fresh);
   const top = free ?? join(main, PLAN_FOLDER, `${plan.name}-${pr.id}`);
   const from = hasBranch(branch, main) ? undefined : branchStart(main, branch, base, cutAt(plan, pr, main, base));
@@ -108,7 +111,7 @@ function switchTo(top: string, branch: string, from: string | undefined): () => 
   const { code, err } = switched(top, branch, ...(from ? ["--no-track", "-c", branch, startOf(top, from)] : []));
   if (code) throw new Refused(err.trim());
   return () => {
-    if (git(back, top).code === 0 && from) git(["branch", "-q", "-D", branch], top);
+    if (back() && from) git(["branch", "-q", "-D", branch], top);
   };
 }
 
@@ -129,10 +132,16 @@ function addWorktree(main: string, top: string, branch: string, from: string | u
     if (!there || !same(there.path, top))
       throw new Refused(`couldn't make a checkout for ${branch} at ${top}: ${err.trim()}`);
   }
-  noteMade(main, top, []);
-  return () => {
+  const undo = () => {
     if (git(["worktree", "remove", top], main).code === 0 && from) git(["branch", "-q", "-D", branch], main);
   };
+  try {
+    keepRecord(main, top, { isMade: true, ran: [] });
+  } catch (error) {
+    undo();
+    throw error;
+  }
+  return undo;
 }
 
 /** Brings what the repo's .worktreeinclude names of its ignored files into a checkout, as copies, never over one there. */
@@ -151,7 +160,7 @@ export function copyIncluded(main: string, top: string): void {
 
 /** Runs each command that sets a checkout up, once in each, and says why one failed. */
 export function setUp(main: string, top: string, commands: string[]): void {
-  const ran = setUpBy(main, top) ?? [];
+  const { isMade, ran } = recordOf(main, top);
   for (const command of commands) {
     if (ran.includes(command)) continue;
     const { code, out } = runCheck(command, top);
@@ -160,7 +169,7 @@ export function setUp(main: string, top: string, commands: string[]): void {
         `Not started: setting up ${top} failed. A wrong command → the right one, same command again: the checkout is kept, and what worked isn't run twice. Else stop, and tell the user.\n\n${command}\nexit ${code}\n${out}`,
       );
     ran.push(command);
-    noteMade(main, top, ran);
+    keepRecord(main, top, { isMade, ran });
   }
 }
 

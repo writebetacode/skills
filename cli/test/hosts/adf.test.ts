@@ -189,3 +189,11 @@ test("an item's second line stays in its paragraph, and a second paragraph of it
     assert.deepEqual(beyondMarkdown(toAdf(markdown)), []);
   }
 });
+
+test("an empty paragraph in a list's item changes nothing", () => {
+  const p = (text?: string): Node => ({ type: "paragraph", content: text ? [{ type: "text", text }] : [] });
+  const item = (...content: Node[]): Node => ({ type: "listItem", content });
+  const doc: Node = { type: "doc", content: [{ type: "bulletList", content: [item(p("One"), p()), item(p("Two"))] }] };
+  assert.equal(fromAdf(doc), "- One\n- Two");
+  assert.deepEqual(beyondMarkdown(doc), []);
+});

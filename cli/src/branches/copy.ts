@@ -76,5 +76,4 @@ export function removeCopy(cwd: string, path: string): void {
   if (!main || !linked.some((each) => each.path === copy))
     throw new Refused(`${path} isn't one of this repo's worktrees`);
   ask(["worktree", "remove", "--force", copy], main.path);
-  ask(["worktree", "prune"], main.path);
 }

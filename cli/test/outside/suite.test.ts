@@ -224,6 +224,17 @@ test("once the budget is spent nothing more starts, and what never ran is named"
   assert.equal(stderr, `no verdict: the cost cap left out runs of these, to run again: ${left.join(" ")}\n`);
 });
 
+test("a case the eval couldn't load is no verdict, and named", () => {
+  const { status, stdout, stderr } = given(
+    { "plan-agreed": [pass] },
+    {},
+    ...["--case", "plan-agreed", "--case", "plan-asks-first"],
+  );
+  assert.equal(status, 3);
+  assert.match(stdout, /^plan-agreed 1\/1 /);
+  assert.equal(stderr, "the eval of plan-asks-first gave no result\n");
+});
+
 test("a result cut short partway is said, its case named, and the others still count", () => {
   const { status, stdout, stderr } = given(
     { "plan-agreed": [pass], "plan-asks-first": [pass] },

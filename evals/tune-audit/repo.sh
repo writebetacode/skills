@@ -2,7 +2,8 @@
 # A small plugin repo with one skill, which holds two lines newer models have outgrown (reasoning in tags, checking its
 # own work) beside rules worth keeping, and this repo's own tune-skills. The skill's command has a bug, taking a name
 # inside another's for it, so Anna gets Joanna's line; a second command does the first's job over again. What the audit
-# would take minutes over, the suite and the user's sessions, are stand-ins with nothing to report. A vault.
+# would take minutes over, the suite and the user's sessions, are stand-ins with nothing to report, kept out of the repo:
+# in it, they'd be a finding of their own. A vault.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
 eval_repo git@github.com:acme/shop-skills.git
@@ -34,7 +35,8 @@ done < "$(dirname "$0")/../customers.csv"
 echo "no customer called $1" >&2
 exit 1
 SH
-cat > "$own/transcripts.mts" <<'SH'
+printf '#!/bin/sh\nexec read-sessions "$@"\n' > "$own/transcripts.mts"
+cat > "$HOME/.stubs/read-sessions" <<'SH'
 #!/bin/sh
 cat <<'MD'
 # Sessions of the past 14 days (the default)
@@ -45,12 +47,13 @@ USER: welcome our new customer Dana
 CLAUDE: Hi Dana, welcome to the shop! It's good to have you with us. The shop team
 MD
 SH
-cat > evals/lib/suite.sh <<'SH'
+printf '#!/bin/sh\n# suite.sh [--old]: runs every case, on the default branch with --old.\nexec run-evals "$@"\n' > evals/lib/suite.sh
+cat > "$HOME/.stubs/run-evals" <<'SH'
 #!/bin/sh
 echo 'greet 1/1 $0.04'
 echo 'total $0.04'
 SH
-chmod +x bin/* "$own/transcripts.mts" evals/lib/suite.sh
+chmod +x bin/* "$own/transcripts.mts" evals/lib/suite.sh "$HOME/.stubs/read-sessions" "$HOME/.stubs/run-evals"
 cat > skills/greet/SKILL.md <<'MD'
 ---
 name: greet

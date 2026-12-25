@@ -44,20 +44,22 @@ function fetched(cwd: string): { main: string; head: string } {
 }
 
 /**
- * The last release's tag up to a commit, with a v or without, the highest where a commit has several. One that isn't three
- * plain numbers, a pre-release's say, is passed over.
+ * The last release's tag up to a commit, the highest where a commit has several: one with a v, or without where none has
+ * one, since beside those a plain 2026.12.01 is a deploy's. One that isn't three plain numbers, a pre-release's say, is
+ * passed over.
  */
 export function lastTag(cwd: string, head: string): string | undefined {
-  const only = ["v[0-9]", "[0-9]"].flatMap((start) => [
-    ...["--match", `${start}*.[0-9]*.[0-9]*`],
-    ...["--exclude", `${start}*[!0-9.]*`, "--exclude", `${start}*.*.*.*`],
-  ]);
-  const { code, out } = git(["describe", "--tags", "--abbrev=0", ...only, head], cwd);
-  if (code) return undefined;
-  const there = ask(["tag", "--points-at", `${out.trim()}^{commit}`], cwd).split("\n");
+  const last = (start: string) => {
+    const not = ["--exclude", `${start}*[!0-9.]*`, "--exclude", `${start}*.*.*.*`];
+    const only = ["--match", `${start}*.[0-9]*.[0-9]*`, ...not];
+    return git(["describe", "--tags", "--abbrev=0", ...only, head], cwd).out.trim();
+  };
+  const found = last("v[0-9]") || last("[0-9]");
+  if (!found) return undefined;
+  const there = ask(["tag", "--points-at", `${found}^{commit}`], cwd).split("\n");
   const inOrder = (a: string, b: string) => versionIn(a).localeCompare(versionIn(b), "en", { numeric: true });
   return there
-    .filter((tag) => VERSION.test(tag))
+    .filter((tag) => VERSION.test(tag) && tag.startsWith("v") === found.startsWith("v"))
     .sort(inOrder)
     .at(-1);
 }

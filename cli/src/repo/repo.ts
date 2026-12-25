@@ -110,8 +110,10 @@ export function defaultBranch(cwd: string): string {
   if (originOf(cwd)) {
     const asked = says(["ls-remote", "--symref", "origin", "HEAD"], cwd) ?? "";
     const [, now] = /^ref: refs\/heads\/(.+)\tHEAD$/m.exec(asked) ?? [];
-    if (now) return now;
     const head = says(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], cwd);
+    // Kept where git keeps it, for when origin is out of reach.
+    if (now && head !== `origin/${now}`) git(["remote", "set-head", "origin", now], cwd);
+    if (now) return now;
     if (!head) throw new Refused("origin has no default branch");
     return head.replace(/^origin\//, "");
   }

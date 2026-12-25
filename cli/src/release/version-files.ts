@@ -31,6 +31,8 @@ const KINDS: Record<string, Kind> = {
   "Cargo.toml": at("package.version", "workspace.package.version"),
 };
 const isToml = (path: string) => path.endsWith(".toml");
+/** A name as Python's tools compare it: `Shop.Till` is `shop-till`. */
+const plain = (name: string) => name.toLowerCase().replaceAll(/[-_.]+/g, "-");
 const escaped = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The repo's tracked files, and what each will say: written together once all of it is worked out. */
@@ -49,6 +51,12 @@ class Files {
     const now = this.#after.get(path) ?? this.#before.get(path) ?? readFileSync(join(this.top, path), "utf8");
     if (!this.#before.has(path)) this.#before.set(path, now);
     return now;
+  }
+
+  /** Where a file is, a link seen through; nothing outside the repo. */
+  real(path: string): string | undefined {
+    const at = relative(realpathSync(this.top), realpathSync(join(this.top, path)));
+    return at.startsWith("..") ? undefined : at;
   }
 
   change(path: string, edit: (text: string) => string): void {
@@ -86,36 +94,73 @@ class Files {
 
 /** A manifest that holds the project's version, where it is when it's a link. */
 type Manifest = { path: string; kind: Kind; held: Held[] };
-/** A package here: its name, and the version it had, when it's one that's set. */
-type Package = { path: string; name: string | undefined; from: string | undefined };
+/** A package here: its manifest, where that is when it's a link, its name, and the version it had, if it's one to set. */
+type Package = { path: string; file: string; name: string | undefined; from: string | undefined };
 
 /** What a need asks for, once the version it names has moved; nothing when it asks for anything else. */
-const RANGE = String.raw`(?:workspace:)?(?:[~^=]|>=)?\s*v?`;
 const moved = (range: string, from: string, to: string): string | undefined =>
-  new RegExp(`^${RANGE}${escaped(from)}$`).test(range) ? range.slice(0, -from.length) + to : undefined;
+  new RegExp(String.raw`^(?:workspace:)?(?:[~^=]|>=)?\s*v?${escaped(from)}$`).test(range)
+    ? range.slice(0, -from.length) + to
+    : undefined;
 
 const LOCKS = ["npm-shrinkwrap.json", "package-lock.json", "bun.lock", "pnpm-lock.yaml", "yarn.lock"];
+/** Where a pnpm or Yarn lockfile says a need of a package, and what follows is that need. */
+const needIn = (name: string, value: string) =>
+  String.raw`(?<![\w@/.-])(${escaped(name)}(?:@|['"]?:\s+(?:specifier:\s+)?)['"]?(?:npm:)?)${escaped(value)}(?=['",:\s]|$)`;
+const isYaml = (lock: string) => /^(?:pnpm|yarn)/.test(basename(lock));
+const isPnpm = (lock: string) => basename(lock).startsWith("pnpm");
+/** The entries of a Yarn lockfile, and which are of a package here; any other is of a copy from the registry. */
+const entriesOf = (text: string): string[] => text.match(/^\S.*\n(?: .*\n?)+/gm) ?? [];
+const isHere = (entry: string) => entry.includes("0.0.0-use.local");
+/** The parts of either that are of the packages here. */
+const ownParts = (lock: string, text: string): string[] =>
+  isPnpm(lock) ? (/^importers:\n(?:(?: .*)?\n)*/m.exec(text) ?? []) : entriesOf(text).filter(isHere);
+/** Whether a need is met by a copy from the registry, which has no version still to come. */
+function isBought(lock: string, text: string, name: string, value: string): boolean {
+  if (!isYaml(lock)) {
+    // npm's says where it's from, and bun's what it is.
+    const places = [
+      ["packages", `node_modules/${name}`, "resolved"],
+      ["packages", name, "0"],
+    ].map((keys) => keys.join("\0"));
+    const said = stringsIn(text, false).filter(({ keys }) => places.includes(keys.join("\0")));
+    return said.some(
+      ({ value }) => /^https?:/.test(value) || (value.startsWith(`${name}@`) && !value.includes("@workspace:")),
+    );
+  }
+  const need = needIn(name, value);
+  if (isPnpm(lock)) return new RegExp(`${need}['"]?\\s+version: (?!link:)`).test(text);
+  const isAsked = new RegExp(`^.*${need}`);
+  return entriesOf(text).some((entry) => !isHere(entry) && isAsked.test(entry));
+}
+
 /** The needs JavaScript packages here have of each other, where one lockfile holds both, and what the lockfile says. */
 function setNode(files: Files, packages: Package[], to: string): void {
   const all = packages.map((each) => ({ ...each, lock: files.above(each.path, LOCKS) }));
   for (const lock of new Set(all.map((each) => each.lock))) {
     const own = all.filter((each) => each.lock === lock);
+    const before = lock ? files.text(lock) : "";
+    const needs = new Map<string, { name: string; value: string; now: string }>();
     /** What a package's part of either file says once it's set. */
-    const anew = ({ from }: Package, keys: string[], value: string) => {
-      const [group = "", name] = keys;
-      if (keys.length === 1) return group === "version" && from ? to : undefined;
-      const need = own.find((each) => each.name === name);
-      return keys.length === 2 && /dependencies$/i.test(group) && need?.from ? moved(value, need.from, to) : undefined;
+    const anew = (of: Package, keys: string[], value: string) => {
+      const [group = "", name = ""] = keys;
+      if (keys.length === 1) return group === "version" && of.from ? to : undefined;
+      // Its own last release, which it may build itself with, stays.
+      const need = own.find((each) => each !== of && each.name === name);
+      if (keys.length !== 2 || !/dependencies$/i.test(group) || !need?.from) return undefined;
+      const now = moved(value, need.from, to);
+      if (now === undefined || (lock && isBought(lock, before, name, value))) return undefined;
+      needs.set(`${name}@${value}`, { name, value, now });
+      return now;
     };
     for (const each of own)
-      files.change(each.path, (text) => withStrings(text, false, ({ keys, value }) => anew(each, keys, value)));
+      files.change(each.file, (text) => withStrings(text, false, ({ keys, value }) => anew(each, keys, value)));
     if (!lock) continue;
-    if (/^(?:pnpm|yarn)/.test(basename(lock))) {
-      for (const { name, from } of own)
-        if (name && from) {
-          const need = `${escaped(name)}(?:@|['"]?:\\s+(?:specifier:\\s+)?)['"]?(?:npm:)?${RANGE}`;
-          const said = new RegExp(`(?<![\\w@/.-])(${need})${escaped(from)}(?=['",:\\s]|$)`, "g");
-          files.change(lock, (text) => text.replaceAll(said, (_, before: string) => before + to));
+    if (isYaml(lock)) {
+      for (const { name, value, now } of needs.values())
+        for (const part of ownParts(lock, files.text(lock))) {
+          const set = part.replaceAll(new RegExp(needIn(name, value), "g"), (_, asks: string) => asks + now);
+          files.change(lock, (text) => text.replace(part, () => set));
         }
       continue;
     }
@@ -132,22 +177,25 @@ function setNode(files: Files, packages: Package[], to: string): void {
   }
 }
 
-/** A package's entry in a lockfile of Cargo's or uv's, another of its name from a registry left alone. */
-function setLocked(files: Files, lock: string | undefined, name: string, from: string, to: string): void {
-  if (!lock) return;
-  const entry = `(name = "${escaped(name)}"\\r?\\nversion = ")${escaped(from)}"(?!\\r?\\nsource = (?:"|\\{ registry))`;
-  files.change(lock, (text) =>
-    text
-      .replace(new RegExp(entry), (_, before: string) => `${before}${to}"`)
-      // Where there's another of its name, what needs it says which.
-      .replaceAll(`"${name} ${from}"`, `"${name} ${to}"`),
+/** A package's entry in each lockfile of Cargo's or uv's that has it by its folder; one from elsewhere is left alone. */
+function setLocked(files: Files, lock: "Cargo.lock" | "uv.lock", name: string, from: string, to: string): void {
+  const entry = new RegExp(
+    `(name = "${escaped(name)}"\\r?\\nversion = ")${escaped(from)}"(?!\\r?\\nsource = (?:"|\\{ (?:registry|git|url) ))`,
   );
+  for (const path of files.tracked)
+    if (basename(path) === lock && existsSync(join(files.top, path)) && entry.test(files.text(path)))
+      files.change(path, (text) =>
+        text
+          .replace(entry, (_, before: string) => `${before}${to}"`)
+          // Where there's another of its name, what needs it says which.
+          .replaceAll(`"${name} ${from}"`, `"${name} ${to}"`),
+      );
 }
 
 /** The needs crates here have of each other by path, and what their lockfile says of each. */
 function setRust(files: Files, packages: Package[], to: string): void {
-  for (const { path } of packages)
-    files.change(path, (text) =>
+  for (const { file } of packages)
+    files.change(file, (text) =>
       withStrings(text, true, ({ keys, value }, all) => {
         if (keys.at(-1) !== "version" || !/dependencies$/.test(keys.at(-3) ?? "")) return undefined;
         const beside = (key: string) =>
@@ -156,18 +204,19 @@ function setRust(files: Files, packages: Package[], to: string): void {
         return beside("path") && need?.from ? moved(value, need.from, to) : undefined;
       }),
     );
-  for (const { path, name, from } of packages)
-    if (name && from) setLocked(files, files.above(path, ["Cargo.lock"]), name, from, to);
+  for (const { name, from } of packages) if (name && from) setLocked(files, "Cargo.lock", name, from, to);
 }
 
 /** Every package here whose manifest has a name, with where its name and version are in one. */
 function packagesIn(files: Files, manifest: string, named: string[], versioned: string): Package[] {
   return [...files.tracked]
     .filter((path) => basename(path) === manifest && existsSync(join(files.top, path)))
-    .map((path) => {
-      const all = stringsIn(files.text(path), isToml(path));
+    .flatMap((path) => {
+      const file = files.real(path);
+      if (file === undefined) return [];
+      const all = stringsIn(files.text(file), isToml(path));
       const from = at(versioned)(all)[0]?.value;
-      return { path, name: at(...named)(all)[0]?.value, from };
+      return { path, file, name: at(...named)(all)[0]?.value, from };
     });
 }
 
@@ -176,7 +225,7 @@ function crates(files: Files): Package[] {
   const spaces = packagesIn(files, "Cargo.toml", [], "workspace.package.version").filter(({ from }) => from);
   const inherits = /^\s*version(?:\.workspace\s*=|\s*=\s*\{\s*workspace\s*=)\s*true/m;
   return packagesIn(files, "Cargo.toml", ["package.name"], "package.version").map((each) => {
-    if (each.from || !inherits.test(files.text(each.path))) return each;
+    if (each.from || !inherits.test(files.text(each.file))) return each;
     const over = spaces.filter(({ path }) => !relative(dirname(path), each.path).startsWith(".."));
     return { ...each, from: over.sort((a, b) => b.path.length - a.path.length)[0]?.from };
   });
@@ -197,9 +246,9 @@ export function setVersion(cwd: string, given: string): string {
   for (const each of files.tracked) {
     const kind = KINDS[basename(each)];
     if (!kind || !existsSync(join(top, each))) continue;
-    const path = relative(realpathSync(top), realpathSync(join(top, each)));
-    const held = path.startsWith("..") ? [] : kind(stringsIn(files.text(path), isToml(path)));
-    if (held.length) manifests.set(path, { path, kind, held });
+    const path = files.real(each);
+    const held = path === undefined ? [] : kind(stringsIn(files.text(path), isToml(path)));
+    if (path !== undefined && held.length) manifests.set(path, { path, kind, held });
   }
   const off = [...manifests.values()].flatMap(({ path, held }) =>
     held.flatMap(({ value }) => (last && value !== last ? [`  ${path} holds ${value}`] : [])),
@@ -214,9 +263,7 @@ export function setVersion(cwd: string, given: string): string {
     );
   setNode(files, node, to);
   setRust(files, rust, to);
-  for (const { path, name, from } of python)
-    if (name && from)
-      setLocked(files, files.above(path, ["uv.lock"]), name.toLowerCase().replaceAll(/[-_.]+/g, "-"), from, to);
+  for (const { name, from } of python) if (name && from) setLocked(files, "uv.lock", plain(name), from, to);
   files.write();
 
   const changed = [...new Set([...manifests.keys(), ...files.changed()])];
@@ -226,6 +273,13 @@ export function setVersion(cwd: string, given: string): string {
         .out.split("\n")
         .filter(Boolean)
     : [];
-  const others = hits.filter((hit) => !changed.includes(hit.slice(0, hit.indexOf(":")))).map((hit) => `check: ${hit}`);
+  // What a file that was set still says of it is another project's, unless the line names another package here.
+  const isLeft = (hit: string) => {
+    const [, path = "", line = ""] = /^(.*?):\d+:(.*)$/.exec(hit) ?? [];
+    const names = [...node, ...rust, ...python].flatMap(({ file, name }) => (name && file !== path ? plain(name) : []));
+    const said = names.some((name) => new RegExp(`(?<![\\w-])${escaped(name)}(?![\\w-])`).test(plain(line)));
+    return !changed.includes(path) || said;
+  };
+  const others = hits.filter(isLeft).map((hit) => `check: ${hit}`);
   return [...(changed.length ? changed : ["no file here holds the project's version"]), ...others].join("\n");
 }
