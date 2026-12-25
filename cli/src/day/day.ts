@@ -5,7 +5,7 @@ import { repoOf, ticketAt, trackerFor } from "../hosts/pick.ts";
 import { loggedIn } from "../hosts/tool.ts";
 import type { Assigned, Feed, Listed, Note, Owed, Own, Repo, Review, TrackerReads, Update } from "../hosts/types.ts";
 import { originOf } from "../repo/repo.ts";
-import { triedTo } from "../shell.ts";
+import { attempt, triedTo } from "../shell.ts";
 import { localDay } from "../vault/check.ts";
 import { globalSection } from "../vault/root.ts";
 import { sinceSaid, waitsOn } from "./owed.ts";
@@ -50,11 +50,10 @@ function asking() {
   const failed: { from: string; what: string; why: string }[] = [];
   const cut: string[] = [];
   const part = <T>(from: string, what: string, ask: (() => Listed<T>) | undefined): T[] => {
-    let got: Listed<T> = { items: [], more: false };
-    const refused = ask && triedTo(() => (got = ask()));
+    const { got, refused } = attempt(() => ask?.());
     if (refused) failed.push({ from, what, why: refused.message });
-    if (got.more) cut.push(`${from}, ${what}`);
-    return got.items;
+    if (got?.more) cut.push(`${from}, ${what}`);
+    return got?.items ?? [];
   };
   /** A source that failed one way in everything asked of it is said once, by its name alone. */
   const unread = (from: string, asked: number): string[] => {
@@ -197,7 +196,6 @@ export function inbox(cwd: string): string {
   const waiting = works.filter((work) => work.pulls.length && near(work) === 9);
   const idle = works.filter((work) => !work.pulls.length);
 
-  const section = (title: string, lines: string[]) => (lines.length ? [`${title}\n\n${lines.join("\n")}`] : []);
   const group = (title: string, sections: string[]) => (sections.length ? [title, ...sections] : []);
   const WHY = { asked: "your review asked for", "changed since": "pushed to since your review" };
   const waits = [
@@ -243,19 +241,20 @@ export function inbox(cwd: string): string {
   return [
     ...(waits.length ? waits : ["nothing is waiting on you there"]),
     ...section("# Aged out: name each once in your reply, and list it nowhere", [...aged]),
-    ...section(
-      "# Read these yourself",
-      others.map((each) => `- ${each}`),
-    ),
-    ...section("# Not checked", missed),
-    ...section(
-      "# There may be more than shows here",
-      cut.map((each) => `- ${each}`),
-    ),
-    ...(note ? [note] : []),
+    ...besides(others, missed, cut, note),
     ...leftOutSaid(),
   ].join("\n\n");
 }
+
+const section = (title: string, lines: string[]) => (lines.length ? [`${title}\n\n${lines.join("\n")}`] : []);
+/** What a listing doesn't hold, said after it. */
+const besides = (others: string[], missed: string[], cut: string[], note?: string) => [
+  ...section("# Read these yourself", bulleted(others)),
+  ...section("# Not checked", missed),
+  ...section("# There may be more than shows here", bulleted(cut)),
+  ...(note ? [note] : []),
+];
+const bulleted = (list: string[]) => list.map((each) => `- ${each}`);
 
 const once = (list: Owed[]) =>
   list.filter(({ url }, i) => list.findIndex((each) => sameUrl(each.url) === sameUrl(url)) === i);
@@ -284,8 +283,7 @@ function worksOf(pulls: Own[], tickets: Assigned[], owed: Owed[]): Work[] {
 /** The open update PRs in the repos the user is active in, whichever sources they named: each repo's own host. */
 function updatePulls(cwd: string, cut: string[], missed: string[]): Update[] {
   const say = (what: string, why: string) => missed.push(`- ${what}: ${why.replaceAll(/\s*\n\s*/g, " ")}`);
-  let checkouts: string[] = [];
-  const none = triedTo(() => (checkouts = activeRepos()));
+  const { got: checkouts = [], refused: none } = attempt(activeRepos);
   if (none) say("update PRs", none.message);
   const sites = new Map<string, Repo[]>();
   for (const checkout of checkouts) {
@@ -303,10 +301,9 @@ function updatePulls(cwd: string, cut: string[], missed: string[]): Update[] {
   return [...sites.values()].flatMap((repos) => {
     const [{ host, site } = { host: "github", site: "" } as const] = repos;
     const feed = FEEDS[host](site, cwd);
-    let found: ReturnType<NonNullable<Feed["updates"]>> = [];
-    const refused = triedTo(() => (found = feed.updates?.(repos.map(({ path }) => path)) ?? []));
+    const { got: found, refused } = attempt(() => feed.updates?.(repos.map(({ path }) => path)));
     if (refused) say(`${feed.name}, update PRs`, refused.message);
-    return found.flatMap(({ path, found: updates }) => {
+    return (found ?? []).flatMap(({ path, found: updates }) => {
       if (typeof updates === "string") {
         say(`${path}, update PRs`, updates);
         return [];
@@ -345,16 +342,12 @@ export function activity(cwd: string, on: string): string {
       const head = ticket ? `- ${link(ticket.title, ticket.url)}` : line;
       heads.set(head, [...(heads.get(head) ?? []), ...(ticket ? [`  ${line}`] : [])]);
     }
-    const lines = [...heads].flatMap(([head, under]) => [head, ...under]);
-    return lines.length ? [`## ${name}\n\n${lines.join("\n")}`] : [];
+    return section(`## ${name}`, [...heads].flat(2));
   });
   const missed = feeds.flatMap(({ name }) => unread(name, 1));
   return [
     `# What you did on ${on}`,
     ...(said.length ? said : ["nothing there"]),
-    ...(others.length ? [`# Read these yourself\n\n${others.map((each) => `- ${each}`).join("\n")}`] : []),
-    ...(missed.length ? [`# Not checked\n\n${missed.join("\n")}`] : []),
-    ...(cut.length ? [`# There may be more than shows here\n\n${cut.map((each) => `- ${each}`).join("\n")}`] : []),
-    ...(note ? [note] : []),
+    ...besides(others, missed, cut, note),
   ].join("\n\n");
 }

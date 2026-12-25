@@ -14,7 +14,7 @@ export function stateFolder(main: string): string {
   return join(state, "wbc", `${basename(main)}-${hash}`);
 }
 
-export const requestFolder = (main: string, branch: string) => join(stateFolder(main), branch.replaceAll("/", "-"));
+const requestFolder = (main: string, branch: string) => join(stateFolder(main), branch.replaceAll("/", "-"));
 
 const branchOf = (folder: string) => {
   const file = join(folder, "status.md");

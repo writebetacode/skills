@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { ask, git, Refused } from "../shell.ts";
+import { ask, askEach, git, Refused } from "../shell.ts";
 import { worktrees } from "./branch.ts";
 
 // A throwaway copy of a repo to try things in (a test, a repro, a proof) without touching the checkout.
@@ -44,7 +44,7 @@ export function addCopy(cwd: string, changes: boolean): string {
     removeCopy(cwd, copy);
     throw new Refused(`the checkout's changes don't apply to a copy of HEAD: ${applied.err.trim()}`);
   }
-  for (const file of ask(["ls-files", "-z", "-o", "--exclude-standard"], top).split("\0").filter(Boolean))
+  for (const file of askEach(["ls-files", "-z", "-o", "--exclude-standard"], top))
     try {
       copyAsIs(join(top, file), join(copy, file));
     } catch (error) {

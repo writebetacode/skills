@@ -1,9 +1,8 @@
 import { statSync } from "node:fs";
-import { isFolder } from "../ai/log.ts";
 import { CLIS, counted } from "../ai/pick.ts";
 import type { Cli, Places, Session } from "../ai/types.ts";
 import { mainCheckout } from "../repo/repo.ts";
-import { Refused, triedTo } from "../shell.ts";
+import { attempt, isFolder, Refused } from "../shell.ts";
 import { vaultFolder } from "../vault/root.ts";
 
 // The user's coding sessions, whichever AI tool each was in.
@@ -35,8 +34,7 @@ export type Logged = Session & { log: string };
  * says yes to; and the logs that couldn't be read: gone, or off limits. With none to read, it says who else has some.
  */
 export function sessionsSince(since: Date, isIn?: (moment: string) => boolean): { found: Logged[]; unread: string[] } {
-  let tools: Cli[] = [];
-  const lost = triedTo(() => (tools = withSessions()));
+  const { got: tools, refused: lost } = attempt(withSessions);
   if (lost) throw new Refused([lost.message, ...leftOutSaid()].join("\n"));
   const around = places();
   const unread: string[] = [];

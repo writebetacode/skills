@@ -14,7 +14,7 @@ import { type Properties, parseNote } from "./text.ts";
  */
 export type Kind = "note" | "work" | "doc" | "template" | "file";
 /** `folder`: the folder record it belongs to; `own`: that record's own note. */
-export type VaultFile = { kind: Kind; path: string; folder?: string; own?: string };
+type VaultFile = { kind: Kind; path: string; folder?: string; own?: string };
 
 /**
  * Every file in the vault, or those named, sorted into what each is: the one place that says. Hidden folders are left

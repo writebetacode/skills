@@ -4,7 +4,7 @@ import { reach } from "../branches/branch.ts";
 import { hostFor, pageOf, repoOf } from "../hosts/pick.ts";
 import type { CodeHost } from "../hosts/types.ts";
 import { defaultBranch, originOf } from "../repo/repo.ts";
-import { ask, git, Refused, writeWhole } from "../shell.ts";
+import { ask, askEach, git, Refused, writeWhole } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { localDay } from "../vault/check.ts";
 
@@ -27,7 +27,7 @@ const FILE = "CHANGELOG.md";
 const BRANCH = "chore/release-v";
 
 /** The host a release here is published on; refused where there's none, or one it isn't published on. */
-export function releaseHost(cwd: string): CodeHost {
+function releaseHost(cwd: string): CodeHost {
   if (!originOf(cwd)) throw new Refused("a release needs an origin remote, on the host it's published on");
   const host = hostFor(repoOf(cwd), cwd);
   const why = host.unreleasable();
@@ -151,8 +151,8 @@ function nextRelease(cwd: string, asked?: string): Next {
   if (!version) throw new Refused(`${nothing}: no feat, fix, perf or breaking commit since it`);
   // The one that lets by is this release's own, checked out, as when its changelog is written.
   const here = git(["branch", "--show-current"], cwd).out.trim();
-  const branches = ask(["for-each-ref", "--format=%(refname:short)", `refs/heads/${BRANCH}*`], cwd).split("\n");
-  const other = branches.find((branch) => branch && !(branch === here && branch === `${BRANCH}${version}`));
+  const branches = askEach(["for-each-ref", "--format=%(refname:short)", `refs/heads/${BRANCH}*`], cwd);
+  const other = branches.find((branch) => !(branch === here && branch === `${BRANCH}${version}`));
   if (other) throw new Refused(`a release is under way: branch ${other} is still here`);
   refuseTagged(cwd, version);
   return { last: tag, version, calls, commits };

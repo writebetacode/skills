@@ -1,6 +1,7 @@
 import { Refused } from "../shell.ts";
 import { withLine } from "./body.ts";
 import { githubCalls } from "./github.ts";
+import { options, upTo } from "./tool.ts";
 import type { Kin, Link, Note, Repo, Ticket, Tracker } from "./types.ts";
 
 type Other = { number: number; url: string };
@@ -62,12 +63,10 @@ export function githubTracker(repo: Repo, cwd: string): Tracker {
     };
   };
   const view = (number: string, fields: string): IssueJson | undefined => {
-    const ran = gh.tries(["issue", "view", number, ...here, "--json", fields]);
-    if (ran.code && NO_ISSUE.test(ran.err)) return undefined;
-    if (ran.code) throw gh.failed(ran);
-    const json = gh.read<IssueJson>(ran.out);
+    const json = gh.find<IssueJson>(["issue", "view", number, ...here, "--json", fields], NO_ISSUE);
     // A pull request has a number of the same kind, and gh shows one as an issue.
-    if (/\/pull\/\d+$/.test(json.url)) throw new Refused(`#${number} is a pull request, not a ticket: ${json.url}`);
+    if (json && /\/pull\/\d+$/.test(json.url))
+      throw new Refused(`#${number} is a pull request, not a ticket: ${json.url}`);
     return json;
   };
   const commentAt = ({ url }: Note) => `issues/comments/${/#issuecomment-(\d+)$/.exec(url)?.[1] ?? ""}`;
@@ -99,11 +98,10 @@ export function githubTracker(repo: Repo, cwd: string): Tracker {
       ].join(" ");
       const found = gh.json<IssueJson[]>([
         ...["issue", "list", ...here, "--search", search, "--state", state],
-        ...(mine ? ["--assignee", "@me"] : assignee ? ["--assignee", assignee] : []),
-        ...(label ? ["--label", label] : []),
+        ...options({ "--assignee": mine ? "@me" : assignee, "--label": label }),
         ...["--limit", `${most + 1}`, "--json", BRIEF],
       ]);
-      return { items: found.slice(0, most).map(readIssue), more: found.length > most };
+      return upTo(most, found, readIssue);
     },
     takes: (kin) => (kin === "related" ? "never" : "after"),
     statuses: () => "GitHub has: open, closed, not planned",
@@ -113,7 +111,7 @@ export function githubTracker(repo: Repo, cwd: string): Tracker {
       const made = gh.asks(
         [
           ...["issue", "create", ...here, "--title", title, "--body-file", "-", "--assignee", "@me"],
-          ...labels.flatMap((label) => ["--label", label]),
+          ...options({ "--label": labels }),
         ],
         body,
       );
@@ -126,12 +124,9 @@ export function githubTracker(repo: Repo, cwd: string): Tracker {
       editing(
         ticket,
         [
-          ...(title === undefined ? [] : ["--title", title]),
-          ...(body === undefined ? [] : ["--body-file", "-"]),
-          ...labels.flatMap((label) => ["--add-label", label]),
-          ...unlabels.flatMap((label) => ["--remove-label", label]),
-          ...assign.flatMap((name) => ["--add-assignee", who(name)]),
-          ...unassign.flatMap((name) => ["--remove-assignee", who(name)]),
+          ...options({ "--title": title, "--body-file": body === undefined ? body : "-" }),
+          ...options({ "--add-label": labels, "--remove-label": unlabels }),
+          ...options({ "--add-assignee": assign.map(who), "--remove-assignee": unassign.map(who) }),
         ],
         body,
       );

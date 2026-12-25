@@ -11,7 +11,6 @@ export const SETUP: Record<string, Command> = {
     usage: "setup lines <file> '<heading>' [--write] < <lines>",
     options: { write: flag },
     least: 2,
-    most: 2,
     run: ({ cwd }, { words: [file = "", heading = ""], flags }) =>
       addLines(cwd, file, heading, readFileSync(0, "utf8").split("\n"), flags.write),
   }),
@@ -30,7 +29,6 @@ export const SETUP: Record<string, Command> = {
     usage: "setup layout <vault> [--obsidian] [--write]",
     options: { obsidian: flag, write: flag },
     least: 1,
-    most: 1,
     run: ({ cwd }, { words: [vault = ""], flags }) => layOut(cwd, vault, flags),
   }),
 };

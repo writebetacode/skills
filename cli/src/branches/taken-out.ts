@@ -1,4 +1,4 @@
-import { ask } from "../shell.ts";
+import { ask, askEach } from "../shell.ts";
 
 // Whether a base took a branch's work out again once it had it. Merging the branch can't tell where the same lines
 // changed too, so this follows the work's lines, by where they are, through each commit that touched its files since.
@@ -197,7 +197,7 @@ export function wasTakenOut(cwd: string, { from, commit, version, onto }: Stay, 
   };
   const touching = (after: string) => {
     const log = ["log", "--first-parent", "--reverse", "--format=%H", `${after}..${onto}`, ...only(paths)];
-    return ask(log, cwd).split("\n").filter(Boolean);
+    return askEach(log, cwd);
   };
 
   // What the base had beside the work already took none of it out.

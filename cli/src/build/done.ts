@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { isPlanFolder } from "../branches/made.ts";
 import { mainCheckout } from "../repo/repo.ts";
-import { ask, type Caller, type Change, changes, git, quote, Refused, runCheck, same } from "../shell.ts";
+import { ask, type Caller, type Change, changes, git, quote, Refused, runCheck, same, uncommitted } from "../shell.ts";
 import { commit } from "./commit.ts";
 import { format, type Message } from "./message.ts";
 import { stepOf } from "./next.ts";
@@ -70,7 +70,7 @@ export function done(caller: Caller, request: Done): string {
   if (!request.changes) {
     if (task) throw new Refused(`task ${task.number} (${task.title}) isn't done, so it can't be passed over`);
     if (pr.state === "committed") return after();
-    const waiting = changes(top).map(({ path }) => path);
+    const waiting = uncommitted(top);
     const said = waiting.length ? `Still uncommitted: ${waiting.join(", ")}\n\n` : "";
     // The checks would judge it with the rest, and pass on work that's in no commit.
     if (said && main && isPlanFolder(main, top))
@@ -108,7 +108,7 @@ export function done(caller: Caller, request: Done): string {
   else setState(plan, pr, "committed");
   markGone(plan, work, top);
 
-  const left = changes(top).map(({ path }) => path);
+  const left = uncommitted(top);
   const said = [`Committed ${ask(["rev-parse", "--short", "HEAD"], top)}: ${subject}`];
   if (left.length) said.push(`Still uncommitted: ${left.join(", ")}`);
   return `${said.join("\n")}\n\n${after()}`;

@@ -8,17 +8,13 @@ import { hubOfRepo, refuseTwins, repoHub } from "./hub.ts";
 import { sharedWords, wordsOf } from "./lines.ts";
 import { change, cleanName, newNote, touch } from "./note.ts";
 import { vaultOrRefuse } from "./root.ts";
-import { aboutOf, linkTo, lostLinks, NEXT, withLists } from "./save.ts";
+import { type Asked, aboutOf, linkTo, lostLinks, NEXT, withLists } from "./save.ts";
 
 // A to-do or an idea, saved whole: a note of its own in the user's words, no hub's lines changed.
 
-export type Kept = {
+type Kept = Pick<Asked, "repos" | "tickets" | "about" | "status"> & {
   kind: "todo" | "idea";
   name: string;
-  repos: string[];
-  tickets: string[];
-  about: string[];
-  status?: string | undefined;
   text: string;
   anyway: boolean;
 };

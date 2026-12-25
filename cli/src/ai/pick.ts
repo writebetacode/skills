@@ -1,9 +1,8 @@
 import { join } from "node:path";
-import { type Caller, PLUGIN, placeOf, Refused } from "../shell.ts";
+import { type Caller, isFolder, PLUGIN, placeOf, Refused } from "../shell.ts";
 import { notesIn, readNote } from "../vault/files.ts";
 import { agy } from "./agy.ts";
 import { claude } from "./claude.ts";
-import { isFolder } from "./log.ts";
 import type { Cli } from "./types.ts";
 
 /** The AI tools the plugin knows. */

@@ -2,10 +2,9 @@ import { existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { activeRepos } from "../day/repos.ts";
-import type { Pull } from "../hosts/types.ts";
 import { fetchPull, pullHere, pullOf } from "../pulls/pull.ts";
 import { mainCheckout, mainOf } from "../repo/repo.ts";
-import { git, Refused, triedTo } from "../shell.ts";
+import { attempt, git, Refused } from "../shell.ts";
 import { recordsFolder, reviewsName } from "../vault/hub.ts";
 import { linesOf, moveNote, setProperty } from "../vault/note.ts";
 import { titleLink } from "./entries.ts";
@@ -34,14 +33,19 @@ export function fetchReview(cwd: string, given?: string): string {
   return `head: ${pull.head}\nbase: ${base}\ncode: ${copy}\npermalink: ${links}`;
 }
 
+export function reviewAt(cwd: string, given: string): string {
+  const file = resolve(cwd, given);
+  if (!existsSync(file)) throw new Refused(`no such review file: ${given}`);
+  return file;
+}
+
 /**
  * Files away the review of a pull request that's merged or closed, whichever skill gets there first: removes the
  * review's copy of the code, never by force, then moves the file from active/ to merged/ or closed/ beside it, its
  * status to match. Says where it went, and what it kept and why.
  */
 export function fileReview(cwd: string, given: string, state: "merged" | "closed", checkout = "."): string {
-  const file = resolve(cwd, given);
-  if (!existsSync(file)) throw new Refused(`no such review file: ${given}`);
+  const file = reviewAt(cwd, given);
   const name = basename(file, ".md");
   const kept = removeCode(resolve(cwd, checkout), name);
   const to = moveNote(cwd, file, join(dirname(dirname(file)), state));
@@ -66,17 +70,15 @@ export function fileDone(cwd: string): string {
   let open = 0;
   const said = files.flatMap(({ checkout, file }) => {
     const url = titleLink(linesOf(file));
-    let state: Pull["state"] = "open";
-    const lost = url
-      ? triedTo(() => (state = pullOf(checkout, url).pull.state))?.message.split("\n")[0]
-      : "no link to its pull request on its title line";
-    if (lost) return `not checked: ${file}: ${lost}`;
-    let filed = "";
-    const refused = triedTo(() => {
-      if (state === "open") open++;
-      else filed = fileReview(cwd, file, state, checkout);
-    });
-    return refused ? `kept ${file}: ${refused.message}` : filed || [];
+    if (!url) return `not checked: ${file}: no link to its pull request on its title line`;
+    const { got: state, refused: lost } = attempt(() => pullOf(checkout, url).pull.state);
+    if (lost) return `not checked: ${file}: ${lost.message.split("\n")[0]}`;
+    if (state === "open") {
+      open++;
+      return [];
+    }
+    const { got: filed, refused } = attempt(() => fileReview(cwd, file, state, checkout));
+    return refused ? `kept ${file}: ${refused.message}` : filed;
   });
   const still = `${open === 1 ? "1 review is of a pull request" : `${open} reviews are of pull requests`} still open`;
   return said.length ? said.join("\n") : `nothing to file: ${still}`;

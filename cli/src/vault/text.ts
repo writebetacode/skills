@@ -20,7 +20,7 @@ export function parseNote(text: string): { properties: Properties; body: string[
 }
 
 const KEY = /^("[^"]*"|'[^']*'|[^\s#-][^:]*):(.*)$/;
-export type Property = { name: string; at: number; end: number; values: string[]; isList: boolean };
+type Property = { name: string; at: number; end: number; values: string[]; isList: boolean };
 
 /** Each property a note has: its name, the lines it takes, and what it holds, a list in brackets or a line each. */
 export function propertiesIn(lines: string[]): Property[] {
@@ -55,7 +55,7 @@ export function frontEnd(lines: string[]): number {
 }
 
 /** A value without its quotes. */
-export function unquote(text: string): string {
+function unquote(text: string): string {
   const value = text.trim();
   if (/^".*"$/.test(value)) return value.slice(1, -1).replaceAll(/\\(["\\])/g, "$1");
   return /^'.*'$/.test(value) ? value.slice(1, -1) : value;

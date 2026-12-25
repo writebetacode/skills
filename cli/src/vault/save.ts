@@ -1,6 +1,6 @@
 import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { Refused } from "../shell.ts";
+import { attempt, isFolder, Refused } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { checkNotes, localDay } from "./check.ts";
 import { withListed, withOpening, withProperty } from "./edit.ts";
@@ -15,7 +15,6 @@ import {
   archivedAt,
   change,
   findName,
-  isFolder,
   isHub,
   linesOf,
   nameFor,
@@ -62,26 +61,22 @@ export function save(cwd: string, asked: Asked): string {
     throw new UsageError("nothing to save: a record's note or folder, or facts on stdin with a `-`");
 
   const problems: string[] = [];
-  const attempt = <T>(find: () => T): T | undefined => {
-    try {
-      return find();
-    } catch (error) {
-      if (!(error instanceof Refused)) throw error;
-      problems.push(error.message);
-      return undefined;
-    }
+  const found = <T>(find: () => T): T | undefined => {
+    const { got, refused } = attempt(find);
+    if (refused) problems.push(refused.message);
+    return got;
   };
-  const note = record === undefined ? undefined : attempt(() => recordAt(cwd, vault, record));
-  const older = replaces === undefined ? undefined : attempt(() => recordAt(cwd, vault, replaces));
+  const note = record === undefined ? undefined : found(() => recordAt(cwd, vault, record));
+  const older = replaces === undefined ? undefined : found(() => recordAt(cwd, vault, replaces));
   if (note && older === note) problems.push(`${note} can't replace itself`);
-  if (note && finished) attempt(() => refuseUnfinishable(note));
+  if (note && finished) found(() => refuseUnfinishable(note));
 
   const hubs: Hub[] = [];
-  const named = repos.flatMap((repo) => attempt(() => ({ ...hubOfRepo(cwd, repo), repo })) ?? []);
-  attempt(() => refuseTwins(cwd, named));
+  const named = repos.flatMap((repo) => found(() => ({ ...hubOfRepo(cwd, repo), repo })) ?? []);
+  found(() => refuseTwins(cwd, named));
   for (const hub of named) if (!hubs.some(({ name }) => name === hub.name)) hubs.push({ ...hub, marks: [] });
-  for (const block of blocks) attempt(() => addTo(hubs, vault, block));
-  const aboutNotes = about.flatMap((name) => attempt(() => aboutOf(vault, name)) ?? []);
+  for (const block of blocks) found(() => addTo(hubs, vault, block));
+  const aboutNotes = about.flatMap((name) => found(() => aboutOf(vault, name)) ?? []);
 
   const today = localDay();
   const plans = plansIn(vault, finished ? note : undefined);
@@ -96,7 +91,7 @@ export function save(cwd: string, asked: Asked): string {
     const past = path && historyOf(path);
     const plan = planHub(path ? linesOf(path) : [], past ? linesOf(past) : [], marks, factsOf(name));
     problems.push(...plan.problems);
-    if (path && plan.moved.length) attempt(() => refuseTakenHistory(path));
+    if (path && plan.moved.length) found(() => refuseTakenHistory(path));
   }
   if (problems.length) throw new Refused(`Nothing saved:\n${problems.map((why) => `- ${why}`).join("\n")}`);
 

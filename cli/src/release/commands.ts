@@ -11,19 +11,16 @@ export const RELEASE: Record<string, Command> = {
   "release changelog": command({
     usage: "release changelog <version> '<theme>'",
     least: 2,
-    most: 2,
     run: ({ cwd }, { words: [version = "", theme = ""] }) => writeChangelog(cwd, version, theme),
   }),
   "release version": command({
     usage: "release version <version>",
     least: 1,
-    most: 1,
     run: ({ cwd }, { words: [version = ""] }) => setVersion(cwd, version),
   }),
   "release tag": command({
     usage: "release tag <version> <merged commit>",
     least: 2,
-    most: 2,
     run: ({ cwd }, { words: [version = "", commit = ""] }) => tagRelease(cwd, version, commit),
   }),
   "release publish": command({
@@ -31,7 +28,6 @@ export const RELEASE: Record<string, Command> = {
     ends: true,
     usage: "release publish <version>",
     least: 1,
-    most: 1,
     run: ({ cwd }, { words: [version = ""] }) => publishRelease(cwd, version),
   }),
 };

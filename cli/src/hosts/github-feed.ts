@@ -1,6 +1,6 @@
 import { ticketsOf } from "../pulls/pull.ts";
 import { lastWords, once, onDay, tally } from "./feeds.ts";
-import { reviewOf } from "./github.ts";
+import { conflictsOf, reviewOf } from "./github.ts";
 import { githubReader } from "./reader.ts";
 import type { Did, Feed, Listed, Own, Standing } from "./types.ts";
 
@@ -98,7 +98,7 @@ export function githubFeed(site: string, cwd: string): Feed {
       ...{ url: json.url, title: json.title, draft: json.isDraft },
       checks: rollup ? (ROLLUP[rollup.state] ?? "pending") : "none",
       review: reviewOf({ reviewDecision: json.reviewDecision ?? "", latestReviews: json.latestReviews.nodes }),
-      conflicts: json.mergeable === "CONFLICTING" ? "yes" : json.mergeable === "MERGEABLE" ? "no" : "unknown",
+      conflicts: conflictsOf(json.mergeable),
       tickets: ticketsIn(json),
       owed: lastWords([
         ...json.reviewThreads.nodes.map(({ isResolved, comments }) => ({

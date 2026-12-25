@@ -1,4 +1,5 @@
 import { type Ran, Refused, run, triedTo } from "../shell.ts";
+import type { Listed } from "./types.ts";
 
 // The hosts' own command-line tools, which hold the user's logins.
 
@@ -36,11 +37,13 @@ const TOO_OLD = /unknown (?:shorthand )?(?:flag|command)/i;
 export const UNANSWERED =
   /\bHTTP 5\d\d\b|\b5\d\d (?:Internal|Bad|Service|Gateway)|time[d-]? ?out|connection reset|\bEOF\b/i;
 
-export type Tool = {
+type Tool = {
   /** What it says, whether it worked or not. */
   tries(args: string[], input?: string): Ran;
   /** The same, refused with why when it didn't. */
   asks(args: string[], input?: string): string;
+  /** Its answer read as JSON, or nothing where it says, in words like these, that there's no such thing. */
+  find<T>(args: string[], missing: RegExp): T | undefined;
   /** Its answer read as JSON. */
   json<T>(args: string[], input?: string): T;
   /** What it said, read as JSON. */
@@ -48,6 +51,19 @@ export type Tool = {
   /** What to say of a call that failed. */
   failed(ran: Ran): Refused;
 };
+
+/** A tool's options, each of a list's on its own, and none for what has no value. */
+export const options = (given: Record<string, string | string[] | boolean | undefined>): string[] =>
+  Object.entries(given).flatMap(([name, value]) => {
+    if (typeof value === "boolean" || value === undefined) return value ? [name] : [];
+    return [value].flat().flatMap((each) => [name, each]);
+  });
+
+/** The first of a list asked for one longer than what's shown, and whether there are more. */
+export const upTo = <T, U>(most: number, found: T[], as: (json: T) => U): Listed<U> => ({
+  items: found.slice(0, most).map(as),
+  more: found.length > most,
+});
 
 /** What keeps the user from using a tool on a site, with the command that fixes it; nothing when they're logged in. */
 export function unready(name: Name, site: string, cwd: string): string | undefined {
@@ -112,5 +128,11 @@ export function tool(name: Name, site: string, cwd: string): Tool {
       );
     }
   };
-  return { tries, asks, failed, read, json: <T>(args: string[], input?: string) => read<T>(asks(args, input)) };
+  const find = <T>(args: string[], missing: RegExp): T | undefined => {
+    const ran = tries(args);
+    if (ran.code && missing.test(ran.err + ran.out)) return undefined;
+    if (ran.code) throw failed(ran);
+    return read(ran.out);
+  };
+  return { tries, asks, failed, read, find, json: <T>(args: string[], input?: string) => read<T>(asks(args, input)) };
 }

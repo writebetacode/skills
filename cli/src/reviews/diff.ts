@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Line, Place } from "../hosts/types.ts";
 import { defaultBranch, originOf } from "../repo/repo.ts";
-import { ask, changes, git, Refused } from "../shell.ts";
+import { ask, askEach, changes, git, Refused } from "../shell.ts";
 
 /** git's diff as every machine writes it, whatever the user's own settings say. */
 const PLAIN = ["-c", "core.quotePath=false"];
@@ -93,7 +93,7 @@ export function localDiff(cwd: string, base?: string): string {
     if (code > 1) throw new Refused(`git diff: ${err.trim()}`);
     return out;
   };
-  const fresh = ask(["ls-files", "-z", "--others", "--exclude-standard"], top).split("\0").filter(Boolean);
+  const fresh = askEach(["ls-files", "-z", "--others", "--exclude-standard"], top);
   const patch = said([from]) + fresh.map((file) => said(["--no-index", "--", "/dev/null", file])).join("");
   const file = join(mkdtempSync(join(tmpdir(), "review-diff-")), "changes.patch");
   writeFileSync(file, patch);

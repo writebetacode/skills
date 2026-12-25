@@ -162,6 +162,8 @@ export function relatedTo(news: string[], lines: string[]): string[] {
     .map(({ line }) => line);
 }
 
+const count = (lines: string[], text: string) => lines.filter((line) => line === text).length;
+
 export type Change = { before: string[]; after: string[] };
 
 /**
@@ -170,7 +172,6 @@ export type Change = { before: string[]; after: string[] };
  * outside `## Now` changes but the two dates and the link to the history.
  */
 export function lostLines(hub: Change, history: Change, day: string): string[] {
-  const count = (lines: string[], text: string) => lines.filter((line) => line === text).length;
   const held = (lines: string[]) => [...new Set(lines)].filter((line) => !isBlank(line));
   const less = ({ before, after }: Change) => held(before).filter((line) => count(after, line) < count(before, line));
 
@@ -217,7 +218,6 @@ function outOfOrder({ before, after }: Change): string[] {
     after.filter((line) => before.includes(line)),
   ].map((lines) => lines.filter((line) => !isBlank(line))) as [string[], string[]];
   if (olds.join("\n") === news.join("\n")) return [];
-  const count = (lines: string[], text: string) => lines.filter((line) => line === text).length;
   const least = [...new Set(olds)].reduce((sum, line) => sum + Math.min(count(olds, line), count(news, line)), 0);
   let most = [0, ...news.map(() => 0)];
   for (const old of olds) {

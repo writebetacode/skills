@@ -1,6 +1,6 @@
 import { existsSync, lstatSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import { branchStart, startOf, switched, worktrees } from "../branches/branch.ts";
+import { branchStart, startOf, switched, wayBack, worktrees } from "../branches/branch.ts";
 import { copyAsIs } from "../branches/copy.ts";
 import { isPlanFolder, noteMade, PLAN_FOLDER, setUpBy } from "../branches/made.ts";
 import { hasBranch, mainCheckout } from "../repo/repo.ts";
@@ -104,8 +104,7 @@ export function takeCheckout(cwd: string, plan: Plan, pr: Pr, base: string, fres
 }
 
 function switchTo(top: string, branch: string, from: string | undefined): () => void {
-  const was = ask(["branch", "--show-current"], top);
-  const back = was ? ["switch", "-q", was] : ["switch", "-q", "--detach", ask(["rev-parse", "HEAD"], top)];
+  const back = wayBack(top);
   const { code, err } = switched(top, branch, ...(from ? ["--no-track", "-c", branch, startOf(top, from)] : []));
   if (code) throw new Refused(err.trim());
   return () => {

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { alreadyIn, baseRef } from "../branches/branch.ts";
 import { specFolders } from "../repo/repo.ts";
-import { ask, changes, git, Refused, run, same } from "../shell.ts";
+import { ask, askEach, changes, git, Refused, run, same } from "../shell.ts";
 import { rootOf, stackedOn, under } from "./needs.ts";
 import { below, isOld, type Plan, type Pr, specsOf, workOf } from "./plan.ts";
 
@@ -126,8 +126,8 @@ export function carried(plan: Plan, pr: Pr, top: string, onto: string): string |
  * a version of each it has had, it changes nothing.
  */
 function isIn(top: string, commit: Commit): boolean {
-  const since = ask(["rev-list", "HEAD", `^${commit.id}`, "--", ...commit.paths], top).split("\n");
-  return ["HEAD", ...since.filter(Boolean)].some((ref) => isInAt(top, ref, commit));
+  const since = askEach(["rev-list", "HEAD", `^${commit.id}`, "--", ...commit.paths], top);
+  return ["HEAD", ...since].some((ref) => isInAt(top, ref, commit));
 }
 
 function isInAt(top: string, version: string, { id, paths }: Commit): boolean {

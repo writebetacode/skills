@@ -2,7 +2,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { runningIn } from "../ai/pick.ts";
 import { mainCheckout, originOf } from "../repo/repo.ts";
-import { Asks, type Caller, changes, git, same } from "../shell.ts";
+import { Asks, type Caller, changes, git, same, uncommitted } from "../shell.ts";
 import { canStart, proveNeeds, rootOf, stackedOn, under, waiting } from "./needs.ts";
 import { choices, findPlan } from "./place.ts";
 import { baseOf, below, isOld, type Plan, type Pr, readPlan, specsOf, workOf } from "./plan.ts";
@@ -139,7 +139,7 @@ function progress(caller: Caller, plan: Plan): steps.Progress {
   const repo = (pr ?? left[0])?.work?.repo;
   const tasks = pr?.work?.tasks ?? [];
   const top = pr?.work && existsSync(pr.work.repo) ? checkoutWith(pr.work) : undefined;
-  const files = top ? changes(top).map(({ path }) => join(top, path)) : [];
+  const files = top ? uncommitted(top).map((path) => join(top, path)) : [];
   const tip = pr?.work && top ? Number(git(["log", "-1", "--format=%ct", pr.work.branch], top).out) * 1000 : 0;
   const ours = readdirSync(plan.folder, { recursive: true, encoding: "utf8" }).map((path) => join(plan.folder, path));
   const times = [...ours, ...files].map((path) => statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? 0);

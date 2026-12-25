@@ -59,7 +59,7 @@ export type Sought = {
   label?: string;
 };
 
-export type Job = {
+type Job = {
   name: string;
   url: string /** What `pr log` finds it by; none when its log isn't on the host. */;
   id?: string;

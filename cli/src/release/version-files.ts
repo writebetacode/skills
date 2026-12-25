@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
-import { ask, git, Refused, writeWhole } from "../shell.ts";
+import { ask, askEach, git, Refused, writeWhole } from "../shell.ts";
 import { lastTag, versionIn } from "./release.ts";
 import { type Held, stringsIn, withStrings } from "./strings.ts";
 
@@ -42,8 +42,7 @@ class Files {
 
   constructor(top: string) {
     this.top = top;
-    const paths = ask(["ls-files", "-z"], top).split("\0").filter(Boolean);
-    this.tracked = new Set(paths);
+    this.tracked = new Set(askEach(["ls-files", "-z"], top));
   }
 
   text(path: string): string {

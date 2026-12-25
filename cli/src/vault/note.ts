@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { locked, PLUGIN, Refused } from "../shell.ts";
+import { isFolder, locked, PLUGIN, Refused } from "../shell.ts";
 import { localDay } from "./check.ts";
 import { blocksOf, holdsList, withBlocks, withFiles, withLine, withListed, withProperty } from "./edit.ts";
 import { kindOf, notesIn, readNote, undated, vaultFiles } from "./files.ts";
@@ -41,7 +41,6 @@ export class Taken extends Refused {
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}/;
-export const isFolder = (path: string) => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
 
 /** A name without the characters a note's name or a link can't hold, each accent part of its letter. */
 export const cleanName = (name: string): string =>
@@ -91,7 +90,7 @@ function refuseLinkOut(path: string, vault: string | undefined): void {
 }
 
 /** The place of a path given, refused when it's outside the vault. */
-export function placeInVault(cwd: string, given: string, vault: string | undefined): string {
+function placeInVault(cwd: string, given: string, vault: string | undefined): string {
   refuseClimb(given, vault);
   const path = placeOf(resolve(cwd, given));
   if (vault && path !== vault && !path.startsWith(`${vault}/`))
@@ -131,7 +130,7 @@ export function findName(vault: string, name: string): string | undefined {
 }
 
 /** The folder of the plan, research run or idea whose own note this is. */
-export const recordOf = (note: string): string | undefined => {
+const recordOf = (note: string): string | undefined => {
   const vault = vaultIfSet();
   const file = vault && note.startsWith(`${vault}/`) ? kindOf(vault, note) : undefined;
   return file?.kind === "note" ? file.folder : undefined;

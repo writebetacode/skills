@@ -1,3 +1,4 @@
+import { having } from "../shell.ts";
 import { type Command, command, flag, many, text, UsageError } from "../usage.ts";
 import {
   commentOn,
@@ -19,7 +20,6 @@ export const TICKET: Record<string, Command> = {
     usage: `ticket view ${KEY} [--comments]`,
     options: { comments: flag },
     least: 1,
-    most: 1,
     run: ({ cwd }, { words: [given = ""], flags }) => viewTicket(cwd, given, flags.comments),
   }),
   "ticket find": command({
@@ -35,16 +35,9 @@ export const TICKET: Record<string, Command> = {
       const known = STATES.find((each) => each === state);
       if (!known) throw new UsageError("--state: open, closed or all");
       if (mine && assignee) throw new UsageError("--mine and --assignee: one or the other");
-      const wanted = {
-        ...{ state: known, mine: mine || assignee === "me" },
-        ...(words ? { text: words } : {}),
-        ...(assignee && assignee !== "me" ? { assignee: assignee.replace(/^@/, "") } : {}),
-        ...(label ? { label } : {}),
-        ...(parent ? { parent } : {}),
-        ...(type ? { type } : {}),
-        ...(status ? { status } : {}),
-      };
-      return findTickets(cwd, wanted, where);
+      const whose = assignee === "me" ? undefined : assignee?.replace(/^@/, "");
+      const narrowed = having({ text: words, assignee: whose, label, parent, type, status });
+      return findTickets(cwd, { state: known, mine: mine || assignee === "me", ...narrowed }, where);
     },
   }),
   "ticket create": command({
@@ -54,8 +47,8 @@ export const TICKET: Record<string, Command> = {
       ...{ title: text, "body-file": text, in: text, type: text, label: many },
       ...{ parent: text, blocks: many, "blocked-by": many, related: many },
     },
+    needs: ["title", "body-file"],
     run: ({ cwd }, { flags: { title, "body-file": file, in: where, type, label: labels, parent, ...kins } }) => {
-      if (!title || !file) throw new UsageError("`wbc ticket create` needs a --title and a --body-file");
       const links = [
         ...(parent ? [{ kin: "parent" as const, key: parent }] : []),
         ...kins.blocks.map((key) => ({ kin: "blocks" as const, key })),
@@ -72,36 +65,26 @@ export const TICKET: Record<string, Command> = {
       ...{ title: text, "body-file": text, type: text, label: many, unlabel: many, assign: many, unassign: many },
     },
     least: 1,
-    most: 1,
     run: ({ cwd }, { words: [given = ""], flags }) => {
       const { title, "body-file": file, type, label: labels, unlabel: unlabels, assign, unassign } = flags;
       if (!title && !file && !type && ![labels, unlabels, assign, unassign].some((each) => each.length))
         throw new UsageError("say what to change");
-      return editTicket(cwd, given, {
-        ...{ labels, unlabels, assign, unassign },
-        ...(title ? { title } : {}),
-        ...(file ? { file } : {}),
-        ...(type ? { type } : {}),
-      });
+      return editTicket(cwd, given, { labels, unlabels, assign, unassign, ...having({ title, file, type }) });
     },
   }),
   "ticket comment": command({
     sends: true,
     usage: `ticket comment ${KEY} --body-file <file>`,
     options: { "body-file": text },
+    needs: ["body-file"],
     least: 1,
-    most: 1,
-    run: ({ cwd }, { words: [given = ""], flags: { "body-file": file } }) => {
-      if (!file) throw new UsageError("`wbc ticket comment` needs a --body-file");
-      return commentOn(cwd, given, file);
-    },
+    run: ({ cwd }, { words: [given = ""], flags }) => commentOn(cwd, given, flags["body-file"]),
   }),
   "ticket move": command({
     sends: true,
     usage: `ticket move ${KEY} (close | reopen | '<status>') [--duplicate-of <key>]`,
     options: { "duplicate-of": text },
     least: 2,
-    most: 2,
     run: ({ cwd }, { words: [given = "", to = ""], flags: { "duplicate-of": original } }) => {
       if (original !== undefined && to !== "close") throw new UsageError("--duplicate-of goes with close");
       return moveTicket(cwd, given, to, original);
@@ -112,7 +95,6 @@ export const TICKET: Record<string, Command> = {
     usage: `ticket link ${KEY} (${Object.keys(KINS).join(" | ")}) ${KEY} [--remove]`,
     options: { remove: flag },
     least: 3,
-    most: 3,
     run: ({ cwd }, { words: [given = "", how = "", other = ""], flags }) => {
       const kin = KINS[how];
       if (!kin) throw new UsageError("a link is one of: blocks, blocked-by, related or parent");

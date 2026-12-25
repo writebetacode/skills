@@ -1,7 +1,7 @@
 import { clip } from "../ai/log.ts";
 import { once, onDay } from "../hosts/feeds.ts";
 import { mainCheckout } from "../repo/repo.ts";
-import { git, triedTo } from "../shell.ts";
+import { attempt, git } from "../shell.ts";
 import { localDay } from "../vault/check.ts";
 import { sectionAt } from "../vault/edit.ts";
 import { findNotes, nameOf } from "../vault/find.ts";
@@ -52,12 +52,7 @@ function sessionsOn(day: string): { sessions: { folders: string[]; text: string 
 }
 
 /** The repos the user is active in, and the one they're in: where a commit counts with no session that day. */
-const around = (cwd: string) =>
-  once(() => {
-    let active: string[] = [];
-    triedTo(() => (active = activeRepos()));
-    return [...active, cwd];
-  });
+const around = (cwd: string) => once(() => [...(attempt(activeRepos).got ?? []), cwd]);
 
 /** Their commits on a day by the date each was written, since a rebase commits it again; each once by its words. */
 function commitsOn(day: string, folders: string[]): { repo: string; commits: string[] }[] {

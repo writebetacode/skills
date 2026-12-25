@@ -1,9 +1,21 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { newBranch, reach } from "../branches/branch.ts";
+import { newBranch, reach, wayBack } from "../branches/branch.ts";
 import { isPlanFolder } from "../branches/made.ts";
 import { defaultBranch, hasBranch, mainCheckout } from "../repo/repo.ts";
-import { ask, type Caller, changes, git, quote, Refused, runCheck, same, writeWhole } from "../shell.ts";
+import {
+  ask,
+  askEach,
+  type Caller,
+  changes,
+  git,
+  quote,
+  Refused,
+  runCheck,
+  same,
+  uncommitted,
+  writeWhole,
+} from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { canStart, proveNeeds } from "./needs.ts";
 import { stepOf } from "./next.ts";
@@ -122,7 +134,7 @@ export function checkOut(caller: Caller, named: string, id: string): string {
 
 function leftAlone(top: string): string {
   const branch = ask(["branch", "--show-current"], top);
-  const waiting = changes(top).map(({ path }) => path);
+  const waiting = uncommitted(top);
   const work = waiting.length ? `, its uncommitted work too: ${waiting.join(", ")}` : "";
   return `${top} stays as it was, on ${branch || "no branch"}${work}.`;
 }
@@ -160,13 +172,12 @@ function startRequest(caller: Caller, branch: string, criteria: string[], checks
  * branch checked out already is meant as it is: follow-up work stays on its session's, and so does a start cut off.
  */
 function onBranch<T>(top: string, branch: string, before: string | undefined, work: (from: string) => T): T {
-  const was = ask(["branch", "--show-current"], top);
-  if (was === branch) return work(cutFrom(top, branch, before));
+  if (ask(["branch", "--show-current"], top) === branch) return work(cutFrom(top, branch, before));
   if (hasBranch(branch, top)) {
     const go = `git switch ${quote(branch)}`;
     throw new Refused(`branch ${branch} already exists here. Meant for this work → \`${go}\`, same command again.`);
   }
-  const back = was ? ["switch", "-q", was] : ["switch", "-q", "--detach", ask(["rev-parse", "HEAD"], top)];
+  const back = wayBack(top);
   const from = newBranch(top, branch);
   try {
     return work(from);
@@ -186,16 +197,16 @@ function cutFrom(top: string, branch: string, before: string | undefined): strin
   if (main !== branch) return main;
   const [had] = before ? readPlan(before).prs.map(({ work }) => work?.base) : [];
   if (had && had !== branch && hasBranch(had, top)) return had;
-  const all = ask(["for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads"], top).split("\n");
+  const all = askEach(["for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads"], top);
   const over = (name: string) => Number(ask(["rev-list", "--count", `refs/heads/${name}..refs/heads/${branch}`], top));
-  const [nearest] = all.filter((name) => name && name !== branch).sort((a, b) => over(a) - over(b));
+  const [nearest] = all.filter((name) => name !== branch).sort((a, b) => over(a) - over(b));
   return nearest ?? branch;
 }
 
 /** Runs each check, refusing any that changes a file: what it changed at the PR's end would be in no commit. */
 function tryChecks(top: string, checks: string[]): { check: string; code: number; out: string }[] {
   const before = ask(["diff", "HEAD"], top);
-  const waiting = changes(top).map(({ path }) => path);
+  const waiting = uncommitted(top);
   const tried = checks.map((check) => ({ check, ...runCheck(check, top) }));
   if (ask(["diff", "HEAD"], top) !== before) {
     const now = changes(top).flatMap(({ path }) => (waiting.includes(path) ? [] : path));
@@ -210,7 +221,7 @@ type Proving = { main: string; top: string; checks: string[]; isSetUp: boolean }
 
 /** Each check has to pass before the work starts, or a later failure wouldn't tell whose it is. */
 function proveChecks({ main, top, checks, isSetUp }: Proving): void {
-  const waiting = changes(top).map(({ path }) => path);
+  const waiting = uncommitted(top);
   const failed = tryChecks(top, checks).filter(({ code }) => code);
   if (!failed.length) return;
   const missing = lacking(main, top);

@@ -1,6 +1,7 @@
-import { Refused } from "../shell.ts";
+import { having, Refused } from "../shell.ts";
 import { withLine } from "./body.ts";
-import { gitlabCalls } from "./gitlab.ts";
+import { gitlabCalls, NOT_THERE, queryOf } from "./gitlab.ts";
+import { upTo } from "./tool.ts";
 import type { Kin, Link, Note, Repo, Ticket, Tracker } from "./types.ts";
 
 type Person = { id: number; username: string };
@@ -26,7 +27,7 @@ const EPIC = /^(.*)&(\d+)$/;
 /** GitLab's issues, through its web service. */
 export function gitlabTracker(repo: Repo, cwd: string): Tracker {
   const { site, path } = repo;
-  const { glab, me, idOf, find, read, send, needLabels } = gitlabCalls(repo, cwd);
+  const { glab, me, idsOf, find, read, send, needLabels } = gitlabCalls(repo, cwd);
   const issue = ({ key }: { key: string }) => `issues/${key.replace(/^#/, "")}`;
   const noteAt = (ticket: Ticket, { url }: Note) => `${issue(ticket)}/notes/${/#note_(\d+)$/.exec(url)?.[1] ?? ""}`;
   const put = (ticket: Ticket, body: unknown) => send("PUT", issue(ticket), body);
@@ -34,7 +35,7 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
   const linkTo = (kin: Kin, number: number, url: string, id?: string): Link => {
     const [, project] = /^https?:\/\/[^/]+\/(.+?)\/-\/(?:issues|work_items)\/\d+$/.exec(url) ?? [];
     const key = project?.toLowerCase() === path.toLowerCase() ? `#${number}` : `${project}#${number}`;
-    return { kin, key, url, ...(id ? { id } : {}) };
+    return { kin, key, url, ...having({ id }) };
   };
   const readIssue = (json: IssueJson, links: LinkJson[] = []): Ticket => {
     const assignees = (json.assignees ?? []).map(({ username }) => username);
@@ -64,10 +65,9 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
   /** An epic, which a ticket here can have as its parent. `&5` is of the group the project is in. */
   const epic = (group: string, number: string): Ticket | undefined => {
     const route = `groups/${encodeURIComponent(group || path.replace(/\/[^/]*$/, ""))}/epics/${number}`;
-    const ran = glab.tries(["api", route, "--hostname", site]);
-    if (ran.code && /\b404\b/.test(ran.err + ran.out)) return undefined;
-    if (ran.code) throw glab.failed(ran);
-    const json = glab.read<{ id: number; title: string; state: string; web_url: string }>(ran.out);
+    type EpicJson = { id: number; title: string; state: string; web_url: string };
+    const json = glab.find<EpicJson>(["api", route, "--hostname", site], NOT_THERE);
+    if (!json) return undefined;
     return {
       ...readIssue({ iid: 0, title: json.title, state: json.state, web_url: json.web_url }),
       key: `${group}&${number}`,
@@ -102,17 +102,11 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
       if (status) throw new Refused("only Jira's tickets have statuses of their own: --state open, closed or all");
       if (parent && !EPIC.test(parent.key))
         throw new Refused(`GitLab's tickets have only an epic as their parent, and ${parent.key} isn't one`);
-      const whose = mine ? me().username : assignee;
-      const query = [
-        ...(text ? [`search=${encodeURIComponent(text)}`] : []),
-        ...(state === "all" ? [] : [`state=${state === "open" ? "opened" : "closed"}`]),
-        ...(whose ? [`assignee_username=${encodeURIComponent(whose)}`] : []),
-        ...(label ? [`labels=${encodeURIComponent(label)}`] : []),
-        ...(parent ? [`epic_id=${parent.id}`] : []),
-        `order_by=updated_at&sort=desc&per_page=${most + 1}`,
-      ];
-      const found = read<IssueJson[]>(`issues?${query.join("&")}`);
-      return { items: found.slice(0, most).map((json) => readIssue(json)), more: found.length > most };
+      const query = queryOf(most, {
+        ...{ search: text, state },
+        ...{ assignee_username: mine ? me().username : assignee, labels: label, epic_id: parent?.id },
+      });
+      return upTo(most, read<IssueJson[]>(`issues?${query}`), (json) => readIssue(json));
     },
     // Only an epic is a parent there.
     takes: (kin, other) => (EPIC.test(other.key) === (kin === "parent") ? "after" : "never"),
@@ -125,7 +119,7 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
         title,
         description: body,
         assignee_ids: [me().id],
-        ...(labels.length ? { labels: labels.join(",") } : {}),
+        labels: labels.join(",") || undefined,
       });
       const { iid, web_url } = glab.read<IssueJson>(made);
       return { key: `#${iid}`, url: web_url };
@@ -133,19 +127,11 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
     edit: (ticket, { title, body, type, labels, unlabels, assign, unassign }) => {
       if (type) throw new Refused("GitLab's tickets have their type in the title, as `fix: …`: change that");
       needLabels(labels);
-      const ids = () => {
-        // It takes them all at once, so whoever else it's assigned to is named again.
-        const has = new Set((find<IssueJson>(issue(ticket))?.assignees ?? []).map(({ id }) => id));
-        for (const name of assign) has.add(idOf(name));
-        for (const name of unassign) has.delete(idOf(name));
-        return has.size ? [...has] : [0];
-      };
+      const ids = () => idsOf(find<IssueJson>(issue(ticket))?.assignees ?? [], assign, unassign);
       put(ticket, {
-        ...(title === undefined ? {} : { title }),
-        ...(body === undefined ? {} : { description: body }),
-        ...(labels.length ? { add_labels: labels.join(",") } : {}),
-        ...(unlabels.length ? { remove_labels: unlabels.join(",") } : {}),
-        ...(assign.length || unassign.length ? { assignee_ids: ids() } : {}),
+        ...{ title, description: body },
+        ...{ add_labels: labels.join(",") || undefined, remove_labels: unlabels.join(",") || undefined },
+        assignee_ids: assign.length || unassign.length ? ids() : undefined,
       });
     },
     addLine: (ticket, line) => {

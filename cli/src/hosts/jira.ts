@@ -1,10 +1,10 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type Ran, Refused, triedTo } from "../shell.ts";
+import { attempt, having, type Ran, Refused } from "../shell.ts";
 import { beyondMarkdown, type Doc, fromAdf, type Node, paragraph, toAdf } from "./adf.ts";
 import { once } from "./feeds.ts";
-import { atLast, REST, tool } from "./tool.ts";
+import { atLast, options, REST, tool, upTo } from "./tool.ts";
 import type { Kin, Link, Note, Ticket, Tracker } from "./types.ts";
 
 type Named = { name: string };
@@ -22,7 +22,6 @@ type CommentJson = {
 };
 export type IssueJson = {
   key: string;
-  self?: string;
   fields: {
     summary?: string;
     issuetype?: Named;
@@ -79,10 +78,7 @@ export function jira(project: string | undefined, cwd: string): Tracker {
 
   const readIssue = ({ key, fields }: IssueJson): Ticket => {
     const { status, assignee } = fields;
-    const linkTo = (kin: Kin, other: string, id?: string): Link => ({
-      ...{ kin, key: other, url: browse(other) },
-      ...(id ? { id } : {}),
-    });
+    const linkTo = (kin: Kin, key: string, id?: string): Link => ({ kin, key, url: browse(key), ...having({ id }) });
     return {
       key,
       url: browse(key),
@@ -90,8 +86,7 @@ export function jira(project: string | undefined, cwd: string): Tracker {
       body: fromAdf(fields.description),
       open: status?.statusCategory?.key !== "done",
       status: status?.name ?? "unknown",
-      ...(fields.issuetype ? { type: fields.issuetype.name } : {}),
-      ...(fields.priority ? { priority: fields.priority.name } : {}),
+      ...having({ type: fields.issuetype?.name, priority: fields.priority?.name }),
       assignees: assignee ? [nameOf(assignee)] : [],
       mine: Boolean(assignee?.emailAddress && assignee.emailAddress === account().email),
       labels: fields.labels ?? [],
@@ -107,10 +102,8 @@ export function jira(project: string | undefined, cwd: string): Tracker {
     };
   };
   const view = (key: string, fields: string): IssueJson | undefined => {
-    const ran = acli.tries(["jira", "workitem", "view", key, "--fields", fields, "--json"]);
-    if (ran.code && NO_ISSUE.test(ran.err + ran.out)) return undefined;
-    if (ran.code) throw acli.failed(ran);
-    const json = acli.read<IssueJson | IssueJson[]>(ran.out);
+    const asked = ["jira", "workitem", "view", key, "--fields", fields, "--json"];
+    const json = acli.find<IssueJson | IssueJson[]>(asked, NO_ISSUE);
     return Array.isArray(json) ? json[0] : json;
   };
 
@@ -129,10 +122,11 @@ export function jira(project: string | undefined, cwd: string): Tracker {
 
   /** The project's own types of ticket, refusing a project it hasn't got with the ones it has. */
   const types = (key: string): string[] => {
-    const ran = acli.tries(["jira", "project", "view", "--key", key, "--json"]);
-    if (ran.code && !NO_ISSUE.test(ran.err + ran.out) && !/no project/i.test(ran.err)) throw acli.failed(ran);
-    if (ran.code) throw new Refused(`Jira has no project ${key}. It has: ${words(projects())}`);
-    return (acli.read<{ issueTypes?: Named[] }>(ran.out).issueTypes ?? []).map(({ name }) => name);
+    const missing = new RegExp(`${NO_ISSUE.source}|no project`, "i");
+    const asked = ["jira", "project", "view", "--key", key, "--json"];
+    const found = acli.find<{ issueTypes?: Named[] }>(asked, missing);
+    if (!found) throw new Refused(`Jira has no project ${key}. It has: ${words(projects())}`);
+    return (found.issueTypes ?? []).map(({ name }) => name);
   };
   const projects = () => {
     const found = read<{ key: string }[] | { projects?: { key: string }[]; values?: { key: string }[] }>(
@@ -196,7 +190,7 @@ export function jira(project: string | undefined, cwd: string): Tracker {
         ...(status ? [`status = ${quoted(status)}`] : []),
       ];
       const found = search(`${jql.join(" AND ")} ORDER BY updated DESC`, BRIEF, most + 1);
-      return { items: found.slice(0, most).map(readIssue), more: found.length > most };
+      return upTo(most, found, readIssue);
     },
     takes: (kin) => (kin === "parent" ? "filing" : "after"),
     statuses: () => (project ? `its project's tickets are in: ${words(seen(project))}` : "its board shows them"),
@@ -206,8 +200,7 @@ export function jira(project: string | undefined, cwd: string): Tracker {
       const own = typeIn(project, type);
       const made = send(
         ...["workitem", "create", "--project", project, "--type", own, "--summary", title, ...describe(toAdf(body))],
-        ...["--assignee", "@me", ...(labels.length ? ["--label", labels.join(",")] : [])],
-        ...(parent ? ["--parent", parent.key] : []),
+        ...options({ "--assignee": "@me", "--label": labels.join(",") || undefined, "--parent": parent?.key }),
       );
       const [key] = new RegExp(`\\b${project}-\\d+\\b`).exec(made) ?? [];
       if (!key) throw new Refused(`acli didn't say what it filed, so look before filing it again: ${made.trim()}`);
@@ -224,11 +217,10 @@ export function jira(project: string | undefined, cwd: string): Tracker {
       }
       const own = type === undefined ? undefined : typeIn(key.replace(/-\d+$/, ""), type);
       const args = [
-        ...(title === undefined ? [] : ["--summary", title]),
+        ...options({ "--summary": title }),
         ...(body === undefined ? [] : describe(toAdf(body))),
-        ...(own === undefined ? [] : ["--type", own]),
-        ...(labels.length ? ["--labels", labels.join(",")] : []),
-        ...(unlabels.length ? ["--remove-labels", unlabels.join(",")] : []),
+        ...options({ "--type": own, "--labels": labels.join(",") || undefined }),
+        ...options({ "--remove-labels": unlabels.join(",") || undefined }),
       ];
       if (assign.length > 1) throw new Refused("Jira assigns a ticket to one person");
       const [name] = assign;
@@ -250,24 +242,15 @@ export function jira(project: string | undefined, cwd: string): Tracker {
       // Onto what's there as it stands, since Jira's format holds more than Markdown.
       const now = view(key, "description")?.fields.description;
       const doc = now && typeof now !== "string" ? (now as Doc) : toAdf(now ?? "");
-      send(
-        "workitem",
-        "edit",
-        "--key",
-        key,
-        ...describe({ ...doc, content: [...(doc.content ?? []), paragraph(line)] }),
-        "--yes",
-      );
+      const content = [...(doc.content ?? []), paragraph(line)];
+      send("workitem", "edit", "--key", key, ...describe({ ...doc, content }), "--yes");
     },
     comment: (ticket, body) => {
       const doc = toAdf(body);
       send("workitem", "comment", "create", "--key", ticket.key, "--body", JSON.stringify(doc));
       // acli doesn't say where it went, and one that can't be read back is there all the same.
-      let there: Note | undefined;
-      triedTo(() => {
-        there = notesOf(ticket).findLast((note) => note.mine && note.body === fromAdf(doc));
-      });
-      return there?.url ?? ticket.url;
+      const { got: there } = attempt(() => notesOf(ticket));
+      return there?.findLast((note) => note.mine && note.body === fromAdf(doc))?.url ?? ticket.url;
     },
     editComment: ({ key }, note, body) => {
       const id = idOf(note);

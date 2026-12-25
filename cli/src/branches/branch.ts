@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { defaultBranch, hasBranch, mainCheckout, originOf } from "../repo/repo.ts";
-import { ask, changes, git, quote, type Ran, Refused, runCheck, same } from "../shell.ts";
+import { ask, askEach, git, quote, type Ran, Refused, runCheck, same, uncommitted } from "../shell.ts";
 import { isOurs } from "./made.ts";
 import { mayHave, namesSince, only, wasTakenOut } from "./taken-out.ts";
 
@@ -22,6 +22,12 @@ export function reach(args: string[], cwd: string): Ran {
 /** Fetches a branch of origin's into its own place here, whichever ones this clone was made to fetch. */
 export const fetchBranch = (cwd: string, name: string): Ran =>
   reach(["fetch", "-q", "origin", `+${headOf(name)}:refs/remotes/origin/${name}`], cwd);
+
+/** What takes a checkout back to where it is now, for git. */
+export function wayBack(top: string): string[] {
+  const was = ask(["branch", "--show-current"], top);
+  return was ? ["switch", "-q", was] : ["switch", "-q", "--detach", ask(["rev-parse", "HEAD"], top)];
+}
 
 /** Switches a checkout to a branch. A hook of the repo's that fails after it changes nothing of that. */
 export function switched(cwd: string, to: string, ...args: string[]): Ran {
@@ -147,7 +153,7 @@ export function pruneBranches(from: string, names: string[], base = defaultBranc
         ? `kept ${name}: still checked out in ${at} (${stay})`
         : `kept ${name}: checked out in a worktree`;
     if (at) {
-      const waiting = changes(at).map(({ path }) => path);
+      const waiting = uncommitted(at);
       if (waiting.length) return `kept ${name} and its checkout ${at}: uncommitted ${waiting.join(", ")}`;
       const { code: failed, err } = git(["worktree", "remove", at], main);
       if (failed) return `kept ${name} and its checkout ${at}: ${err.trim().split("\n")[0]}`;
@@ -213,7 +219,7 @@ function catchUp(cwd: string, name: string, base: string, checks: string[] | und
     throw new Refused(
       `${base} has commits ${name} lacks: rebase ${name} onto ${base}, run the tests again, then merge`,
     );
-  const waiting = changes(top).map(({ path }) => path);
+  const waiting = uncommitted(top);
   if (waiting.length)
     throw new Refused(`${base} has commits ${name} lacks, and ${top} has uncommitted changes: ${waiting.join(", ")}`);
   const was = ask(["rev-parse", "HEAD"], top);
@@ -249,15 +255,13 @@ export function alreadyIn(cwd: string, onto: string): (commit: string) => boolea
     if (now !== undefined) return !now;
     const from = git(["merge-base", onto, commit], top).out.trim();
     if (!from) return false;
-    const paths = namesIn(ask(["diff", "--name-only", "-z", "--no-renames", from, commit, "--"], top));
+    const paths = askEach(["diff", "--name-only", "-z", "--no-renames", from, commit, "--"], top);
     const names = namesSince(top, from, onto, paths);
     // Named by itself, since a log of some files leaves it out when it's a merge whose first parent is older than `from`.
-    const first = ask(["rev-list", "--first-parent", `${from}..${onto}`], top)
-      .split("\n")
-      .at(-1);
+    const first = askEach(["rev-list", "--first-parent", `${from}..${onto}`], top).at(-1);
     if (!first || !could({ from, first, commit, names })) return false;
     const log = ["log", "--first-parent", "--format=%H", `${first}..${onto}`, ...only(names)];
-    for (const version of [...ask(log, top).split("\n").filter(Boolean), first]) {
+    for (const version of [...askEach(log, top), first]) {
       const then = brings(top, version, commit);
       if (then) return false;
       if (then === false) return !wasTakenOut(top, { from, commit, version, onto }, names);
@@ -282,13 +286,10 @@ function brings(cwd: string, base: string, commit: string): boolean | undefined 
     sides.set(path, `${sides.get(path) ?? ""}${side}`);
   }
   if ([...sides.values()].some((of) => !of.endsWith("23"))) return true;
-  const changed = namesIn(ask(["diff", "--name-only", "-z", "--no-renames", base, tree, "--"], cwd));
+  const changed = askEach(["diff", "--name-only", "-z", "--no-renames", base, tree, "--"], cwd);
   if (changed.some((path) => !sides.has(path))) return true;
   return code ? undefined : false;
 }
-
-/** The names in a list git ends each of with a NUL. */
-const namesIn = (list: string): string[] => list.split("\0").filter(Boolean);
 
 /**
  * Rebases the checked out branch onto origin's base, fetched, only when it needs it: it holds commits whose changes the
@@ -300,9 +301,7 @@ export function rebaseBranch(cwd: string, base: string): string {
   tried(fetchBranch(cwd, base), `couldn't fetch ${base} from origin`);
   const isIn = alreadyIn(cwd, onto);
   // Newest first.
-  for (const commit of ask(["rev-list", `${onto}..HEAD`], cwd)
-    .split("\n")
-    .filter(Boolean)) {
+  for (const commit of askEach(["rev-list", `${onto}..HEAD`], cwd)) {
     if (!isIn(commit)) continue;
     rebase(cwd, onto, ["--onto", onto, commit]);
     const short = ask(["rev-parse", "--short", commit], cwd);

@@ -21,18 +21,20 @@ export type Command = {
   run: (caller: Caller, given: Given) => string;
 };
 
-type Shape<T extends Options> = {
+type Shape<T extends Options, N extends keyof T> = {
   usage: string | string[];
   options?: T;
-  /** The most words it takes; none when left out. */
-  most?: number;
-  /** The fewest. */
+  /** The options it can't do without. */
+  needs?: N[];
+  /** The fewest words it takes; none when left out. */
   least?: number;
+  /** The most, where that's more. */
+  most?: number;
   /** Whether it takes files after `--`, so a word is never taken for one. */
   files?: boolean;
   sends?: boolean;
   ends?: boolean;
-  run: (caller: Caller, given: Given<T>) => string;
+  run: (caller: Caller, given: Given<T> & { flags: Record<N, string> }) => string;
 };
 
 /** Text that only starts like an option, as a line of a list does ("- One"), and the mark it's read past Node by. */
@@ -44,22 +46,27 @@ function plain<T>(value: T): T {
 }
 
 /** A command, its options typed for the code that runs it and no one else. */
-export function command<const T extends Options = Record<never, never>>(shape: Shape<T>): Command {
-  const { usage, options = {} as T, most = 0, least = 0, files = false, sends = false, ends = false, run } = shape;
+export function command<const T extends Options = Record<never, never>, const N extends keyof T = never>(
+  shape: Shape<T, N>,
+): Command {
+  const { usage, options = {} as T, needs = [], least = 0, most = least } = shape;
+  const { files = false, sends = false, ends = false, run } = shape;
+  const lines = [usage].flat();
   const read = (args: string[]): Given<T> => {
     const split = args.indexOf("--");
     if (split >= 0 && !files) throw new UsageError("this one takes no files after --");
     const own = (split < 0 ? args : args.slice(0, split)).map((arg) => (NOT_AN_OPTION.test(arg) ? WORD + arg : arg));
-    const { values, positionals } = attempt(() =>
-      parseArgs({ args: own, options, allowPositionals: true, strict: true }),
-    );
+    const { values, positionals } = parsed(own, options);
     const words = positionals.map(plain);
     if (words.length > most) throw new UsageError(`one thing too many: ${words.slice(most).join(" ")}`);
     if (words.length < least) throw new UsageError("something it needs is missing");
     const flags = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, plain(value)]));
+    if (needs.some((name) => !flags[name as string])) {
+      const [called] = /^[a-z]+(?: [a-z][a-z-]*)*/.exec(lines[0] ?? "") ?? [];
+      throw new UsageError(`\`wbc ${called}\` needs a ${needs.map((name) => `--${String(name)}`).join(" and a ")}`);
+    }
     return { words, flags: flags as Values<T>, files: split < 0 ? [] : args.slice(split + 1) };
   };
-  const lines = typeof usage === "string" ? [usage] : usage;
   return { usage: lines, options, sends, ends, read: read as Command["read"], run: run as Command["run"] };
 }
 
@@ -75,9 +82,9 @@ export const many = { type: "string", multiple: true, default: [] as string[] } 
 export const text = { type: "string" } as const;
 export const flag = { type: "boolean", default: false } as const;
 
-function attempt<T>(parse: () => T): T {
+function parsed<T extends Options>(args: string[], options: T) {
   try {
-    return parse();
+    return parseArgs({ args, options, allowPositionals: true, strict: true });
   } catch (error) {
     throw new UsageError(error instanceof Error ? error.message : String(error));
   }

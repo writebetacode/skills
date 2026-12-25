@@ -1,4 +1,4 @@
-import { Refused } from "../shell.ts";
+import { attempt, Refused } from "../shell.ts";
 import { inCode } from "../vault/edit.ts";
 
 // What a pull request's review file says to post, in the shape skills/review/file.md gives it: read once here, so what's
@@ -88,13 +88,9 @@ export function entriesIn(lines: string[]): Entry[] {
       const body = [`${mark}${label}: ${ask}`, says.context, says.Example].filter(Boolean).join("\n\n");
       return [{ ...shared, kind: "comment", path, from: Number(from), to: Number(to ?? from), body }];
     };
-    try {
-      return read();
-    } catch (error) {
-      if (!(error instanceof Refused)) throw error;
-      wrong.push(`${number}: ${error.message}`);
-      return [];
-    }
+    const { got = [], refused } = attempt(read);
+    if (refused) wrong.push(`${number}: ${refused.message}`);
+    return got;
   });
   if (wrong.length) throw new Refused(`findings that can't be read, so nothing would post:\n${wrong.join("\n")}`);
   return entries;

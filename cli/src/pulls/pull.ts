@@ -5,9 +5,9 @@ import { stripVTControlCharacters } from "node:util";
 import { fetchBranch, reach } from "../branches/branch.ts";
 import { hostFor, isSame, linked, placeOf, repoOf } from "../hosts/pick.ts";
 import { UNANSWERED } from "../hosts/tool.ts";
-import type { Checks, CodeHost, Edit, Names, Pull, Sought, Stacked, Tagged, Tags } from "../hosts/types.ts";
+import type { Checks, CodeHost, Edit, Names, Pull, Sought, Stacked, Tags } from "../hosts/types.ts";
 import { branchTicket, defaultBranch, hasBranch } from "../repo/repo.ts";
-import { ask, type Caller, git, quote, Refused, run, textIn, triedTo } from "../shell.ts";
+import { ask, askEach, attempt, type Caller, changed, git, quote, Refused, run, textIn, triedTo } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { bulletsOf, rangeOf, squashOf } from "./squash.ts";
 
@@ -172,7 +172,7 @@ export function splice(current: string, section: string): string {
   return [...lines.slice(0, start + 1), ...own, ...lines.slice(end)].join("\n");
 }
 
-export type Opening = { title: string; file: string; base?: string | undefined; draft: boolean };
+type Opening = { title: string; file: string; base?: string | undefined; draft: boolean };
 
 export function openPull(cwd: string, { title, file, base = defaultBranch(cwd), draft }: Opening): string {
   const code = hostFor(repoOf(cwd), cwd);
@@ -191,9 +191,7 @@ export function openPull(cwd: string, { title, file, base = defaultBranch(cwd), 
 
 /** The commits a branch here has that another commit lacks, a line each. */
 const unpushed = (cwd: string, branch: string, than: string) =>
-  ask(["log", "--oneline", `${than}..refs/heads/${branch}`], cwd)
-    .split("\n")
-    .filter(Boolean);
+  askEach(["log", "--oneline", `${than}..refs/heads/${branch}`], cwd);
 
 export type Editing = {
   title?: string | undefined;
@@ -238,12 +236,7 @@ function notAsAsked(pull: Pull | undefined, tags: Tags, unseen: string[]): strin
 export function editPull(cwd: string, given: string | undefined, { title, file, base, draft, tags }: Editing): string {
   const { code, pull } = pullOf(cwd, given);
   const body = file === undefined ? undefined : splice(pull.body, sectionIn(cwd, file));
-  const edit: Edit = {
-    ...(title !== undefined && title !== pull.title ? { title } : {}),
-    ...(body !== undefined && body !== pull.body ? { body } : {}),
-    ...(base !== undefined && base !== pull.base ? { base } : {}),
-    ...(draft !== undefined && draft !== pull.draft ? { draft } : {}),
-  };
+  const edit: Edit = changed({ title, body, base, draft }, pull);
   const words: Record<keyof Edit, string> = {
     title: "its title",
     body: "its description",
@@ -260,10 +253,7 @@ export function editPull(cwd: string, given: string | undefined, { title, file, 
   const login = (name: string) => (name === "me" ? code.me() : name.replace(/^@/, ""));
   const people = ({ on, off }: Tags["reviewers"]) => ({ on: on.map(login), off: off.map(login) });
   const asked: Tags = { labels: tags.labels, reviewers: people(tags.reviewers), assignees: people(tags.assignees) };
-  let done: Tagged = { also: [], unseen: [] };
-  const refused = triedTo(() => {
-    done = code.tag(pull, asked);
-  });
+  const { got: done, refused } = attempt(() => code.tag(pull, asked));
   if (refused) throw new Refused(edited.length ? `${said([])}\nbut not the rest: ${refused.message}` : refused.message);
   const missed = notAsAsked(code.pull(pull.number), asked, done.unseen);
   if (missed.length) throw new Refused(`${pull.url}\nnot as asked, though the host took it: ${missed.join(", ")}`);
@@ -449,14 +439,14 @@ export function mergePull(
   // One refused may have gone in all the same, as when deleting its branch is what failed.
   const refused = triedTo(() => code.merge(pull, squash, !staying));
   const isUnanswered = !!refused && UNANSWERED.test(refused.message);
-  let after: Pull | undefined;
-  const unread = triedTo(() => {
-    after = code.pull(pull.number);
+  const { got: after, refused: unread } = attempt(() => {
+    let now = code.pull(pull.number);
     // The host may only have queued it, and may take a moment to say either.
-    for (let i = 0; i < 3 && (!refused || isUnanswered) && after?.state === "open"; i++) {
+    for (let i = 0; i < 3 && (!refused || isUnanswered) && now?.state === "open"; i++) {
       run("sleep", ["2"], cwd);
-      after = code.pull(pull.number);
+      now = code.pull(pull.number);
     }
+    return now;
   });
   if (unread || (isUnanswered && after?.state === "open"))
     throw new Refused(

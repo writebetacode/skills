@@ -39,12 +39,18 @@ const textEnd = (lines: string[], start: number, end: number): number => {
   return last;
 };
 
+/** The lines with others in place of a stretch, a blank one before what follows it. */
+const put = (lines: string[], start: number, end: number, others: string[]): string[] => [
+  ...lines.slice(0, start),
+  ...others,
+  ...(end < lines.length ? ["", ...lines.slice(end)] : []),
+];
+
 /** A new section, at the end of what agents write. */
 function appendSection(lines: string[], section: string[]): string[] {
   const mine = mineAt(lines);
   const gap = mine > 0 && !isBlank(lines[mine - 1]) ? [""] : [];
-  const rest = lines.slice(mine);
-  return [...lines.slice(0, mine), ...gap, ...section, ...(rest.length ? ["", ...rest] : [])];
+  return put(lines, mine, mine, [...gap, ...section]);
 }
 
 /** Whether a property holds a list, or is one that notes keep as a list. */
@@ -85,9 +91,7 @@ export function withLine(lines: string[], heading: string, line: string): string
   let end = at + 1;
   while (end < mine && (level(end) ?? Number.POSITIVE_INFINITY) > (level(at) ?? 0)) end++;
   const last = textEnd(lines, at + 1, end);
-  const rest = lines.slice(end);
-  const gap = last === at + 1 ? [""] : [];
-  return [...lines.slice(0, last), ...gap, line, ...(rest.length ? ["", ...rest] : [])];
+  return put(lines, last, end, last === at + 1 ? ["", line] : [line]);
 }
 
 /** A hub with a claim added to its "## Now", above any part of the user's own making there. */
@@ -97,7 +101,7 @@ export function withClaim(lines: string[], claim: string): string[] {
   const part = lines.findIndex((line, i) => i > at && i < end && !code[i] && /^#{3,} /.test(line));
   if (part < 0) return withLine(lines, "Now", claim);
   const last = textEnd(lines, at + 1, part);
-  return [...lines.slice(0, last), ...(last === at + 1 ? [""] : []), claim, "", ...lines.slice(part)];
+  return put(lines, last, part, last === at + 1 ? ["", claim] : [claim]);
 }
 
 /** A "## " section's heading and end, or nothing when agents have none of that name. */
@@ -156,8 +160,7 @@ export function withBlocks(lines: string[], heading: string, blocks: string[][])
 export function withSection(lines: string[], heading: string, body: string[]): string[] {
   const section = sectionAt(lines, heading);
   if (!section) return appendSection(lines, [`## ${heading}`, "", ...body]);
-  const rest = lines.slice(section.end);
-  return [...lines.slice(0, section.at + 1), "", ...body, ...(rest.length ? ["", ...rest] : [])];
+  return put(lines, section.at + 1, section.end, ["", ...body]);
 }
 
 /** The note with a text of its own at the end of a "## " section, unless the note says it already. */
@@ -165,9 +168,7 @@ export function withParagraph(lines: string[], heading: string, text: string): s
   if (lines.slice(0, mineAt(lines)).includes(text)) return lines;
   const section = sectionAt(lines, heading);
   if (!section) return appendSection(lines, [`## ${heading}`, "", text]);
-  const last = textEnd(lines, section.at + 1, section.end);
-  const rest = lines.slice(section.end);
-  return [...lines.slice(0, last), "", text, ...(rest.length ? ["", ...rest] : [])];
+  return put(lines, textEnd(lines, section.at + 1, section.end), section.end, ["", text]);
 }
 
 /** The note with a text before anything else it says, unless it's there. */
@@ -197,6 +198,5 @@ export function withFiles(lines: string[], files: string[]): string[] {
   const kept = lines.slice(section.at + 1, section.end).filter((line) => !isListed(line));
   const start = kept.findIndex((line) => !isBlank(line));
   const own = start < 0 ? [] : ["", ...kept.slice(start, textEnd(kept, start, kept.length))];
-  const rest = lines.slice(section.end);
-  return [...lines.slice(0, section.at + 1), ...own, ...list, ...(rest.length ? ["", ...rest] : [])];
+  return put(lines, section.at + 1, section.end, [...own, ...list]);
 }

@@ -8,7 +8,7 @@ import { addressed } from "./text.ts";
 
 /** A link as written, and the file it leads to, from the vault's root, or nothing. */
 export type Link = { to: string; file: string | undefined };
-export type Leads = {
+type Leads = {
   /** The file at a path from the vault's root. */
   at: (path: string) => string | undefined;
   /** The file a name leads to, a note before any other. */

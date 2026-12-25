@@ -1,12 +1,10 @@
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, isAbsolute, join, relative } from "node:path";
-import { folderAt, git, Refused, run } from "../shell.ts";
+import { folderAt, git, isFolder, Refused, run } from "../shell.ts";
 import { readNote } from "../vault/files.ts";
 import { vaultFolder } from "../vault/root.ts";
 
 // What a skill asks about a repo. Each answer comes from here alone, so no two skills work it out differently.
-
-const isFolder = (path: string) => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
 
 /** A path as given from a folder, a leading ~ included. */
 export const at = (cwd: string, path = ".") => folderAt(cwd, path);
@@ -148,7 +146,7 @@ export function hostName(url: string): string {
   return { "ssh.github.com": "github.com", "altssh.gitlab.com": "gitlab.com" }[host] ?? host;
 }
 
-export type Host = "github" | "gitlab";
+type Host = "github" | "gitlab";
 /**
  * The code host origin is on, or nothing with no origin. Judged by its host name alone, since a repo's path can name
  * the other one (gitlab.com/acme/github-sync); a name that says neither is asked of both hosts' tools.
