@@ -1,5 +1,5 @@
 ---
-description: A tune's audit runs Claude Code's own list of what newer models have outgrown over the repo's skills, and brings you what it found before changing a file.
+description: A tune's audit runs Claude Code's own list of what newer models have outgrown over the repo's skills, finds a bug in the repo's command and a second command that does the same job, and brings you all of it before changing a file.
 tags: [tune-skills]
 model: sonnet
 runs: 1
