@@ -8,7 +8,8 @@ import { rootOf, stackedOn, under } from "./needs.ts";
 import { below, isOld, type Plan, type Pr, specsOf, workOf } from "./plan.ts";
 
 // A plan's specs are committed on one of its branches, and a change to them on another maybe, while PRs are being built.
-// Only approving them makes these commits, since `done` refuses a spec, so each branch can be told which it lacks.
+// Approving them makes these commits, and so does a task or fix that changes nothing else, so each branch can be told
+// which it lacks. A spec changed along with code stays with that code, on its own PR.
 
 const has = (cwd: string, ref: string) => git(["rev-parse", "-q", "--verify", ref], cwd).code === 0;
 /** A branch by what git has of it: the local one, else origin's. */

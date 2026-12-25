@@ -26,7 +26,7 @@ Tightening keeps every behavior the original had, checked one by one. A tighteni
 
 The exception is a line newer models have outgrown, which goes and is named, so you can put it back. There are four kinds. "Double-check your work": they check it unasked, and being told to costs more and finds nothing new. "Write out your reasoning": they reason before they answer, and some decline to show it. "IMPORTANT" and "be extra careful": taken at their word, they make a model overdo that one rule. "Always hand this to the specialist": a hand-off nobody gave a reason for costs more than it finds. Keeping every behavior used to protect these lines too, so prompts came back shorter but as costly to run.
 
-A check stays when it names a failure the result wouldn't show, holds the work to written criteria, or guards something risky, and so does any line whose reason only its author knows. Those do what the model wouldn't do by itself.
+A check stays when it names a failure the result wouldn't show, holds the work to written criteria, or guards something risky, and so does any other line whose reason only its author knows. Those do what the model wouldn't do by itself.
 
 ## Skills, agents and subagents
 

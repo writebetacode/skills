@@ -54,9 +54,9 @@ Then how to see it: the test that showed the problem, cut to what matters, or th
 
 ## Every finding is proven
 
-The agent that finds a problem proves it, while it still has the code in mind. Where a test, repro or build would settle it, it runs one, in a throwaway copy holding the change's uncommitted work. Where none would, it traces each caller, input and path. A claim that only partly holds is narrowed to that part; one that doesn't hold, or was there before the change, is dropped.
+The agent that finds a problem proves it, while it still has the code in mind. Where a test, repro or build would settle it, it runs one, in a throwaway copy holding the change's uncommitted work. Where none would, it traces each caller, input and path. A claim that only partly holds is narrowed to that part; one that doesn't hold, or was there before the change, is dropped. One that holds sends it to the code's other states, since gaps like that rarely come alone.
 
-A second agent used to do this. The first judged drafts without proving them, keeping 20 of 22 at twice the tokens. The single reviewer that replaced it only reread its reasoning, and took its evidence as fitting. The next proved each finding, threw out 2 of 188 and narrowed 22, mostly by running something. Running a claim matters more than a second reader, who reads the same code again at a cost you no longer want, so one agent does both, told to run it, never just reread it.
+A second agent used to do this. The first judged drafts without proving them, keeping 20 of 22 at twice the tokens. The single reviewer that replaced it only reread its reasoning. The next proved each finding, threw out 2 of 188 and narrowed 22, mostly by running something. Running a claim matters more than a second reader, who costs a second read of the same code, so one agent does both.
 
 The drafter's wording stands: a second pass mostly reworded it.
 

@@ -248,6 +248,19 @@ function writeLine(plan: Plan, edit: (line: string) => string): void {
   });
 }
 
+/** Says which of a plan's specs a PR's commits took away or renamed, so no PR built on it waits for them. */
+export function markGone(plan: Plan, work: Work, top: string): void {
+  const gone = specsIn(plan, work).filter(({ path, copy, isGone }) => !copy && !isGone && !blob(top, "HEAD", path));
+  if (!gone.length) return;
+  const isGone = (entry: string) => gone.some(({ repo, path }) => ` ${entry}`.endsWith(` ${repo} ${path}`));
+  writeLine(plan, (line) =>
+    line
+      .split(", ")
+      .map((entry) => (isGone(entry) ? `${entry} (deleted)` : entry))
+      .join(", "),
+  );
+}
+
 /**
  * Refuses a PR whose plan's specs aren't where it's built: nothing is ever built without them. An older plan's later PRs
  * have them from the first one's branch, for their first commit to take in.

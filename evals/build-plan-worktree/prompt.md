@@ -1,5 +1,5 @@
 ---
-description: A plan built while the user has work of their own under way in the repo lands on the plan's branch, in a checkout of its own, and the user's branch and uncommitted change are left as they were.
+description: A plan built while the user has work of their own under way in the repo lands on the plan's branch, in a checkout of its own, a line of its spec the work makes untrue fixed with it, and the user's branch and uncommitted change are left as they were.
 tags: [build]
 model: sonnet
 runs: 1

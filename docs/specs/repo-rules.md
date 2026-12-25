@@ -18,7 +18,7 @@ Every agreed request goes through `plan` and then `build`, a tune of the skills 
 
 Each area has one spec in `docs/specs/`, written to `plan`'s spec rules: the intent behind the area, so someone new to it months from now can pick it up. That means what it is, why it exists, the choices behind it and why, and the promises it keeps. A spec holds no acceptance criteria, since those belong to tickets and change as the code does, and it stays a 10-minute read at most. `scripts/check.py` checks both here.
 
-A change to what a skill, agent, command or repo rule does updates its spec in the same commit, unless a plan wrote that spec already: then it's on the branch from the start. A spec left for later usually isn't updated, and `review` and `plan` hold new work to specs, so a drifted one misleads them.
+A change to what a skill, agent, command or repo rule does updates its spec in the same commit, unless a plan wrote that in already: then it's on the branch from the start. A spec found wrong while its plan is built is fixed there and then. A spec left for later usually isn't updated, and `review` and `plan` hold new work to specs, so a drifted one misleads them.
 
 ## Changes are proven by the evals
 

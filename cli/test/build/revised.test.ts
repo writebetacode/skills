@@ -302,3 +302,35 @@ test("a PR that waited for two merges starts once they've merged, though the pla
   assert.ok(existsSync(join(last, "one.py")) && existsSync(join(last, "two.py")));
   assert.equal(w.git(["log", "--format=%s", "origin/main..HEAD"], last), "docs: Specify cart");
 });
+
+const doing = (w: Shared, message: string, files: string[]) => {
+  const ran = w.wbc(["done", "--plan", "cart-extras", message, "--test", "true", ...credit, "--", ...files], w.one);
+  assert.equal(ran.status, 0, ran.stderr);
+};
+
+test("a task can change its plan's spec: with code it stays that PR's, and alone it reaches the plan's others", () => {
+  const w = twoBuilding();
+  w.write(spec, CART.replace("Free from 50.", "Free from 60."), w.one);
+  w.write("shop.py", "total = 2\n", w.one);
+  doing(w, "feat: Ship big orders free", [spec, "shop.py"]);
+  assert.match(w.specIn(w.one), /Free from 60\./);
+  assert.match(w.next("02-more").stdout, /PR 2 of 2, task 1 of 2/);
+  w.write(spec, `${w.read(join(w.one, spec))}\nShipped.\n`, w.one);
+  doing(w, "docs: Say what's shipped", [spec]);
+  const { status, stderr } = w.go("02-more");
+  assert.equal(status, 0, stderr);
+  assert.equal(w.specIn(w.two), `${CART}\nShipped.`);
+});
+
+test("a spec a task takes away isn't waited for by a PR that starts after it", () => {
+  const w = twoBuilding([cart({ needs: "none" }), second({ needs: "01" })]);
+  unbegun(w, "02-more", "feat/more");
+  w.git(["rm", "-q", spec], w.one);
+  w.write("docs/specs/basket.md", CART, w.one);
+  doing(w, "refactor: Call the cart a basket", [spec, "docs/specs/basket.md"]);
+  assert.match(w.read(join(w.folder, "status.md")), /^spec: approved .*docs\/specs\/cart\.md \(deleted\)$/m);
+  w.state("01-cart-extras", "committed");
+  const { status, stderr } = w.wbc(start());
+  assert.equal(status, 0, stderr);
+  assert.ok(existsSync(join(w.two, "docs/specs/basket.md")));
+});
