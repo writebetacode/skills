@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.25.1 — 2026-12-25
+
+**Your work stays safe, and tunes hunt bugs**
+[v0.25.0...v0.25.1](https://github.com/writebetacode/skills/compare/v0.25.0...v0.25.1)
+
+### Fixes
+
+- fix: Stop wbc losing work, and have every tune hunt its bugs ([4de39ab](https://github.com/writebetacode/skills/commit/4de39aba27c853dd622378ea4f5a0ed56e8e5651))
+
 ## 0.25.0 — 2026-12-24
 
 **Reviews that show what failed, safer branch cleanup**
