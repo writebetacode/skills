@@ -152,7 +152,7 @@ When a plan is shared between AI tools, `build` takes only the pull requests mea
 
 ### wbc:review
 
-Use it to review a pull request or merge request, or your own local changes, and hear only about problems worth raising. A fresh agent drafts the review from the change, its ticket and your specs, a second one tries to disprove each finding, and you go through what's left one at a time before anything posts. Once it's posted, ask it to reword or delete a comment of yours, reopen a thread, or take back your approval or request for changes.
+Use it to review a pull request or merge request, or your own local changes, and hear only about problems worth raising. One fresh agent reviews the change against its ticket and your specs, and proves each problem before you see it, usually by running a test. Each finding says how to see the problem for yourself and what happened, and you go through them one at a time before anything posts. Once it's posted, ask it to reword or delete a comment of yours, reopen a thread, or take back your approval or request for changes.
 
 To have it check repos that depend on this one, run `/wbc:setup`, or list them yourself in the repo's `CLAUDE.md` or `CLAUDE.local.md` (`plan` and `research` read the same list):
 
@@ -171,7 +171,7 @@ Use it when text is for people, so it reads like a warm teammate wrote it rather
 
 ### wbc:prompt-writer
 
-Use it to write or tighten a skill, agent, prompt or subagent brief so every line earns its place. It says what must hold and why, leaves the how to the model unless it would get it wrong, and never drops one of your rules when tightening.
+Use it to write or tighten a skill, agent, prompt or subagent brief so every line earns its place. It says what must hold and why, and leaves the how to the model unless it would get it wrong. Tightening keeps every one of your rules and drops only what newer models no longer need, like "double-check your work", naming each line so you can put it back.
 
 ### wbc:same-page
 

@@ -174,16 +174,15 @@ ${line("docs: Say how", docs)}
   assert.equal(w.read(file), `# Changelog\n\nAll of it.\n\n${section}`);
 });
 
-test("a first release links to its commits, and a theme is one line of 8 words at most", () => {
+test("a first release links to its commits, and a theme is one line, however many words it takes", () => {
   const w = shop(null);
-  for (const theme of ["", "one two three four five six seven eight nine", "two\nlines"])
-    assert.match(w.release("changelog", "0.1.0", theme), /^[12]: .*theme/);
+  for (const theme of ["", " ", "two\nlines"]) assert.match(w.release("changelog", "0.1.0", theme), /^[12]: .*theme/);
   assert.equal(existsSync(join(w.repo, "CHANGELOG.md")), false);
   w.branch("0.1.0");
-  w.release("changelog", "0.1.0", "A shop");
+  w.release("changelog", "0.1.0", "A shop that keeps your cart, and opens on Sundays too");
   assert.match(
     w.read(join(w.repo, "CHANGELOG.md")),
-    /\*\*A shop\*\*\n\[v0\.1\.0\]\(https:\/\/github\.com\/acme\/shop\/commits\/v0\.1\.0\)\n/,
+    /\*\*A shop that keeps your cart, and opens on Sundays too\*\*\n\[v0\.1\.0\]\(https:\/\/github\.com\/acme\/shop\/commits\/v0\.1\.0\)\n/,
   );
 });
 

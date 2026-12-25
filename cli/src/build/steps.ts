@@ -242,7 +242,7 @@ export const task = (at: Where, { number, text }: Task, leftover: string[]) =>
     "This task only, nothing of a later one:",
     "",
     "1. Each unticked criterion: a test failing for the reason it names; run it in a command of its own and see it fail; then the least code that passes. Never weaken a test.",
-    `2. Grep the repo for each name and behavior changed; fix each doc, spec, docstring and comment made untrue, but not history (changelogs, migrations)${at.plan.request ? "" : " or this plan's specs, which the code must match"}.`,
+    `2. Grep the repo for each name and behavior changed; fix each doc, spec${at.plan.request ? "" : " (this plan's too)"}, docstring and comment made untrue, but not history (changelogs, migrations).${at.plan.request ? "" : " Code that misses what a spec agreed → fix the code, never the spec."}`,
     "3. Run the command below, naming only this task's files: it runs this task's tests, commits, ticks the criteria and gives the next step. Never commit or tick by hand.",
     "",
     "`--test`: the narrowest command that runs the tests this task added or changed, one each; every criterion says `no new test` → `--no-test` instead. The full suite, the formatter, the linter and anything slower wait for the PR's end: never run here.",
@@ -262,7 +262,7 @@ export const review = (at: Where, others: Pr[]) =>
     heading(at, "every task done, not reviewed"),
     "",
     `1. \`review\` skill, in this session, local, from ${at.base}, held to ${at.plan.request ? `the request, word for word, and its criteria in ${join(at.plan.folder, "tasks", `${at.pr.id}.md`)}` : [...at.read, join(at.plan.folder, "tasks", `${at.pr.id}.md`)].join(", ")}.${others.length ? ` Other PRs' work, not missing: ${others.map(({ id, work }) => work?.title ?? id).join("; ")}.` : ""}`,
-    "2. Fix every finding, test first, but those marked `possibly withdraw:`, those you think wrong, and those only the user can settle (an approved spec or a criterion to change, a fact only they have): keep them for the stop's reply. No second review.",
+    "2. Fix every finding, test first, one in a spec included, but those marked `possibly withdraw:`, those you think wrong, and those only the user can settle (something they agreed to change, a fact only they have): keep them for the stop's reply. No second review.",
     "3. A slower run this repo's own rules ask for once a PR (evals, an end-to-end suite) → now, over the whole branch, fixing what it turns up, test first. They ask for none → on to 4.",
     "4. Findings kept or not, run a command below, which closes the review and gives the stop: fixes made → the first, naming only their files; none → the second.",
     "",
@@ -290,7 +290,7 @@ export function stop(at: Where, { next, others, left, mergeInto }: Then): string
   const told = [
     heading(at, "reviewed"),
     "",
-    `Stop here, for the user to look it over: push, open and merge nothing. Reply: each task, each criterion's test as \`path:line\`;${passed} files changed; the review's fixes; each finding left (\`possibly withdraw:\`, one you think wrong, or one for the user to settle), with why; a check this repo doesn't have.`,
+    `Stop here, for the user to look it over: push, open and merge nothing. Reply: each task, each criterion's test as \`path:line\`;${passed} files changed;${plan.request ? "" : " each of the plan's specs changed since it was approved, with why;"} the review's fixes; each finding left (\`possibly withdraw:\`, one you think wrong, or one for the user to settle), with why; its \`## Not checked\` lines; a check this repo doesn't have.`,
     others.length && !mergeInto
       ? `End with: "Look it over, then open ${toolsOf(others)} for the rest."`
       : `End with: "Look it over; say go to ${say}."`,

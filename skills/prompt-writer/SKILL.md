@@ -7,7 +7,7 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-Reply with only the prompt. A new file → only its path. A file changed, a rewrite included → its path, then each behavior the change alters, a line each (none → one line saying so). No lead-in, other summary, notes or caveats.
+Reply with only the prompt. A new file → only its path. A file changed, a rewrite included → its path, then each behavior the change alters, a line each (none → one line saying so). Either way, last: each line cut as outgrown (Tightening, below), a line each, so the user can put it back. No lead-in, other summary, notes or caveats.
 
 Each `.md` file you write or edit → `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`, fixed until clean.
 
@@ -30,6 +30,13 @@ Readers are LLMs that work out the how themselves. State what must hold and why;
 
 No skill or agent names a model: they run under several harnesses, each mapping plain words to its own models. A skill starting a subagent sizes it by the job in those words, since a lookup on the session's top model at its highest effort wastes credits: a lookup → "the smallest model available, at low effort"; drafting or checking → no model named, so it runs on the session's, "at medium effort". A harness that can't set them runs the subagent like the session. One whose reply the next step needs runs in the foreground.
 
-Tightening: keep every original behavior; check each.
+Tightening: keep every original behavior; check each. The one exception, cut and named, is what newer models have outgrown:
+
+- Checking its own work in general (`double-check your work`): it does so unasked, and told to, spends more and finds nothing new.
+- Reasoning written out (`think step by step`, `<reasoning>` tags): it reasons first anyway, and some models decline to show it.
+- Volume (`IMPORTANT`, `you MUST`, `be extra careful`): it overdoes that one rule. The rule stays, said plainly.
+- A hand-off to another agent with no reason given.
+
+Kept: a check that names a failure the result wouldn't show, one against written criteria, one before something risky, and any other line whose reason only its author knows.
 
 Skill → read [skill-file.md](skill-file.md). Agent → read [agent-file.md](agent-file.md).

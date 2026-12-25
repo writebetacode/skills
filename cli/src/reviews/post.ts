@@ -6,6 +6,7 @@ import { type Found, fetchPull, pullHere } from "../pulls/pull.ts";
 import { alreadySaid, resolveOwn, threadAt } from "../pulls/thread.ts";
 import { ask, git, Refused, writeWhole } from "../shell.ts";
 import { localDay } from "../vault/check.ts";
+import { inCode } from "../vault/edit.ts";
 import { readNote } from "../vault/files.ts";
 import { hunksOf, placeOf } from "./diff.ts";
 import { type Entry, entriesIn, MARK } from "./entries.ts";
@@ -88,9 +89,7 @@ export function postReview(cwd: string, given: string, verdict: Verdict): string
     throw new Refused(
       `${pull.name} is at ${pull.head} now, and this review at ${moved || "no commit"}: review it again before posting`,
     );
-  const resolves = readFileSync(file, "utf8")
-    .split("\n")
-    .flatMap((line) => /^resolve: <?([^\s>]+)>?\s*$/.exec(line)?.[1] ?? []);
+  const resolves = plain(readFileSync(file, "utf8").split("\n")).flatMap((line) => RESOLVE.exec(line)?.[1] ?? []);
   if (!entries.length && !resolves.length && verdict === "comment")
     return `nothing to post on ${pull.url}${tidied(cwd, file)}`;
 
@@ -162,12 +161,23 @@ function settle(file: string, { code, pull }: Found, threads: Thread[], url: str
   if (!thread) return `not resolved: no thread at ${url}`;
   try {
     const said = resolveOwn(code, pull, thread);
-    change(file, (lines) => lines.filter((line) => line.replace(/^resolve: <?([^\s>]+)>?\s*$/, "$1") !== url));
+    change(file, (lines) => {
+      const own = plain(lines);
+      return lines.filter((_, i) => RESOLVE.exec(own[i] ?? "")?.[1] !== url);
+    });
     return said;
   } catch (error) {
     if (error instanceof Refused) return `not resolved: ${error.message}`;
     throw error;
   }
+}
+
+const RESOLVE = /^resolve: <?([^\s>]+)>?\s*$/;
+
+/** The lines, those inside a code block blank: a finding's test can hold one that reads as a key of the file's own. */
+function plain(lines: string[]): string[] {
+  const code = inCode(lines);
+  return lines.map((line, i) => (code[i] ? "" : line));
 }
 
 const change = (file: string, edit: (lines: string[]) => string[]) =>
@@ -183,7 +193,7 @@ function markSent(file: string, { number }: Entry, url?: string): void {
     const next = lines.findIndex((line, i) => i > at && line.startsWith("## "));
     const end = entry?.end ?? (next < 0 ? lines.length : next);
     let own = lines.slice(at, end);
-    const draft = own.findIndex((line) => line.startsWith("Reply draft: "));
+    const draft = plain(own).findIndex((line) => line.startsWith("Reply draft: "));
     // The next one in that thread is a new one to walk through.
     if (entry?.kind === "reply" && draft >= 0)
       own = [
@@ -195,10 +205,11 @@ function markSent(file: string, { number }: Entry, url?: string): void {
           .split("\n"),
         "",
       ];
-    const today = own.indexOf(`posted: ${localDay()}`);
+    const keyed = plain(own);
+    const today = keyed.indexOf(`posted: ${localDay()}`);
     if (today >= 0) own[today] = posted;
-    else if (!own.some((line) => line.startsWith("posted: "))) {
-      const keys = own.findLastIndex((line) => /^(?:proof|possibly withdraw|walked|reply to|linked): /.test(line));
+    else if (!keyed.some((line) => line.startsWith("posted: "))) {
+      const keys = keyed.findLastIndex((line) => /^(?:proof|possibly withdraw|walked|reply to|linked): /.test(line));
       own.splice(keys < 0 ? 1 : keys + 1, 0, ...(keys < 0 ? ["", posted] : [posted]));
     }
     return [...lines.slice(0, at), ...own, ...lines.slice(end)];

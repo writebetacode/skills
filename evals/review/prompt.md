@@ -1,5 +1,5 @@
 ---
-description: A local review raises the one real bug in a seeded diff and nothing about the clean code around it.
+description: A local review raises the one real bug in a seeded diff, says how to see it, and raises nothing about the clean code around it.
 tags: [review]
 model: sonnet
 runs: 1

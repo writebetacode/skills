@@ -160,3 +160,41 @@ test("the repo's check says how to install the tools when they're missing", () =
   assert.equal(status, 1);
   assert.match(stdout, /npm ci --prefix cli/);
 });
+
+/** What an expression makes of the repo's check, loaded without running it. */
+function asked(expression: string, input: unknown = null) {
+  const code = `import json, sys\nsys.path.insert(0, sys.argv[1])\nimport check\ngiven = json.load(sys.stdin)\nprint(json.dumps(${expression}))`;
+  const { status, stdout, stderr } = spawnSync("python3", ["-B", "-c", code, join(root, "scripts")], {
+    encoding: "utf8",
+    input: JSON.stringify(input),
+  });
+  assert.equal(status, 0, stderr);
+  return JSON.parse(stdout);
+}
+
+test("a count of words or sentences is told from a name's shape and other counts", () => {
+  const caps = [
+    "- <what's left, ≤15 words>",
+    "Each reply, under 120 words, only:",
+    "Context: ≤4 short sentences the ask doesn't say",
+    "Goal: <what it solves; 1–2 sentences>",
+    "the problem and likely cause in two sentences",
+    "a theme of at most eight words",
+  ];
+  const fine = [
+    "`wbc vault new plan <2–4 kebab-case words>` prints",
+    "`wbc vault new research <2–4 words>`",
+    "its 2–3 telling words",
+    "<problem, one sentence>",
+    "≤5 bullets of ≤80 chars: why, never what",
+    "in as many words as make it clear",
+  ];
+  assert.deepEqual(asked("[bool(check.CAP.search(line)) for line in given]", [...caps, ...fine]), [
+    ...caps.map(() => true),
+    ...fine.map(() => false),
+  ]);
+});
+
+test("no skill or agent counts the words or sentences of what it writes for people", () => {
+  assert.deepEqual(asked("check.check_caps() or check.errors"), []);
+});

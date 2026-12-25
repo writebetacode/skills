@@ -87,7 +87,7 @@ test("at the review its fixes are committed, or none were needed, and either way
 
   const clean = building({ tasks: ticked() });
   const before = clean.head();
-  assert.match(clean.wbc(["done", "--no-changes"]).stdout, /Stop here/);
+  assert.match(clean.wbc(["done", "--no-changes"]).stdout, /Stop here.*each finding left.*its `## Not checked` lines/s);
   assert.match(clean.status(), /01-cart-extras: committed/);
   assert.equal(clean.head(), before);
 });

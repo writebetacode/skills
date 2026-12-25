@@ -9,7 +9,7 @@ Feature (`feat`):
 ```
 ## Description
 
-<≤3 sentences: what it adds, for whom>
+<in short: what it adds, for whom>
 
 ## Why
 
@@ -25,7 +25,7 @@ Bug (`fix`):
 ```
 ## Description
 
-<≤3 sentences: what goes wrong, for whom>
+<in short: what goes wrong, for whom>
 
 ## Steps to reproduce
 

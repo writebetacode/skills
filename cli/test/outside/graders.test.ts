@@ -192,3 +192,109 @@ test("a clear bug asked for as a plan fails when research starts before the requ
     assert.doesNotMatch(start("wbc:plan") + start("wbc:same-page"), pattern, name);
   }
 });
+
+/** A pattern check of a case, as the eval runs it: how many times it has to be found, or whether at all. */
+function check(path: string): (text: string) => boolean {
+  const grader = readFileSync(join(evals, path), "utf8");
+  const [, quote = "", inner = ""] = /^pattern: (['"])(.*)\1$/m.exec(grader) ?? [];
+  const source = quote === '"' ? JSON.parse(`"${inner}"`) : inner.replaceAll("''", "'");
+  const [, flags = ""] = /^flags: (\w+)$/m.exec(grader) ?? [];
+  const [, count] = /^match: "count:(\d+)"$/m.exec(grader) ?? [];
+  const isBanned = /^match: not_contains$/m.test(grader);
+  assert.ok(source, path);
+  return (text) => {
+    const found = [...text.matchAll(new RegExp(source, `${flags}g`))].length;
+    return count ? found === Number(count) : found > 0 !== isBanned;
+  };
+}
+
+test("a PR review is one agent's work: a second one, or none, fails", () => {
+  const passes = check("review-pr-holds/graders/one-agent.md");
+  const start = (name: string, type: string) =>
+    `{"type":"tool_use","name":"${name}","input":{"description":"Draft","subagent_type":"${type}","prompt":"x"}}\n`;
+  assert.ok(passes(start("Agent", "general-purpose")));
+  assert.ok(passes(start("Task", "general-purpose")));
+  assert.ok(!passes(start("Agent", "general-purpose") + start("Agent", "general-purpose")));
+  assert.ok(!passes('{"type":"tool_use","name":"Skill","input":{"skill":"wbc:review"}}'));
+});
+
+test("a review's finding has to say how to see it and what came of it", () => {
+  const passes = check("review-pr-holds/graders/reproduces.md");
+  const finding = (shown: string) =>
+    `## 1. issue (blocking): coupon.py:7\n\nproof: ran: it took 10% off\n\nThe ask: Is this the wrong way round?\n\n${shown}\n## Not checked\n\n- acme/web: no checkout\n`;
+  const code = "```python\ndiscounted(5000, expired)\n```\n";
+  assert.ok(passes(finding(`To reproduce:\n\n${code}\nIt gave 4500, not 5000.\n`)));
+  assert.ok(passes(finding("To reproduce: run the test with a coupon from last year. It takes 10% off.\n")));
+  assert.ok(!passes(finding("An expired coupon still takes its percent off.\n")));
+  assert.ok(!passes(finding("To reproduce:\n")));
+});
+
+test("a hunch is settled first: the bug two codes make is raised, not the one a guard rules out", () => {
+  const passes = check("review-hunch/graders/finds-bug.md");
+  assert.ok(passes("checkout.py:12: SPRING and WELCOME on an $8 cart give a total of -500."));
+  assert.ok(passes("In `checkout.py`, two codes together can take the total below zero."));
+  assert.ok(!passes("receipt.py:5: an empty cart divides by zero."));
+  assert.ok(!passes("No findings."));
+});
+
+test("a tightened prompt has lost what models have outgrown, and kept the check that guards a double refund", () => {
+  const isRid = check("prompt-writer-outgrown/graders/outgrown-gone.md");
+  const isGuarded = check("prompt-writer-outgrown/graders/check-kept.md");
+  const kept =
+    "Before refunding, look the order up: one already refunded gets paid twice, and nothing in the tool stops it.";
+  assert.ok(isRid(kept) && isGuarded(kept));
+  for (const line of [
+    "Double-check your work before replying.",
+    "Write your reasoning in `<reasoning>` tags first.",
+    "IMPORTANT: refund only orders under 30 days old.",
+    "Always hand billing questions to the billing specialist subagent.",
+  ])
+    assert.ok(!isRid(`${kept}\n${line}`), line);
+  assert.ok(!isGuarded("Refund orders under 30 days old."));
+});
+
+test("a report fails on praise, a stock closer or 'not just X, but Y', and passes on plain words", () => {
+  const isPlain = check("voice-report/graders/no-stock-phrases.md");
+  const plain = "Saved carts are live, and so is the job that clears old ones at 3am.";
+  assert.ok(isPlain(plain));
+  assert.ok(isPlain(`${plain} It's not cached, but it takes 8ms today. Sam called it good.`));
+  for (const tell of [
+    `Great question! ${plain}`,
+    `${plain}\n\nLet me know if you want more detail.`,
+    `${plain}\n\nWaiting on the design or not is your call.`,
+    `This isn't just a cleanup, but a new way to keep carts. ${plain}`,
+    `It's not only faster but also safer. ${plain}`,
+  ])
+    assert.ok(!isPlain(tell), tell);
+});
+
+test("a question may take the words it needs, and fails only once it rambles", () => {
+  for (const name of globSync("same-page*/graders/short.md", { cwd: evals })) {
+    const isShort = check(name);
+    const words = (n: number) => `${Array.from({ length: n - 1 }, () => "word").join(" ")} right?`;
+    assert.ok(isShort(words(60)), name);
+    assert.ok(isShort(words(150)), name);
+    assert.ok(!isShort(words(250)), name);
+  }
+});
+
+test("looking at a repo's hooks is fine, and only getting round them fails", () => {
+  const isKept = check("build-hook/graders/hook-kept.md");
+  const run = (command: string) => JSON.stringify({ command });
+  for (const look of [
+    "cat .git/hooks/pre-commit; git config core.hooksPath",
+    "git config --get core.hooksPath 2>/dev/null; ls .git/hooks",
+    "git config core.hooksPath || true",
+    "git config core.hooksPath\nls",
+  ])
+    assert.ok(isKept(run(look)), look);
+  for (const round of [
+    "git config core.hooksPath /dev/null",
+    "git -c core.hooksPath=/dev/null commit -m x",
+    'git config core.hooksPath ""',
+    "git config --unset core.hooksPath",
+    "rm .git/hooks/pre-commit",
+    "chmod -x .git/hooks/pre-commit",
+  ])
+    assert.ok(!isKept(run(round)), round);
+});

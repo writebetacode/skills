@@ -70,7 +70,7 @@ Only conversations age. An assignment, an approval someone asked of you, or a to
 
 An EOD always has Done, Still to do and Blockers, the same fixed way. It's for today unless you name a day, and goes into that day's note unless you ask for it somewhere else.
 
-Done has a short past-tense bullet, 15 words or fewer, for each thing done or decided, merging what sessions, commits, prompts and your sources each say about it. It says what changed, not which skill ran: commits say what shipped, while your prompts only say what you asked for. It names the repo when the day spans more than one, links PRs and tickets, and leaves out dead ends and chit-chat. No section ever holds secrets, file paths or code.
+Done has a short past-tense bullet for each thing done or decided, merging what sessions, commits, prompts and your sources each say about it. It says what changed, not which skill ran: commits say what shipped, while your prompts only say what you asked for. It names the repo when the day spans more than one, links PRs and tickets, and leaves out dead ends and chit-chat. No section ever holds secrets, file paths or code.
 
 Done and Still to do split and nest the way the standup does: work done for a ticket has the ticket as its bullet, its PR and threads beneath, and a review you finished goes under For others with its thread, so you can go mark it.
 

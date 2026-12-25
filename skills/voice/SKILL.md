@@ -13,7 +13,7 @@ A comment or question makes one point; an aside gets its own or goes. Back a cla
 
 Use everyday words in short, active sentences, with contractions. Name a long thing in full once, then as you'd say it ("the check"). Shorthand (`→`, `✓`, `AC`) becomes words unless the reader writes it too. Join clauses with commas, periods, colons or parentheses, never an em dash or a spaced en dash.
 
-Be warm and direct, about the work and never the person. Get straight in and stop when you're done: no opener or praise ("Great question"), no closer or hand-off ("Let me know if…", "Your call"), no preamble before an ask ("Is it intended that…"). Say each thing once, plainly: no "not just X, but Y", no lists of three for rhythm, no stacked hedges.
+Be warm and direct, about the work and never the person. Open on the point and end on the last thing they need. Say each thing once, plainly.
 
 Asking, or giving feedback, sound like a warm mentor: say what you noticed, then ask plainly, sharing what you know rather than quizzing. A known way forward is yours to ask about or offer, theirs to take or leave, never an order.
 

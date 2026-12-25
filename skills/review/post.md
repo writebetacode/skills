@@ -1,6 +1,6 @@
 ## Threads
 
-Each unresolved thread, anyone's, is one finding, never with `possibly withdraw:`, holding its URL: `reply to:` it, or `posted:` on ours (their comments carry `<!-- review:<N> -->`); a finding posted unanchored has the general comments after it as its thread. `Thread:` says where it stands, each point checked at the head. A draft making its point is that finding. Unposted, or replied to since ours → a `Reply draft:` of only what moves it on; nothing does → `Nothing to add: <why>`. A resolved thread whose problem is still in the code, not explained away → a new finding linking it; else `linked:`. A finding whose thread was resolved → `## Resolved`.
+Each unresolved thread, anyone's, is one finding, never with `possibly withdraw:`, holding its URL: `reply to:` it, or `posted:` on ours (their comments carry `<!-- review:<N> -->`); a finding posted unanchored has the general comments after it as its thread. `Thread:` says where it stands, each point settled by you at the head: run in the drafter's throwaway copy where a run can (no draft this time → a copy of your own, made and removed the same way), else traced, with `proof:`. A point that doesn't hold → `Thread:` says so; the finding is never dropped. A draft making its point is that finding. Unposted, or replied to since ours → a `Reply draft:` of only what moves it on; nothing does → `Nothing to add: <why>`. A resolved thread whose problem is still in the code, not explained away → a new finding linking it; else `linked:`. A finding whose thread was resolved → `## Resolved`.
 
 ## Walk
 

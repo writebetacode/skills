@@ -18,7 +18,7 @@ Every agreed request goes through `plan` and then `build`, a tune of the skills 
 
 Each area has one spec in `docs/specs/`, written to `plan`'s spec rules: the intent behind the area, so someone new to it months from now can pick it up. That means what it is, why it exists, the choices behind it and why, and the promises it keeps. A spec holds no acceptance criteria, since those belong to tickets and change as the code does, and it stays a 10-minute read at most. `scripts/check.py` checks both here.
 
-A change to what a skill, agent, command or repo rule does updates its spec in the same commit, unless a plan wrote that spec already: then it's on the branch from the start. A spec left for later usually isn't updated, and `review` and `plan` hold new work to specs, so a drifted one misleads them.
+A change to what a skill, agent, command or repo rule does updates its spec in the same commit, unless a plan wrote that in already: then it's on the branch from the start. A spec found wrong while its plan is built is fixed there and then. A spec left for later usually isn't updated, and `review` and `plan` hold new work to specs, so a drifted one misleads them.
 
 ## Changes are proven by the evals
 
@@ -32,7 +32,7 @@ Every case runs on Sonnet at medium effort, the least you'd run these skills on.
 
 ## Writing here
 
-Text an agent reads follows `prompt-writer`; text people read follows `voice`. Each fact lives in one place, except a rule every skill needs, which is either one command they all run or an identical line in each skill that `scripts/check.py` checks word for word. The one other exception is the line on how a report reads that `wbc` says where work ends, for the reason the `voice` spec gives. Ideas for new skills or features go to `docs/proposed-improvements.md` with your verdict, and one you've rejected is never proposed again.
+Text an agent reads follows `prompt-writer`; text people read follows `voice`. No skill puts a count of words or sentences on what it writes for you, for the reason the `voice` spec gives, and `scripts/check.py` fails one that does, since caps creep back in one at a time. Each fact lives in one place, except a rule every skill needs, which is either one command they all run or an identical line in each skill that `scripts/check.py` checks word for word. The one other exception is the line on how a report reads that `wbc` says where work ends, for the reason the `voice` spec gives. Ideas for new skills or features go to `docs/proposed-improvements.md` with your verdict, and one you've rejected is never proposed again.
 
 A step that comes out the same every time is a `wbc` command the skill runs, never prose the model carries out; a step that's partly judgment splits, the command doing the rest. Prose steps came out a little differently each run and on each model, and the slips were silent: an empty release, a dropped co-author.
 

@@ -82,20 +82,6 @@ test("a spec the plan deleted is still its own: brought up to date, watched for 
   assert.equal(code, 0, stderr);
   assert.doesNotMatch(stdout, /gone\.md/);
   assert.equal(existsSync(join(tree, "new.py")), true);
-  w.write("docs/specs/gone.md", "# Back\n", tree);
-  const done = [
-    "done",
-    "--plan",
-    "cart-extras",
-    "--task",
-    "1",
-    "feat: Ship it",
-    ...credit,
-    "--no-test",
-    "--",
-    "docs/specs/gone.md",
-  ];
-  assert.match(w.wbc(done, tree).stderr, /gone\.md.*agreed/s);
 });
 
 test("the same change made there by someone else stops nothing", () => {
@@ -121,7 +107,7 @@ test("a change to a spec that nobody approved is kept, and stops the start", () 
   assert.equal(w.read(join(w.repo, "docs/specs/cart.md")), "# Cart\n\nThe user's.\n");
 });
 
-test("a task's commit can't change a spec the plan agreed", () => {
+test("a task's commit takes a change to the plan's spec only when it's named", () => {
   const w = world();
   const { approve, tree } = drafted(w);
   approve();
@@ -133,9 +119,9 @@ test("a task's commit can't change a spec the plan agreed", () => {
       ["done", "--plan", "cart-extras", "--task", "1", "feat: Ship it", ...credit, "--no-test", "--", ...files],
       tree,
     );
-  assert.match(done("shop.py", "docs/specs/cart.md").stderr, /docs\/specs\/cart\.md.*agreed.*`plan` skill/s);
-  assert.match(w.wbc(["next"]).stdout, /carry it on, don't redo it: docs\/specs\/cart\.md, shop\.py/);
-  assert.equal(done("shop.py").status, 0);
+  const { status, stdout, stderr } = done("shop.py");
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /Still uncommitted: docs\/specs\/cart\.md/);
   assert.equal(w.git(["show", "--name-only", "--format=", "HEAD"], tree), "shop.py");
 });
 

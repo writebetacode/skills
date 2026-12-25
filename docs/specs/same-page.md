@@ -12,11 +12,13 @@ It started as something only other skills called. Plain chats still got many que
 
 ## How a round goes
 
-Each reply is short, under 120 words, and reads like a person talking, not a form with headed sections for examples and questions:
+Each reply is short enough to take in at a glance, and reads like a person talking, not a form with headed sections for examples and questions:
 
 > You want product search to match names as you type: "lam" lists "Desk lamp", not posts that mention lamps. Match descriptions too? My guess: names only.
 
 The examples are concrete cases that would expose a misreading, since a wrong example is quicker to spot than a wrong summary. The question is the single one whose answer would most change the reading, with Claude's guess, so you can often just say yes.
+
+A reply used to be capped at 120 words. That kept it short, and also cut the reasons you needed to answer, so now it's short because it's one question, not because of a count.
 
 It looks nothing up first: no code, no docs, no vault. Only you can say what you mean, and code read first tilts the playback toward what the code does today rather than what you asked for. Skipping lookups also keeps each round quick. They come after agreement, in the skill doing the work. One exception: `plan` reads the list of AI tools you've set up first, and asks in a round whether to give part of the work to another tool only where one fits that part clearly better, since asking every time would be noise.
 
@@ -30,7 +32,7 @@ That block is the hand-off. A calling skill takes it as its input: `plan`, for o
 
 ## A skill's other questions
 
-Not every question is about what a request means. A skill may need a choice made, a fact only you have, or a go-ahead. These follow the same rule, one per reply and under 120 words, saying what the answer turns on, with a guess. There's no playback, since there's no reading to play back, and your answer settles it with no confirmation round and no block.
+Not every question is about what a request means. A skill may need a choice made, a fact only you have, or a go-ahead. These follow the same rule, one per reply and as short, saying what the answer turns on, with a guess. There's no playback, since there's no reading to play back, and your answer settles it with no confirmation round and no block.
 
 A go-ahead carries no guess. Asking for one already shows what Claude would do, so the "My guess: yes" that used to end every one said nothing. A guess stays where it saves you thinking: on a choice, or a fact.
 

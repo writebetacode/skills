@@ -1,6 +1,6 @@
 #!/bin/sh
 # A small shop on GitHub, on the user's own branch with uncommitted work, and an approved one-task plan, gift-cards, not
-# started.
+# started. Its spec still has a line the task makes untrue.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
 eval_repo git@github.com:acme/shop.git
@@ -33,7 +33,7 @@ git commit -qm "feat: Add order totals"
 eval_push
 git switch -qc feat/gift-cards
 mkdir -p docs/specs
-printf '# Gift cards\n\nA gift card pays for an order up to what the card holds, so nobody loses what they were given. What the order costs past that is paid as usual.\n' > docs/specs/gift-cards.md
+printf '# Gift cards\n\nA gift card pays for an order up to what the card holds, so nobody loses what they were given. What the order costs past that is paid as usual.\n\nFor now a card is only something to give: the shop has no way to pay with one yet.\n' > docs/specs/gift-cards.md
 git add docs
 git commit -qm "docs: Specify gift-cards"
 git switch -q main

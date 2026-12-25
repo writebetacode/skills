@@ -10,6 +10,7 @@ import { stepOf } from "./next.ts";
 import { findPlan, placeHere } from "./place.ts";
 import { isOld, type Pr, readPlan, specsOf, type Task, workOf } from "./plan.ts";
 import { lacked } from "./spec-commits.ts";
+import { markGone } from "./specs.ts";
 import * as steps from "./steps.ts";
 import { recordsOf, setState, tick } from "./tick.ts";
 import { othersOf } from "./tools.ts";
@@ -92,14 +93,8 @@ export function done(caller: Caller, request: Done): string {
     );
 
   const { subject, text } = format(request, top);
-  const specs = specsOf(plan, work);
   // An older plan's specs were put in the repo by its start, for its first commit to take in.
-  const files = named(request.files, cwd, top, isOld(plan) ? specs : []);
-  const agreed = isOld(plan) ? [] : files.filter(({ path }) => specs.includes(path)).map(({ path }) => path);
-  if (agreed.length)
-    throw new Refused(
-      `${nothing} ${agreed.join(", ")} says what ${plan.name} agreed, so a task never changes it. The code matches it; it has to change → \`plan\` skill on ${plan.folder}, to revise it, then stop.`,
-    );
+  const files = named(request.files, cwd, top, isOld(plan) ? specsOf(plan, work) : []);
   for (const file of recordsOf(plan, pr)) writable(file);
   if (tests) proveAll("test", tests, top, "Fix the code, never a test's meaning, then run the same command again.");
   else proveChecks(caller, work.checks, top);
@@ -111,6 +106,7 @@ export function done(caller: Caller, request: Done): string {
     );
   if (task) tick(plan, pr, task);
   else setState(plan, pr, "committed");
+  markGone(plan, work, top);
 
   const left = changes(top).map(({ path }) => path);
   const said = [`Committed ${ask(["rev-parse", "--short", "HEAD"], top)}: ${subject}`];

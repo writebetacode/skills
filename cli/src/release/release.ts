@@ -138,9 +138,7 @@ export function nextSaid(cwd: string, asked?: string): string {
 /** Writes the release's section of the changelog, above the newest there; the theme is all of it that isn't git's. */
 export function writeChangelog(cwd: string, given: string, theme: string): string {
   const own = versionIn(given);
-  const words = theme.trim().split(/\s+/).filter(Boolean).length;
-  if (!words || words > 8 || theme.includes("\n"))
-    throw new UsageError(`a release's theme is one line of 1 to 8 words, and this has ${words}`);
+  if (!theme.trim() || theme.includes("\n")) throw new UsageError("a release's theme is one line, and not empty");
   const file = join(ask(["rev-parse", "--show-toplevel"], cwd), FILE);
   const now = existsSync(file) ? readFileSync(file, "utf8") : "# Changelog\n";
   const isSection = (line: string, version: string) => line.split(" ", 2).join(" ") === `## ${version}`;

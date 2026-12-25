@@ -26,7 +26,7 @@ The commits come from the remote's default branch, fetched with its tags, not fr
 
 ## The changelog
 
-Each release gets a section at the top of the changelog. It holds the version and date, a bold theme of at most eight words, a link comparing it with the last release (or to its commits, for a first release), and each commit's subject, linked to the commit, under Breaking, Features, Fixes or Other. Merges and earlier release commits are left out.
+Each release gets a section at the top of the changelog. It holds the version and date, a short bold theme, a link comparing it with the last release (or to its commits, for a first release), and each commit's subject, linked to the commit, under Breaking, Features, Fixes or Other. Merges and earlier release commits are left out.
 
 Subjects go in word for word, because reworded lines lost their `feat!:` or `fix:` prefix. The changelog is linted once written, so a repo that lints its Markdown needs no fix-up after each release. Changelogs in other shapes, like Keep a Changelog with its Unreleased section, aren't supported, since nothing released this way used one.
 
