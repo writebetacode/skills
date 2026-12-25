@@ -496,6 +496,30 @@ test("merged work whose lines all moved to another file still counts, until they
   assert.equal(prunedAfter("a = 1\n", `a = 1\n${own}`, ...since, gone), KEPT);
 });
 
+test("rebasing a branch far behind doesn't try each of its commits on every version of a busy file", () => {
+  const w = world();
+  const price = (n: number) => `price = ${n}\n`;
+  w.write("shop.py", price(1));
+  w.commit("chore: Start");
+  w.git(["push", "-q", "origin", "main"]);
+  w.git(["switch", "-qc", "feat/a"]);
+  for (const n of [11, 12, 13, 14]) {
+    w.write("shop.py", price(n));
+    w.commit(`feat: Charge ${n}`);
+  }
+  w.git(["switch", "-qc", "feat/other", "main"]);
+  w.write("other.py", "one = 1\n");
+  w.commit("feat: Add another");
+  land(w, "feat/other", "--squash");
+  later(w, "feat/other", ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => edit(w, "shop.py", price(n))));
+  w.git(["switch", "-q", "feat/a"]);
+  const trace = join(w.top, "trace");
+  w.env.GIT_TRACE = trace;
+  assert.match(branch(w, ["rebase", "main"]), /^1: .*stopped on a conflict rebasing onto origin\/main/s);
+  const tried = readFileSync(trace, "utf8").match(/built-in: git merge-tree/g) ?? [];
+  assert.ok(tried.length <= 5, `${tried.length} merges tried, for 4 commits and one last look`);
+});
+
 test("a rebase that stops on a conflict stays in progress and says how to go on", () => {
   const w = world();
   w.git(["switch", "-qc", "feat/a"]);

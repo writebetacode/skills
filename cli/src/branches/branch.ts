@@ -1,7 +1,7 @@
 import { dirname, join } from "node:path";
 import { defaultBranch, hasBranch, mainCheckout, originOf } from "../repo/repo.ts";
 import { ask, changes, git, quote, type Ran, Refused, runCheck, same } from "../shell.ts";
-import { literal, namesSince, wasTakenOut } from "./taken-out.ts";
+import { literal, mayHave, namesSince, wasTakenOut } from "./taken-out.ts";
 
 /**
  * git, for a command that reads the remote: two sessions fetching at once can trip over each other's lock on a branch's
@@ -201,6 +201,7 @@ export function alreadyIn(cwd: string, onto: string): (commit: string) => boolea
   // From the top, since git merge-tree names files from the folder it runs in and git diff from the top. A bare repo has
   // none to go up to.
   const top = join(cwd, ask(["rev-parse", "--show-cdup"], cwd));
+  const could = mayHave(top, onto);
   return (commit) => {
     const now = brings(top, onto, commit);
     if (now !== undefined) return !now;
@@ -208,6 +209,7 @@ export function alreadyIn(cwd: string, onto: string): (commit: string) => boolea
     if (!from) return false;
     const paths = namesIn(ask(["diff", "--name-only", "-z", "--no-renames", from, commit], top));
     const names = namesSince(top, from, onto, paths);
+    if (!could(from, commit, names)) return false;
     const log = ["log", "--first-parent", "--format=%H", `${from}..${onto}`, "--", ...names.map(literal)];
     for (const version of ask(log, top).split("\n").filter(Boolean)) {
       const then = brings(top, version, commit);

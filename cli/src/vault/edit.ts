@@ -116,6 +116,9 @@ export function sectionAt(lines: string[], heading: string): { at: number; end: 
   return { at, end };
 }
 
+/** What the user wrote in a note, under "## My notes": each line that isn't blank. */
+export const mineIn = (lines: string[]): string[] => lines.slice(mineAt(lines) + 1).filter((line) => !isBlank(line));
+
 /** The "### " blocks of a text, each without its blank lines at the end; nothing when it isn't only those. */
 export function blocksOf(text: string): string[][] | undefined {
   const lines = text.split("\n");
