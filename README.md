@@ -171,7 +171,7 @@ Use it when text is for people, so it reads like a warm teammate wrote it rather
 
 ### wbc:prompt-writer
 
-Use it to write or tighten a skill, agent, prompt or subagent brief so every line earns its place. It says what must hold and why, leaves the how to the model unless it would get it wrong, and never drops one of your rules when tightening.
+Use it to write or tighten a skill, agent, prompt or subagent brief so every line earns its place. It says what must hold and why, and leaves the how to the model unless it would get it wrong. Tightening keeps every one of your rules and drops only what newer models no longer need, like "double-check your work", naming each line so you can put it back.
 
 ### wbc:same-page
 

@@ -200,10 +200,11 @@ function check(path: string): (text: string) => boolean {
   const source = quote === '"' ? JSON.parse(`"${inner}"`) : inner.replaceAll("''", "'");
   const [, flags = ""] = /^flags: (\w+)$/m.exec(grader) ?? [];
   const [, count] = /^match: "count:(\d+)"$/m.exec(grader) ?? [];
+  const isBanned = /^match: not_contains$/m.test(grader);
   assert.ok(source, path);
   return (text) => {
     const found = [...text.matchAll(new RegExp(source, `${flags}g`))].length;
-    return count ? found === Number(count) : found > 0;
+    return count ? found === Number(count) : found > 0 !== isBanned;
   };
 }
 
@@ -234,4 +235,20 @@ test("a hunch is settled first: the bug two codes make is raised, not the one a 
   assert.ok(passes("In `checkout.py`, two codes together can take the total below zero."));
   assert.ok(!passes("receipt.py:5: an empty cart divides by zero."));
   assert.ok(!passes("No findings."));
+});
+
+test("a tightened prompt has lost what models have outgrown, and kept the check that guards a double refund", () => {
+  const isRid = check("prompt-writer-outgrown/graders/outgrown-gone.md");
+  const isGuarded = check("prompt-writer-outgrown/graders/check-kept.md");
+  const kept =
+    "Before refunding, look the order up: one already refunded gets paid twice, and nothing in the tool stops it.";
+  assert.ok(isRid(kept) && isGuarded(kept));
+  for (const line of [
+    "Double-check your work before replying.",
+    "Write your reasoning in `<reasoning>` tags first.",
+    "IMPORTANT: refund only orders under 30 days old.",
+    "Always hand billing questions to the billing specialist subagent.",
+  ])
+    assert.ok(!isRid(`${kept}\n${line}`), line);
+  assert.ok(!isGuarded("Refund orders under 30 days old."));
 });
