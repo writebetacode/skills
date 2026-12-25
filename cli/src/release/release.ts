@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { join, normalize, relative } from "node:path";
 import { reach } from "../branches/branch.ts";
 import { hostFor, pageOf, repoOf } from "../hosts/pick.ts";
 import type { CodeHost } from "../hosts/types.ts";
@@ -35,30 +35,59 @@ export function releaseHost(cwd: string): CodeHost {
   return host;
 }
 
-/** Origin's default branch as it is there now, its tags along. */
+/** Origin's default branch as it is there now, its tags along, one moved there since moved here too. */
 function fetched(cwd: string): { main: string; head: string } {
   const main = defaultBranch(cwd);
-  if (reach(["fetch", "--quiet", "--tags", "origin", main], cwd).code)
-    throw new Refused(`couldn't fetch ${main} from origin`);
+  const { code, err } = reach(["fetch", "--quiet", "--force", "--tags", "origin", main], cwd);
+  if (code) throw new Refused(`couldn't fetch ${main} from origin: ${err.trim()}`);
   return { main, head: `origin/${main}` };
 }
 
-/** The last release's tag up to a commit, one that isn't v<major>.<minor>.<patch>, a pre-release's say, passed over. */
+/**
+ * The last release's tag up to a commit, with a v or without, the highest where a commit has several. One that isn't three
+ * plain numbers, a pre-release's say, is passed over.
+ */
 export function lastTag(cwd: string, head: string): string | undefined {
-  const only = ["--match", "v[0-9]*.[0-9]*.[0-9]*", "--exclude", "v*[!0-9.]*", "--exclude", "v*.*.*.*"];
+  const only = ["v[0-9]", "[0-9]"].flatMap((start) => [
+    ...["--match", `${start}*.[0-9]*.[0-9]*`],
+    ...["--exclude", `${start}*[!0-9.]*`, "--exclude", `${start}*.*.*.*`],
+  ]);
   const { code, out } = git(["describe", "--tags", "--abbrev=0", ...only, head], cwd);
-  return code ? undefined : out.trim();
+  if (code) return undefined;
+  const there = ask(["tag", "--points-at", `${out.trim()}^{commit}`], cwd).split("\n");
+  const inOrder = (a: string, b: string) => versionIn(a).localeCompare(versionIn(b), "en", { numeric: true });
+  return there
+    .filter((tag) => VERSION.test(tag))
+    .sort(inOrder)
+    .at(-1);
 }
 
-function isOnOrigin(cwd: string, tag: string): boolean {
-  const { code } = git(["ls-remote", "--exit-code", "--tags", "origin", `refs/tags/${tag}`], cwd);
-  if (code !== 0 && code !== 2) throw new Refused("couldn't list origin's tags");
-  return code === 0;
+/** The ways a version is tagged, and the one to tag it by: as the last release was. */
+const tagsOf = (version: string) => [`v${version}`, version];
+const tagFor = (version: string, last = "v") => `${last.startsWith("v") ? "v" : ""}${version}`;
+
+const tagHere = (cwd: string, version: string) =>
+  tagsOf(version).find((tag) => git(["rev-parse", "-q", "--verify", `refs/tags/${tag}`], cwd).code === 0);
+function tagOnOrigin(cwd: string, version: string): string | undefined {
+  const { code, out } = git(
+    ["ls-remote", "--refs", "origin", ...tagsOf(version).map((tag) => `refs/tags/${tag}`)],
+    cwd,
+  );
+  if (code) throw new Refused("couldn't list origin's tags");
+  return /refs\/tags\/(\S+)/.exec(out)?.[1];
 }
-const isHere = (cwd: string, tag: string) => git(["rev-parse", "-q", "--verify", `refs/tags/${tag}`], cwd).code === 0;
-function refuseTagged(cwd: string, tag: string): void {
-  if (isHere(cwd, tag)) throw new Refused(`${tag} is already tagged here`);
-  if (isOnOrigin(cwd, tag)) throw new Refused(`${tag} is already tagged on origin`);
+function refuseTagged(cwd: string, version: string): void {
+  const here = tagHere(cwd, version);
+  if (here) throw new Refused(`${here} is already tagged here`);
+  const there = tagOnOrigin(cwd, version);
+  if (there) throw new Refused(`${there} is already tagged on origin`);
+}
+
+/** The changelog as a commit has it, where it leads when it's a link. */
+function changelogAt(cwd: string, commit: string): string {
+  const said = (path: string) => git(["show", `${commit}:${path}`], cwd).out;
+  const isLink = git(["ls-tree", "--full-tree", commit, FILE], cwd).out.startsWith("120000 ");
+  return said(isLink ? normalize(said(FILE)) : FILE);
 }
 
 /** Refused while a release is under way, which is the user's to finish: another on top could repeat its changelog. */
@@ -67,23 +96,24 @@ function refuseUnderWay(cwd: string, main: string, head: string): void {
   if (code) throw new Refused("couldn't list origin's branches");
   const [, branch] = /refs\/heads\/(\S+)/.exec(out) ?? [];
   if (branch) throw new Refused(`a release is under way: branch ${branch} is still on origin`);
-  const [, newest] = /^## (\d\S*)/m.exec(git(["show", `${head}:${FILE}`], cwd).out) ?? [];
-  if (newest && !isOnOrigin(cwd, `v${newest}`))
+  const [, newest] = /^## (\d\S*)/m.exec(changelogAt(cwd, head)) ?? [];
+  if (newest && !tagOnOrigin(cwd, newest))
     throw new Refused(`a release is under way: ${main}'s ${FILE} has ${newest}, which origin has no tag for`);
 }
 
 function groupOf(subject: string, body: string): Group {
-  const [, type, breaks] = /^([A-Za-z]+)(?:\([^)]*\))?(!)?:/.exec(subject) ?? [];
+  const [, type, breaks] = /^([a-z]+)(?:\([^)]*\))?(!)?:/.exec(subject.toLowerCase()) ?? [];
   if (breaks || /^BREAKING[ -]CHANGE:/m.test(body)) return "Breaking";
   return type === "feat" ? "Features" : type === "fix" || type === "perf" ? "Fixes" : "Other";
 }
 
+/** The commit a release makes of itself, and squashed, whose subject a host can add its PR's number to. */
+const RELEASES = /^chore\(release\): v?\d+\.\d+\.\d+(?: \(#\d+\))?$/;
 function commitsIn(cwd: string, range: string): Commit[] {
   const said = ask(["log", "--reverse", "--no-merges", "--format=%H%x00%s%x00%b%x01", range], cwd);
   return said.split("\x01").flatMap((entry) => {
     const [hash = "", subject = "", body = ""] = entry.trimStart().split("\0");
-    // The commit a release makes of itself.
-    return hash && !subject.startsWith("chore(release)") ? { hash, subject, group: groupOf(subject, body) } : [];
+    return hash && !RELEASES.test(subject) ? { hash, subject, group: groupOf(subject, body) } : [];
   });
 }
 
@@ -124,7 +154,7 @@ function nextRelease(cwd: string, asked?: string): Next {
   const branches = ask(["for-each-ref", "--format=%(refname:short)", `refs/heads/${BRANCH}*`], cwd).split("\n");
   const other = branches.find((branch) => branch && !(branch === here && branch === `${BRANCH}${version}`));
   if (other) throw new Refused(`a release is under way: branch ${other} is still here`);
-  refuseTagged(cwd, `v${version}`);
+  refuseTagged(cwd, version);
   return { last: tag, version, calls, commits };
 }
 
@@ -139,7 +169,8 @@ export function nextSaid(cwd: string, asked?: string): string {
 export function writeChangelog(cwd: string, given: string, theme: string): string {
   const own = versionIn(given);
   if (!theme.trim() || theme.includes("\n")) throw new UsageError("a release's theme is one line, and not empty");
-  const file = join(ask(["rev-parse", "--show-toplevel"], cwd), FILE);
+  const top = ask(["rev-parse", "--show-toplevel"], cwd);
+  const file = join(top, FILE);
   const now = existsSync(file) ? readFileSync(file, "utf8") : "# Changelog\n";
   const isSection = (line: string, version: string) => line.split(" ", 2).join(" ") === `## ${version}`;
   if (now.split("\n").some((line) => isSection(line, own)))
@@ -147,7 +178,7 @@ export function writeChangelog(cwd: string, given: string, theme: string): strin
 
   const { last, commits } = nextRelease(cwd, own);
   const page = pageOf(repoOf(cwd));
-  const tag = `v${own}`;
+  const tag = tagFor(own, last);
   const link = last ? `[${last}...${tag}](${page}/compare/${last}...${tag})` : `[${tag}](${page}/commits/${tag})`;
   const short = (hash: string) => ask(["rev-parse", "--short=7", hash], cwd);
   const groups = GROUPS.flatMap((group) => {
@@ -160,18 +191,19 @@ export function writeChangelog(cwd: string, given: string, theme: string): strin
   const at = now.search(/^## /m);
   const whole = at < 0 ? `${now.trimEnd()}\n\n${section}\n` : `${now.slice(0, at)}${section}\n\n${now.slice(at)}`;
   writeWhole(file, whole);
-  return FILE;
+  return relative(realpathSync(top), realpathSync(file));
 }
 
 /** Tags the merged commit, once it's on origin's default branch: a tag on one that wasn't there failed a release. */
 export function tagRelease(cwd: string, given: string, commit: string): string {
-  const tag = `v${versionIn(given)}`;
+  const version = versionIn(given);
   const { main, head } = fetched(cwd);
   if (git(["cat-file", "-e", `${commit}^{commit}`], cwd).code)
     throw new Refused(`no commit ${commit} here, even after fetching origin's ${main}`);
   if (git(["merge-base", "--is-ancestor", commit, head], cwd).code)
     throw new Refused(`${commit} isn't on origin's ${main}, so it isn't tagged`);
-  refuseTagged(cwd, tag);
+  refuseTagged(cwd, version);
+  const tag = tagFor(version, lastTag(cwd, commit));
   ask(["tag", "-a", tag, "-m", tag, commit], cwd);
   const { code, err } = git(["push", "--quiet", "origin", `refs/tags/${tag}`], cwd);
   if (code) throw new Refused(`couldn't push ${tag} to origin, so it's tagged here only: ${err.trim()}`);
@@ -181,12 +213,13 @@ export function tagRelease(cwd: string, given: string, commit: string): string {
 /** Publishes a release under its tag, with its section of the changelog as that tag has it, never without notes. */
 export function publishRelease(cwd: string, given: string): string {
   const version = versionIn(given);
-  const tag = `v${version}`;
+  const here = tagHere(cwd, version);
+  const tag = here ?? tagFor(version, lastTag(cwd, "HEAD"));
   const host = releaseHost(cwd);
   const url = host.release(tag);
   if (url) return `${tag} is published already: ${url}`;
-  if (!isHere(cwd, tag)) throw new Refused(`no tag ${tag} here: \`wbc release tag\` makes it`);
-  const lines = git(["show", `${tag}:${FILE}`], cwd).out.split("\n");
+  if (!here) throw new Refused(`no tag ${tag} here: \`wbc release tag\` makes it`);
+  const lines = changelogAt(cwd, tag).split("\n");
   const at = lines.findIndex((line) => line.startsWith("## ") && line.split(" ")[1] === version);
   const rest = lines.slice(at + 1);
   const end = rest.findIndex((line) => line.startsWith("## "));

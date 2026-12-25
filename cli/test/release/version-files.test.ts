@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { chmodSync, existsSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { world } from "../world.ts";
@@ -43,8 +44,10 @@ function shop(files: Record<string, string>, tag: string | null = "v1.2.0") {
       .split("\n")
       .filter((line) => /^[-+](?![-+])/.test(line))
       .map((line) => line.trim());
-  return { ...w, set, changed };
+  const text = (path: string) => w.read(join(w.repo, path));
+  return { ...w, set, changed, text };
 }
+const json = (value: unknown, indent: string | number = 2) => `${JSON.stringify(value, null, indent)}\n`;
 
 test("each manifest gets the version where it's the project's own, and the lockfile that mirrors it", () => {
   const w = shop({ ...MANIFESTS, "README.md": "# Shop 1.2.0\n", "CHANGELOG.md": "## 1.2.0\n", "x.lock": "1.2.0\n" });
@@ -88,4 +91,158 @@ test("a first release sets whatever is there, and a repo with no version file ha
   assert.equal(w.set("0.1.0"), "deno.json");
   assert.equal(w.read(join(w.repo, "deno.json")), '{ "version": "0.1.0" }\n');
   assert.equal(shop({ "notes.txt": "nothing\n" }).set("1.3.0"), "no file here holds the project's version");
+});
+
+/** Each file as it's written, `1.2.0>` where the version is one to set. */
+function sets(files: Record<string, string>, to = "1.3.0") {
+  const w = shop(
+    Object.fromEntries(Object.entries(files).map(([path, text]) => [path, text.replaceAll("1.2.0>", "1.2.0")])),
+  );
+  const said = w
+    .set(to)
+    .split("\n")
+    .filter((line) => !line.startsWith("check: "))
+    .sort();
+  for (const [path, text] of Object.entries(files)) assert.equal(w.text(path), text.replaceAll("1.2.0>", to), path);
+  assert.deepEqual(
+    said,
+    Object.keys(files)
+      .filter((path) => files[path]?.includes("1.2.0>"))
+      .sort(),
+  );
+  assert.equal(w.git(["status", "--porcelain"]).split("\n").length, said.length);
+}
+
+test("npm's own version scripts never run, and nothing is installed", () => {
+  const scripts = Object.fromEntries(
+    ["preversion", "version", "postversion"].map((name) => [name, "echo x >> ran.txt"]),
+  );
+  const w = shop({
+    "package.json": json({ name: "shop", version: "1.2.0", scripts, dependencies: { left: "^9.9.9" } }),
+  });
+  assert.equal(w.set("1.3.0"), "package.json");
+  assert.deepEqual([existsSync(join(w.repo, "ran.txt")), existsSync(join(w.repo, "node_modules"))], [false, false]);
+});
+
+test("a workspace's packages, their needs of each other and the one lockfile at its root all move together", () => {
+  const needs = { "@shop/a": "^1.2.0>", "@shop/c": "1.2.0", left: "^1.2.0" };
+  const b = { name: "@shop/b", version: "1.2.0>", dependencies: needs, peerDependencies: { "@shop/a": ">=1.0.0 <3" } };
+  const root = { name: "shop", workspaces: ["packages/*"], devDependencies: { "@shop/a": "~1.2.0>" } };
+  const manifests = {
+    "package.json": json({ private: true, ...root }),
+    "packages/a/package.json": json({ name: "@shop/a", version: "1.2.0>" }, "\t"),
+    "packages/b/package.json": json(b),
+  };
+  const members = { "packages/a": { name: "@shop/a", version: "1.2.0>" }, "packages/b": b };
+  sets(
+    {
+      ...manifests,
+      "package-lock.json": json({
+        ...{ name: "shop", lockfileVersion: 3, requires: true },
+        packages: {
+          "": root,
+          "node_modules/@shop/a": { resolved: "packages/a", link: true },
+          "node_modules/left": { version: "1.2.0", dependencies: { "@shop/a": "^1.2.0" } },
+          ...members,
+        },
+      }),
+      // One of its own, which gets the packages from the registry.
+      "example/package.json": json({ dependencies: { "@shop/a": "^1.2.0" } }),
+      "example/package-lock.json": json({ packages: { "": { dependencies: { "@shop/a": "^1.2.0" } } } }),
+    },
+    "2.0.0",
+  );
+  sets({
+    ...manifests,
+    "bun.lock": json({ workspaces: { "": root, ...members }, packages: { left: ["left@1.2.0", ""] } }),
+  });
+});
+
+test("the version a package's lockfile says of it is set, whichever kind and age it is", () => {
+  const own = { name: "shop", version: "1.2.0>" };
+  sets({
+    "package.json": json(own),
+    "npm-shrinkwrap.json": json({
+      ...own,
+      lockfileVersion: 2,
+      packages: { "": own },
+      dependencies: { a: { version: "1.2.0" } },
+    }),
+    "old/package.json": json(own),
+    "old/package-lock.json": json({ ...own, lockfileVersion: 1, dependencies: { a: { version: "1.2.0" } } }),
+  });
+});
+
+test("pnpm's and Yarn's lockfiles follow a need that names the version, and any other need stays", () => {
+  const files = (name: string, lock: string) => ({
+    "a/package.json": json({ name: "@shop/a", version: "1.2.0>" }),
+    "b/package.json": json({ dependencies: { "@shop/a": "workspace:~1.2.0>" } }),
+    "c/package.json": json({ dependencies: { "@shop/a": "workspace:*" } }),
+    [name]: lock,
+  });
+  sets(
+    files(
+      "pnpm-lock.yaml",
+      "importers:\n\n  b:\n    dependencies:\n      '@shop/a':\n        specifier: workspace:~1.2.0>\n        version: link:../a\n\npackages:\n\n  left@1.2.0:\n",
+    ),
+  );
+  sets(
+    files(
+      "yarn.lock",
+      '"@shop/a@workspace:*, @shop/a@workspace:a, @shop/a@workspace:~1.2.0>":\n  version: 0.0.0-use.local\n\n"b@workspace:b":\n  dependencies:\n    "@shop/a": "workspace:~1.2.0>"\n\n"left@npm:^1.2.0":\n  version: 1.2.0\n',
+    ),
+  );
+});
+
+test("a Cargo workspace moves whole: its own version, its crates', their needs of each other and its lockfile", () => {
+  const entry = (name: string, version: string, more = "") =>
+    `[[package]]\nname = "${name}"\nversion = "${version}"\n${more}\n`;
+  sets({
+    "Cargo.toml":
+      '[workspace]\nmembers = ["crates/*"]\n\n[workspace.package]\nversion = "1.2.0>"\n\n[workspace.dependencies]\nserde = "1.2.0"\nshop-core = { path = "crates/core", version = "1.2.0>" }\n',
+    "crates/core/Cargo.toml": '[package]\nname = "shop-core"\nversion.workspace = true\n',
+    "crates/cli/Cargo.toml":
+      '[package]\nname = \'shop-cli\'\nversion = \'1.2.0>\'\n\n[dependencies]\nserde = { version = "1.2.0" }\n\n[dependencies.core]\npackage = "shop-core"\npath = "../core"\nversion = "^1.2.0>"\n',
+    "Cargo.lock": `version = 4\n\n${entry("serde", "1.2.0", 'source = "registry+https://x"\n')}${entry("shop-cli", "1.2.0>", 'dependencies = [\n "serde",\n "shop-core 1.2.0>",\n]\n')}${entry("shop-core", "0.9.0", 'source = "registry+https://x"\n')}${entry("shop-core", "1.2.0>")}`,
+  });
+});
+
+test("a Python project's uv lockfile follows it, however its name is written", () => {
+  sets({
+    "pyproject.toml":
+      '[project]\nname = "Shop.Till"\nclassifiers = [\n  "a"\n]\nmatrix = [\n  ["b"]\n]\nversion = "1.2.0>"\n',
+    "uv.lock":
+      'version = 1\n\n[[package]]\nname = "left"\nversion = "1.2.0"\nsource = { registry = "https://x" }\n\n[[package]]\nname = "shop-till"\nversion = "1.2.0>"\nsource = { virtual = "." }\n',
+  });
+});
+
+test("only the project's own version changes in a file, which keeps its layout, comments and line ends", () => {
+  sets({
+    "composer.json": '{\n  "config": { "version": "1.2.0" },\n  "version": "1.2.0>"\n}\n',
+    "deno.json": '{\n  // "version": "1.2.0"\n  "version": "1.2.0>",\n}\n',
+    ".claude-plugin/marketplace.json":
+      '{\n\t"name": "m",\n\t"plugins": [\n\t\t{ "name": "shop", "source": "./", "version": "1.2.0>", "tags": ["a", "b"] }\n\t]\n}',
+    "win/package.json": '{\r\n  "name": "shop",\r\n  "version": "1.2.0>"\r\n}\r\n',
+    "pyproject.toml": '[project]\ndescription = """\n[project]\nversion = "1.2.0"\n"""\nversion = "1.2.0>"\n',
+  });
+});
+
+test("a version file that's a link is set where it leads, and that's the file named", () => {
+  const w = world();
+  w.write("plugin/manifest.json", json({ version: "1.2.0" }));
+  w.sh("mkdir .claude-plugin && ln -s ../plugin/manifest.json .claude-plugin/plugin.json");
+  w.commit("chore: Set it up");
+  w.git(["tag", "v1.2.0"]);
+  assert.equal(w.wbc(["release", "version", "1.3.0"]).stdout.trim(), "plugin/manifest.json");
+  assert.equal(w.read(join(w.repo, "plugin/manifest.json")), json({ version: "1.3.0" }));
+  assert.equal(lstatSync(join(w.repo, ".claude-plugin/plugin.json")).isSymbolicLink(), true);
+});
+
+test("a file that can't be written puts back the ones that were", () => {
+  const w = shop({ "a/package.json": json({ version: "1.2.0" }), "b/package.json": json({ version: "1.2.0" }) });
+  chmodSync(join(w.repo, "b"), 0o555);
+  const said = w.set("1.3.0");
+  chmodSync(join(w.repo, "b"), 0o755);
+  assert.match(said, /^1: couldn't write b\/package\.json, so nothing was set: /);
+  assert.equal(w.git(["status", "--porcelain"]), "");
 });

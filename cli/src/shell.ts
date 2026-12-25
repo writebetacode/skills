@@ -107,8 +107,9 @@ export function triedTo(what: () => void): Refused | undefined {
   }
 }
 
-/** Writes a file through one beside it, so another session never reads half of it. */
-export function writeWhole(file: string, text: string): void {
+/** Writes a file through one beside it, so another session never reads half of it; a link stays one, to what's written. */
+export function writeWhole(path: string, text: string): void {
+  const file = existsSync(path) ? realpathSync(path) : path;
   const beside = mkdtempSync(join(dirname(file), ".wbc-"));
   const whole = join(beside, basename(file));
   writeFileSync(whole, text);
