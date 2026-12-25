@@ -1,14 +1,14 @@
-import { dirname, normalize, relative } from "node:path";
+import { dirname, relative } from "node:path";
 import { Refused } from "../shell.ts";
+import { inCode } from "./edit.ts";
 import { type Kind, kindOf, readNote, vaultFiles } from "./files.ts";
 import { HUBS, nameOf } from "./find.ts";
+import { type Link, leads, pathLinks, wikiLinks } from "./links.ts";
 import { longBy } from "./long.ts";
 import { obsidian } from "./obsidian.ts";
 import { usesObsidian } from "./root.ts";
 import type { Properties } from "./text.ts";
 
-/** A link as written, and the file it leads to, from the vault's root, or nothing. */
-type Link = { to: string; file: string | undefined };
 type Read = { path: string; properties: Properties; links: Link[]; tags: string[] };
 type All = { notes: Map<string, Read>; isHub: (path: string) => boolean };
 
@@ -168,68 +168,9 @@ function readAll(vault: string): All {
 
 /** A body without its code blocks and code spans, whose links and tags aren't any. */
 function prose(body: string[]): string {
-  let code = false;
+  const code = inCode(body, body.length);
   return body
-    .filter((line) => {
-      const fence = /^[ \t]*(```|~~~)/.test(line);
-      if (fence) code = !code;
-      return !fence && !code;
-    })
+    .filter((_, i) => !code[i])
     .map((line) => line.replaceAll(/`[^`]*`/g, ""))
     .join("\n");
 }
-
-type Leads = {
-  /** The file at a path from the vault's root. */
-  at: (path: string) => string | undefined;
-  /** The file a name leads to, a note before any other. */
-  named: (name: string) => string | undefined;
-  /** A file whose path is this one or ends in it, .md or not. */
-  ending: (path: string) => string | undefined;
-};
-
-/** Where a link leads, case aside, but for a path given in full. */
-function leads(files: { kind: Kind; path: string }[]): Leads {
-  const paths = new Set(files.map(({ path }) => path));
-  const byName = new Map<string, string>();
-  for (const { path } of files) {
-    const file = path.toLowerCase().split("/").at(-1) ?? "";
-    byName.set(file, path);
-    if (file.endsWith(".md")) byName.set(file.slice(0, -3), path);
-  }
-  for (const { kind, path } of files) if (kind === "note") byName.set(nameOf(path).toLowerCase(), path);
-  return {
-    at: (path) => (paths.has(path) ? path : undefined),
-    named: (name) => byName.get(name.toLowerCase()),
-    ending: (path) => {
-      const ends = [path, `${path}.md`].map((end) => `/${end.toLowerCase()}`);
-      return files.find((file) => ends.some((end) => `/${file.path.toLowerCase()}`.endsWith(end)))?.path;
-    },
-  };
-}
-
-/** A path with its . and .. parts worked out, never above the vault's root. */
-const inVault = (path: string): string => normalize(`/${path}`).replace(/^\/|\/$/g, "");
-
-/** [[links]]: the target alone, with no heading, block or alias, nor the \ a table puts before a |. */
-const wikiLinks = (text: string, lead: Leads): Link[] =>
-  [...text.matchAll(/\[\[([^\]\n]+)\]\]/g)].flatMap(([, inside = ""]) => {
-    const to = inside.replace(/[#|].*/, "").replace(/\\$/, "");
-    return to ? { to, file: to.includes("/") ? lead.ending(inVault(to)) : lead.named(to) } : [];
-  });
-
-/** [text](path) links to the vault's files: from the note's folder, else the root, else by name. */
-const pathLinks = (text: string, folder: string, lead: Leads): Link[] =>
-  [...text.matchAll(/\]\(([^)\n]+)\)/g)].flatMap(([, inside = ""]) => {
-    const whole = inside
-      .replace(/^[ \t]*</, "")
-      .replace(/>[ \t]*$/, "")
-      .replace(/[ \t]+".*"$/, "");
-    if (/^([A-Za-z][A-Za-z0-9+.-]*:|#)/.test(whole)) return [];
-    const to = whole.replace(/#.*/, "").replaceAll("%20", " ");
-    if (!to) return [];
-    const root = inVault(to);
-    const file =
-      lead.at(inVault(`${folder}/${to}`)) ?? lead.at(root) ?? (to.includes("/") ? lead.ending(root) : lead.named(to));
-    return { to, file };
-  });

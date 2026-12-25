@@ -4,21 +4,21 @@ import { Refused } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { checkNotes, localDay } from "./check.ts";
 import { withListed, withOpening, withProperty } from "./edit.ts";
-import { kindOf, readNote, undated } from "./files.ts";
+import { kindOf, ownNote, readNote, undated } from "./files.ts";
 import { HUBS, nameOf } from "./find.ts";
 import { changeHub, historyOf, refuseTakenHistory } from "./history.ts";
-import { hubNamed, hubOfRepo, repoHub } from "./hub.ts";
+import { hubNamed, hubOfRepo, refuseTwins, repoHub } from "./hub.ts";
 import { nowLines, relatedTo } from "./lines.ts";
 import { longSaid, plansIn } from "./long.ts";
 import {
   archive,
   archivedAt,
   change,
-  cleanName,
   findName,
   isFolder,
   isHub,
   linesOf,
+  nameFor,
   newNote,
   noteAt,
   noteNamed,
@@ -77,11 +77,9 @@ export function save(cwd: string, asked: Asked): string {
   if (note && finished) attempt(() => refuseUnfinishable(note));
 
   const hubs: Hub[] = [];
-  for (const repo of repos)
-    attempt(() => {
-      const hub = hubOfRepo(cwd, repo);
-      if (!hubs.some(({ name }) => name === hub.name)) hubs.push({ ...hub, repo, marks: [] });
-    });
+  const named = repos.flatMap((repo) => attempt(() => ({ ...hubOfRepo(cwd, repo), repo })) ?? []);
+  attempt(() => refuseTwins(cwd, named));
+  for (const hub of named) if (!hubs.some(({ name }) => name === hub.name)) hubs.push({ ...hub, marks: [] });
   for (const block of blocks) attempt(() => addTo(hubs, vault, block));
   const aboutNotes = about.flatMap((name) => attempt(() => aboutOf(vault, name)) ?? []);
 
@@ -113,12 +111,12 @@ export function save(cwd: string, asked: Asked): string {
   const said: string[] = [];
   const checked: string[] = [];
   if (note) {
-    const named = [...new Set([...links, ...aboutNotes, ...made.map(({ path }) => path)])];
+    const about = [...new Set([...links, ...aboutNotes, ...made.map(({ path }) => path)])];
     const isRepos = (path: string) => readNote(path).properties.type?.[0] === "repo";
     const lists = {
-      repos: named.filter(isRepos).map(linkTo),
+      repos: about.filter(isRepos).map(linkTo),
       tickets,
-      about: named.filter((path) => !isRepos(path)).map(linkTo),
+      about: about.filter((path) => !isRepos(path)).map(linkTo),
     };
     const at = finished ? "completed" : status;
     change(note, (lines) => withLists(at === undefined ? lines : withProperty(lines, "status", [at]), lists));
@@ -136,6 +134,8 @@ export function save(cwd: string, asked: Asked): string {
     checked.push(path);
     const now = readNote(path).properties.status?.[0];
     said.push(`Saved ${path}${now ? `, ${now}` : ""}.`);
+    if (text !== undefined && !blocks.some(({ marks, opening }) => marks.length || opening))
+      said.push("No facts came on stdin, so no hub's lines changed.");
   }
 
   for (const { path, name, repo, marks, isNew } of made) {
@@ -220,7 +220,8 @@ function blocksIn(text: string): Block[] {
 
 function markOf(sign: string, rest: string): Mark {
   if (sign === "-") return { kind: "add", claim: rest };
-  const at = rest.indexOf(" => ");
+  // One in code is the code's own.
+  const at = rest.replaceAll(/`[^`]*`/g, (code) => "`".repeat(code.length)).indexOf(" => ");
   const [words, to] = [rest.slice(0, at).trim(), rest.slice(at + 4).trim()];
   if (at < 1 || !to)
     throw new UsageError(
@@ -234,7 +235,7 @@ function markOf(sign: string, rest: string): Mark {
 const KINDS = HUBS.filter((kind) => kind !== "repo");
 
 function addTo(hubs: Hub[], vault: string, { name: given, kind, opening, marks }: Block): void {
-  const name = cleanName(given);
+  const name = nameFor(given);
   const path = hubNamed(vault, name);
   const already = hubs.find((hub) => (path ? hub.path === path : hub.name.toLowerCase() === name.toLowerCase()));
   if (already) {
@@ -263,7 +264,7 @@ function makeHub(cwd: string, { name, kind, opening, repo }: Hub): string {
 
 /** What a record can be about: a hub, an idea or another record. */
 export function aboutOf(vault: string, given: string): string {
-  const note = hubNamed(vault, given) ?? findName(vault, cleanName(given.replace(/\.md$/, "")));
+  const note = hubNamed(vault, given) ?? findName(vault, given.replace(/\.md$/, ""));
   if (note && !/^(?:day|history)$/.test(readNote(note).properties.type?.[0] ?? "")) return note;
   throw new Refused(`--about ${given}: no hub, idea or record has that name (\`wbc vault find\` looks further)`);
 }
@@ -271,17 +272,26 @@ export function aboutOf(vault: string, given: string): string {
 /** A record's own note, by its path, its folder's, or its name; by the path it had, once it's archived. */
 function recordAt(cwd: string, vault: string, given: string): string {
   const [there] = [resolve(cwd, given), join(vault, given)].filter((path) => existsSync(path));
-  let note: string;
+  const isPath = /\/|\.md$/.test(given);
+  // By its whole name first: a date may be part of it, or what archiving put before the name it was made with.
+  const byName = (name: string) => findName(vault, name) ?? noteNamed(undated(name));
+  let note = isPath ? undefined : findName(vault, given);
+  if (note) return aRecord(vault, given, note);
   if (there && isFolder(there)) {
     if (!`${realpathSync(there)}/`.startsWith(`${vault}/`))
       throw new Refused(`${given} isn't a record in the vault. ${ALONE}`);
-    note = join(there, `${undated(basename(there))}.md`);
+    note = ownNote(there);
     if (!existsSync(note))
       throw new Refused(
         `${there} has no note of its own: \`wbc vault new <kind> '${undated(basename(there))}' '${there}'\` makes it`,
       );
     note = noteAt(cwd, note);
-  } else note = there && given.endsWith(".md") ? noteAt(cwd, there) : noteNamed(undated(basename(given)));
+  } else note = there && isPath ? noteAt(cwd, there) : byName(basename(given, ".md"));
+  return aRecord(vault, given, note);
+}
+
+/** The note, once it's one a save takes. */
+function aRecord(vault: string, given: string, note: string): string {
   const type = readNote(note).properties.type?.[0] ?? "";
   if (kindOf(vault, note)?.kind !== "note")
     throw new Refused(`${given} isn't a record's own note: name its folder, or its note`);

@@ -4,9 +4,9 @@ import { basename, dirname, join, resolve } from "node:path";
 import { activeRepos } from "../day/repos.ts";
 import type { Pull } from "../hosts/types.ts";
 import { fetchPull, pullHere, pullOf } from "../pulls/pull.ts";
-import { mainCheckout, mainOf, repoName } from "../repo/repo.ts";
+import { mainCheckout, mainOf } from "../repo/repo.ts";
 import { git, Refused, triedTo } from "../shell.ts";
-import { recordsFolder } from "../vault/hub.ts";
+import { recordsFolder, reviewsName } from "../vault/hub.ts";
 import { linesOf, moveNote, setProperty } from "../vault/note.ts";
 import { titleLink } from "./entries.ts";
 
@@ -22,7 +22,7 @@ export function fetchReview(cwd: string, given?: string): string {
   const { code, pull } = found;
   const { base } = fetchPull(cwd, found);
   const main = mainOf(cwd);
-  const copy = copyOf(`${repoName(cwd).name}-${pull.number}`);
+  const copy = copyOf(`${reviewsName(cwd)}-${pull.number}`);
   if (existsSync(copy) && mainCheckout(copy) !== main)
     throw new Refused(`${copy} is there already and isn't this repo's: move it away first`);
   git(["worktree", "prune"], main);

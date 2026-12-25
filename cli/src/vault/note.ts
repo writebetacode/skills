@@ -17,11 +17,14 @@ import {
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { locked, PLUGIN, Refused } from "../shell.ts";
 import { localDay } from "./check.ts";
-import { blocksOf, holdsList, relinked, withBlocks, withFiles, withLine, withListed, withProperty } from "./edit.ts";
+import { blocksOf, holdsList, withBlocks, withFiles, withLine, withListed, withProperty } from "./edit.ts";
 import { kindOf, notesIn, readNote, undated, vaultFiles } from "./files.ts";
 import { HUBS, nameOf } from "./find.ts";
+import { leads, relinked } from "./links.ts";
 import { fillsTemplates, fixesLinks, knowsFolder, obsidian } from "./obsidian.ts";
 import { usesObsidian, vaultIfSet, vaultOrRefuse } from "./root.ts";
+import { filled } from "./template.ts";
+import { linesIn } from "./text.ts";
 
 // The one way skills make, move and change notes. With Obsidian's command-line tool on, a few steps go through it, each
 // checked by what it did; anything else, or a step that didn't work, is done with plain files. With a vault set nothing
@@ -40,12 +43,30 @@ export class Taken extends Refused {
 const DAY = /^\d{4}-\d{2}-\d{2}/;
 export const isFolder = (path: string) => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
 
-/** A name without the characters a note's name or a link can't hold. */
+/** A name without the characters a note's name or a link can't hold, each accent part of its letter. */
 export const cleanName = (name: string): string =>
   name
-    .replaceAll(/[\][/\\:#^|*"<>?]/g, " ")
-    .replaceAll(/ +/g, " ")
-    .trim();
+    .normalize()
+    .replaceAll(/[\][/\\:#^|*"<>?\s]+/g, " ")
+    .trim()
+    .replace(/^\.+ */, "");
+/** What two names for one note share, however each is typed. */
+export const keyOf = (name: string): string => cleanName(name).toLowerCase();
+
+/** The most a name takes on disk, where a file's may be 255: a finished record's date and a note's lock add to it. */
+const LONGEST = 200;
+/** A new note's name as its file has it, refused when no note can have it. `record`: the kind of folder record it's for. */
+export function nameFor(given: string, record?: string): string {
+  const name = cleanName(given);
+  if (!name) throw new Refused("a note needs a name");
+  if (Buffer.byteLength(name) > LONGEST)
+    throw new Refused(`"${name.slice(0, 40)}…" is too long for a note's name: a shorter one, the rest in its text`);
+  if (record && undated(name) !== name)
+    throw new Refused(
+      `${name}: a name for ${record === "idea" ? "an" : "a"} ${record} can't open with a date, since archiving puts one there: \`${undated(name)}\``,
+    );
+  return name;
+}
 
 /** A path's place on disk, or the one it'll have once made; a note that's a link stays one. */
 function placeOf(path: string): string {
@@ -97,13 +118,17 @@ export function noteAt(cwd: string, given: string): string {
 /** The note with a name, case aside. A record's working files and an idea's docs aren't notes, so none is one of those. */
 export function noteNamed(given: string): string {
   const vault = vaultOrRefuse();
-  const note = findName(vault, cleanName(given.replace(/\.md$/, "")));
+  const note = findName(vault, given.replace(/\.md$/, ""));
   if (!note) throw new Refused(`no note named ${given} in ${vault}`);
   return note;
 }
 
-export const findName = (vault: string, name: string): string | undefined =>
-  notesIn(vault).find((path) => nameOf(path).toLowerCase() === name.toLowerCase());
+/** The note with a name, the one that has it to the letter before any it only reads the same as. */
+export function findName(vault: string, name: string): string | undefined {
+  const key = keyOf(name);
+  const found = notesIn(vault).filter((path) => keyOf(nameOf(path)) === key);
+  return found.find((path) => nameOf(path) === name) ?? found[0];
+}
 
 /** The folder of the plan, research run or idea whose own note this is. */
 export const recordOf = (note: string): string | undefined => {
@@ -123,8 +148,7 @@ function dayFolder(vault: string, name: string): string {
 /** Makes a note from the vault's template for its kind, else the plugin's, and returns its path. */
 export function newNote(cwd: string, kind: string, given: string, folder?: string): string {
   const vault = vaultIfSet();
-  const name = cleanName(given);
-  if (!name) throw new Refused("a note needs a name");
+  const name = nameFor(given, /^(plan|research|idea)$/.test(kind) ? kind : undefined);
   if (kind === "idea" && vault && !existsSync(join(vault, "templates/idea.md")))
     throw new Refused("this vault has no idea kind yet: a rerun of /wbc:setup adds it");
   const asked = folder === undefined ? ownFolder(kind, name) : placeInVault(cwd, folder, vault);
@@ -164,11 +188,7 @@ export function newNote(cwd: string, kind: string, given: string, folder?: strin
   if (byObsidian) obsidian(vault, ["create", `path=${relative(vault, path)}`, `template=${kind}`]);
   const size = byObsidian ? statSync(path, { throwIfNoEntry: false })?.size : undefined;
   if (size) return path;
-  const filled: Record<string, string> = { title: name, date: localDay() };
-  const text = readFileSync(template, "utf8").replaceAll(
-    /\{\{(title|date)\}\}/g,
-    (_, what: string) => filled[what] ?? "",
-  );
+  const text = filled(readFileSync(template, "utf8"), name);
   // Obsidian can make one with nothing in it.
   if (size === 0) write(path, text);
   else if (!writeNew(path, text)) return theirs();
@@ -251,34 +271,41 @@ export function archivedAt(folder: string): string {
 export function renameNote(cwd: string, given: string, to: string): string {
   const vault = vaultIfSet();
   const note = noteAt(cwd, given);
-  const name = cleanName(to);
-  if (!name) throw new Refused("a note needs a name");
-  const old = nameOf(note);
+  const folder = recordOf(note);
+  const name = nameFor(to, folder && (readNote(note).properties.type?.[0] ?? "record"));
   const inVault = vault !== undefined && note.startsWith(`${vault}/`);
   const other = inVault ? findName(vault, name) : undefined;
   if (other && other !== note) throw new Taken(other);
-  const folder = recordOf(note);
+  const files = inVault ? vaultFiles(vault) : [];
   let path = join(dirname(note), `${name}.md`);
+  // A disk that ignores case finds the note itself under a name that only changes case.
+  const isTaken = (to: string, from: string) => existsSync(to) && statSync(to).ino !== statSync(from).ino;
   if (folder) {
     const dated = basename(folder).slice(0, -undated(basename(folder)).length);
     const renamed = join(dirname(folder), `${dated}${name}`);
-    if (existsSync(renamed)) throw new Taken(renamed);
+    if (isTaken(renamed, folder)) throw new Taken(renamed);
     renameSync(folder, renamed);
     path = join(renamed, `${name}.md`);
     renameSync(join(renamed, basename(note)), path);
   } else {
-    if (old.toLowerCase() !== name.toLowerCase() && existsSync(path)) throw new Taken(path);
+    if (isTaken(path, note)) throw new Taken(path);
     byApp(note, path);
-    // By the folder's own list: a disk that ignores case finds a note whose name only changed case.
     if (readdirSync(dirname(path)).includes(basename(path))) return path;
     renameSync(note, path);
   }
-  if (inVault)
-    for (const { kind, path: file } of vaultFiles(vault))
-      if (kind === "note" || kind === "doc") {
-        const isLinked = (text: string) => relinked(text, old, name) !== text;
-        if (isLinked(readFileSync(file, "utf8"))) changeText(file, (text) => relinked(text, old, name));
-      }
+  if (!vault) return path;
+  const lead = leads(files.map(({ kind, path }) => ({ kind, path: relative(vault, path) })));
+  const [from, was, now] = [note, folder ?? note, folder ? dirname(path) : path].map((each) => relative(vault, each));
+  const moved = (file: string) =>
+    file === from ? relative(vault, path) : file.startsWith(`${was}/`) ? now + file.slice(was?.length) : undefined;
+  for (const { kind, path: each } of files) {
+    if (kind !== "note" && kind !== "doc") continue;
+    const file = relative(vault, each);
+    const at = join(vault, moved(file) ?? file);
+    const anew = (text: string) => relinked(text, file, lead, moved);
+    const text = readFileSync(at, "utf8");
+    if (anew(text) !== text) changeText(at, anew);
+  }
   return path;
 }
 
@@ -367,16 +394,14 @@ export function fileDays(): string[] {
   const vault = vaultOrRefuse();
   const daily = join(vault, "daily");
   if (!isFolder(daily)) return [];
-  const isHidden = (path: string) =>
-    relative(daily, path)
-      .split("/")
-      .some((part) => part.startsWith("."));
+  // A folder of any other name there is the user's.
+  const isOurs = (folder: string) => /^(?:past-years\/?)?(?:\d{4}(?:\/\d{2})?)?$/.test(relative(daily, folder));
   const files = readdirSync(daily, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && DAY.test(entry.name) && entry.name.endsWith(".md"))
+    .filter((entry) => entry.isFile() && DAY.test(entry.name) && entry.name.endsWith(".md") && isOurs(entry.parentPath))
     .map((entry) => join(entry.parentPath, entry.name));
   return files.flatMap((from) => {
     const to = join(dayFolder(vault, nameOf(from)), basename(from));
-    if (from === to || isHidden(from)) return [];
+    if (from === to) return [];
     if (existsSync(to)) return `left ${from} where it is: ${to} is there`;
     mkdirSync(dirname(to), { recursive: true });
     renameSync(from, to);
@@ -395,10 +420,11 @@ function removeEmpty(folder: string, keep: string[]): void {
   removeEmpty(dirname(folder), keep);
 }
 
-export function linesOf(note: string): string[] {
-  const lines = readFileSync(note, "utf8").split("\n");
-  if (lines.at(-1) === "") lines.pop();
-  return lines;
+export const linesOf = (note: string): string[] => linesIn(readFileSync(note, "utf8")).lines;
+/** A note's lines as its text, each ended as they are in it now. */
+export function asText(note: string, lines: string[]): string {
+  const { brk } = linesIn(readFileSync(note, "utf8"));
+  return `${lines.join(brk)}${brk}`;
 }
 
 export const change = (note: string, edit: (lines: string[]) => string[]): string =>
@@ -410,7 +436,7 @@ const changeText = (note: string, edit: (text: string) => string): string =>
   });
 
 function rewrite(note: string, edit: (lines: string[]) => string[]): string {
-  write(note, `${edit(linesOf(note)).join("\n")}\n`);
+  write(note, asText(note, edit(linesOf(note))));
   return note;
 }
 

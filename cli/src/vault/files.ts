@@ -54,21 +54,28 @@ function sortFile(vault: string, path: string, hasIdeas: boolean): VaultFile {
   const inside = path.slice(vault.length + 1);
   if (!inside.endsWith(".md") || inside.startsWith("bases/")) return { kind: "file", path };
   if (inside.startsWith("templates/")) return { kind: "template", path };
-  const [, top, name, rest] = /^(plans\/completed|plans|research|ideas)\/([^/]+)\/(.+)$/.exec(inside) ?? [];
-  if (!top || !name || !rest || (top === "ideas" && !hasIdeas)) return { kind: "note", path };
+  const [, top, name, rest] = /^((?:plans|research|ideas)(?:\/completed)?)\/([^/]+)\/(.+)$/.exec(inside) ?? [];
+  if (!top || !name || !rest || (top.startsWith("ideas") && !hasIdeas)) return { kind: "note", path };
 
   let folder = join(vault, top, name);
   let within = rest;
-  let isIdea = top === "ideas";
+  let isIdea = top.startsWith("ideas");
   const [, inner, deeper] = /^([^/]+)\/(.+)$/.exec(rest) ?? [];
   if (isIdea && inner && deeper && isRecord(join(folder, inner, `${inner}.md`))) {
     folder = join(folder, inner);
     within = deeper;
     isIdea = false;
   } else if (isIdea && within !== `${name}.md` && isRecord(path)) return { kind: "note", path };
-  const own = join(folder, `${undated(basename(folder))}.md`);
+  const own = ownNote(folder);
   return { kind: join(folder, within) === own ? "note" : isIdea ? "doc" : "work", path, folder, own };
 }
 
 /** A folder record's name without the date archiving puts in front. */
 export const undated = (name: string): string => name.replace(/^\d{4}-\d{2}-\d{2}-/, "");
+
+/** Where a folder record's own note is: under the folder's name, without the date unless it was made with one. */
+export function ownNote(folder: string): string {
+  const name = basename(folder);
+  const whole = join(folder, `${name}.md`);
+  return undated(name) === name || existsSync(whole) ? whole : join(folder, `${undated(name)}.md`);
+}

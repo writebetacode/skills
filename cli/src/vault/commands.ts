@@ -1,11 +1,10 @@
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { repoName } from "../repo/repo.ts";
 import { Refused } from "../shell.ts";
 import { type Command, command, flag, many, text, UsageError } from "../usage.ts";
 import { checkNote, checkVault } from "./check.ts";
 import { findNotes } from "./find.ts";
-import { isRecords, recordsFolder, repoHub } from "./hub.ts";
+import { isRecords, recordsFolder, repoHub, reviewsName } from "./hub.ts";
 import { joinHubs } from "./join.ts";
 import { keep } from "./keep.ts";
 import { longSaid, plansIn } from "./long.ts";
@@ -99,7 +98,7 @@ export const VAULT: Record<string, Command> = {
     most: 3,
     run: ({ cwd }, { words: [kind = "", name = "", where] }) => {
       if (kind !== "review") return note.newNote(cwd, kind, name, where);
-      const repo = repoName(cwd, where).name;
+      const repo = reviewsName(cwd, where);
       return note.newNote(cwd, kind, `${repo}-${name}`, join(vaultOrRefuse(), "reviews", repo, "active"));
     },
   }),

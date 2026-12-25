@@ -1,25 +1,28 @@
 import { mkdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { mainCheckout, originOf, repoName } from "../repo/repo.ts";
+import { basename, dirname, join, resolve } from "node:path";
+import { address, mainCheckout, originOf, repoName } from "../repo/repo.ts";
 import { Refused, same } from "../shell.ts";
 import { notesIn, readNote } from "./files.ts";
 import { nameOf } from "./find.ts";
-import { cleanName, findName, isHub, newNote, setProperty, Taken } from "./note.ts";
+import { cleanName, findName, isHub, keyOf, newNote, setProperty, Taken } from "./note.ts";
 import { vaultIfSet, vaultOrRefuse } from "./root.ts";
 
 /** The hub a name leads to, by its own or another it goes by; one a tidy found a repeat leads to the one that stayed. */
 export function hubNamed(vault: string, given: string): string | undefined {
-  const name = cleanName(given.replace(/\.md$/, "")).toLowerCase();
   const hubs = notesIn(vault).filter(isHub);
-  const byName = (wanted: string) =>
-    hubs.find((path) => nameOf(path).toLowerCase() === wanted) ??
-    hubs.find((path) => readNote(path).properties.aliases?.some((alias) => alias.toLowerCase() === wanted));
-  let path = byName(name);
+  const byName = (name: string) => {
+    const key = keyOf(name);
+    return (
+      hubs.find((path) => keyOf(nameOf(path)) === key) ??
+      hubs.find((path) => readNote(path).properties.aliases?.some((alias) => keyOf(alias) === key))
+    );
+  };
+  let path = byName(given.replace(/\.md$/, ""));
   for (let hops = 0; path && hops < 5; hops++) {
     const { properties, body } = readNote(path);
     if (properties.status?.[0] !== "replaced") return path;
     const [, stayed] = /\[\[([^\]|#]+)/.exec(body.find((line) => line.trim()) ?? "") ?? [];
-    path = stayed ? byName(stayed.toLowerCase()) : undefined;
+    path = stayed ? byName(stayed) : undefined;
   }
   return path;
 }
@@ -55,13 +58,30 @@ export function hubOfRepo(cwd: string, path: string): { name: string; path?: str
     const path = whoStayed(join(hubs, `${own.name}.md`));
     return { name: nameOf(path), path };
   }
-  const there = findName(vault, cleanName(own.name));
+  const there = findName(vault, own.name);
   if (!there) return { name: cleanName(own.name) };
   if (!isFree(there, hubs))
     throw new Refused(
       `the name ${own.name} is taken by ${there}: ask the user for another, then \`wbc vault repo --name <it> ${path}\` before the same save`,
     );
   return { name: own.name, path: there };
+}
+
+/** Refuses two repos that would each get a new hub of one name: the second would claim the first's. */
+export function refuseTwins(cwd: string, hubs: { name: string; path?: string; repo: string }[]): void {
+  const news = new Map<string, string>();
+  for (const { name, path, repo } of hubs) {
+    if (path !== undefined) continue;
+    const root = mainCheckout(resolve(cwd, repo)) ?? resolve(cwd, repo);
+    const origin = originOf(root);
+    const own = origin ? address(origin) : root;
+    const other = news.get(keyOf(name)) ?? own;
+    if (other !== own)
+      throw new Refused(
+        `${other} and ${own} would both get the hub ${name}: ask the user for a name for one, then \`wbc vault repo --name <it> ${repo}\` before the same save`,
+      );
+    news.set(keyOf(name), own);
+  }
 }
 
 function claim(cwd: string, name: string, hubs: string): string {
@@ -84,10 +104,21 @@ const RECORDS = { plan: "plans", research: "research", reviews: "reviews" } as c
 export type Records = keyof typeof RECORDS;
 export const isRecords = (area: string): area is Records => Object.hasOwn(RECORDS, area);
 
+/** What a repo's reviews go by: its name, its owner's before it when another repo's hub has that name. */
+export function reviewsName(cwd: string, path?: string): string {
+  const { name, hub } = repoName(cwd, path);
+  const vault = vaultIfSet();
+  const there = hub || !vault ? undefined : findName(vault, name);
+  if (!vault || !there || dirname(there) !== join(vault, "repos") || isFree(there, dirname(there))) return name;
+  const root = mainCheckout(resolve(cwd, path ?? ".")) ?? resolve(cwd, path ?? ".");
+  const origin = originOf(root);
+  return `${basename(dirname(origin ? address(origin) : root))}-${name}`;
+}
+
 /** The folder where a skill keeps its records of one area, a repo's own for reviews, made when `make` says so. */
 export function recordsFolder(cwd: string, area: Records, make: boolean, path?: string): string {
   const all = join(vaultOrRefuse(), RECORDS[area]);
-  const folder = area === "reviews" ? join(all, repoName(cwd, path).name) : all;
+  const folder = area === "reviews" ? join(all, reviewsName(cwd, path)) : all;
   if (make) mkdirSync(folder, { recursive: true });
   return folder;
 }

@@ -56,8 +56,9 @@ function named(): Named | undefined {
   for (const line of lines ?? []) {
     const [, value] = /^- Knowledge:\s*(.*?)\s*$/.exec(line) ?? [];
     if (!value) continue;
-    const given = value.replace(/\s*\([^()]*\)$/, "");
-    const path = folderAt(homedir(), given);
+    const whole = folderAt(homedir(), value);
+    // The brackets may be the folder's own: ~/Notes (work).
+    const path = reachable(whole) ? whole : folderAt(homedir(), value.replace(/\s*\([^()]*\)$/, ""));
     return { given: path, folder: reachable(path), tool: /\(.*command-line tool.*\)/.test(value), conf };
   }
   return undefined;

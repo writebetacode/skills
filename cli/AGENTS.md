@@ -23,7 +23,7 @@ One folder per job. Only what every job shares sits loose.
 | `tickets/` | `ticket` | Tickets on any tracker |
 | `day/` | `day` | What `daily` gathers: what waits on you, what you did, your coding sessions |
 | `release/` | `release` | The next version, the changelog, version files, tags and publishing |
-| `vault/` | `vault` | The knowledge vault. `save.ts` files a save, `note.ts` changes one note, `plan-hub.ts` and `history.ts` change a hub without losing a line, `check.ts` finds what's wrong |
+| `vault/` | `vault` | The knowledge vault. `save.ts` files a save, `note.ts` changes one note, `plan-hub.ts` and `history.ts` change a hub without losing a line, `links.ts` says where a link leads, `check.ts` finds what's wrong |
 | `setup/` | `setup` | What `/wbc:setup` changes: the running tool's settings, the status line, a vault's layout, lines in an instruction file. `cli.ts` says which tool that is, where its files are and what another tool's instructions would add |
 | `hosts/` | none | GitHub, GitLab and Jira, a set of files each, behind the shapes in `types.ts`. `pick.ts` chooses one, `tool.ts` runs its command-line tool, and `daily` reads through `reader.ts`, which can't send |
 | `commands.ts` | `--version` | Joins the folders' tables, and holds the ones for `build/` and `lint` itself |
