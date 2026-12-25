@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.25.0 — 2026-12-24
+
+**Reviews that show what failed, safer branch cleanup**
+[v0.24.1...v0.25.0](https://github.com/writebetacode/skills/compare/v0.24.1...v0.25.0)
+
+### Breaking
+
+- feat!: Reviews that show what failed, and skills without outgrown rules ([65403b7](https://github.com/writebetacode/skills/commit/65403b7889db52e3dbc01e2f7b72a4d8184d89e6))
+
+### Features
+
+- feat: A tune reads claude.dev, and a far-behind branch rebases fast ([f8cbb5c](https://github.com/writebetacode/skills/commit/f8cbb5ccf8871a35739ee946f8d16b2e511fc2b2))
+
+### Fixes
+
+- fix: Pruning keeps a branch whose work was taken out again ([c7509d0](https://github.com/writebetacode/skills/commit/c7509d0286bdeb2840b76e8eb3c43e375ef81148))
+
 ## 0.24.1 — 2026-12-23
 
 **Change what you posted, without leaving wbc**
