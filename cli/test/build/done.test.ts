@@ -163,12 +163,14 @@ test("a review another session closes while the checks run isn't closed twice", 
   assert.match(late.stderr, /^Nothing committed or ticked: the review .*\n\n.*Stop here/s);
 });
 
-test("a task's step asks for its own tests alone, and leaves the rest to the end", () => {
+test("a task's step asks for its own tests alone, written and seen to fail in one go, and leaves the rest to the end", () => {
   const w = building();
   const { stdout } = w.wbc(["next"]);
   assert.match(lastLine(stdout), / --test '<command>' /);
   assert.match(stdout, /`no new test` → `--no-test`/);
   assert.match(stdout, /full suite.*wait for the PR's end/);
+  // A round for each criterion cost more and proved no more.
+  assert.match(stdout, /^1\. A test for each unticked criterion.* write them all, then run them once.*see each fail\. Then/m);
 });
 
 test("--no-changes can't skip a task", () => {
