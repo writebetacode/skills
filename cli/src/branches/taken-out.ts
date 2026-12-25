@@ -42,6 +42,8 @@ function diffOf(cwd: string, from: string, to: string, paths: string[]): FileDif
 type Edit = Set<string>;
 /** A file's lines that are the work's, whoever changed them since, and the places it only dropped lines from. */
 type Held = { path: string; lines: Map<number, Edit>; gaps: { at: number; edit: Edit }[] };
+/** Lines of the work's a commit dropped from one place, with nothing put in for them. */
+type Dropped = { text: string; edit: Edit }[];
 
 /** Whether a line says anything: a brace or a blank is in every file. */
 const isWorded = (line: string) => /[\p{L}\p{N}]/u.test(line);
@@ -59,10 +61,11 @@ function heldBy(cwd: string, from: string, commit: string, paths: string[]): Hel
   });
 }
 
-/** Where the work's lines in a file are once a commit has changed it, and whether that took any of them out. */
-function moved({ lines, gaps }: Held, { path, blocks }: FileDiff): { held: Held; isOut: boolean } {
+/** Where the work's lines in a file are once a commit has changed it, whether that undid any, and which it dropped. */
+function moved({ lines, gaps }: Held, { path, blocks }: FileDiff) {
   const held: Held = { path, lines: new Map(), gaps: [] };
-  let isOut = false;
+  const dropped: Dropped[] = [];
+  let isUndone = false;
   const endOf = ({ old, removed }: Block) => old + removed.length;
   const shifted = (at: number) =>
     blocks.reduce((to, block) => (endOf(block) <= at ? to + block.added.length - block.removed.length : to), at);
@@ -71,7 +74,7 @@ function moved({ lines, gaps }: Held, { path, blocks }: FileDiff): { held: Held;
   const touches = (block: Block, at: number) => at >= block.old && at <= endOf(block);
   for (const { at, edit } of gaps) {
     const block = blocks.find((each) => touches(each, at));
-    if (block?.added.some((line) => edit.has(line))) isOut = true;
+    if (block?.added.some((line) => edit.has(line))) isUndone = true;
     held.gaps.push({ at: block ? block.now : shifted(at), edit });
   }
 
@@ -83,7 +86,7 @@ function moved({ lines, gaps }: Held, { path, blocks }: FileDiff): { held: Held;
     });
     const [before, after] = [lines.get(old - 1), lines.get(endOf(block))];
     const near = own.length ? own.map(({ edit }) => edit) : [before, after];
-    if (added.some((line) => near.some((edit) => edit?.has(line)))) isOut = true;
+    if (added.some((line) => near.some((edit) => edit?.has(line)))) isUndone = true;
     // Lines put in place of the work's are its lines changed, and those put in the middle of an edit are part of it.
     const isWithin = own.length > 0 || (!removed.length && before !== undefined && before === after);
     if (added.length && isWithin) {
@@ -91,36 +94,79 @@ function moved({ lines, gaps }: Held, { path, blocks }: FileDiff): { held: Held;
       for (let i = 0; i < added.length; i++) held.lines.set(now + i, edit);
     }
     if (added.length) continue;
-    for (const { text, edit } of own.filter((line) => isWorded(line.text))) {
+    const out = own.filter(({ text, edit }) => {
       const to = blocks.find((each) => each.added.includes(text));
       if (to) held.lines.set(to.now + to.added.indexOf(text), edit);
-      else isOut = true;
-    }
+      return !to && isWorded(text);
+    });
+    if (out.length) dropped.push(out);
   }
-  return { held, isOut };
+  return { held, isUndone, dropped };
 }
 
-type Stay = { from: string; commit: string; version: string; since: string[] };
+/** Where dropped lines went in another file: all together, and more than one, since any file can gain a like line. */
+function movedTo(diffs: FileDiff[], dropped: Dropped): Held | undefined {
+  if (dropped.length < 2) return undefined;
+  for (const { path, blocks } of diffs)
+    for (const { now, added } of blocks) {
+      const put = added.flatMap((text, i) => (isWorded(text) ? [{ text, at: now + i }] : []));
+      const first = put.findIndex((_, i) => dropped.every(({ text }, n) => put[i + n]?.text === text));
+      if (first < 0) continue;
+      const lines = new Map(
+        dropped.flatMap(({ edit }, n) => put.slice(first + n, first + n + 1).map(({ at }) => [at, edit])),
+      );
+      return { path, lines, gaps: [] };
+    }
+  return undefined;
+}
+
+type Stay = { from: string; commit: string; version: string; onto: string };
 
 /**
  * Whether any of a commit's work since `from` was taken out by a base that had all of it at `version`: dropped with
- * nothing in its place, or put back as it was. `since`: the base's commits after that one that touched its files, oldest
- * first; `names`: every name those files have had.
+ * nothing in its place, or put back as it was. `names`: every name the work's files have had.
  */
-export function wasTakenOut(cwd: string, { from, commit, version, since }: Stay, names: string[]): boolean {
+export function wasTakenOut(cwd: string, { from, commit, version, onto }: Stay, names: string[]): boolean {
   let held = heldBy(cwd, from, commit, names);
+  let paths = names;
   const goThrough = (was: string, is: string): boolean => {
-    const diffs = diffOf(cwd, was, is, names);
-    const all = held.map((each) => {
+    const diffs = diffOf(cwd, was, is, paths);
+    let isOut = false;
+    const dropped: Dropped[] = [];
+    held = held.map((each) => {
       const diff = diffs.find((file) => file.was === each.path);
-      return diff?.path ? moved(each, diff) : { held: each, isOut: diff !== undefined };
+      if (!diff) return each;
+      // A deleted file has no new name.
+      const now = moved(each, { ...diff, path: diff.path || each.path });
+      isOut ||= now.isUndone;
+      dropped.push(...now.dropped);
+      return now.held;
     });
-    held = all.map((each) => each.held);
-    return all.some(({ isOut }) => isOut);
+    if (isOut || !dropped.length) return isOut;
+    const whole = diffOf(cwd, was, is, []);
+    for (const lines of dropped) {
+      const to = movedTo(whole, lines);
+      if (!to) return true;
+      held.push(to);
+      paths = [...new Set([...paths, ...namesSince(cwd, is, onto, [to.path])])];
+    }
+    return false;
   };
+  const touching = (after: string) => {
+    const log = ["log", "--first-parent", "--reverse", "--format=%H", `${after}..${onto}`, "--", ...paths.map(literal)];
+    return ask(log, cwd).split("\n").filter(Boolean);
+  };
+
   // What the base had beside the work already took none of it out.
   goThrough(commit, version);
-  return since.some((each) => goThrough(`${each}^1`, each));
+  let since = touching(version);
+  for (let each = since.shift(); each; each = since.shift()) {
+    const before = paths;
+    if (goThrough(`${each}^1`, each)) return true;
+    // Lines that moved are followed in their new file too.
+    if (paths !== before) since = touching(each);
+  }
+  return false;
 }
 
 /** Some files' names, and each one the base has renamed them to since. */

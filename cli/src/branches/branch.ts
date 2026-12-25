@@ -209,12 +209,10 @@ export function alreadyIn(cwd: string, onto: string): (commit: string) => boolea
     const paths = namesIn(ask(["diff", "--name-only", "-z", "--no-renames", from, commit], top));
     const names = namesSince(top, from, onto, paths);
     const log = ["log", "--first-parent", "--format=%H", `${from}..${onto}`, "--", ...names.map(literal)];
-    const since: string[] = [];
     for (const version of ask(log, top).split("\n").filter(Boolean)) {
       const then = brings(top, version, commit);
       if (then) return false;
-      if (then === false) return !wasTakenOut(top, { from, commit, version, since }, names);
-      since.unshift(version);
+      if (then === false) return !wasTakenOut(top, { from, commit, version, onto }, names);
     }
     return false;
   };

@@ -475,6 +475,27 @@ test("rebasing drops merged work whose lines were folded into fewer since", () =
   assert.match(branch(w, ["rebase", "main"]), /^rebased onto origin\/main, dropping \w+ and older: main already has/);
 });
 
+/** Moves some lines out of one file into a new one, leaving the rest. */
+const move = (lines: string, rest: string, file: string) => (w: World) => (host: string) => {
+  w.write("moved.py", `import shop\n${lines}`, host);
+  edit(w, file, rest)(host);
+};
+
+test("merged work whose lines all moved to another file still counts, until they're taken out of there", () => {
+  const w = world();
+  work(w, "feat/a", "a.py");
+  work(w, "feat/b", "b.py", "feat/a");
+  land(w, "feat/a", "--squash");
+  const own = "one = 1\ntwo = 2\n";
+  later(w, "feat/a", edit(w, "a.py", `${own}three = 3\n`), move(own, "three = 3\n", "a.py")(w));
+  assert.match(branch(w, ["rebase", "main"]), /^rebased onto origin\/main, dropping \w+ and older: main already has/);
+
+  const since = [set(`a = 1\n${own}three = 3\n`), move(own, "a = 1\nthree = 3\n", "shop.py")];
+  const gone = (at: World) => edit(at, "moved.py", "import shop\n");
+  assert.equal(prunedAfter("a = 1\n", `a = 1\n${own}`, ...since), "deleted feat/a");
+  assert.equal(prunedAfter("a = 1\n", `a = 1\n${own}`, ...since, gone), KEPT);
+});
+
 test("a rebase that stops on a conflict stays in progress and says how to go on", () => {
   const w = world();
   w.git(["switch", "-qc", "feat/a"]);
