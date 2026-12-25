@@ -267,3 +267,13 @@ test("a report fails on praise, a stock closer or 'not just X, but Y', and passe
   ])
     assert.ok(!isPlain(tell), tell);
 });
+
+test("a question may take the words it needs, and fails only once it rambles", () => {
+  for (const name of globSync("same-page*/graders/short.md", { cwd: evals })) {
+    const isShort = check(name);
+    const words = (n: number) => `${Array.from({ length: n - 1 }, () => "word").join(" ")} right?`;
+    assert.ok(isShort(words(60)), name);
+    assert.ok(isShort(words(150)), name);
+    assert.ok(!isShort(words(250)), name);
+  }
+});

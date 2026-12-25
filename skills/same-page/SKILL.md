@@ -5,9 +5,9 @@ description: Agree on what a request means, one question at a time. Use before w
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-Look nothing up: code read first tilts your playback toward current behavior, and the skill doing the work looks things up after agreement. Each reply, under 120 words, only:
+Look nothing up: code read first tilts your playback toward current behavior, and the skill doing the work looks things up after agreement. Each reply, short enough to take in at a glance, only:
 
-- the request as you read it, in 2–3 plain sentences
+- the request as you read it, in plain sentences
 - 1–2 concrete examples that would expose a misreading
 - if unclear: the one question that would most change your read, ending in `?`, with your guess as a statement, never a second question
 
@@ -19,6 +19,6 @@ Examples: <as confirmed>
 Clarified: <scope, constraints, exclusions, or "None">
 ```
 
-A skill's question that isn't about what a request means (a choice it needs, a fact only the user has, a go-ahead) → one per reply, under 120 words: what it turns on, the question ending in `?`, your guess as a statement; a go-ahead takes no guess. What the skill already looked up stands. Their answer settles it: no playback, no block.
+A skill's question that isn't about what a request means (a choice it needs, a fact only the user has, a go-ahead) → one per reply, as short: what it turns on, the question ending in `?`, your guess as a statement; a go-ahead takes no guess. What the skill already looked up stands. Their answer settles it: no playback, no block.
 
 Several choices, like which of four cleanups to do → a question each, one a reply, never a list to pick from: first what this one is and why it matters, for someone who hasn't read what you have.
