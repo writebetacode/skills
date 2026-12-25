@@ -244,3 +244,17 @@ test("in a repo with no checks a task is still committed and ticked", () => {
   assert.equal(status, 0, stderr);
   assert.match(stdout, /task 2 of 2/);
 });
+
+test("two tasks with a criterion in the same words are each ticked when their own is done", () => {
+  const same: [string, boolean][] = [["suite passes (no behaviour change: no new test)", false]];
+  const w = building({
+    tasks: [
+      { title: "One", criteria: same },
+      { title: "Two", criteria: same },
+    ],
+  });
+  const { status, stdout, stderr } = w.done(["shop.py"], "refactor: One", "--no-test");
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /task 2 of 2/);
+  assert.deepEqual(w.tasks().match(/^- \[.\]/gm), ["- [x]", "- [ ]"]);
+});

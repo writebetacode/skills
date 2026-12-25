@@ -189,3 +189,34 @@ test("a plan's checkout deleted by hand is made again", () => {
   assert.equal(next.status, 0, next.stderr);
   assert.equal(w.git(["branch", "--show-current"], w.tree("cart-extras", "02-part")), "feat/part-2");
 });
+
+test("a PR's checkout stopped halfway through a rebase is still its checkout", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: [cart({ checks: ["true"] })] });
+  assert.equal(w.wbc(start("cart-extras")).status, 0);
+  const tree = w.tree("cart-extras");
+  w.write("shop.py", "total = 2\n", tree);
+  w.commit("feat: Two", tree);
+  w.write("shop.py", "total = 3\n");
+  w.commit("feat: Three");
+  assert.notEqual(w.sh("git rebase main", tree).status, 0);
+  const { status, stdout, stderr } = w.wbc(["branch", "checkout", "cart-extras", "01-cart-extras"]);
+  assert.equal(status, 0, stderr);
+  assert.equal(stdout.trim(), tree);
+  assert.ok(!w.wbc(["next", "cart-extras"]).stdout.includes("not checked out"));
+});
+
+test("only the ignored files a repo asks for are copied, never another session's checkout inside a folder of them", () => {
+  const w = world();
+  w.write(".gitignore", ".claude/\n");
+  w.write(".worktreeinclude", ".claude/\n");
+  w.commit("chore: Ignore it");
+  w.git(["push", "-q", "origin", "main"]);
+  w.write(".claude/settings.local.json", "{}\n");
+  w.git(["worktree", "add", "-q", "-b", "session", ".claude/worktrees/session"]);
+  w.plan({ name: "cart-extras", prs: [cart()] });
+  const { status, stderr } = w.wbc(start("cart-extras"));
+  assert.equal(status, 0, stderr);
+  const own = join(w.tree("cart-extras"), ".claude");
+  assert.deepEqual([existsSync(join(own, "settings.local.json")), existsSync(join(own, "worktrees"))], [true, false]);
+});

@@ -1,7 +1,6 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { homedir } from "node:os";
-import { basename, isAbsolute, join, relative, resolve } from "node:path";
-import { git, Refused, run } from "../shell.ts";
+import { basename, isAbsolute, join, relative } from "node:path";
+import { folderAt, git, Refused, run } from "../shell.ts";
 import { readNote } from "../vault/files.ts";
 import { vaultFolder } from "../vault/root.ts";
 
@@ -10,7 +9,7 @@ import { vaultFolder } from "../vault/root.ts";
 const isFolder = (path: string) => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
 
 /** A path as given from a folder, a leading ~ included. */
-export const at = (cwd: string, path = ".") => resolve(cwd, path.replace(/^~(?=\/|$)/, homedir()));
+export const at = (cwd: string, path = ".") => folderAt(cwd, path);
 
 /** The first thing git says to a question, or nothing when it can't answer. */
 const says = (args: string[], cwd: string): string | undefined => {
@@ -47,8 +46,13 @@ function locate(path: string, given: string): Found {
   const kinds = says(["rev-parse", "--is-inside-git-dir", "--is-bare-repository"], folder);
   if (kinds?.includes("true"))
     return lost(`${given} is a git folder or a bare repo's own folder, with no checkout`, true);
-  const top = says(["rev-parse", "--show-toplevel"], folder);
-  if (!top) return lost(`not in a git repo: ${given}`);
+  const { code, out, err } = git(["rev-parse", "--show-toplevel"], folder);
+  const top = code ? "" : out.trimEnd();
+  if (!top) {
+    const [said = ""] = err.trim().split("\n");
+    const isNone = !said || said.includes("not a git repository");
+    return lost(isNone ? `not in a git repo: ${given}` : `git can't read ${given}: ${said.replace(/^fatal: /, "")}`);
+  }
 
   // A submodule checked out in a linked worktree: the same submodule in its superproject's main checkout.
   const parent = says(["rev-parse", "--show-superproject-working-tree"], folder);
@@ -101,12 +105,14 @@ export const hasBranch = (branch: string, cwd: string) =>
 export const originOf = (cwd: string): string | undefined => says(["remote", "get-url", "origin"], cwd) || undefined;
 
 /**
- * Origin's default branch, asked afresh: `main`, not `origin/main`. With no origin, the first there is of git's
+ * Origin's default branch, asked afresh: `main`, not `origin/main`; out of reach, as git last saw it. With no origin, the first there is of git's
  * init.defaultBranch, main and master, else the branch checked out, which covers a name of its own.
  */
 export function defaultBranch(cwd: string): string {
   if (originOf(cwd)) {
-    git(["remote", "set-head", "origin", "-a"], cwd);
+    const asked = says(["ls-remote", "--symref", "origin", "HEAD"], cwd) ?? "";
+    const [, now] = /^ref: refs\/heads\/(.+)\tHEAD$/m.exec(asked) ?? [];
+    if (now) return now;
     const head = says(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], cwd);
     if (!head) throw new Refused("origin has no default branch");
     return head.replace(/^origin\//, "");

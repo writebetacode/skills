@@ -100,3 +100,15 @@ for (const args of [[], ["nope"], ["next", "--nope"], ["--nope"]]) {
     assert.match(stderr, /usage: wbc/);
   });
 }
+
+test("from a folder that's gone it says so in a line", () => {
+  const gone = mkdtempSync(join(temp, "gone-"));
+  const { status, stderr } = spawnSync("sh", ["-c", 'rmdir "$PWD" && "$0" --version', bin], {
+    cwd: gone,
+    encoding: "utf8",
+  });
+  assert.equal(status, 1);
+  // The shell itself may grumble first.
+  assert.match(stderr, /^the folder this runs in is gone: cd to one that's there, then the same command\n$/m);
+  assert.doesNotMatch(stderr, /node:internal/);
+});

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { world } from "../world.ts";
@@ -589,4 +589,113 @@ test("a rebase that stops on a conflict stays in progress and says how to go on"
   w.write("shop.py", "total = 6\n");
   assert.doesNotMatch(branch(w, ["rebase", "main"]), /stopped on a conflict/);
   assert.equal(branch(w, ["rebase", "nope"]), "1: couldn't fetch nope from origin");
+});
+
+test("pruning never removes a worktree the user made among the plans' own, nor the files git ignores in it", () => {
+  const w = world();
+  w.write(".gitignore", ".env\n");
+  w.commit("chore: Ignore it");
+  w.git(["push", "-q", "origin", "main"]);
+  const mine = join(w.repo, ".worktrees/mine");
+  w.git(["worktree", "add", "-q", "-b", "feat/a", mine, "main"]);
+  w.write("a.py", "a = 1\n", mine);
+  w.commit("feat: Add a", mine);
+  w.write(".env", "KEY=1\n", mine);
+  w.git(["push", "-q", "origin", "feat/a:main"], mine);
+  assert.equal(branch(w, ["prune", "feat/a"]), "kept feat/a: checked out in a worktree");
+  assert.ok(existsSync(join(mine, ".env")));
+});
+
+test("a tag or a file named like a branch changes nothing about what's merged, kept or deleted", () => {
+  const w = world({ origin: false });
+  w.git(["tag", "v2"]);
+  w.git(["switch", "-qc", "v2"]);
+  w.write("shop.py", "total = 2\n");
+  w.commit("fix: Correct the total");
+  w.git(["switch", "-q", "main"]);
+  assert.equal(branch(w, ["prune", "v2"]), "kept v2: not fully merged into main");
+  assert.match(branch(w, ["merge", "v2", "main"]), /^merged v2 into main, now at \w+\ndeleted v2$/);
+  assert.equal(w.read(join(w.repo, "shop.py")), "total = 2\n");
+  // One on a branch to start from, or on the one to merge into.
+  w.git(["switch", "-qc", "v3"]);
+  w.write("three.py", "");
+  w.commit("feat: Add three");
+  w.git(["tag", "v3", "main"]);
+  w.git(["tag", "main", "v2"]);
+  assert.equal(branch(w, ["new", "feat/on-v3", "v3"]), "feat/on-v3 from v3");
+  assert.ok(existsSync(join(w.repo, "three.py")));
+  assert.match(branch(w, ["merge", "feat/on-v3", "main"]), /^merged feat\/on-v3 into main, now at \w+\ndeleted /);
+
+  const other = world();
+  for (const name of ["main", "origin/main", "feat/a"]) other.write(name, "A file.\n");
+  other.commit("docs: Name files like branches");
+  other.git(["push", "-q", "origin", "main"]);
+  work(other, "feat/a", "a.py");
+  land(other, "feat/a", "--squash");
+  later(other, "feat/a", edit(other, "a.py", "one = 1\ntwo = 3\n"));
+  assert.equal(branch(other, ["prune", "feat/a"]), "deleted feat/a");
+});
+
+test("a worktree deleted by hand holds up neither a merge nor a clean-up", () => {
+  const w = world({ origin: false });
+  const gone = join(w.top, "gone");
+  for (const name of ["feat/a", "feat/b"]) {
+    w.git(["worktree", "add", "-q", "-b", name, gone, "main"]);
+    w.write(`${name.slice(5)}.py`, "", gone);
+    w.commit(`feat: Add ${name}`, gone);
+    rmSync(gone, { recursive: true });
+    assert.match(branch(w, ["merge", name, "main"]), new RegExp(`deleted ${name}$`));
+    w.git(["reset", "-q", "--hard"]);
+  }
+});
+
+test("cleaning up leaves the main checkout on a branch that isn't to go", () => {
+  const w = world();
+  work(w, "feat/a", "a.py");
+  assert.equal(branch(w, ["prune", "feat/a"]), "kept feat/a: not fully merged into origin/main");
+  assert.equal(on(w), "feat/a");
+});
+
+test("git settings of the user's own move no other branch and change no answer", () => {
+  const w = world();
+  w.git(["config", "--global", "rebase.updateRefs", "true"]);
+  w.git(["config", "--global", "color.ui", "always"]);
+  w.git(["config", "--global", "color.diff", "always"]);
+  work(w, "feat/a", "a.py");
+  land(w, "feat/a", "--squash");
+  later(w, "feat/a", edit(w, "a.py", "one = 1\ntwo = 3\n"));
+  w.git(["switch", "-qc", "feat/b"]);
+  w.write("b.py", "");
+  w.commit("feat: Add b");
+  w.git(["switch", "-qc", "feat/c"]);
+  w.write("c.py", "");
+  w.commit("feat: Add c");
+  const was = w.git(["rev-parse", "feat/b"]);
+  assert.match(branch(w, ["rebase", "main"]), /^rebased onto origin\/main, dropping /);
+  assert.equal(w.git(["rev-parse", "feat/b"]), was);
+  assert.equal(branch(w, ["prune", "feat/a"]), "deleted feat/a");
+});
+
+test("a checkout hook that fails after the switch is no reason to say there's no branch", () => {
+  const w = world();
+  const hook = join(w.repo, ".git/hooks/post-checkout");
+  writeFileSync(hook, "#!/bin/sh\necho no lfs here >&2\nexit 1\n", { mode: 0o755 });
+  assert.equal(branch(w, ["new", "feat/a"]), "feat/a from origin/main");
+  assert.equal(on(w), "feat/a");
+  w.write("a.py", "");
+  w.commit("feat: Add a");
+  land(w, "feat/a", "--no-ff");
+  assert.equal(branch(w, ["prune", "feat/a"]), "deleted feat/a");
+  assert.equal(on(w), "main");
+});
+
+test("a branch that changes more files than one command line holds is judged like any other", () => {
+  const w = world();
+  w.git(["switch", "-qc", "feat/a"]);
+  const folder = "a-folder-with-a-long-name-of-its-own/".repeat(18);
+  for (let i = 0; i < 1800; i++) w.write(`${folder}${i}.py`, `x = ${i}\n`);
+  w.commit("feat: Add many");
+  land(w, "feat/a", "--squash");
+  later(w, "feat/a", edit(w, `${folder}1.py`, "x = -1\n"));
+  assert.equal(branch(w, ["prune", "feat/a"]), "deleted feat/a");
 });

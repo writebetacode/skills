@@ -52,8 +52,13 @@ function spawn(what: string, args: string[], cwd: string, input?: string, env?: 
   return { code: status ?? 1, out: stdout, err: signal ? `${stderr}\nstopped by ${signal}` : stderr };
 }
 
-/** git, never taking the lock a mere look would take to refresh its index. */
-export const git = (args: string[], cwd: string): Ran => run("git", ["--no-optional-locks", ...args], cwd);
+/** Settings of the user's own that would change what git prints, or have a rebase move other branches. */
+const PLAIN = ["color.ui=false", "color.diff=false", "log.showSignature=false", "rebase.updateRefs=false"];
+/** git, in English, and never taking the lock a mere look would take to refresh its index. */
+export const git = (args: string[], cwd: string): Ran =>
+  run("git", ["--no-optional-locks", ...PLAIN.flatMap((each) => ["-c", each]), ...args], cwd, undefined, {
+    LANGUAGE: "en",
+  });
 
 /** git's answer, its last line break off; throws what git said when it fails. */
 export function ask(args: string[], cwd: string): string {

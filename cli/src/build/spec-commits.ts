@@ -14,7 +14,7 @@ import { below, isOld, type Plan, type Pr, specsOf, workOf } from "./plan.ts";
 const has = (cwd: string, ref: string) => git(["rev-parse", "-q", "--verify", ref], cwd).code === 0;
 /** A branch by what git has of it: the local one, else origin's. */
 const refOf = (cwd: string, branch: string) =>
-  [branch, `origin/${branch}`].find((ref) => has(cwd, `refs/${ref === branch ? "heads" : "remotes"}/${ref}`));
+  [`refs/heads/${branch}`, `refs/remotes/origin/${branch}`].find((ref) => has(cwd, ref));
 
 /** `key`: what stays the same as it's cherry-picked or rebased, its author date and subject. */
 type Commit = { id: string; date: number; key: string; paths: string[] };
@@ -22,7 +22,10 @@ type Commit = { id: string; date: number; key: string; paths: string[] };
 /** The commits a branch has over others, oldest first, each with the files it changes. */
 function commitsOver(cwd: string, roots: string[], ref: string): Commit[] {
   const range = [ref, ...roots.map((root) => `^${root}`)];
-  const out = ask(["log", "--reverse", "--no-merges", "--name-only", "-z", "--format=%x01%H %at %s", ...range], cwd);
+  const out = ask(
+    ["log", "--reverse", "--no-merges", "--name-only", "-z", "--format=%x01%H %at %s", ...range, "--"],
+    cwd,
+  );
   return out.split("\x01").flatMap((entry) => {
     const [head = "", ...paths] = entry.split("\0").map((each) => each.replace(/^\n/, ""));
     const [id, date, ...subject] = head.split(" ");

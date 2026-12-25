@@ -6,7 +6,6 @@ import {
   mkdtempSync,
   readlinkSync,
   realpathSync,
-  rmdirSync,
   rmSync,
   statSync,
   symlinkSync,
@@ -29,8 +28,9 @@ export function addCopy(cwd: string, changes: boolean): string {
   const top = ask(["rev-parse", "--show-toplevel"], cwd);
   const copy = realpathSync(mkdtempSync(join(tmpdir(), NAME)));
   const made = git(["worktree", "add", "-q", "--detach", copy, "HEAD"], top);
-  if (made.code) {
-    rmdirSync(copy);
+  // With its files there, it's only a hook of the repo's that failed.
+  if (made.code && !existsSync(join(copy, ".git"))) {
+    rmSync(copy, { recursive: true, force: true });
     throw new Refused(`couldn't make a copy of HEAD: ${made.err.trim()}`);
   }
   if (!changes) return copy;

@@ -1,12 +1,11 @@
-import { createHash } from "node:crypto";
-import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import { branchStart, isPlanFolder, PLAN_FOLDER, worktrees } from "../branches/branch.ts";
+import { branchStart, startOf, switched, worktrees } from "../branches/branch.ts";
 import { copyAsIs } from "../branches/copy.ts";
+import { isPlanFolder, noteMade, PLAN_FOLDER, setUpBy } from "../branches/made.ts";
 import { hasBranch, mainCheckout } from "../repo/repo.ts";
 import { ask, type Caller, git, Refused, run, runCheck, same } from "../shell.ts";
 import { activePlans, isWritten, type Plan, type Pr, readPlan, type Work, workOf } from "./plan.ts";
-import { stateFolder } from "./request.ts";
 import { cutAt } from "./spec-commits.ts";
 import { checkOut } from "./steps.ts";
 
@@ -107,7 +106,7 @@ export function takeCheckout(cwd: string, plan: Plan, pr: Pr, base: string, fres
 function switchTo(top: string, branch: string, from: string | undefined): () => void {
   const was = ask(["branch", "--show-current"], top);
   const back = was ? ["switch", "-q", was] : ["switch", "-q", "--detach", ask(["rev-parse", "HEAD"], top)];
-  const { code, err } = git(["switch", "-q", ...(from ? ["--no-track", "-c", branch, from] : [branch])], top);
+  const { code, err } = switched(top, branch, ...(from ? ["--no-track", "-c", branch, startOf(top, from)] : []));
   if (code) throw new Refused(err.trim());
   return () => {
     if (git(back, top).code === 0 && from) git(["branch", "-q", "-D", branch], top);
@@ -121,14 +120,17 @@ function addWorktree(main: string, top: string, branch: string, from: string | u
   // Hides the folder and itself from git, changing nothing of the repo's own.
   if (!existsSync(join(folder, ".gitignore"))) writeFileSync(join(folder, ".gitignore"), "*\n");
   const { code, err } = git(
-    ["worktree", "add", "-q", ...(from ? ["--no-track", "-b", branch, top, from] : [top, branch])],
+    ["worktree", "add", "-q", ...(from ? ["--no-track", "-b", branch, top, startOf(main, from)] : [top, branch])],
     main,
   );
   if (code) {
-    if (/already (exists|used|checked out)/.test(err) && worktrees(main).some((tree) => tree.branch === branch))
-      return undefined;
-    throw new Refused(`couldn't make a checkout for ${branch} at ${top}: ${err.trim()}`);
+    const there = worktrees(main).find((tree) => tree.branch === branch);
+    if (there && /already (exists|used|checked out)/.test(err)) return undefined;
+    // With it there, only a hook of the repo's failed.
+    if (!there || !same(there.path, top))
+      throw new Refused(`couldn't make a checkout for ${branch} at ${top}: ${err.trim()}`);
   }
+  noteMade(main, top, []);
   return () => {
     if (git(["worktree", "remove", top], main).code === 0 && from) git(["branch", "-q", "-D", branch], main);
   };
@@ -141,19 +143,16 @@ export function copyIncluded(main: string, top: string): void {
   // Only what git ignores: a new file not added yet is the other checkout's own work.
   const ignored = run("git", ["check-ignore", "-z", "--stdin"], main, wanted).out.split("\0");
   for (const file of ignored) {
-    if (!file || file.startsWith(`${PLAN_FOLDER}/`) || lstatSync(join(top, file), { throwIfNoEntry: false })) continue;
+    // A folder is a repo or a checkout of its own, another session's say.
+    if (!file || file.endsWith("/") || file.startsWith(`${PLAN_FOLDER}/`)) continue;
+    if (lstatSync(join(top, file), { throwIfNoEntry: false })) continue;
     copyAsIs(join(main, file), join(top, file));
   }
 }
 
 /** Runs each command that sets a checkout up, once in each, and says why one failed. */
 export function setUp(main: string, top: string, commands: string[]): void {
-  // What ran is kept outside the repo, under when git made the checkout: one made again in its place starts afresh.
-  const hash = createHash("sha256").update(realpathSync(top)).digest("hex").slice(0, 8);
-  const file = join(stateFolder(main), `setup-${hash}`);
-  const made = `made ${statSync(join(top, ".git")).mtimeMs}`;
-  const [when, ...before] = existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : [];
-  const ran = when === made ? before : [];
+  const ran = setUpBy(main, top) ?? [];
   for (const command of commands) {
     if (ran.includes(command)) continue;
     const { code, out } = runCheck(command, top);
@@ -162,8 +161,7 @@ export function setUp(main: string, top: string, commands: string[]): void {
         `Not started: setting up ${top} failed. A wrong command → the right one, same command again: the checkout is kept, and what worked isn't run twice. Else stop, and tell the user.\n\n${command}\nexit ${code}\n${out}`,
       );
     ran.push(command);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `${[made, ...ran].join("\n")}\n`);
+    noteMade(main, top, ran);
   }
 }
 

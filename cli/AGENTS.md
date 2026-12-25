@@ -16,7 +16,7 @@ One folder per job. Only what every job shares sits loose.
 | `ai/` | `ai` | The AI tools the skills run under, a file each behind the shape in `types.ts`: where each keeps its instructions, settings and plugins, how it writes a permission, and how its logs read as sessions. `pick.ts` tells which one this is and which are set up, `list.ts` what each of those is good at |
 | `build/` | `next`, `start`, `done`, `plan` | Building a plan or a request a step at a time. `next.ts` works out the step, `steps.ts` words it, `place.ts` finds the plan, `plan.ts` reads its files, `specs.ts` keeps its specs, `spec-commits.ts` tells which a branch lacks, `worktree.ts` its checkouts, `needs.ts` which PRs can start, `order.ts` the order to do them in, `tools.ts` which are for the tool it runs in, `tick.ts` records how far it's got |
 | `repo/` | `repo`, `lint` | Facts about a repo that every skill needs alike: its main checkout, default branch, name, ticket, related repos. Linting its Markdown |
-| `branches/` | `branch`, `copy` | Making, merging, rebasing and cleaning up branches; throwaway copies of a checkout |
+| `branches/` | `branch`, `copy` | Making, merging, rebasing and cleaning up branches; throwaway copies of a checkout. `made.ts` records which worktrees `wbc` made, so it removes no other |
 | `pulls/` | `pr`, `thread` | Pull and merge requests, their checks, squash messages and threads |
 | `comments/` | `comment` | Changing or deleting a comment you posted, on a pull request or a ticket |
 | `reviews/` | `review` | A review: the diff it reads, its file, and posting it |

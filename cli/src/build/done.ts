@@ -1,7 +1,7 @@
 import { accessSync, constants, existsSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { isPlanFolder } from "../branches/branch.ts";
+import { isPlanFolder } from "../branches/made.ts";
 import { mainCheckout } from "../repo/repo.ts";
 import { ask, type Caller, type Change, changes, git, quote, Refused, runCheck, same } from "../shell.ts";
 import { commit } from "./commit.ts";

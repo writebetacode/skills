@@ -229,3 +229,18 @@ test("a folder that's gone is nobody's checkout", () => {
   rmSync(gone, { recursive: true });
   assert.equal(w.ask(["repo", "name", gone]), `1: no such folder: ${gone}`);
 });
+
+test("a default branch renamed on origin is seen before it's been fetched", () => {
+  const w = asking();
+  w.git(["branch", "-m", "main", "trunk"], join(w.top, "origin.git"));
+  assert.equal(w.ask(["repo", "default-branch"]), "trunk");
+  // Out of reach, it's the one git last saw there.
+  w.git(["remote", "set-url", "origin", join(w.top, "gone.git")]);
+  assert.equal(w.ask(["repo", "default-branch"]), "main");
+});
+
+test("a repo git won't read is told in git's words, not as no repo", () => {
+  const w = asking();
+  w.write(".git/config", "[core\n");
+  assert.match(w.ask(["repo", "main"]), /^1: .*bad config/);
+});

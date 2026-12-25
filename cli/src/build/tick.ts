@@ -12,13 +12,22 @@ export const recordsOf = ({ folder }: Plan, { id }: Pr) =>
     existsSync(file),
   );
 
-/** Ticks a task's criteria in its tasks file and its ticket. Neither is any other PR's, so no lock. */
-export function tick(plan: Plan, pr: Pr, { left }: Task): void {
+/**
+ * Ticks a task's criteria in its tasks file and its ticket, once each and never another task's in the same words. Neither
+ * file is any other PR's, so no lock.
+ */
+export function tick(plan: Plan, pr: Pr, { number, left }: Task): void {
   for (const file of recordsOf(plan, pr)) {
     const text = readFileSync(file, "utf8");
+    const due = [...left];
+    let task: number | undefined;
     const lines = text.split("\n").map((line) => {
-      const [, criterion] = /^- \[ \] (.+)$/.exec(line) ?? [];
-      return criterion !== undefined && left.includes(criterion) ? `- [x] ${criterion}` : line;
+      const [, own] = /^## (\d+)\. /.exec(line) ?? [];
+      if (own) task = Number(own);
+      const [, criterion = ""] = /^- \[ \] (.+)$/.exec(line) ?? [];
+      if (!due.includes(criterion) || (task ?? number) !== number) return line;
+      due.splice(due.indexOf(criterion), 1);
+      return `- [x] ${criterion}`;
     });
     const ticked = lines.join("\n");
     // status.md has none, and another session may be writing it.

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { Refused, same } from "../shell.ts";
+import { folderAt, Refused, same } from "../shell.ts";
 import { findNotes } from "../vault/find.ts";
 import { vaultIfSet } from "../vault/root.ts";
 import { NO_CHECKS, nameOf } from "./request.ts";
@@ -93,7 +93,7 @@ function readWork(file: string): Work | undefined {
   return {
     title: /^# (?:\d+: )?(.+)$/m.exec(head)?.[1]?.trim() ?? "",
     // `repo: <name> <local path>`
-    repo: field("repo").replace(/^\S+\s+/, ""),
+    repo: folderAt("/", field("repo").replace(/^\S+\s+/, "")),
     branch: field("branch"),
     base: field("base"),
     needs: needs ? needs.split(/[,\s]+/).filter((name) => name && name !== "none") : undefined,
