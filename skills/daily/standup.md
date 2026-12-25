@@ -3,21 +3,21 @@
 
 #### For others
 
-- <thing done or decided: past tense, ≤15 words>
+- <thing done or decided: past tense, short>
 
 #### Mine
 
-- <thing done or decided: past tense, ≤15 words>
+- <thing done or decided: past tense, short>
 
 ### Today
 
 #### For others
 
-1. [<item>](<url>): <why it's there, ≤15 words>. `/wbc:<skill> <url | key>`
+1. [<item>](<url>): <why it's there, short>. `/wbc:<skill> <url | key>`
 
 #### Mine
 
-1. [<item>](<url>): <why it's there, ≤15 words>. `/wbc:<skill> <url | key>`
+1. [<item>](<url>): <why it's there, short>. `/wbc:<skill> <url | key>`
 
 ### Blockers
 

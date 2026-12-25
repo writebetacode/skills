@@ -4,7 +4,7 @@ orphan files and agents, description budgets, SKILL.md length and files read onl
 pointers to another skill's rules, no hardcoded spec folder, Markdown templates and the vault presets vs markdownlint
 (no npx: skipped), a template for each kind the presets' guide names, skills writing records (wbc vault new) running wbc
 lint, every skill opening with the voice line, the compaction line in each skill with sibling files, the subagent line
-in each skill that starts one, each vault line word for word, proposed-improvement statuses, each eval case tagged with
+in each skill that starts one, each vault line word for word, no count of words or sentences on what a skill writes, proposed-improvement statuses, each eval case tagged with
 a skill and each skill with a case, this repo's specs holding intent: no acceptance criteria, at most a 10-minute read,
 and wbc (cli/): no script beside it, no package to run it, pinned tools, its tests, types, lint and format. --cli: only
 wbc's."""
@@ -42,6 +42,10 @@ VAULT_LINE = ("Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` 
               "look up, before reading code or calling tools; save, for each record written, moved or finished and "
               "each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it "
               "again.")
+# A cap on words, or a count of sentences. One sentence is a slot's shape, and `<2–4 kebab-case words>` a name's.
+_MANY = r"(?:\d+(?:–\d+)?|two|three|four|five|six|seven|eight|nine|ten)"
+CAP = re.compile(rf"(?:≤ ?|\b(?:under|at most|up to) ){_MANY} (?:\w+ )?(?:words|sentences)\b"
+                 rf"|\b{_MANY} (?:\w+ )?sentences\b", re.I)
 # A skill that starts a subagent waits for it: Claude Code starts one in the background unless asked to wait, the
 # caller's turn ends there, and the turn its reply starts dropped the steps after it (the review file, the walk), on
 # every model tried.
@@ -358,23 +362,35 @@ def check_cli():
         check_cli_flags(kept.read_text().splitlines())
 
 
-# Those that wait on other programs, side by side.
-slow = [check_cli]
-check_scripts()
-if "--cli" not in sys.argv:
-    check_skills()
-    check_voice()
-    check_compact_line()
-    check_subagent_line()
-    check_vault_line()
-    check_presets()
-    check_proposals()
-    check_evals()
-    check_specs()
-    slow.append(check_markdown)
-with ThreadPoolExecutor() as pool:
-    list(pool.map(lambda check: check(), slow))
-for e in errors:
-    print(f"✗ {e}", flush=True)
-print(f"{len(errors)} problem(s)" if errors else "✓ all skill checks pass")
-sys.exit(1 if errors else 0)
+def check_caps():
+    """What a skill writes for people takes the words it needs (docs/specs/voice.md), and a count of words or sentences
+    comes back one slot at a time."""
+    for f in sorted([*ROOT.glob("skills/*/*.md"), *ROOT.glob("agents/*.md"), *ROOT.glob(".claude/skills/*/*.md")]):
+        for i, line in enumerate(f.read_text().splitlines(), 1):
+            if m := CAP.search(line):
+                errors.append(f"{f.relative_to(ROOT)}:{i}: a count of words or sentences ({m[0]}): say what the text is "
+                              "for instead")
+
+
+if __name__ == "__main__":
+    # Those that wait on other programs, side by side.
+    slow = [check_cli]
+    check_scripts()
+    if "--cli" not in sys.argv:
+        check_skills()
+        check_voice()
+        check_compact_line()
+        check_subagent_line()
+        check_vault_line()
+        check_caps()
+        check_presets()
+        check_proposals()
+        check_evals()
+        check_specs()
+        slow.append(check_markdown)
+    with ThreadPoolExecutor() as pool:
+        list(pool.map(lambda check: check(), slow))
+    for e in errors:
+        print(f"✗ {e}", flush=True)
+    print(f"{len(errors)} problem(s)" if errors else "✓ all skill checks pass")
+    sys.exit(1 if errors else 0)

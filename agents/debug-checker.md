@@ -11,6 +11,6 @@ Reply:
 ```
 Verdict: confirmed | weakened | rejected
 Confidence: high | medium | low
-Why: <≤3 sentences>
+Why: <what decided it>
 Gaps: <checks that would settle it, or "None">
 ```

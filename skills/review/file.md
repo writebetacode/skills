@@ -3,22 +3,22 @@ The review file, below its frontmatter:
 ````
 # [<PR|MR> <#|!><number>](<url>): <title>
 
-Goal: <what it solves, per its ticket and description; 1–2 sentences>
+Goal: <in short, what it solves, per its ticket and description>
 
-Fit: <whether it solves that well, in the repo's own style; 1–2 sentences>
+Fit: <in short, whether it solves that well, in the repo's own style>
 
 Status: <request changes while a blocking finding is unfixed, posted or not; comment only while only non-blocking findings or threads needing a reply remain; else approve>
 
 ## 1. <issue|question> (blocking|non-blocking): <file>:<line>
 
 proof: <ran | traced>: <evidence, one line>
-possibly withdraw: <why, one sentence>
+possibly withdraw: <why, on one line>
 walked: <YYYY-MM-DD>
 reply to: <thread url>
 linked: <thread url>
 posted: <YYYY-MM-DD> <url>
 
-Thread: <where it stands, ≤3 sentences>
+Thread: <where it stands, in short>
 
 The ask: <…>
 
@@ -34,9 +34,9 @@ Example:
 <only with nothing to reproduce>
 ```
 
-Reply draft: <the thread's next message, ≤4 sentences>
+Reply draft: <the thread's next message>
 
-Nothing to add: <why, ≤15 words>
+Nothing to add: <why, in short>
 
 ## Not checked
 

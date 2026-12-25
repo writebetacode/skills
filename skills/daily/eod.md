@@ -3,21 +3,21 @@
 
 #### For others
 
-- <thing done or decided: past tense, ≤15 words>
+- <thing done or decided: past tense, short>
 
 #### Mine
 
-- <thing done or decided: past tense, ≤15 words>
+- <thing done or decided: past tense, short>
 
 ### Still to do
 
 #### For others
 
-- <what's left, ≤15 words>
+- <what's left, short>
 
 #### Mine
 
-- <what's left, ≤15 words>
+- <what's left, short>
 
 ### Blockers
 

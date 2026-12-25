@@ -22,7 +22,7 @@ The host only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, below `wbc`, never its ow
 
    ## Summary
 
-   <≤2 sentences: what changed and why>
+   <what changed and why, in short>
 
    ## Changes
 
