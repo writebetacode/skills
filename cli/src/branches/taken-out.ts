@@ -47,26 +47,32 @@ function filesIn(patch: string): FileDiff[] {
 
 const addedIn = (files: FileDiff[]) => files.flatMap(({ blocks }) => blocks.flatMap(({ added }) => added));
 
+type Asked = { from: string; first: string; commit: string; names: string[] };
+
 /**
- * Tells whether a base could ever have had a commit's work since `from`: every line it adds was in those files then, or
- * came in since. One without them all has no version worth trying, and trying each takes a merge.
+ * Tells whether a base could have had a commit's work, given its first commit since `from`: every line the work adds was
+ * in those files at that one, or came in since. One without them all has no version worth trying, and trying each takes
+ * a merge.
  */
-export function mayHave(cwd: string, onto: string): (from: string, commit: string, names: string[]) => boolean {
-  const seen = new Map<string, Set<string>>();
-  const everIn = (from: string, names: string[]) => {
-    const key = [from, ...names].join("\0");
+export function mayHave(cwd: string, onto: string): (asked: Asked) => boolean {
+  const seen = new Map<string, { files: string[]; lines: Set<string> }>();
+  const everIn = (first: string, names: string[]) => {
+    const key = [first, ...names].join("\0");
     const known = seen.get(key);
     if (known) return known;
+    // `<name> merge <driver>` each. A file with a driver of its own can merge with none of the work's lines in it.
+    const drivers = ask(["check-attr", "-z", "merge", "--", ...names], cwd).split("\0");
+    const files = names.filter((_, i) => ["unspecified", "set"].includes(drivers[i * 3 + 2] ?? ""));
     const nothing = ask(["hash-object", "-t", "tree", "/dev/null"], cwd);
     const log = ["log", "--first-parent", "--diff-merges=first-parent", "--format=", "--no-renames", ...PATCH];
-    const since = ask([...log, `${from}..${onto}`, "--", ...names.map(literal)], cwd);
-    const lines = new Set(addedIn([...diffOf(cwd, nothing, from, names), ...filesIn(since)]));
-    seen.set(key, lines);
-    return lines;
+    const since = files.length ? ask([...log, `${first}..${onto}`, "--", ...files.map(literal)], cwd) : "";
+    const lines = new Set(addedIn([...diffOf(cwd, nothing, first, names), ...filesIn(since)]));
+    seen.set(key, { files, lines });
+    return { files, lines };
   };
-  return (from, commit, names) => {
-    const ever = everIn(from, names);
-    return addedIn(diffOf(cwd, from, commit, names)).every((line) => ever.has(line));
+  return ({ from, first, commit, names }) => {
+    const { files, lines } = everIn(first, names);
+    return !files.length || addedIn(diffOf(cwd, from, commit, files)).every((line) => lines.has(line));
   };
 }
 

@@ -209,9 +209,13 @@ export function alreadyIn(cwd: string, onto: string): (commit: string) => boolea
     if (!from) return false;
     const paths = namesIn(ask(["diff", "--name-only", "-z", "--no-renames", from, commit], top));
     const names = namesSince(top, from, onto, paths);
-    if (!could(from, commit, names)) return false;
-    const log = ["log", "--first-parent", "--format=%H", `${from}..${onto}`, "--", ...names.map(literal)];
-    for (const version of ask(log, top).split("\n").filter(Boolean)) {
+    // Named by itself, since a log of some files leaves it out when it's a merge whose first parent is older than `from`.
+    const first = ask(["rev-list", "--first-parent", `${from}..${onto}`], top)
+      .split("\n")
+      .at(-1);
+    if (!first || !could({ from, first, commit, names })) return false;
+    const log = ["log", "--first-parent", "--format=%H", `${first}..${onto}`, "--", ...names.map(literal)];
+    for (const version of [...ask(log, top).split("\n").filter(Boolean), first]) {
       const then = brings(top, version, commit);
       if (then) return false;
       if (then === false) return !wasTakenOut(top, { from, commit, version, onto }, names);
