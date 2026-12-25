@@ -11,7 +11,7 @@ Status: <request changes while a blocking finding is unfixed, posted or not; com
 
 ## 1. <issue|question> (blocking|non-blocking): <file>:<line>
 
-proof: <the checker's verdict>: <its evidence, one line>
+proof: <ran | traced>: <evidence, one line>
 possibly withdraw: <why, one sentence>
 walked: <YYYY-MM-DD>
 reply to: <thread url>
@@ -24,10 +24,14 @@ The ask: <…>
 
 <context>
 
+To reproduce:
+
+<the test or steps, then what happened against what should have>
+
 Example:
 
 ```<lang>
-<the problem reproduced>
+<only with nothing to reproduce>
 ```
 
 Reply draft: <the thread's next message, ≤4 sentences>
@@ -36,7 +40,7 @@ Nothing to add: <why, ≤15 words>
 
 ## Not checked
 
-- <repo or dependency>: <why>
+- <repo, dependency or suspicion>: <why, and what would settle it>
 
 ## Resolved
 
@@ -53,7 +57,7 @@ resolve: <thread url>
 ````
 
 - Write only between the frontmatter and `## My notes`, both as `wbc vault new` made them; properties only through `wbc vault set` (`reviewed_at`: the head sha, every write; `status`: where the file sits, never the verdict); `## My notes` and below stay byte for byte.
-- Reply draft, with `reply to:`, in place of the ask, context and Example: plain sentences adding only what the thread lacks, with no `issue (blocking):` label.
+- Reply draft, with `reply to:`, in place of the ask and all below it: plain sentences adding only what the thread lacks, with no `issue (blocking):` label.
 - Goal, Fit and Status: rewritten every write from the open findings; none posts.
 - `proof:` stays until a new proof replaces it. A change to what an entry would post, not lines or sha alone, drops its `walked:`. Only the user withdraws: moving a finding under `## Withdrawn`, or `withdraw <N>` (posted already → post.md's `## Once posted`).
 - Lines and sections only when they apply.

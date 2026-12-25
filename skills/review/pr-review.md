@@ -21,14 +21,13 @@ The file sits in `active/` while its PR is open, then in `merged/` or `closed/` 
 
 ## Review
 
-Head = `reviewed_at` → steps 3–6 only, for thread changes the file lacks; none → refresh Goal, Fit and Status per file.md and reply with them, saying it's current, then step 6 unless posting. Else every step:
+Head = `reviewed_at` → steps 3–5 only, for thread changes the file lacks; none → refresh Goal, Fit and Status per file.md and reply with them, saying it's current, then step 5 unless posting. Else every step:
 
 1. Context: the lookup; then `wbc pr view <pr>` and `wbc pr threads <pr>`: the ticket, from its `tickets:` line, which can hold words only shaped like a key (`ticket` skill); the description; general comments but ours; each thread.
 2. Draft, per SKILL.md's Draft: the `code:` folder, `base:` and `permalink:` form `wbc pr fetch` printed (a related repo's: at its `origin/<default>` sha, under its `origin`'s web URL); the ticket, description and those comments.
    Into an existing file: a draft making a finding's point is that finding, keeping its number, wording, note lines and `posted:`, updated only for what the head changed; one matching `## Withdrawn` → dropped. A finding no draft repeats, fixed at the head → `## Resolved`, with `resolve: <thread url>` while our thread on it is open and no later reply awaits an answer; else kept.
 3. Threads: each unresolved one a finding, per post.md's Threads.
-4. Prove, per SKILL.md's Prove, a thread finding's claim being its thread's about the code. Thread findings are never dropped: a disproven one → correct `Thread:`; on a posted thread, judge only it and the Reply draft; a failing Reply draft → `Nothing to add: <why>`.
-5. Write the file, findings blocking first; a re-review numbers on from the file's highest: posted comments carry their number. Reply: Goal, Fit and Status, the file's path and the PR's URL, then step 6.
-6. Walk: post.md's `## Walk`, its first entry in this reply. Only when posting, given `no walk`, or run by another skill: end with `/wbc:review <url>` to go through it instead.
+4. Write the file, findings blocking first; a re-review numbers on from the file's highest: posted comments carry their number. Reply: Goal, Fit and Status, the file's path and the PR's URL, then step 5.
+5. Walk: post.md's `## Walk`, its first entry in this reply. Only when posting, given `no walk`, or run by another skill: end with `/wbc:review <url>` to go through it instead.
 
 "Post it" → post.md.

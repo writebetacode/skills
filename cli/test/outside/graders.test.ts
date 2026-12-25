@@ -192,3 +192,46 @@ test("a clear bug asked for as a plan fails when research starts before the requ
     assert.doesNotMatch(start("wbc:plan") + start("wbc:same-page"), pattern, name);
   }
 });
+
+/** A pattern check of a case, as the eval runs it: how many times it has to be found, or whether at all. */
+function check(path: string): (text: string) => boolean {
+  const grader = readFileSync(join(evals, path), "utf8");
+  const [, quote = "", inner = ""] = /^pattern: (['"])(.*)\1$/m.exec(grader) ?? [];
+  const source = quote === '"' ? JSON.parse(`"${inner}"`) : inner.replaceAll("''", "'");
+  const [, flags = ""] = /^flags: (\w+)$/m.exec(grader) ?? [];
+  const [, count] = /^match: "count:(\d+)"$/m.exec(grader) ?? [];
+  assert.ok(source, path);
+  return (text) => {
+    const found = [...text.matchAll(new RegExp(source, `${flags}g`))].length;
+    return count ? found === Number(count) : found > 0;
+  };
+}
+
+test("a PR review is one agent's work: a second one, or none, fails", () => {
+  const passes = check("review-pr-holds/graders/one-agent.md");
+  const start = (name: string, type: string) =>
+    `{"type":"tool_use","name":"${name}","input":{"description":"Draft","subagent_type":"${type}","prompt":"x"}}\n`;
+  assert.ok(passes(start("Agent", "general-purpose")));
+  assert.ok(passes(start("Task", "general-purpose")));
+  assert.ok(!passes(start("Agent", "general-purpose") + start("Agent", "general-purpose")));
+  assert.ok(!passes('{"type":"tool_use","name":"Skill","input":{"skill":"wbc:review"}}'));
+});
+
+test("a review's finding has to say how to see it and what came of it", () => {
+  const passes = check("review-pr-holds/graders/reproduces.md");
+  const finding = (shown: string) =>
+    `## 1. issue (blocking): coupon.py:7\n\nproof: ran: it took 10% off\n\nThe ask: Is this the wrong way round?\n\n${shown}\n## Not checked\n\n- acme/web: no checkout\n`;
+  const code = "```python\ndiscounted(5000, expired)\n```\n";
+  assert.ok(passes(finding(`To reproduce:\n\n${code}\nIt gave 4500, not 5000.\n`)));
+  assert.ok(passes(finding("To reproduce: run the test with a coupon from last year. It takes 10% off.\n")));
+  assert.ok(!passes(finding("An expired coupon still takes its percent off.\n")));
+  assert.ok(!passes(finding("To reproduce:\n")));
+});
+
+test("a hunch is settled first: the bug two codes make is raised, not the one a guard rules out", () => {
+  const passes = check("review-hunch/graders/finds-bug.md");
+  assert.ok(passes("checkout.py:12: SPRING and WELCOME on an $8 cart give a total of -500."));
+  assert.ok(passes("In `checkout.py`, two codes together can take the total below zero."));
+  assert.ok(!passes("receipt.py:5: an empty cart divides by zero."));
+  assert.ok(!passes("No findings."));
+});

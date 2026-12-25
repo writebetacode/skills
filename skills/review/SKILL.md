@@ -19,11 +19,11 @@ The lookup: the change's ticket or feature and its repo, reading the feature's h
 
 ## Draft
 
-A fresh plain subagent at medium effort, started before you read any of the change, never a fork or this session: findings it has seen would steer it. Its brief, paths only: follow `<this skill's base directory>/rules.md` ([rules.md](rules.md), not for you); the checkout, base and diff; what the change is held to; the spec folders `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo specs --existing <checkout>` prints (none → left out, unmentioned); the spec rules, for a spec the change adds or edits, `<this skill's base directory>/../plan/spec-file.md`; `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo related`'s lines; the notes the lookup read. None can start → draft it yourself from rules.md before reading a review file or our comments, saying so.
+First a throwaway copy for the drafter to run things in: `${CLAUDE_PLUGIN_ROOT}/bin/wbc copy add --changes` in the checkout. `wbc copy remove` it once the drafter has replied and a PR's threads are settled.
 
-## Prove
+Then one fresh plain subagent at medium effort, which finds and proves everything, started before you read any of the change, never a fork or this session: findings it has seen would steer it. Its brief, paths only: follow `<this skill's base directory>/rules.md` ([rules.md](rules.md), not for you); the checkout, base and diff; the throwaway copy; what the change is held to; the spec folders `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo specs --existing <checkout>` prints (none → left out, unmentioned); the spec rules, for a spec the change adds or edits, `<this skill's base directory>/../plan/spec-file.md`; `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo related`'s lines; the notes the lookup read. None can start → draft it yourself from rules.md before reading a review file or our comments, saying so.
 
-New or changed findings only go to a fresh `wbc:finding-checker` subagent at medium effort, never a fork, as paths: the findings (number, `path:line`, claim), the checkout, the base, a diff of uncommitted and untracked changes, a throwaway copy to run things in (`${CLAUDE_PLUGIN_ROOT}/bin/wbc copy add --changes` in the checkout; `wbc copy remove` it once the checker replies), and what the change was held to, threads included. None can start → do its job yourself, per `${CLAUDE_PLUGIN_ROOT}/agents/finding-checker.md`. Drop `disproven`, narrow `narrowed`, keep the rest with `proof:`, plus the checker's `possibly withdraw:` unless the finding is blocking, an unintended change or `unsure`. The wording stays the drafter's; no second pass.
+Its findings stand as worded and proven: no second pass over them, by you or another agent.
 
 ## Local
 
@@ -31,5 +31,5 @@ No file, host, review worktree, threads, posting or vault save.
 
 - Diff: `${CLAUDE_PLUGIN_ROOT}/bin/wbc review diff [<a base a skill names>]` prints its start and a patch file. Exit 1 → say what it printed; stop.
 - The lookup only when the user asked.
-- Draft and Prove on the current checkout from the diff's start, held to what the caller hands over, else the request.
-- Reply: only the findings as drafted, with `proof:`, blocking first, or `No findings.` Asked by the user → walk them, per post.md.
+- Draft on the current checkout from the diff's start, held to what the caller hands over, else the request.
+- Reply: only what the drafter gave: the findings, with `proof:`, blocking first, or `No findings.`; then its `## Not checked`, if any. Asked by the user → walk them, per post.md.

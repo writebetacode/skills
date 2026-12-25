@@ -114,3 +114,26 @@ test("the diff of local work starts where it should, new files included, and tou
   assert.match(diff(["nope"]).stderr, /no base nope here/);
   assert.equal(w.git(["status", "--porcelain"]), status);
 });
+
+test("how to see a finding posts with it: the test, what came of it, and nothing cut short", () => {
+  const w = hosted("github");
+  const shown = `Two carts saved with no user share one key.
+
+To reproduce:
+
+\`\`\`python
+save(None, ["tea"])
+Thread: "not a key in here"
+\`\`\`
+
+It gave Dana's tea to Sam, where each should get their own.`;
+  const file = join(w.vault, "reviews/shop/active/shop-7.md");
+  w.write(
+    file,
+    `---\ntype: review\nreviewed_at: ${w.head()}\n---\n\n# [PR #7](${w.url}): Carts\n\n## 1. issue (blocking): saved.py:4\n\nproof: ran: Sam got Dana's tea\n\nThe ask: Could a guest's cart be saved too?\n\n${shown}\n\n## Not checked\n\n- Whether support merges guests: ask them\n`,
+    "/",
+  );
+  const { stdout } = w.wbc(["review", "list", file]);
+  for (const line of shown.split("\n").filter(Boolean)) assert.ok(stdout.includes(line), line);
+  assert.doesNotMatch(stdout, /Sam got Dana's tea|merges guests/);
+});
