@@ -24,6 +24,10 @@ Rules that clash get cut to one, whether the clash is inside the text or with th
 
 Tightening keeps every behavior the original had, checked one by one. A tightening is meant to say the same thing in fewer words; one that quietly drops a behavior is a change nobody agreed to.
 
+The exception is a line newer models have outgrown, which goes and is named, so you can put it back. There are four kinds. "Double-check your work": they check it unasked, and being told to costs more and finds nothing new. "Write out your reasoning": they reason before they answer, and some decline to show it. "IMPORTANT" and "be extra careful": taken at their word, they make a model overdo that one rule. "Always hand this to the specialist": a hand-off nobody gave a reason for costs more than it finds. Keeping every behavior used to protect these lines too, so prompts came back shorter but as costly to run.
+
+A check stays when it names a failure the result wouldn't show, holds the work to written criteria, or guards something risky, and so does any line whose reason only its author knows. Those do what the model wouldn't do by itself.
+
 ## Skills, agents and subagents
 
 A skill comes before an agent. Each handoff to an agent loses context and adds latency, so it writes an agent only for a fresh look at another's work, parallel work where each part needs its own context, or reading too big for the caller's context. Asked for an agent anywhere else, it suggests a skill or a file the caller reads instead.
@@ -40,7 +44,7 @@ A skill that other skills call never sets its own effort: effort holds for the r
 
 ## What it gives back
 
-Asked for a prompt, it replies with only the prompt. A new file gets just its path. A changed file, a full rewrite included, gets its path and then each behavior the change alters, a line each, or one line saying it changes none. There's no lead-in, summary, note or caveat. Paths alone used to leave you reading the diff to learn what a reword changed, so the reply names what now behaves differently, never a summary of the file.
+Asked for a prompt, it replies with only the prompt. A new file gets just its path. A changed file, a full rewrite included, gets its path and then each behavior the change alters, a line each, or one line saying it changes none. There's no lead-in, summary, note or caveat. Paths alone used to leave you reading the diff to learn what a reword changed, so the reply names what now behaves differently, never a summary of the file. Either way, the lines a tightening dropped as outgrown come last, one each: they're yours to put back, and you can't do that with one you never saw go.
 
 Markdown it writes or edits comes out lint clean.
 
