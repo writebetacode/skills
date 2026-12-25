@@ -10,12 +10,19 @@ export const literal = (path: string) => `:(literal)${path}`;
 type Block = { old: number; now: number; removed: string[]; added: string[] };
 type FileDiff = { was: string; path: string; blocks: Block[] };
 
+/** How a diff is asked for, so that it reads the same whatever the user's git is set to. */
+const PLAIN = ["--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/"];
+const PATCH = [...PLAIN, "--patch", "--unified=0", "--inter-hunk-context=0"];
+
 function diffOf(cwd: string, from: string, to: string, paths: string[]): FileDiff[] {
-  const plain = ["--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", "-M", "-z"];
-  const near = ["--patch", "--unified=0", "--inter-hunk-context=0"];
+  return filesIn(ask(["diff", ...PATCH, "-M", "-z", from, to, "--", ...paths.map(literal)], cwd));
+}
+
+/** The files of a patch, or of several in a row. */
+function filesIn(patch: string): FileDiff[] {
   const files: FileDiff[] = [];
   let left = 0;
-  for (const line of ask(["diff", ...plain, ...near, from, to, "--", ...paths.map(literal)], cwd).split("\n")) {
+  for (const line of patch.split("\n")) {
     const file = files.at(-1);
     const block = file?.blocks.at(-1);
     if (block && left > 0) {
@@ -36,6 +43,37 @@ function diffOf(cwd: string, from: string, to: string, paths: string[]): FileDif
     left = Number(m) + Number(k);
   }
   return files;
+}
+
+const addedIn = (files: FileDiff[]) => files.flatMap(({ blocks }) => blocks.flatMap(({ added }) => added));
+
+type Asked = { from: string; first: string; commit: string; names: string[] };
+
+/**
+ * Tells whether a base could have had a commit's work, given its first commit since `from`: every line the work adds was
+ * in those files at that one, or came in since. One without them all has no version worth trying, and trying each takes
+ * a merge.
+ */
+export function mayHave(cwd: string, onto: string): (asked: Asked) => boolean {
+  const seen = new Map<string, { files: string[]; lines: Set<string> }>();
+  const everIn = (first: string, names: string[]) => {
+    const key = [first, ...names].join("\0");
+    const known = seen.get(key);
+    if (known) return known;
+    // `<name> merge <driver>` each. A file with a driver of its own can merge with none of the work's lines in it.
+    const drivers = ask(["check-attr", "-z", "merge", "--", ...names], cwd).split("\0");
+    const files = names.filter((_, i) => ["unspecified", "set"].includes(drivers[i * 3 + 2] ?? ""));
+    const nothing = ask(["hash-object", "-t", "tree", "/dev/null"], cwd);
+    const log = ["log", "--first-parent", "--diff-merges=first-parent", "--format=", "--no-renames", ...PATCH];
+    const since = files.length ? ask([...log, `${first}..${onto}`, "--", ...files.map(literal)], cwd) : "";
+    const lines = new Set(addedIn([...diffOf(cwd, nothing, first, names), ...filesIn(since)]));
+    seen.set(key, { files, lines });
+    return { files, lines };
+  };
+  return ({ from, first, commit, names }) => {
+    const { files, lines } = everIn(first, names);
+    return !files.length || addedIn(diffOf(cwd, from, commit, files)).every((line) => lines.has(line));
+  };
 }
 
 /** One edit the work made: the lines it dropped there, which put back undo it. */

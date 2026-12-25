@@ -26,7 +26,7 @@ When done, it says where everything sits, the pull requests in order, and that `
 
 ## Sharing the work between AI tools
 
-AI tools differ in strengths, so before agreeing the request, `plan` reads all your vault says of the ones set up here, however worded, since one put its own way went missing. Where another fits a part clearly better, like one that can make a page's icons, it asks through `same-page` whether to give it away. Where none does, it doesn't bring it up. Or just say which tool takes what.
+AI tools differ in strengths, so before agreeing the request, `plan` reads all your vault says of the ones set up here, your own notes included, since one once went missing. Where another fits a part clearly better, like one that can make a page's icons, it asks through `same-page` whether to give it away. Where none does, it doesn't bring it up. Or just say which tool takes what.
 
 A part given away is a pull request of its own, since tasks in one share a branch and two tools on it would collide. Every pull request names its tool, the one you're planning in unless you said otherwise, and which others it needs built first. The plan lists them in order, each linked to the ones it needs, with the branch it comes from and which can go side by side. With several tools at work, it shows you what to open next. You open the other tool and have it build the plan; no agent does.
 

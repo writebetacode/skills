@@ -1,6 +1,6 @@
 # Eval cases
 
-- A case (`evals/<case>/`) tests intent: one job or promise of the skill it's tagged with, as the user would notice it, never wording. At least one per shipped skill (`scripts/check.py` checks), a few for the bigger ones.
+- A case (`evals/<case>/`) tests intent: one job or promise of the skill it's tagged with, as the user would notice it, never wording. At least one per shipped skill (`scripts/check.py` checks), a few for the bigger ones; a `.claude/skills/` one may have its own.
 - Each scaffolds its own repo, with made-up names, through `evals/lib/home.sh`: stand-ins for `gh`, `glab`, `acli`, a chat command in place of a connector, `npx`, origin and the vault, and no network. Results go to `evals/results/` (gitignored).
 - A check that fails a right reply worded another way is the check's fault: a pattern only where it covers every way to say it, else an `llm` check. One opening with a lookahead (`(?=`) starts with `^` (a test checks), else it's tried again from every character and hangs the run.
 - Every case runs on Sonnet at medium effort, the least the user runs these skills on (`scripts/check.py` checks the model; `suite.sh` sets the effort, which a case can't).

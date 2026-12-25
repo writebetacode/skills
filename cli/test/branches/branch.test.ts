@@ -496,6 +496,84 @@ test("merged work whose lines all moved to another file still counts, until they
   assert.equal(prunedAfter("a = 1\n", `a = 1\n${own}`, ...since, gone), KEPT);
 });
 
+test("rebasing a branch far behind doesn't try each of its commits on every version of a busy file", () => {
+  const w = world();
+  const price = (n: number) => `price = ${n}\n`;
+  w.write("shop.py", price(1));
+  w.commit("chore: Start");
+  w.git(["push", "-q", "origin", "main"]);
+  w.git(["switch", "-qc", "feat/a"]);
+  for (const n of [11, 12, 13, 14]) {
+    w.write("shop.py", price(n));
+    w.commit(`feat: Charge ${n}`);
+  }
+  w.git(["switch", "-qc", "feat/other", "main"]);
+  w.write("other.py", "one = 1\n");
+  w.commit("feat: Add another");
+  land(w, "feat/other", "--squash");
+  later(w, "feat/other", ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => edit(w, "shop.py", price(n))));
+  w.git(["switch", "-q", "feat/a"]);
+  const trace = join(w.top, "trace");
+  w.env.GIT_TRACE = trace;
+  assert.match(branch(w, ["rebase", "main"]), /^1: .*stopped on a conflict rebasing onto origin\/main/s);
+  const tried = readFileSync(trace, "utf8").match(/built-in: git merge-tree/g) ?? [];
+  assert.ok(tried.length <= 5, `${tried.length} merges tried, for 4 commits and one last look`);
+});
+
+/** A child branch squashed into its parent, which main then merged whole, and what main made of the shop since. */
+const mergedInParent = (...since: string[]) => {
+  const w = world();
+  let day = 0;
+  // Each commit a day after the last: made in the same second, git lists them another way.
+  const next = () => {
+    day += 1;
+    w.env.GIT_COMMITTER_DATE = `2026-11-0${day}T09:00:00Z`;
+  };
+  const put = (file: string, text: string) => {
+    next();
+    w.write(file, text);
+    w.commit(`feat: Change ${file}`);
+  };
+  put("shop.py", "price = 1\n\nname = 'shop'\n");
+  w.git(["switch", "-qc", "feat/parent"]);
+  put("parent.py", "one = 1\n");
+  w.git(["switch", "-qc", "feat/a"]);
+  put("shop.py", "price = 2\n\nname = 'shop'\n");
+  w.git(["switch", "-q", "feat/parent"]);
+  put("shop.py", "price = 2\n\nname = 'shop'\n");
+  w.git(["switch", "-q", "main"]);
+  next();
+  w.git(["merge", "-q", "--no-ff", "-m", "Merge the parent", "feat/parent"]);
+  for (const text of since) put("shop.py", text);
+  w.git(["push", "-q", "origin", "main"]);
+  return branch(w, ["prune", "feat/a"]);
+};
+
+test("work squashed into its parent branch, which main then merged, counts as merged", () => {
+  assert.equal(mergedInParent("price = 2\n\nname = 'store'\n", "price = 3\n\nname = 'store'\n"), "deleted feat/a");
+  // The merge itself is the only version that had it.
+  assert.equal(mergedInParent("price = 3\n\nname = 'shop'\n"), "deleted feat/a");
+});
+
+test("a file the base merges its own way doesn't hide that the rest was merged", () => {
+  const w = world();
+  w.git(["config", "merge.ours.driver", "true"]);
+  const put = (price: number, lock: string) => {
+    w.write("shop.py", `price = ${price}\n`);
+    w.write("app.lock", `hash = ${lock}\n`);
+    w.commit(`feat: Charge ${price}`);
+  };
+  w.write(".gitattributes", "app.lock merge=ours\n");
+  put(1, "start");
+  w.git(["switch", "-qc", "feat/a"]);
+  put(2, "branch");
+  w.git(["switch", "-q", "main"]);
+  put(2, "main");
+  put(3, "main");
+  w.git(["push", "-q", "origin", "main"]);
+  assert.equal(branch(w, ["prune", "feat/a"]), "deleted feat/a");
+});
+
 test("a rebase that stops on a conflict stays in progress and says how to go on", () => {
   const w = world();
   w.git(["switch", "-qc", "feat/a"]);

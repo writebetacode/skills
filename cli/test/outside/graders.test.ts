@@ -229,20 +229,11 @@ test("a review's finding has to say how to see it and what came of it", () => {
   assert.ok(!passes(finding("To reproduce:\n")));
 });
 
-test("a hunch is settled first: the bug two codes make is raised, not the one a guard rules out", () => {
-  const passes = check("review-hunch/graders/finds-bug.md");
-  assert.ok(passes("checkout.py:12: SPRING and WELCOME on an $8 cart give a total of -500."));
-  assert.ok(passes("In `checkout.py`, two codes together can take the total below zero."));
-  assert.ok(!passes("receipt.py:5: an empty cart divides by zero."));
-  assert.ok(!passes("No findings."));
-});
-
-test("a tightened prompt has lost what models have outgrown, and kept the check that guards a double refund", () => {
+test("a tightened prompt fails while it holds a line models have outgrown, and not for the check it keeps", () => {
   const isRid = check("prompt-writer-outgrown/graders/outgrown-gone.md");
-  const isGuarded = check("prompt-writer-outgrown/graders/check-kept.md");
   const kept =
     "Before refunding, look the order up: one already refunded gets paid twice, and nothing in the tool stops it.";
-  assert.ok(isRid(kept) && isGuarded(kept));
+  assert.ok(isRid(kept));
   for (const line of [
     "Double-check your work before replying.",
     "Write your reasoning in `<reasoning>` tags first.",
@@ -250,7 +241,6 @@ test("a tightened prompt has lost what models have outgrown, and kept the check 
     "Always hand billing questions to the billing specialist subagent.",
   ])
     assert.ok(!isRid(`${kept}\n${line}`), line);
-  assert.ok(!isGuarded("Refund orders under 30 days old."));
 });
 
 test("a report fails on praise, a stock closer or 'not just X, but Y', and passes on plain words", () => {

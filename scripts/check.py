@@ -298,13 +298,14 @@ def check_evals():
     Sonnet, the smallest model the skills are used on: a smaller one's slips cost words no session needs, and a bigger
     one hides what Sonnet would show."""
     skills = {d.name for d in ROOT.glob("skills/*/") if (d / "SKILL.md").exists()}
+    ours = {f.parent.name for f in ROOT.glob(".claude/skills/*/SKILL.md")}  # never shipped, so a case is optional
     tested = set()
     for f in sorted(ROOT.glob("evals/*/prompt.md")):
         m = re.search(r"^tags:\s*\[([^\]]*)\]", f.read_text(), re.M)
         tags = {t.strip() for t in m[1].split(",")} if m else set()
         tested |= tags
-        if not tags & skills:
-            errors.append(f"{f.relative_to(ROOT)}: its tags name no skill in skills/, so --tag can't run it alone")
+        if not tags & (skills | ours):
+            errors.append(f"{f.relative_to(ROOT)}: its tags name no skill in skills/ or .claude/skills/, so --tag can't run it alone")
         if not re.search(r"^model:\s*sonnet\s*$", f.read_text(), re.M):
             errors.append(f"{f.relative_to(ROOT)}: not `model: sonnet`: every case runs on Sonnet (evals/AGENTS.md)")
     for s in sorted(skills - tested):

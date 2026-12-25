@@ -7,6 +7,8 @@ import { type Running, world } from "../world.ts";
 const IMAGES = "- Good at making images: it has a tool for them ([[2026-12-22]])";
 const SHELL = "- Good at long shell work: tried on the shop's release ([[2026-12-20]])";
 
+const MINE = "## My notes";
+
 /** A machine with these AI tools installed, and an entry in the vault for each command given. */
 function machine(running: Running[], installed: string[], entries: Record<string, string>) {
   const w = world({ running });
@@ -15,7 +17,7 @@ function machine(running: Running[], installed: string[], entries: Record<string
   for (const [command, now] of Object.entries(entries))
     w.write(
       `topics/The ${command} tool.md`,
-      `---\ntype: topic\ncli: ${command}\n---\n\nAn AI tool.\n\n## Now\n\n${now}\n\n## My notes\n`,
+      `---\ntype: topic\ncli: ${command}\n---\n\nAn AI tool.\n\n## Now\n\n${now}\n${now.includes(MINE) ? "" : `\n${MINE}\n`}`,
       w.vault,
     );
   return () => {
@@ -51,4 +53,13 @@ test("the one it's asked from says when it isn't set up, and with none at all th
     `agy: Antigravity CLI (this one, not set up)\nclaude: Claude Code\n  ${SHELL}\n`,
   );
   assert.equal(machine([], ["claude", "agy"], {})(), "no AI tool is set up: /wbc:setup, run in one, does it\n");
+});
+
+test("what the user wrote under a note's My notes is listed after the rest", () => {
+  const mine = "Best second opinion on a review I've had.\n\n### Pictures\n\n- Draws our icons well";
+  const entries = { claude: SHELL, agy: `${IMAGES}\n\n${MINE}\n\n${mine}` };
+  assert.equal(
+    machine(["claude"], ["claude", "agy"], entries)(),
+    `claude: Claude Code (this one)\n  ${SHELL}\nagy: Antigravity CLI\n  ${IMAGES}\n  Best second opinion on a review I've had.\n  ### Pictures\n  - Draws our icons well\n`,
+  );
 });

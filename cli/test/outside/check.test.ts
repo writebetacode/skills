@@ -198,3 +198,7 @@ test("a count of words or sentences is told from a name's shape and other counts
 test("no skill or agent counts the words or sentences of what it writes for people", () => {
   assert.deepEqual(asked("check.check_caps() or check.errors"), []);
 });
+
+test("an eval case is tagged with a skill, this repo's own included", () => {
+  assert.deepEqual(asked("check.check_evals() or check.errors"), []);
+});
