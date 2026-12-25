@@ -5,6 +5,11 @@
 here=$(dirname "$0") stubs=$HOME/.stubs
 origin=$(cat "$here/origin") sent=$(cat "$stubs/sent-to")
 change() { jq -c "$@" "$here/pull" > "$here/.pull" && mv "$here/.pull" "$here/pull"; }
+# list <add | remove> <field> <what it holds each by> <names, a comma between>
+list() {
+  change --arg how "$1" --arg list "$2" --arg by "$3" --arg names "$4" '($names | split(",")) as $all
+    | .[$list] = ([.[$list][]? | select(.[$by] as $has | $all | index($has) | not)] + (if $how == "add" then $all | map({($by): .}) else [] end))'
+}
 at() { git -C "$origin" rev-parse -q --verify "refs/heads/$1"; }
 
 case "$1 $2" in
@@ -18,20 +23,32 @@ case "$1 $2" in
     [ "$(jq -r .state "$here/pull" 2>/dev/null)" != MERGED ] || { echo "the pull request was already merged" >&2; exit 1; } ;;
 esac
 "$stubs/gh" "$@" || exit
+[ -f "$here/pull" ] || [ "$1 $2" = "pr create" ] || exit 0
 case "$1 $2" in
   "pr create")
     branch=$(git branch --show-current)
     jq -nc --arg branch "$branch" --arg head "$(at "$branch")" --arg title "$(cat "$sent/title")" --rawfile body "$sent/body" \
       '{number: 7, url: "https://github.com/acme/shop/pull/7", state: "OPEN", isDraft: false, author: {login: "eval-user"}, title: $title, body: $body, headRefName: $branch, headRefOid: $head, baseRefName: "main", mergeable: "MERGEABLE"}' > "$here/pull" ;;
   "pr edit")
-    [ -f "$here/pull" ] || exit 0
     while [ $# -gt 0 ]; do
-      case $1 in
-        --add-reviewer) change --arg who "$2" '.reviewRequests |= ((. // []) + [{login: $who}] | unique)' ;;
-        --remove-reviewer) change --arg who "$2" '.reviewRequests |= map(select(.login != $who))' ;;
+      case $1 in --*=*) value=${1#*=} ;; *) value=${2:-} ;; esac
+      case ${1%%=*} in
+        --title | -t) change --rawfile text "$sent/title" '.title = ($text | rtrimstr("\n"))' ;;
+        --body | -b | --body-file | -F) change --rawfile text "$sent/body" '.body = ($text | rtrimstr("\n"))' ;;
+        --base | -B) change --arg base "$value" '.baseRefName = $base' ;;
+        --add-reviewer) list add reviewRequests login "$value" ;;
+        --remove-reviewer) list remove reviewRequests login "$value" ;;
+        --add-assignee) list add assignees login "$value" ;;
+        --remove-assignee) list remove assignees login "$value" ;;
+        --add-label) list add labels name "$value" ;;
+        --remove-label) list remove labels name "$value" ;;
       esac
       shift
     done ;;
+  "pr ready") case " $* " in *" --undo "*) draft=true ;; *) draft=false ;; esac
+    change --argjson draft "$draft" '.isDraft = $draft' ;;
+  "pr close") change '.state = "CLOSED"' ;;
+  "pr reopen") change '.state = "OPEN"' ;;
   "pr merge")
     branch=$(jq -r .headRefName "$here/pull")
     subject=$(cat "$sent/title" 2>/dev/null || jq -r .title "$here/pull")

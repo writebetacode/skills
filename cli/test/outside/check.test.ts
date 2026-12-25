@@ -180,6 +180,12 @@ test("a count of words or sentences is told from a name's shape and other counts
     "Goal: <what it solves; 1–2 sentences>",
     "the problem and likely cause in two sentences",
     "a theme of at most eight words",
+    "fewer than 40 words, plainly",
+    "no more than two sentences",
+    "a summary within 1,000 words",
+    "40 words or fewer",
+    "a 40-word summary",
+    "its reply: max 60 words",
   ];
   const fine = [
     "`wbc vault new plan <2–4 kebab-case words>` prints",
@@ -188,6 +194,8 @@ test("a count of words or sentences is told from a name's shape and other counts
     "<problem, one sentence>",
     "≤5 bullets of ≤80 chars: why, never what",
     "in as many words as make it clear",
+    "a two-word name",
+    "over 500 words → split it",
   ];
   assert.deepEqual(asked("[bool(check.CAP.search(line)) for line in given]", [...caps, ...fine]), [
     ...caps.map(() => true),
@@ -197,6 +205,59 @@ test("a count of words or sentences is told from a name's shape and other counts
 
 test("no skill or agent counts the words or sentences of what it writes for people", () => {
   assert.deepEqual(asked("check.check_caps() or check.errors"), []);
+});
+
+test("a skill that starts a subagent is known by any way it says so", () => {
+  const starts = [
+    "a fresh `wbc:spec-checker` subagent",
+    "Start a new subagent with it",
+    "hand it to a second subagent",
+    "split by area among fresh subagents",
+    "Spawn one subagent per area",
+  ];
+  const none = [
+    "A skill starting a subagent sizes it by the job",
+    "the forked subagent's",
+    "Each subagent you start: in",
+  ];
+  assert.deepEqual(asked("[bool(check.SUBAGENT_START.search(line)) for line in given]", [...starts, ...none]), [
+    ...starts.map(() => true),
+    ...none.map(() => false),
+  ]);
+});
+
+test("a description's words are counted however it's laid out", () => {
+  const said = [
+    "description: One two three\nname: x",
+    "description: >-\n  One two\n  three\nname: x",
+    'name: x\ndescription: "One\n  two three"',
+    "description: |\n\n  One two\n\n  three",
+    "name: x",
+  ];
+  assert.deepEqual(asked("[check.description_words(text) for text in given]", said), [3, 3, 3, 3, 0]);
+});
+
+test("a link to a heading that isn't there is broken, in the file itself or another", () => {
+  const doc = "# Run `wbc` (it's here)\n\n## Twice\n\n```sh\n# Not one\n```\n\n## Twice\n\n### Snake_case & more";
+  const links = ["run-wbc-its-here", "twice", "twice-1", "snake_case--more", "not-one", "twice-2", "Twice"];
+  assert.deepEqual(asked("[anchor in check.anchors_in(given[0]) for anchor in given[1]]", [doc, links]), [
+    ...[true, true, true, true],
+    ...[false, false, false],
+  ]);
+  const skill = join(temp, "links/skills/pr");
+  mkdirSync(skill, { recursive: true });
+  mkdirSync(join(temp, "links/.claude-plugin"));
+  writeFileSync(join(temp, "links/.claude-plugin/plugin.json"), '{ "name": "wbc" }');
+  writeFileSync(join(skill, "merge.md"), "# Merge\n");
+  const text =
+    "[a](merge.md#merge) [b](merge.md#squash) [c](#here) [d](#gone) [e](no.md#x) [f](https://x.co/a#b)\n\n## Here\n";
+  writeFileSync(join(skill, "SKILL.md"), text);
+  const root = `setattr(check, "ROOT", check.Path(${JSON.stringify(join(temp, "links"))}))`;
+  assert.deepEqual(asked(`${root} or check.check_skills() or check.errors`), [
+    "skills/pr/SKILL.md: links to #squash, no heading of skills/pr/merge.md",
+    "skills/pr/SKILL.md: links to #gone, no heading of skills/pr/SKILL.md",
+    "skills/pr/SKILL.md: links to missing skills/pr/no.md",
+  ]);
 });
 
 test("an eval case is tagged with a skill, this repo's own included", () => {

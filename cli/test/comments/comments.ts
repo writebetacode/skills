@@ -244,6 +244,8 @@ export function ticketCommentTests(tracker: TrackerName) {
   test(`${tracker}: a comment of yours on a ticket is reworded in place`, () => {
     const w = tracked(tracker);
     const { you } = commented(w);
+    const same = w.file("same.md", "On it.\n");
+    assert.match(says(w, ["comment", "edit", you, "--body-file", same]), /nothing to change: it says that already/);
     const file = w.file("new.md", "Fixed in `cart.py`.\n");
     assert.equal(says(w, ["comment", "edit", you, "--body-file", file]), `edited ${you}\nit said:\n  On it.`);
     const [call = "", ...others] = w.writes();
@@ -254,9 +256,6 @@ export function ticketCommentTests(tracker: TrackerName) {
       jira: /workitem comment update --key SHOP-42 --id 8002 --body-adf \S+\n +\{"type":"doc".*"text":"cart\.py","marks":\[\{"type":"code"\}\]/,
     }[tracker];
     assert.match(call, how);
-    const same = w.file("same.md", "On it.\n");
-    assert.match(says(w, ["comment", "edit", you, "--body-file", same]), /nothing to change: it says that already/);
-    assert.equal(w.writes().length, 1);
   });
 
   test(`${tracker}: a comment of yours on a ticket is deleted, and nobody else's is touched`, () => {

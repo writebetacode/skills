@@ -9,7 +9,8 @@ old_text() {
     # Forced: its evals/ is this branch's copy, which the checkout would otherwise refuse to overwrite.
     git -C "$ot_dir" checkout -q -f --detach "origin/$ot_base" || return 1
   else
-    git -C "$ot_repo" worktree add -q --detach "$ot_dir" "origin/$ot_base" || return 1
+    # Forced: git still lists one whose folder was cleared from the temp folder.
+    git -C "$ot_repo" worktree add -q -f --detach "$ot_dir" "origin/$ot_base" || return 1
   fi
   # Results aside: gitignored, large, some of their folders sealed.
   rm -r "$ot_dir/evals" && (cd "$ot_repo" && tar cf - --exclude evals/results evals) | (cd "$ot_dir" && tar xf -) || return 1
