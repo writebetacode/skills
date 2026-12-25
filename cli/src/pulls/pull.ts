@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
-import { reach } from "../branches/branch.ts";
+import { fetchBranch, reach } from "../branches/branch.ts";
 import { hostFor, isSame, linked, placeOf, repoOf } from "../hosts/pick.ts";
 import { UNANSWERED } from "../hosts/tool.ts";
 import type { Checks, CodeHost, Edit, Names, Pull, Sought, Stacked, Tagged, Tags } from "../hosts/types.ts";
@@ -108,7 +108,8 @@ export const inset = (text: string) =>
 /**
  * The tickets a pull request may belong to, each once: the issues its host has it closing, those its title then its
  * body names, then its branch's. All of them, since a word shaped like a key that isn't one (UTF-8, SHA-256) would
- * otherwise hide the real one. `#12` becomes that issue's link in its own repo; a key like ABC-123 stays one.
+ * otherwise hide the real one. `#12` becomes that issue's link in its own repo, `acme/api#12` one in that repo; a key
+ * like ABC-123 stays one.
  */
 export function ticketsOf({
   url,
@@ -118,10 +119,20 @@ export function ticketsOf({
   closes,
 }: Pick<Pull, "url" | "title" | "body" | "branch" | "closes">): string[] {
   const named = (text: string) =>
-    text.match(/(?<![&\w])#\d+|https?:\/\/[^\s)\]>]+\/issues\/\d+|\b[A-Z]{2,10}-\d+\b/g) ?? [];
-  const issues = url.replace(/\/pull\/\d+$/, "/issues/").replace(/\/merge_requests\/\d+$/, "/issues/");
+    text.match(
+      /https?:\/\/[^\s)\]>]+\/(?:issues|work_items)\/\d+|(?<![\w./:-])[\w.-]+(?:\/[\w.-]+)+#\d+|(?<![&\w])#\d+|\b[A-Z]{2,10}-\d+\b/g,
+    ) ?? [];
+  const issues = url.replace(/(?:pull|merge_requests)\/\d+$/, "issues/");
+  const inRepo = (repo: string) => issues.replace(/^(https?:\/\/[^/]+\/).+?(\/-)?\/issues\/$/, `$1${repo}$2/issues/`);
   const found = [...closes, ...named(title), ...named(body), branchTicket(branch) ?? []].flat();
-  return [...new Set(found.map((ticket) => ticket.replace(/^#/, issues)))];
+  return [
+    ...new Set(
+      found.map((ticket) => {
+        const [, repo, number] = /^([^:]*)#(\d+)$/.exec(ticket) ?? [];
+        return number ? (repo ? inRepo(repo) : issues) + number : ticket;
+      }),
+    ),
+  ];
 }
 
 export const titles = (cwd: string): string => hostFor(repoOf(cwd), cwd).titles().join("\n");
@@ -330,7 +341,7 @@ export function pullLog(cwd: string, given: string, job: string): string {
  * its base as it was, since the base now holds its commits.
  */
 export function fetchPull(cwd: string, { code, pull }: Found): { base: string } {
-  const { code: failed, err } = reach(["fetch", "-q", "origin", pull.base], cwd);
+  const { code: failed, err } = fetchBranch(cwd, pull.base);
   if (failed) throw new Refused(`couldn't fetch ${pull.base} from origin: ${err.trim()}`);
   const isHere = () => git(["cat-file", "-e", `${pull.head}^{commit}`], cwd).code === 0;
   for (const ref of [pull.branch, code.ref(pull.number)]) if (!isHere()) reach(["fetch", "-q", "origin", ref], cwd);
@@ -432,7 +443,7 @@ export function mergePull(
     const wait = checks.standing === "pending" ? `\n\`wbc pr checks ${pull.number} --wait\` waits for them` : "";
     throw new Refused(`${name} not merged, its checks haven't passed\n${said(checks)}${wait}`);
   }
-  const squash = keepsCommits ? undefined : squashOf(cwd, pull, whysOf(bulletsOf(cwd, rangeOf(pull)), why));
+  const squash = keepsCommits ? undefined : squashOf(cwd, code, pull, whysOf(bulletsOf(cwd, rangeOf(pull)), why));
   const { said: moved, putBack, staying } = moveStacked(found, cwd);
   const ending = moved.map((line) => `\n${line}`).join("");
   // One refused may have gone in all the same, as when deleting its branch is what failed.

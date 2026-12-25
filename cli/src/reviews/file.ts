@@ -8,6 +8,7 @@ import { mainCheckout, mainOf, repoName } from "../repo/repo.ts";
 import { git, Refused, triedTo } from "../shell.ts";
 import { recordsFolder } from "../vault/hub.ts";
 import { linesOf, moveNote, setProperty } from "../vault/note.ts";
+import { titleLink } from "./entries.ts";
 
 /** Where a review keeps its copy of the code, by its file's name: <repo>-<number>. */
 const copyOf = (name: string) => join(tmpdir(), `review-${name}`);
@@ -64,8 +65,7 @@ export function fileDone(cwd: string): string {
   if (!files.length) return "no reviews are filed as active";
   let open = 0;
   const said = files.flatMap(({ checkout, file }) => {
-    const title = linesOf(file).find((line) => line.startsWith("# [")) ?? "";
-    const [, url] = /\]\(([^)]*)\)/.exec(title) ?? [];
+    const url = titleLink(linesOf(file));
     let state: Pull["state"] = "open";
     const lost = url
       ? triedTo(() => (state = pullOf(checkout, url).pull.state))?.message.split("\n")[0]

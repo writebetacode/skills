@@ -7,7 +7,11 @@ import { ask, changes, git, Refused } from "../shell.ts";
 
 /** git's diff as every machine writes it, whatever the user's own settings say. */
 const PLAIN = ["-c", "core.quotePath=false"];
-const DIFF = ["diff", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", "--unified=3"];
+const DIFF = [
+  ...["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-relative", "--src-prefix=a/", "--dst-prefix=b/"],
+  ...["--unified=3", "--inter-hunk-context=0", "--find-renames", "--diff-algorithm=default", "--indent-heuristic"],
+  "--submodule=short",
+];
 
 type Hunk = { path: string; was: string; gone: boolean; lines: Line[] };
 

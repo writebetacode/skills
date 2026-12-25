@@ -59,6 +59,24 @@ Saves a cart, for #142.`;
     assert.deepEqual(w.writes(), []);
   });
 
+  test(`${host}: every ticket a description names is told, in this repo or another, never a page's section`, () => {
+    const w = hosted(host);
+    const at = (repo: string) => w.url.replace("acme/shop", repo).replace(/(pull|merge_requests)\/7$/, "issues/12");
+    const page = "https://docs.acme.test/shop/carts#12";
+    const item = "https://gitlab.com/acme/shop/-/work_items/13";
+    w.pull({ body: `Part of ${item}. See acme/api#12 and ${page}.` });
+    assert.match(says(w, ["pr", "view", "7"]), new RegExp(`^tickets: (?:\\S+142 )?${item} ${at("acme/api")}$`, "m"));
+  });
+
+  test(`${host}: a clone of one branch alone still has the pull request's base`, () => {
+    const w = hosted(host);
+    w.git(["push", "-q", "origin", "main:develop"]);
+    w.git(["config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main"]);
+    w.git(["update-ref", "-d", "refs/remotes/origin/develop"]);
+    w.pull({ base: "develop" });
+    assert.match(says(w, ["pr", "bullets", "7"]), /^1\. A saved cart/);
+  });
+
   test(`${host}: a pull request is opened for a pushed branch alone, its text marked as wbc's`, () => {
     const w = hosted(host);
     w.none();
@@ -472,6 +490,46 @@ ${mark}5 feat: Carts (merged, sam) ${at(5)}`,
         squash: true,
         squash_commit_message: `feat: Save carts for later\n\n${body}`,
       });
+  });
+
+  test(`${host}: a why that goes on over lines is one, whole`, () => {
+    const w = hosted(host);
+    w.write("shop.py", "total = 3\n");
+    w.commit(
+      "fix: Keep it\n\n- Shoppers on a slow connection lose\n  their cart, whenever the page\nreloads\n  - Not this\n- Sam asked\nRefs: #142",
+    );
+    w.git(["push", "-q"]);
+    w.pull();
+    const [first, second, third] = says(w, ["pr", "bullets", "7"]).split("\n");
+    assert.equal(first, "1. Shoppers on a slow connection lose their cart, whenever the page reloads");
+    assert.equal(second, "2. Sam asked");
+    assert.match(third ?? "", /^3\. A saved cart/);
+  });
+
+  test(`${host}: a squash credits everyone who wrote it but its author, by whichever address`, () => {
+    const credits = (mine: boolean) => {
+      const w = hosted(host);
+      merges(w);
+      const site = host === "github" ? "github.com" : "gitlab.com";
+      const wrote = (name: string, email: string) => {
+        w.write("shop.py", `total = "${email}"\n`);
+        w.git(["add", "."]);
+        w.git(["-c", `user.name=${name}`, "-c", `user.email=${email}`, "commit", "-qm", "Update shop.py"]);
+      };
+      wrote("Eval User", `1${host === "github" ? "+" : "-"}eval-user@users.noreply.${site}`);
+      wrote("Dana", `dana@users.noreply.${site}`);
+      wrote("Sam", "sam@example.com");
+      w.git(["push", "-q"]);
+      w.pull({ state: "merged", mergedAs: "abc123", mine });
+      w.pull({ mine }, true);
+      says(w, ["pr", "merge", ...why]);
+      const [merge = ""] = w.writes();
+      const said =
+        host === "github" ? readFileSync(join(w.top, "sent/body"), "utf8") : handed(merge).squash_commit_message;
+      return [...said.matchAll(/^Co-Authored-By: (\w+)/gm)].map(([, name]) => name);
+    };
+    assert.deepEqual(credits(true), ["Claude", "Sam", "Dana"]);
+    assert.deepEqual(credits(false), ["Claude", "Sam", "Eval"]);
   });
 
   test(`${host}: a merge commit keeps the commits, with no message of its own`, () => {

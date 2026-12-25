@@ -77,13 +77,14 @@ const RESOLVE = "mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thr
 const REOPEN = "mutation($id:ID!){unresolveReviewThread(input:{threadId:$id}){thread{isResolved}}}";
 // Its list of every review keeps the state of one overtaken since; this has each person's as it stands.
 const VERDICTS = `query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){pullRequest(number:$n){
-latestOpinionatedReviews(first:100){nodes{id state author{login}}}}}}`;
+latestOpinionatedReviews(first:100){nodes{id state author{login}commit{oid}}}}}}`;
 const DISMISS =
   "mutation($id:ID!,$why:String!){dismissPullRequestReview(input:{pullRequestReviewId:$id,message:$why}){pullRequestReview{state}}}";
+type VerdictJson = { id: string; state: string; author: Who; commit?: { oid: string } | null };
 type VerdictsJson = {
   data: {
     repository: {
-      pullRequest: { latestOpinionatedReviews: { nodes: { id: string; state: string; author: Who }[] } | null };
+      pullRequest: { latestOpinionatedReviews: { nodes: VerdictJson[] } | null };
     };
   };
 };
@@ -310,7 +311,8 @@ export function github(repo: Repo, cwd: string): CodeHost {
       const { data } = gh.json<VerdictsJson>([...graphql, ...about(pull), "-f", `query=${VERDICTS}`]);
       const all = data.repository.pullRequest.latestOpinionatedReviews?.nodes ?? [];
       const own = all.find(({ state, author }) => /^(?:APPROVED|CHANGES_REQUESTED)$/.test(state) && isMe(author));
-      return own && { id: own.id, verdict: own.state === "APPROVED" ? "approve" : "request changes" };
+      const verdict = own?.state === "APPROVED" ? "approve" : "request changes";
+      return own && { id: own.id, verdict, ...(own.commit ? { of: own.commit.oid } : {}) };
     },
     ref: (number) => `refs/pull/${number}/head`,
     link: ({ url, head }, file, from, to) =>

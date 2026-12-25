@@ -236,6 +236,8 @@ export function hosted(host: HostName) {
   if (host === "github") {
     answer("gh", "api user *", { login: "eval-user", id: 1 });
     answer("gh", "api graphql *reviewThreads*", saved("github/threads.json"));
+    const pullRequest = { latestOpinionatedReviews: { nodes: [] } };
+    answer("gh", "api graphql *latestOpinionatedReviews*", { data: { repository: { pullRequest } } });
   } else {
     answer("glab", "api user *", { id: 1, username: "eval-user" });
     answer(

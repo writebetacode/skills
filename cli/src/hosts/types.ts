@@ -104,8 +104,11 @@ export type Line = { kind: "added" | "removed" | "same"; old: number; new: numbe
 export type Place = { path: string; was: string; from: Line; to: Line };
 export type Comment = { place?: Place; body: string };
 export type Verdict = "comment" | "approve" | "request changes";
-/** The user's own verdict on a pull request, as it stands. `id`: the host's own name for it, for its file alone. */
-export type Given = { verdict: Exclude<Verdict, "comment">; id: string };
+/**
+ * The user's own verdict on a pull request, as it stands. `id`: the host's own name for it, for its file alone. `of`:
+ * the commit it was given on, where the host tells.
+ */
+export type Given = { verdict: Exclude<Verdict, "comment">; id: string; of?: string };
 
 /** What a host answers. Nothing here changes anything there. */
 export interface CodeReads {

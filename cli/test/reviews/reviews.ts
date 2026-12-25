@@ -302,9 +302,8 @@ They'll share this code.`,
     assert.match(says(w, ["review", "list", file]), /saved\.py:4-5\na comment on that line/);
   });
 
-  test(`${host}: what went out before a run could mark it isn't sent again`, () => {
-    const w = hosted(host);
-    takes(w);
+  /** The review's first comment is there already, from a run that couldn't say so. */
+  const landed = (w: Hosted) => {
     if (host === "github")
       w.answer("gh", "api graphql *reviewThreads*", [
         {
@@ -351,9 +350,90 @@ They'll share this code.`,
           ],
         },
       ]);
+  };
+  test(`${host}: what went out before a run could mark it isn't sent again`, () => {
+    const w = hosted(host);
+    takes(w);
+    landed(w);
     const file = reviewed(w);
     assert.match(says(w, ["review", "post", file]), new RegExp(`\n- 1: ${w.url}#\\w+?_r?1\n`));
     assert.doesNotMatch(w.writes().join("\n"), /review:1 /);
+  });
+
+  /** Your own verdict as the host has it from now on, or the next time alone. */
+  const standing = (w: Hosted, verdict: "approve" | "request changes" | "none", once = false) => {
+    const code = once ? "0 once" : 0;
+    const dana = { user: { id: 2, username: "dana" } };
+    const you = { user: { id: 1, username: "eval-user" } };
+    if (host === "github") {
+      const state = { approve: "APPROVED", "request changes": "CHANGES_REQUESTED", none: "DISMISSED" }[verdict];
+      const nodes = [
+        { id: "PRR_1", state: "APPROVED", author: { login: "dana" } },
+        { id: "PRR_2", state, author: { login: "eval-user" }, commit: { oid: w.head() } },
+      ];
+      const pullRequest = { latestOpinionatedReviews: { nodes } };
+      w.answer("gh", "api graphql *latestOpinionatedReviews*", { data: { repository: { pullRequest } } }, code);
+    } else {
+      // Reading the pull request asks for these too.
+      const state = { approve: "approved", "request changes": "requested_changes", none: "reviewed" }[verdict];
+      for (const _ of once ? ["pull request", "verdict"] : ["both"]) {
+        const approved_by = verdict === "approve" ? [dana, you] : [dana];
+        w.answer("glab", "api */merge_requests/7/approvals *", { approvals_left: 0, approved_by }, code);
+        const reviewers = [
+          { ...dana, state: "approved" },
+          { ...you, state },
+        ];
+        w.answer("glab", "api */merge_requests/7/reviewers *", reviewers, code);
+      }
+    }
+  };
+  for (const [flag, verdict, words] of [
+    ["--approve", "approve", "approved"],
+    ["--request-changes", "request changes", "changes requested"],
+  ] as const)
+    test(`${host}: a verdict there already, its answer lost, is said and not given again: ${verdict}`, () => {
+      const w = hosted(host);
+      takes(w);
+      landed(w);
+      standing(w, verdict);
+      assert.match(says(w, ["review", "post", reviewed(w), flag]), new RegExp(`\n${words}$`));
+      assert.equal(verdicts(w), 0);
+    });
+
+  test(`${host}: changes are never said to be asked for when only the comments went`, () => {
+    const w = hosted(host);
+    takes(w);
+    landed(w);
+    const file = reviewed(w);
+    w.write(file, readFileSync(file, "utf8").replace(/## 2\.[\s\S]*(?=## 4\.)/, ""), "/");
+    refuses(w, ["review", "post", file, "--request-changes"], /takes a comment saying which: nothing here is left/);
+    assert.deepEqual(w.writes(), []);
+  });
+
+  test(`${host}: a reply drafted under its key is dropped once it's sent`, () => {
+    const w = hosted(host);
+    takes(w);
+    const file = reviewed(w);
+    w.write(file, readFileSync(file, "utf8").replace("Reply draft: Guests", "Reply draft:\n\nGuests"), "/");
+    assert.match(says(w, ["review", "post", file]), /\n- 3: /);
+    assert.doesNotMatch(readFileSync(file, "utf8"), /Reply draft|Guests are next/);
+  });
+
+  test(`${host}: nothing under the user's own notes is taken as something to do`, () => {
+    const w = hosted(host);
+    takes(w);
+    const file = reviewed(w);
+    const mine = `resolve: ${w.url}${note.own}\n`;
+    w.write(file, readFileSync(file, "utf8") + mine, "/");
+    assert.doesNotMatch(says(w, ["review", "post", file]), /resolved/);
+    assert.ok(readFileSync(file, "utf8").endsWith(mine));
+  });
+
+  test(`${host}: a comment off the diff links its file, whatever its name holds`, () => {
+    const w = hosted(host);
+    const file = reviewed(w);
+    w.write(file, readFileSync(file, "utf8").replace(": README.md:40", ": docs/My (old) notes.md:40"), "/");
+    assert.match(says(w, ["review", "list", file]), /\/docs\/My%20%28old%29%20notes\.md#L40\)\./);
   });
 
   test(`${host}: nothing posts once the pull request has moved on, or with a finding that can't be read`, () => {
@@ -451,33 +531,6 @@ They'll share this code.`,
     assert.equal(isOpening(), ids[1]);
   });
 
-  /** Your own verdict as the host has it from now on, or the next time alone. */
-  const standing = (w: Hosted, verdict: "approve" | "request changes" | "none", once = false) => {
-    const code = once ? "0 once" : 0;
-    const dana = { user: { id: 2, username: "dana" } };
-    const you = { user: { id: 1, username: "eval-user" } };
-    if (host === "github") {
-      const state = { approve: "APPROVED", "request changes": "CHANGES_REQUESTED", none: "DISMISSED" }[verdict];
-      const nodes = [
-        { id: "PRR_1", state: "APPROVED", author: { login: "dana" } },
-        { id: "PRR_2", state, author: { login: "eval-user" } },
-      ];
-      const pullRequest = { latestOpinionatedReviews: { nodes } };
-      w.answer("gh", "api graphql *latestOpinionatedReviews*", { data: { repository: { pullRequest } } }, code);
-    } else {
-      // Reading the pull request asks for these too.
-      const state = { approve: "approved", "request changes": "requested_changes", none: "reviewed" }[verdict];
-      for (const _ of once ? ["pull request", "verdict"] : ["both"]) {
-        const approved_by = verdict === "approve" ? [dana, you] : [dana];
-        w.answer("glab", "api */merge_requests/7/approvals *", { approvals_left: 0, approved_by }, code);
-        const reviewers = [
-          { ...dana, state: "approved" },
-          { ...you, state },
-        ];
-        w.answer("glab", "api */merge_requests/7/reviewers *", reviewers, code);
-      }
-    }
-  };
   const taking = (w: Hosted) => {
     if (host === "github") w.answer("gh", "api graphql *dismissPullRequestReview*", { data: {} });
     else {
@@ -574,6 +627,16 @@ general
       /said that there already/,
     );
     refuses(w, ["thread", "reply", w.url + note.dana, "--body-file", w.file("none.md", "\n")], /is empty/);
+    if (host === "gitlab") return;
+    // On GitHub an answer to a general comment is one of its own.
+    const all = JSON.parse(readFileSync(join(import.meta.dirname, "../hosts/answers/github/threads.json"), "utf8"));
+    all[0].data.repository.pullRequest.comments.nodes.push({
+      ...{ author: { login: "eval-user" }, body: readFileSync(file, "utf8"), createdAt: "2026-12-24T10:00:00Z" },
+      url: `${w.url}#issuecomment-8100`,
+    });
+    w.answer("gh", "api graphql *reviewThreads*", all);
+    const again = ["thread", "reply", w.url + note.general, "--body-file", file];
+    refuses(w, again, /you said that there already: \S+8100$/m);
     assert.equal(w.writes().length, 2);
   });
 
@@ -606,12 +669,16 @@ general
     ranIn(w, w.repo);
     assert.equal(done(), "no reviews are filed as active");
     const file = reviewed(w);
+    // A link as Markdown may wrap it, after a title with brackets of its own.
+    const wrapped = `[PR #7: [beta]](<${w.url}>)`;
+    w.write(file, readFileSync(file, "utf8").replace(`[PR #7](${w.url})`, wrapped), "/");
     assert.equal(done(), "nothing to file: 1 review is of a pull request still open");
     w.write("reviews/shop/active/shop-8.md", "---\ntype: review\n---\n\n# Notes, with no link\n", w.vault);
     const lost = w.url.replace(/7$/, "9");
     w.write("reviews/shop/active/shop-9.md", `---\ntype: review\n---\n\n# [PR #9](${lost}): x\n`, w.vault);
     w.pull({ state: "merged" });
     if (host === "github") w.answer("gh", "pr view 9 *", "GraphQL: Could not resolve to a PullRequest\n", 1);
+    if (host === "github") w.answer("gh", "pr view <*", `no pull requests found for branch "<${w.url}>"\n`, 1);
     assert.match(
       done(),
       /^filed reviews\/shop\/merged\/shop-7\.md\nnot checked: reviews\/shop\/active\/shop-8\.md: no link to its pull request on its title line\nnot checked: reviews\/shop\/active\/shop-9\.md: \S.*$/,
