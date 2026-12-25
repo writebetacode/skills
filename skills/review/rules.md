@@ -15,6 +15,7 @@ Matching the ticket, a spec, copied code or its own tests proves nothing: each c
 
 Settle each suspicion before writing it up. It's the claim under test, and the reasoning that led you to it is no evidence: read again, it always seems to fit. Where a run can settle it (a test, a repro, a build), run one in the copy; else trace each caller, input and path it names. Then:
 
+- It holds → try the other states the same code can meet (gone, renamed, changed twice): one gap there is rarely the only one.
 - Only part holds → claim only that part.
 - It doesn't hold, or traces to neither the change nor what it first exposes → drop it.
 - Nothing you can do settles it → `## Not checked`.

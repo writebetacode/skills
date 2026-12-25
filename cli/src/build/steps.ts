@@ -290,7 +290,7 @@ export function stop(at: Where, { next, others, left, mergeInto }: Then): string
   const told = [
     heading(at, "reviewed"),
     "",
-    `Stop here, for the user to look it over: push, open and merge nothing. Reply: each task, each criterion's test as \`path:line\`;${passed} files changed; the review's fixes; each finding left (\`possibly withdraw:\`, one you think wrong, or one for the user to settle), with why; a check this repo doesn't have.`,
+    `Stop here, for the user to look it over: push, open and merge nothing. Reply: each task, each criterion's test as \`path:line\`;${passed} files changed; the review's fixes; each finding left (\`possibly withdraw:\`, one you think wrong, or one for the user to settle), with why; its \`## Not checked\` lines; a check this repo doesn't have.`,
     others.length && !mergeInto
       ? `End with: "Look it over, then open ${toolsOf(others)} for the rest."`
       : `End with: "Look it over; say go to ${say}."`,

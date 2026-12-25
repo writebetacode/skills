@@ -37,6 +37,6 @@ Tightening: keep every original behavior; check each. The one exception, cut and
 - Volume (`IMPORTANT`, `you MUST`, `be extra careful`): it overdoes that one rule. The rule stays, said plainly.
 - A hand-off to another agent with no reason given.
 
-Kept: a check that names a failure the result wouldn't show, one against written criteria, one before something risky, and any line whose reason only its author knows.
+Kept: a check that names a failure the result wouldn't show, one against written criteria, one before something risky, and any other line whose reason only its author knows.
 
 Skill → read [skill-file.md](skill-file.md). Agent → read [agent-file.md](agent-file.md).
