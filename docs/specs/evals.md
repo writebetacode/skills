@@ -44,4 +44,4 @@ A script runs the suite the same way every time, `evals/lib/suite.sh`: every cas
 
 ## What it leaves out
 
-It doesn't run in CI, doesn't reach a real host, tracker or vault, and tests only the start of `tune-skills`: that its audit runs Claude Code's own over a small made-up repo and brings you what it found before changing anything. A whole tune is driven by the suite, so the suite can't also be what guards it.
+It doesn't run in CI, doesn't reach a real host, tracker or vault, and tests only the start of `tune-skills`: that its audit of a small made-up repo runs Claude Code's own, finds a bug and some spare code planted in the repo's command, and brings you what it found before changing anything. A whole tune is driven by the suite, so the suite can't also be what guards it.

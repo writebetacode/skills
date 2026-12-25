@@ -32,11 +32,11 @@ From a plan, it builds only from what `plan` wrote and its checker confirmed: th
 
 ## Test first, a commit per task
 
-Each acceptance criterion gets a test that fails for the reason the criterion names, run and seen to fail, before any code. Then the least code that makes it pass. A bug's repro is its first test. A test written after proves only what the code does. `build` never weakens a test to get it passing.
+Each acceptance criterion gets a test that fails for the reason the criterion names, before any code. A task's tests are written together and seen to fail in one run, then comes the least code that passes them: a round each cost more and proved no more. A bug's repro is its first test. A test written after proves only what the code does. `build` never weakens a test to get it passing.
 
-Each task is its own commit, made once the tests written for it pass, and nothing slower. Only the task's own files are staged, by name. Then it goes straight on to the next, so a PR is written in one pass. It used to stop for a go before each, but every stop pulled you back for a look you can take once, at the whole PR.
+Each task is its own commit, made once the tests written for it pass, and nothing slower. Only the task's own files are staged, by name. Then it goes straight on to the next: stopping for a go before each pulled you back for a look you can take once, at the whole PR.
 
-The full suite, the formatter, the linter and any slow run the repo's own rules ask for wait for the end of the PR. They used to run before every commit, so a PR of seven tasks paid for them seven times. The price is that a commit in the middle may not pass them all, and a failure shows up later than its cause, but each task has a commit to go back to. `build` finds how the repo runs its checks as a PR starts, and runs them then too, so a failure at the end is known to be this PR's.
+The full suite, the formatter, the linter and any slow run the repo's own rules ask for wait for the end of the PR. Run before every commit, a PR of seven tasks paid for them seven times. The price is that a commit in the middle may not pass them all, and a failure shows up later than its cause, but each task has a commit to go back to. `build` finds how the repo runs its checks as a PR starts, and runs them then too, so a failure at the end is known to be this PR's.
 
 Docs a change makes untrue (a README, a spec, a docstring, a comment) are fixed in the same commit, unasked: whoever makes a change knows what it made untrue. History is left alone, like changelogs and migrations, since it records the past. The plan's own specs are fixed too, but never to excuse code that misses what they agreed.
 

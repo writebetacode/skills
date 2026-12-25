@@ -60,9 +60,9 @@ Which day counts as the last one worked is a command's call, a week back at most
 
 ## Replies you owe
 
-A reply you owe in a conversation shows when a standup first listed it, like "(since Dec 2)", so you can see how long someone has waited, wherever it sits in the list. The date comes from the earliest standup that listed it as a reply owed, not just yesterday's: otherwise a reply that aged out but that its source still returns would come back as new, and a PR's link listed as a review or one of your PRs would start a reply's clock.
+A reply you owe in a conversation shows when a standup first listed it, like "(since Dec 2)", so you can see how long someone has waited, wherever it sits in the list. The date comes from the earliest standup that listed it as a reply owed, not just yesterday's: otherwise a reply that aged out but that its source still returns would come back as new, and a PR's link listed as a review or one of your PRs would start a reply's clock. Asked again after a standup that no longer listed it, it's a new wait.
 
-After 21 weekdays, about a month, it ages out: by then you weren't going to answer, and the asker has usually moved on, where before month-old questions kept coming back. Plain weekdays are simpler to count than days you ran a standup. The first standup past the line names it once in its reply, linked, so nothing disappears unseen.
+After 21 weekdays it ages out: by then you weren't going to answer, and the asker has usually moved on, where before month-old questions kept coming back. Plain weekdays are simpler to count than days you ran a standup. The first standup past the line names it once in its reply, linked, so nothing disappears unseen.
 
 Only conversations age. An assignment, an approval someone asked of you, or a to-do in one of your sources stays until it's dealt with.
 
@@ -82,7 +82,7 @@ To find the day's work it reads the records your vault links to that day (to-dos
 
 Its sources are the lines of a Daily section in your global instructions, which `setup` writes: GitHub, each GitLab host, Jira, and any connected tool such as Slack, with the channels or DMs to watch. They live there rather than in each repo because `daily` spans all your repos. With no such section it reads whichever of GitHub, GitLab and Jira you're logged into, and suggests `/wbc:setup`.
 
-GitHub, GitLab and Jira are read through one command, which hands back what's waiting on you already sorted, grouped and nested this way. A model used to run a dozen commands and sort the answers itself, slowly and sometimes wrongly. What's left to it is judgment, like what a chat message asks of you. Chat and docs tools go through the connected tool, since they have no usable command line. A chat source is also searched for threads linking each item's PR or ticket; with none, items have no threads. It reads only the hosts you named, except when looking for update PRs, where each active repo's own host counts. GitLab, Jira and update PRs stay even on a machine whose sessions never touch them: they're used at work and in personal repos.
+GitHub, GitLab and Jira are read through one command, which hands back what's waiting on you already sorted, grouped and nested this way. A model used to do that with a dozen commands, slowly and sometimes wrongly. What's left to it is judgment, like what a chat message asks of you. Chat and docs tools go through the connected tool, since they have no usable command line. A chat source is also searched for threads linking each item's PR or ticket; with none, items have no threads. It reads only the hosts you named, except when looking for update PRs, where each active repo's own host counts. GitLab, Jira and update PRs stay even on a machine whose sessions never touch them: they're used at work and in personal repos.
 
 Your active repos are the ones your sessions ran in over the past week, temp folders aside, plus the repos those list as related: where you work and what your work touches, rather than every repo on disk. Sessions count from each AI tool you've run `setup` in, since reading only Claude Code's dropped a week's work. With none set up, it's each with sessions; one with sessions that isn't set up is named, so nothing's missed quietly.
 
@@ -98,7 +98,7 @@ Filing stayed in `daily` when it stopped running reviews, since it needs only wh
 
 ## What it promises
 
-- Only you start it, and it takes only its two words: anything else gets the two commands named back, even when the meaning seems obvious, since learning two words beats a guess.
+- Only you start it, and it takes only its two words: anything else gets the two commands named back, however clear, since learning two words beats a guess.
 - It changes only your day notes, which it files into year and month folders as it goes, and the filing of finished reviews. It never reviews, posts, replies, merges, moves a ticket, or reads or adds a reaction in chat: acting is for the skill each Today item names, and your reactions are yours. The commands it reads the hosts through have no way to change anything.
 - In the day's note, made from your vault's day template, it writes only its own Standup or EOD section, above your own notes; a rerun replaces it in place, and every other line stays as you left it. If the day's name belongs to some other note, it writes nothing and says so.
 - With no vault it stops and points you to `/wbc:setup`, since every record lives in the vault.
