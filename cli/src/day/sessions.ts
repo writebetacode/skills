@@ -29,13 +29,14 @@ const about = (label: string, list: string[], between: string) =>
 /** What's shown of a session: where it was, what it came to, and what was said. */
 function shown({ start, label, title, prs, skills, turns }: Logged): string {
   const said = (isUsers: boolean) => turns.filter(({ who }) => (who === "USER") === isUsers).map(({ text }) => text);
+  const prompts = said(true);
+  const more = prompts.length - PROMPTS;
   return [
     `## ${timeOf(start)} ${label}${title ? ` · ${title}` : ""}`,
     ...about("PRs", unique(prs), " "),
     ...about("Skills", unique(skills), ", "),
-    ...said(true)
-      .slice(0, PROMPTS)
-      .map((prompt) => `> ${clip(prompt, 300).trim()}`),
+    ...prompts.slice(0, PROMPTS).map((prompt) => `> ${clip(prompt, 300).trim()}`),
+    ...(more > 0 ? [`(${more} more prompt${more > 1 ? "s" : ""})`] : []),
     `Last reply: ${clip(said(false).findLast(Boolean) ?? "", 400)}`,
   ].join("\n");
 }
@@ -64,8 +65,10 @@ function commitsOn(day: string, folders: string[]): { repo: string; commits: str
   return repos.flatMap((repo) => {
     const email = git(["config", "user.email"], repo).out.trim();
     if (!email) return [];
+    // The whole address, as it's written: part of it, or a dot in it read as any letter, would take in someone else's.
+    const own = ["--exclude=refs/stash", "--all", "--fixed-strings", `--author=<${email}>`];
     const format = ["--date=format-local:%F", "--format=%ad %h %s"];
-    const said = git(["log", "--all", `--since=${day} 00:00:00`, `--author=${email}`, ...format], repo).out;
+    const said = git(["log", ...own, `--since=${day} 00:00:00`, ...format], repo).out;
     const commits = new Map<string, string>();
     for (const line of said.split("\n")) {
       const [, on, hash, subject = ""] = /^(\S+) (\S+) (.*)$/.exec(line) ?? [];

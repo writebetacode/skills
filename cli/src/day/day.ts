@@ -33,7 +33,7 @@ function sourcesOf(cwd: string): Sources {
   const feeds: Feed[] = [];
   const others: string[] = [];
   for (const line of lines) {
-    const [, source] = /^[-*] +(.+?)\s*$/.exec(line) ?? [];
+    const [, source] = /^\s*(?:(?:[-*+]|\d+[.)]) +)?(\S.*?)\s*$/.exec(line) ?? [];
     if (!source) continue;
     const [, name = ""] = /^(GitHub|GitLab|Jira)\b/i.exec(source) ?? [];
     const sites = source.match(/[\w-]+(?:\.[\w-]+)+/g);
@@ -82,6 +82,7 @@ const called = ({ key, title }: { key: string; title: string }) => `${key} ${tit
 /** The user's pull requests on one ticket, or one on none, with what's owed on them. */
 type Work = { ticket?: Assigned; pulls: Own[]; owed: Owed[] };
 
+const OWED = 4;
 /** How near merging a pull request is, by what stands in its way that's the user's to do; none when it isn't theirs. */
 function rank({ checks, review, conflicts, owed, draft }: Own): number | undefined {
   if (draft) return 6;
@@ -89,7 +90,7 @@ function rank({ checks, review, conflicts, owed, draft }: Own): number | undefin
   if (review === "changes") return 1;
   if (conflicts === "yes") return 2;
   if (review === "approved") return 3;
-  if (owed.length) return 4;
+  if (owed.length) return OWED;
   // No one was asked, so no one is being waited for.
   return review === "none" ? 5 : undefined;
 }
@@ -119,10 +120,11 @@ const owedOn = ({ author, url, body }: Note, since: string) => {
   return `  - reply owed: ${link(`${author}'s comment`, url)}: ${said.length > EXCERPT ? `${said.slice(0, EXCERPT)}…` : said} ${since}`;
 };
 
-function workSaid({ ticket, pulls, owed }: Work, sinceOf: (url: string) => string, withCommand: boolean): string[] {
+type Asked = { url: string; at: string };
+function workSaid({ ticket, pulls, owed }: Work, sinceOf: (asked: Asked) => string, withCommand: boolean): string[] {
   const [first] = [...pulls].sort((a, b) => (rank(a) ?? 9) - (rank(b) ?? 9));
   const command = withCommand && first ? `. \`/wbc:build ${first.url}\`` : "";
-  const notes = pulls.flatMap((pull) => pull.owed.map((note) => owedOn(note, sinceOf(note.url))));
+  const notes = pulls.flatMap((pull) => pull.owed.map((note) => owedOn(note, sinceOf(note))));
   if (!ticket)
     return pulls.flatMap((pull) => [`- ${link(pull.title, pull.url)}: ${standing(pull)}${command}`, ...notes]);
   return [
@@ -131,7 +133,7 @@ function workSaid({ ticket, pulls, owed }: Work, sinceOf: (url: string) => strin
     ...notes,
     ...owed.map((each) =>
       isTalk(each)
-        ? `  - reply owed: ${link("there", each.url)}, ${each.why} ${sinceOf(each.url)}`
+        ? `  - reply owed: ${link("there", each.url)}, ${each.why} ${sinceOf(each)}`
         : `  - ${each.why}, ${day(each.at)}: ${link("there", each.url)}`,
     ),
   ];
@@ -158,19 +160,20 @@ export function inbox(cwd: string): string {
     missed.push(...unread(name, asked));
   }
   const updates = updatePulls(cwd, cut, missed);
-  const waitOn = waitsOn(localDay());
-  const sinceOf = (url: string) => sinceSaid(waitOn(url));
+  const waitsFrom = waitsOn(localDay());
+  const waitOn = ({ url, at }: Asked) => waitsFrom(url, day(at));
+  const sinceOf = (asked: Asked) => sinceSaid(waitOn(asked));
   const aged = new Set<string>();
   /** Whether a reply is still one to give; what's aged out since the last standup is named one more time. */
-  const isDue = (url: string, name: string) => {
-    const what = waitOn(url).do;
+  const isDue = (asked: Asked, name: string) => {
+    const what = waitOn(asked).do;
     if (what === "name") aged.add(`- ${name}`);
     return what === "list";
   };
 
   const pulls = all.map((pull) => {
     const on = `, on ${link(pull.title, pull.url)}`;
-    return { ...pull, owed: pull.owed.filter(({ url, author }) => isDue(url, link(`${author}'s comment`, url) + on)) };
+    return { ...pull, owed: pull.owed.filter((note) => isDue(note, link(`${note.author}'s comment`, note.url) + on)) };
   });
 
   // Each thing shows once: a dependency update isn't a review too, nor a review a reply.
@@ -182,14 +185,14 @@ export function inbox(cwd: string): string {
   const couldReview = !failed.some(({ what }) => what === "reviews");
   const replies = owed
     .filter((each) => !isIn(reviews)(each) && !isIn(pulls)(each) && !(couldReview && each.why === "review requested"))
-    .filter((each) => !isTalk(each) || isDue(each.url, link(each.title, each.url)));
+    .filter((each) => !isTalk(each) || isDue(each, link(each.title, each.url)));
   const isOwn = isIn(tickets);
   const works = worksOf(
     pulls,
     tickets,
     replies.filter((each) => isOwn(each) && !/^assign/.test(each.why)),
   );
-  const near = (work: Work) => Math.min(...work.pulls.map((pull) => rank(pull) ?? 9));
+  const near = ({ pulls, owed }: Work) => Math.min(...pulls.map((pull) => rank(pull) ?? 9), owed.length ? OWED : 9);
   const mine = works.filter((work) => work.pulls.length && near(work) < 9).sort((a, b) => near(a) - near(b));
   const waiting = works.filter((work) => work.pulls.length && near(work) === 9);
   const idle = works.filter((work) => !work.pulls.length);
@@ -210,7 +213,7 @@ export function inbox(cwd: string): string {
         "## Replies owed",
         once(replies.filter((each) => !isOwn(each))).map((each) => {
           const { url, title, why, at } = each;
-          return `- ${link(title, url)}: ${why}${isTalk(each) ? ` ${sinceOf(url)}` : `, ${day(at)}`}`;
+          return `- ${link(title, url)}: ${why}${isTalk(each) ? ` ${sinceOf(each)}` : `, ${day(at)}`}`;
         }),
       ),
     ]),

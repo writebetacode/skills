@@ -102,6 +102,30 @@ test("what no one typed isn't a prompt, and a session with none that day doesn't
   assert.deepEqual(shown.match(/^> .*$/gm), [`> ${"long ".repeat(60)}…`]);
 });
 
+test("all that was typed after a command shows, and a long session says how much of it doesn't", () => {
+  const w = working();
+  const run = "<command-name>/wbc:research</command-name>\n<command-args>why does Array<string> fail?</command-args>";
+  const more = Array.from({ length: 41 }, (_, i) => w.typed(DAY, `ask ${i + 1}`));
+  w.claude("long", [w.typed(DAY, run), ...more, w.replied(DAY, [text("Found it.")])]);
+  const shown = w.said("sessions", DAY);
+  assert.match(shown, /^> \/wbc:research why does Array<string> fail\?$/m);
+  assert.match(shown, /^> ask 39\n\(2 more prompts\)\nLast reply: Found it\.$/m);
+  w.claude("long", [w.typed(DAY, run), ...more.slice(0, 39)]);
+  assert.doesNotMatch(w.said("sessions", DAY), /more prompt/);
+});
+
+test("a session that went on in a temp folder shows under the last folder that wasn't one", () => {
+  const w = working();
+  w.claude("moved", [
+    w.typed(DAY, "fix the totals"),
+    w.typed(DAY, "try it there", { cwd: "/private/tmp/try", gitBranch: "HEAD" }),
+  ]);
+  assert.match(
+    w.said("sessions", DAY),
+    new RegExp(`^## 09:05 ${w.cwd} \\(main\\)\n> fix the totals\n> try it there\n`),
+  );
+});
+
 test("daily's own runs aren't work, unless the session did something else too", () => {
   const w = working();
   const run = "<command-name>/wbc:daily</command-name><command-args>eod</command-args>";
@@ -160,6 +184,20 @@ test("a commit counts on the day it was written, once however often it was rebas
   const commits = w.said("sessions", DAY).split(`# Commits on ${DAY}\n`)[1] ?? "";
   assert.match(commits, new RegExp(`^## ${w.main}\\n[0-9a-f]+ feat: Written then$`));
   assert.equal(w.said("sessions", "2026-13-40").split(":")[0], "2");
+});
+
+test("neither a stash nor a commit by an address yours is only part of counts as yours", () => {
+  const w = working();
+  w.git(["config", "user.email", "dan.b@acme.com"]);
+  w.commit(DAY, "feat: Mine");
+  const then = `GIT_AUTHOR_DATE=${DAY}T12:00:00 GIT_COMMITTER_DATE=${DAY}T12:00:00`;
+  const by = (email: string) => `${then} git -c user.email=${email} commit -q --allow-empty -m "feat: By ${email}"`;
+  const { status, stderr } = w.sh(
+    `${by("jordan.b@acme.com")} && ${by("dan-b@acme.com")} && echo z >> shop.py && ${then} git stash -q`,
+  );
+  assert.equal(status, 0, stderr);
+  const commits = w.said("sessions", DAY).split(`# Commits on ${DAY}\n`)[1] ?? "";
+  assert.match(commits, new RegExp(`^## ${w.main}\\n[0-9a-f]+ feat: Mine$`));
 });
 
 test("with neither tool's sessions folder it says so", () => {

@@ -87,7 +87,7 @@ function promptOf(entry: Entry): string {
   if (BY_MACHINE.test(said)) return "";
   const [, command] = /<command-name>([^<]*)<\/command-name>/.exec(said) ?? [];
   if (command === undefined) return said;
-  return `${command} ${/<command-args>([^<]*)<\/command-args>/.exec(said)?.[1] ?? ""}`;
+  return `${command} ${/<command-args>([\s\S]*)<\/command-args>/.exec(said)?.[1] ?? ""}`;
 }
 
 const textIn = (value: unknown) => (isText(value) ? value : "");
@@ -103,8 +103,10 @@ function read(log: string, _: Places, isIn?: (moment: string) => boolean): Sessi
   const entries = all.filter(
     ({ isSidechain, timestamp }) => !isSidechain && (!isIn || (isText(timestamp) && isIn(timestamp))),
   );
-  const { cwd = "", gitBranch = "no branch" } = entries.findLast((entry) => entry.cwd) ?? {};
-  if (isTemp(cwd)) return undefined;
+  const placed = entries.filter((entry) => entry.cwd);
+  const last = placed.findLast(({ cwd = "" }) => !isTemp(cwd));
+  if (placed.length && !last) return undefined;
+  const { cwd = "", gitBranch = "no branch" } = last ?? {};
   const turns = entries.flatMap((entry): Turn[] => {
     const content = entry.message?.content;
     if (entry.type === "assistant") {

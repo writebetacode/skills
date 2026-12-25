@@ -389,6 +389,64 @@ test("a reply owed says since when, and once it's aged out is named a last time,
   );
 });
 
+test("a reply asked for again after a standup that no longer listed it is a new wait, that day and after", () => {
+  const w = working("- GitHub");
+  const at = (back: number) => new Date(`${localDay(-back)}T12:00:00`).toISOString();
+  const short = (back: number) =>
+    new Date(`${localDay(-back)}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const standup = (back: number, ...issues: number[]) => {
+    const lines = issues.map((issue) => `- [x](${GH}/shop/issues/${issue}): mention (since then)\n`).join("");
+    w.write(`daily/${localDay(-back)}.md`, `---\ntype: day\n---\n\n## Standup\n\n- One\n${lines}`, w.vault);
+  };
+  github(w, {}, [
+    notice("mention", "Today's", "issues/1", at(0)),
+    notice("mention", "Listed since", "issues/2", at(4)),
+    notice("mention", "The same morning's", "issues/3", at(5)),
+    // Someone wrote there again, and it was listed all along.
+    notice("mention", "Never answered", "issues/4", at(0)),
+    notice("mention", "Not since", "issues/5", at(80)),
+  ]);
+  standup(90, 1, 2, 3, 5);
+  standup(6, 4);
+  standup(5, 4);
+  standup(3, 2, 4);
+  standup(1, 2, 4);
+  const said = w.inbox();
+  const since = (title: string) => new RegExp(`\\[${title}\\]\\(\\S+\\): mention \\(since ([^)]+)\\)`).exec(said)?.[1];
+  assert.deepEqual(["Today's", "Listed since", "The same morning's", "Never answered", "Not since"].map(since), [
+    ...[short(0), short(3), short(0), short(6)],
+    undefined,
+  ]);
+});
+
+test("a reply owed on a ticket is yours to give, even while its PR waits on a review", () => {
+  const w = working("- GitHub");
+  const ticket = { number: 4, url: `${GH}/shop/issues/4`, title: "Faster checkout", labels: nodes([]) };
+  const pull = own(7, "Speed up checkout", { closingIssuesReferences: nodes([{ url: ticket.url }]) });
+  const waits = { own: found([pull]), tickets: found([ticket]) };
+  github(w, waits);
+  assert.match(w.inbox(), /^# Blockers/);
+  github(w, waits, [notice("mention", "Faster checkout", "issues/4", new Date().toISOString())]);
+  const said = w.inbox();
+  assert.match(said, /^# Mine\n\n## Your PRs, closest to merging first\n\n- \[#4 Faster checkout\]/);
+  assert.match(said, /reply owed: \[there\]/);
+  assert.doesNotMatch(said, /# Blockers/);
+});
+
+test("sources are read however their lines are written", () => {
+  for (const daily of [
+    "GitHub\n\nSlack's #shop-dev",
+    "* GitHub\n+ Slack's #shop-dev",
+    "1. GitHub\n2. Slack's #shop-dev",
+  ]) {
+    const w = working(daily);
+    github(w, { own: found([own(7, "Speed up checkout", { isDraft: true })]) });
+    const said = w.inbox();
+    assert.match(said, /\[Speed up checkout\]/, daily);
+    assert.match(said, /# Read these yourself\n\n- Slack's #shop-dev$/, daily);
+  }
+});
+
 test("Jira's tickets come by priority, and one heads the PR that names its key, a word only shaped like a key passed over", () => {
   const w = working("- GitHub\n- Jira");
   github(w, { own: found([own(7, "Speed up UTF-8 checkout", { body: "For SHOP-4.", isDraft: true })]) });
