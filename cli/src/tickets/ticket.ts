@@ -1,7 +1,7 @@
 import { inTracker, type Place, placeOf, repoOf, ticketAt, trackerFor } from "../hosts/pick.ts";
 import type { Kin, Ticket, TicketEdit, Tracker, Wanted } from "../hosts/types.ts";
 import { inset, listing, MOST, whoIs } from "../pulls/pull.ts";
-import { Refused, triedTo, wordsIn } from "../shell.ts";
+import { changed, having, Refused, triedTo, wordsIn } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 
 type Found = { tracker: Tracker; ticket: Ticket; place: Place };
@@ -55,14 +55,14 @@ export function viewTicket(cwd: string, given: string, comments: boolean): strin
 /** Where to look when only the parent says so: beside it, or here for an epic, which is a group's and in no repo. */
 const beside = (cwd: string, { ticket, place }: Found): Place => (ticket.key.includes("&") ? repoOf(cwd) : place);
 
-export type Finding = Omit<Wanted, "parent"> & { parent?: string };
+type Finding = Omit<Wanted, "parent"> & { parent?: string };
 export function findTickets(cwd: string, { parent, ...finding }: Finding, where: string | undefined): string {
   const above = parent === undefined ? undefined : found(cwd, parent);
   const place = above && where === undefined ? beside(cwd, above) : placeOf(cwd, where);
   const tracker = trackerFor(place, cwd);
   if (above && !inTracker(place, above.place, "site"))
     throw new Refused(`${above.ticket.key} isn't on ${tracker.name}, so nothing there is under it`);
-  const wanted: Wanted = { ...finding, ...(above ? { parent: above.ticket } : {}) };
+  const wanted: Wanted = { ...finding, ...having({ parent: above?.ticket }) };
   const { text, mine, assignee, label, status } = finding;
   const isNarrow = !!(text || mine || assignee || label || status || above);
   if (place.host === "jira" && !place.project && !isNarrow)
@@ -95,6 +95,7 @@ function join(tracker: Tracker, place: Place, ticket: Ticket, wish: Wish): strin
   const isAfter = canTake(tracker, place, wish) === "after";
   const refused = isAfter ? triedTo(() => tracker.link(ticket, wish.kin, wish.to.ticket)) : undefined;
   if (isAfter && !refused) return `linked: ${wish.kin} ${calledFrom(place, wish.to)}`;
+  if (ticket.body.split("\n").includes(line)) return `in its body already: ${line}`;
   const failed = triedTo(() => tracker.addLine(ticket, line));
   if (failed)
     return `not linked, so do it by hand: ${line}\n${[refused, failed]
@@ -130,11 +131,7 @@ export function createTicket(cwd: string, { title, file, where, type, labels, li
   const [parent] = how("filing");
   const lines = how("never").map((wish) => asLine(place, wish));
   const whole = [body, ...(lines.length ? [lines.join("\n")] : [])].join("\n\n");
-  const { key, url } = tracker.file({
-    ...{ title, body: whole, labels },
-    ...(type === undefined ? {} : { type }),
-    ...(parent ? { parent: parent.to.ticket } : {}),
-  });
+  const { key, url } = tracker.file({ title, body: whole, labels, ...having({ type, parent: parent?.to.ticket }) });
   const made: Ticket = {
     ...{ key, url, title, labels, body: whole, open: true, status: "open", assignees: [], mine: true, links: [] },
   };
@@ -154,31 +151,32 @@ export type Editing = Omit<TicketEdit, "body"> & { file?: string };
 export function editTicket(cwd: string, given: string, { file, title, ...edit }: Editing): string {
   const body = file === undefined ? undefined : wordsIn(cwd, file);
   const { tracker, ticket } = ticketOf(cwd, given);
-  const change: TicketEdit = {
-    ...edit,
-    ...(title !== undefined && title !== ticket.title ? { title } : {}),
-    ...(body !== undefined && body !== ticket.body.trim() ? { body } : {}),
-  };
-  const changed = [
+  const change: TicketEdit = { ...edit, ...changed({ title, body }, { ...ticket, body: ticket.body.trim() }) };
+  const said = [
     ...(change.title === undefined ? [] : ["its title"]),
     ...(change.body === undefined ? [] : ["its body"]),
     ...(change.type === undefined ? [] : [`its type, now ${change.type}`]),
     ...(change.labels.length || change.unlabels.length ? ["its labels"] : []),
     ...(change.assign.length || change.unassign.length ? ["who it's assigned to"] : []),
   ];
-  if (!changed.length) return `${ticket.url}\nnothing to change: it says that already`;
+  if (!said.length) return `${ticket.url}\nnothing to change: it says that already`;
   tracker.edit(ticket, change);
-  return `${ticket.url}\nchanged: ${changed.join(", ")}`;
+  return `${ticket.url}\nchanged: ${said.join(", ")}`;
 }
 
 export function commentOn(cwd: string, given: string, file: string): string {
   const body = wordsIn(cwd, file);
   const { tracker, ticket } = ticketOf(cwd, given);
+  // One whose answer was lost, so the same command came again.
+  const last = tracker.comments(ticket).at(-1);
+  if (last?.mine && last.body.trim() === (tracker.asKept?.(body) ?? body).trim())
+    return `${last.url}\nthere already, so not posted again`;
   return tracker.comment(ticket, body);
 }
 
 /** Moves a ticket, and says so only once it's read back as moved: a tracker can take a move and not make it. */
-export function moveTicket(cwd: string, given: string, to: string, duplicate: string | undefined): string {
+export function moveTicket(cwd: string, given: string, where: string, duplicate: string | undefined): string {
+  const to = /^(?:close|reopen)$/i.test(where) ? where.toLowerCase() : where;
   const { tracker, ticket } = ticketOf(cwd, given);
   const original = duplicate === undefined ? undefined : ticketOf(cwd, duplicate).ticket;
   if (original?.url === ticket.url) throw new UsageError("a ticket can't be a duplicate of itself");

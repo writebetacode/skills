@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { cart, world } from "../world.ts";
@@ -110,4 +111,56 @@ test("a PR already begun refuses a check that rewrites files, and keeps none", (
   assert.equal(status, 1);
   assert.match(stderr, /changed shop\.py/);
   assert.doesNotMatch(w.read(join(folder, "tasks/01-cart-extras.md")), /^check: /m);
+});
+
+test("a plan's file with no `with:` line keeps its checks, and a task's own lines that read like one stay", () => {
+  const w = world();
+  const how = "In CI's own file:\n\ncheck: npm test\nsetup: npm ci";
+  const folder = w.plan({
+    name: "cart-extras",
+    prs: [cart({ tasks: [{ title: "One", how, criteria: [["It ships", false]] }] })],
+  });
+  const file = join(folder, "tasks/01-cart-extras.md");
+  writeFileSync(file, w.read(file).replace("with: none\n", ""));
+  assert.equal(w.wbc(["start", "cart-extras", "--check", "true"]).status, 0);
+  assert.match(w.read(file), /^base: main\ncheck: true\n\n## 1\./m);
+  assert.ok(w.read(file).includes(how));
+  assert.match(w.wbc(["next", "cart-extras"]).stdout, /task 1 of 1/);
+});
+
+test("with no origin and a default branch of its own name, follow-up work keeps the base it had", () => {
+  const w = world({ origin: false });
+  w.git(["branch", "-qm", "main", "trunk"]);
+  const start = ["start", "feat/ship", "--criterion", "It ships", "--check", "true"];
+  assert.equal(w.wbc(start).status, 0);
+  const base = () => /^base: (.*)$/m.exec(w.sh(`cat "$HOME"/.local/state/wbc/*/feat-ship/tasks/*.md`).stdout)?.[1];
+  assert.equal(base(), "trunk");
+  w.sh(`sed -i.bak 's/: building/: committed/' "$HOME"/.local/state/wbc/*/feat-ship/status.md`);
+  assert.equal(w.wbc(start).status, 0);
+  assert.equal(base(), "trunk");
+  // Made by hand, so nothing says what it was cut from but git.
+  w.git(["switch", "-qc", "feat/more"]);
+  assert.equal(w.wbc(["start", "feat/more", "--criterion", "More", "--check", "true"]).status, 0);
+  assert.match(w.sh(`cat "$HOME"/.local/state/wbc/*/feat-more/tasks/*.md`).stdout, /^base: (trunk|feat\/ship)$/m);
+});
+
+test("a vault that can't be written stops a start in a line, with nothing half made", () => {
+  const w = world();
+  const folder = w.plan({ name: "cart-extras", prs: [cart()] });
+  chmodSync(join(folder, "tasks"), 0o555);
+  const { status, stderr } = w.wbc(["start", "cart-extras", "--check", "true"]);
+  chmodSync(join(folder, "tasks"), 0o755);
+  assert.equal(status, 1);
+  assert.match(stderr, /permission denied/);
+  assert.equal(stderr.trim().split("\n").length, 1, stderr);
+});
+
+test("a plan whose base is nowhere is told so by the base's name", () => {
+  for (const origin of [true, false]) {
+    const w = world({ origin });
+    w.plan({ name: "cart-extras", prs: [cart({ base: "nowhere" })], specs: { cart: "# Cart\n" } });
+    const { status, stderr } = w.wbc(["start", "cart-extras", "--check", "true"]);
+    assert.equal(status, 1);
+    assert.match(stderr, /^no branch nowhere here( or on origin)?\n$/);
+  }
 });

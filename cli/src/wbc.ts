@@ -18,6 +18,9 @@ export function wbc(caller: Caller, args: string[]): Answer {
     if (error instanceof UsageError) return { status: 2, stdout: "", stderr: `${error.message}\n${usage(args)}\n` };
     if (error instanceof Asks) return { status: 4, stdout: `${error.message}\n`, stderr: "" };
     if (error instanceof Refused) return { status: 1, stdout: "", stderr: `${error.message}\n` };
+    // A file or folder it can't read or write, which says which.
+    if (error instanceof Error && "syscall" in error)
+      return { status: 1, stdout: "", stderr: `couldn't finish: ${error.message.replace(/^[A-Z]+: /, "")}\n` };
     throw error;
   }
 }

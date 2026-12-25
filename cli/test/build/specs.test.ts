@@ -170,3 +170,11 @@ test("a plan being changed again isn't built until it's approved again", () => {
   assert.equal(approve().status, 0);
   assert.equal(w.wbc(done, tree).status, 0);
 });
+
+test("a plan opens on a default branch just renamed", () => {
+  const w = world();
+  w.sh("git branch -m main trunk && git symbolic-ref HEAD refs/heads/trunk", join(w.top, "origin.git"));
+  const folder = w.plan({ name: "cart-extras", spec: "draft", prs: [cart({ base: "trunk" })] });
+  const { status, stderr } = w.wbc(["plan", "open", folder]);
+  assert.equal(status, 0, stderr);
+});

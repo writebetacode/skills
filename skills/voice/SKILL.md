@@ -11,7 +11,7 @@ Write prose, a long report included, with bullets only for real lists: each para
 
 A comment or question makes one point; an aside gets its own or goes. Back a claim with the fact or two that make it land, not everything you checked, and link only what they'd open. A PR, MR or issue in another repo is always a full link, since a host links a bare `#590` to its own repo's.
 
-Use everyday words in short, active sentences, with contractions. Name a long thing in full once, then as you'd say it ("the check"). Shorthand (`→`, `✓`, `AC`) becomes words unless the reader writes it too. Join clauses with commas, periods, colons or parentheses, never an em dash or a spaced en dash.
+Use everyday words in short, active sentences, with contractions. Shorthand (`→`, `✓`, `AC`) becomes words unless the reader writes it too. Join clauses with commas, periods, colons or parentheses, never an em dash or a spaced en dash.
 
 Be warm and direct, about the work and never the person. Open on the point and end on the last thing they need. Say each thing once, plainly.
 

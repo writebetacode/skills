@@ -68,6 +68,87 @@ test("a first release is 0.1.0, a break below 1.0.0 is a minor one, and a pre-re
   assert.equal(next(w), "0.5.0");
 });
 
+test("a repo that tags without a v goes on that way, from its highest tag on the last release", () => {
+  const w = shop("1.1.0");
+  w.git(["tag", "1.2.0"]);
+  w.git(["tag", "1.2.0-rc.1"]);
+  w.lands("feat: Save a cart");
+  assert.match(w.release("next"), /^last: 1\.2\.0\nversion: 1\.3\.0\n/);
+  w.branch("1.3.0");
+  w.release("changelog", "1.3.0", "Carts");
+  assert.match(
+    w.read(join(w.repo, "CHANGELOG.md")),
+    /\n\[1\.2\.0\.\.\.1\.3\.0\]\(\S+\/compare\/1\.2\.0\.\.\.1\.3\.0\)\n/,
+  );
+  w.commit("chore(release): v1.3.0");
+  w.git(["push", "-q", "origin", "HEAD:main"]);
+  const merged = w.git(["rev-parse", "HEAD"]);
+  assert.equal(w.release("tag", "1.3.0", merged), `tagged ${merged} as 1.3.0, here and on origin`);
+  w.answer("gh", "release view 1.3.0 *", "release not found\n", 1);
+  w.answer("gh", "release create 1.3.0 *", "https://x.co\n");
+  assert.equal(w.release("publish", "1.3.0"), "published 1.3.0: https://x.co");
+  w.git(["switch", "-q", "main"]);
+  w.git(["pull", "-q", "origin", "main"]);
+  w.git(["branch", "-D", "chore/release-v1.3.0"]);
+  w.lands("fix: A total");
+  assert.match(w.release("next"), /^last: 1\.3\.0\nversion: 1\.3\.1\n/);
+  assert.equal(next(w, "1.3.0"), "1: 1.3.0 is already tagged here");
+});
+
+test("a commit's type counts in any case, and only a release's own commit is left out", () => {
+  const w = shop();
+  w.lands("Fix(cart): A total");
+  assert.equal(next(w), "1.2.1");
+  w.lands("FEAT: Save a cart");
+  for (const own of ["chore(release): v1.2.0", "chore(release): v1.2.0 (#12)"]) w.lands(own);
+  assert.equal(next(w), "1.3.0");
+  w.lands("chore(release): Sign the tags");
+  w.lands("chore(release)!: Drop the old installer");
+  assert.equal(
+    w.release("next").split("\n").slice(1).join("\n"),
+    `version: 2.0.0
+
+- Fixes: Fix(cart): A total
+- Features: FEAT: Save a cart
+- Other: chore(release): Sign the tags
+- Breaking: chore(release)!: Drop the old installer`,
+  );
+});
+
+test("a tag moved on the remote doesn't stop a release, and what does is said in git's words", () => {
+  const w = shop();
+  w.git(["tag", "nightly"]);
+  w.push();
+  w.lands("feat: Save a cart");
+  const moved = w.sh(
+    `git clone -q "${w.top}/origin.git" "${w.top}/other" && cd "${w.top}/other" && git tag -f nightly && git push -qf origin refs/tags/nightly`,
+  );
+  assert.equal(moved.status, 0, moved.stderr);
+  assert.equal(next(w), "1.3.0");
+  w.sh(`mv "${w.top}/origin.git" "${w.top}/gone.git"`);
+  assert.match(w.release("next"), /^1: couldn't fetch main from origin: .*does not appear to be a git repository/);
+});
+
+test("a changelog that's a link is written, read and published where it leads", () => {
+  const w = shop();
+  w.write("docs/CHANGELOG.md", "# Changelog\n");
+  w.sh("ln -s docs/CHANGELOG.md CHANGELOG.md");
+  w.commit("feat: Save a cart");
+  w.push();
+  w.branch("1.3.0");
+  assert.equal(w.release("changelog", "1.3.0", "Carts"), "docs/CHANGELOG.md");
+  assert.match(w.read(join(w.repo, "docs/CHANGELOG.md")), /^# Changelog\n\n## 1\.3\.0/);
+  w.commit("chore(release): v1.3.0");
+  assert.match(w.git(["show", "--stat", "--format="]), /^ docs\/CHANGELOG\.md \|/);
+  w.git(["push", "-q", "origin", "HEAD:main"]);
+  w.git(["switch", "-q", "main"]);
+  w.git(["branch", "-D", "chore/release-v1.3.0"]);
+  assert.match(w.release("next", "1.4.0"), /^1: a release is under way: main's CHANGELOG\.md has 1\.3\.0/);
+  w.release("tag", "1.3.0", w.git(["rev-parse", "origin/main"]));
+  answers(w, "1.3.0", "https://x.co\n");
+  assert.equal(w.release("publish", "1.3.0"), "published v1.3.0: https://x.co");
+});
+
 test("a version or bump you name wins, saying what the commits called for", () => {
   const w = shop();
   assert.equal(w.release("next", "patch"), "1: nothing to release since v1.2.0: no commits since it");
@@ -106,7 +187,7 @@ test("a release under way, or a version that's tagged, stops it before anything 
   w.git(["branch", "-D", "chore/release-v1.3.0"]);
   assert.equal(w.release("next"), "1: a release is under way: branch chore/release-v1.3.0 is still on origin");
   w.git(["push", "-q", "origin", ":chore/release-v1.3.0"]);
-  w.git(["tag", "v1.3.0", "HEAD~1"]);
+  w.git(["tag", "v1.3.0", w.git(["commit-tree", "HEAD^{tree}", "-m", "Off to one side"])]);
   assert.equal(next(w), "1: v1.3.0 is already tagged here");
   // Tagged from another clone, on a commit that isn't on the default branch: the fetch doesn't bring it.
   w.git(["switch", "-q", "--orphan", "alone"]);
@@ -252,4 +333,19 @@ test("one published already isn't published twice, and what can't be published i
   assert.equal(status, 1);
   assert.match(stderr, /releases are published only on GitHub, and this repo is on GitLab/);
   assert.deepEqual(none.writes(), []);
+});
+
+test("a deploy's date tag is no release", () => {
+  const w = hosted("github");
+  w.git(["switch", "-q", "main"]);
+  w.git(["tag", "-a", "v1.2.0", "-m", "v1.2.0"]);
+  const lands = (subject: string) => {
+    w.write(`${subject}.txt`, "");
+    w.commit(subject);
+    w.git(["push", "-q", "origin", "main", "--tags"]);
+  };
+  lands("fix: A");
+  w.git(["tag", "2026.12.01"]);
+  lands("feat: B");
+  assert.match(w.wbc(["release", "next"]).stdout, /^last: v1\.2\.0\nversion: 1\.3\.0\n/);
 });

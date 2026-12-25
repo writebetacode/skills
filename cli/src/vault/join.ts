@@ -1,6 +1,6 @@
 import { Refused } from "../shell.ts";
 import { localDay } from "./check.ts";
-import { withLine, withOpening, withProperty } from "./edit.ts";
+import { withClaim, withOpening, withProperty } from "./edit.ts";
 import { readNote } from "./files.ts";
 import { nameOf } from "./find.ts";
 import { changeHub, historyOf } from "./history.ts";
@@ -26,7 +26,7 @@ export function joinHubs(cwd: string, stays: string, goes: string): string {
     const news = theirs.filter((line) => !now.includes(line));
     const said = news.filter((line) => isBareEvent(line) || now.some((there) => isSameClaim(there, line)));
     const added = news.filter((line) => !said.includes(line));
-    return { lines: added.reduce((all, line) => withLine(all, "Now", line), lines), moved: said, added: added.length };
+    return { lines: added.reduce((all, line) => withClaim(all, line), lines), moved: said, added: added.length };
   });
   const { repos = [], tickets = [], about = [], aliases = [] } = readNote(other).properties;
   const own = linkTo(hub);

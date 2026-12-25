@@ -1,5 +1,5 @@
 import { Refused } from "../shell.ts";
-import { below, type Plan, type Pr, workOf } from "./plan.ts";
+import { baseOf, below, type Plan, type Pr } from "./plan.ts";
 
 // Which of a plan's PRs can start, by what each needs: its `needs:` line, else the PR whose branch it goes on. One
 // stacked on another has its code once that's reviewed. Any other it needs has to merge, into the base they share.
@@ -99,7 +99,5 @@ export function proveOrder(plan: Plan): void {
 
 /** The first base below a PR that's none of its plan's branches. */
 export function rootOf(plan: Plan, pr: Pr): string {
-  let at = pr;
-  for (const _ of plan.prs) at = below(plan, at) ?? at;
-  return workOf(plan, at).base;
+  return baseOf(plan, pr, () => true);
 }

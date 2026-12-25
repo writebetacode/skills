@@ -20,7 +20,7 @@ Sometimes you know better, like a patch for a feature that only touches tooling.
 
 The version is worked out mechanically, never by the model's judgment, since version logic written as prose was easy to get wrong. When no commit calls for a release and you named no version, it says so, with why, and stops. With no commits at all since the last release, it stops whatever you name.
 
-Pre-release tags like `v1.3.0-rc.1` or `v1.3.0rc1` don't count as the last release, nor does any other that isn't three plain numbers: one made the next release skip 1.3.0.
+Pre-release tags like `v1.3.0-rc.1` or `v1.3.0rc1` don't count as the last release, nor does any other that isn't three plain numbers: one made the next release skip 1.3.0. A repo that tags without the `v` is read the same way, and its next tag goes without one too. Where releases have the `v`, a tag without it doesn't count: a `2026.12.01` there is a deploy's.
 
 The commits come from the remote's default branch, fetched with its tags, not from your local copy, so the changelog lists the same commits the release ships.
 
@@ -30,13 +30,15 @@ Each release gets a section at the top of the changelog. It holds the version an
 
 Subjects go in word for word, because reworded lines lost their `feat!:` or `fix:` prefix. The changelog is linted once written, so a repo that lints its Markdown needs no fix-up after each release. Changelogs in other shapes, like Keep a Changelog with its Unreleased section, aren't supported, since nothing released this way used one.
 
-The version is set in every manifest that holds it, hidden folders included, and in the lockfile entries that mirror it. A plain listing once missed the plugin's hidden manifest, and that release kept the old version. A project with no version file gets only the changelog. A manifest holding a version other than the last release's stops the release before anything is written, since that version was set by hand or by another tool, and overwriting it would hide whichever was right.
+The version is set in every manifest that holds it, hidden folders included, and in the lockfile entries that mirror it, a workspace's one lockfile at its root included. A need one of its packages has of another moves too. One that's met by a copy from the registry stays, a package's own last release that it builds itself with included, since the new version isn't there to install yet. A plain listing once missed the plugin's hidden manifest, and that release kept the old version. A project with no version file gets only the changelog. A manifest holding a version other than the last release's stops the release before anything is written, since that version was set by hand or by another tool, and overwriting it would hide whichever was right.
+
+Setting a version never runs the project's own scripts. A package manager runs them when it's asked to change a version, and one of them may push or publish, long before the release is merged.
 
 ## Committing, merging and tagging
 
 The release commit holds only the changelog and the version files, under the subject `chore(release): v<version>` with no bullets. It goes through `commit`, so it carries the same credit line as every other commit.
 
-Its PR is merged with a merge commit, or squashed where the repo allows only that. Either way the release commit lands under that subject, because the next release skips commits by it; under any other subject, the next changelog would list this release under Other.
+Its PR is merged with a merge commit, or squashed where the repo allows only that. Either way the release commit lands under that subject, because the next release skips commits by it, and only by the whole of it, so a breaking `chore(release)!` of your own still counts; under any other subject, the next changelog would list this release under Other.
 
 The tag, annotated, goes on the merged commit, and only once that commit is on the remote's default branch: tagging a commit that wasn't there locally once failed a release. The published release takes the new changelog section as its notes, and a section that's missing or empty stops it: pulling the notes out by hand once published a release with none, after a `sed` that macOS rejects left the file empty. The reply gives the release's link, the version and its theme.
 

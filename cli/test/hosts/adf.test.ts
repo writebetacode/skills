@@ -150,3 +150,50 @@ test("what Jira alone has is read, and named as what Markdown would lose", () =>
   assert.equal(fromAdf(null), "");
   assert.equal(fromAdf("Plain"), "Plain");
 });
+
+test("a link whose address holds spaces, parentheses or brackets goes whole, and comes back", () => {
+  const link = (markdown: string) => {
+    const [first] = toAdf(markdown).content[0]?.content ?? [];
+    return [first?.text, first?.marks?.[0]?.attrs?.href];
+  };
+  const wiki = "https://en.wikipedia.org/wiki/Cart_(shop)";
+  assert.deepEqual(link(`[Carts](${wiki})`), ["Carts", wiki]);
+  assert.deepEqual(link(wiki), [wiki, wiki]);
+  assert.deepEqual(link(`${wiki}.`), [wiki, wiki]);
+  assert.deepEqual(link("[[SHOP-1] Carts](https://e.co/r)"), ["[SHOP-1] Carts", "https://e.co/r"]);
+  assert.deepEqual(link("[Notes](<https://e.co/My notes (1>)"), ["Notes", "https://e.co/My notes (1"]);
+  assert.deepEqual(link("(https://e.co/r)")[0], "(");
+  for (const href of [wiki, "https://e.co/My notes", "https://e.co/a)b", "https://e.co/[x]"])
+    for (const text of ["here", href]) {
+      const doc = said(words(text, { type: "link", attrs: { href } }));
+      assert.deepEqual(beyondMarkdown(doc), [], fromAdf(doc));
+    }
+});
+
+test("an item's second line stays in its paragraph, and a second paragraph of its own", () => {
+  const items = (markdown: string) => toAdf(markdown).content[0]?.content?.[0]?.content ?? [];
+  const wrapped = "- Open the cart\n  then reload\n  - On mobile";
+  assert.deepEqual(items(wrapped)[0]?.content, [
+    { type: "text", text: "Open the cart" },
+    { type: "hardBreak" },
+    { type: "text", text: "then reload" },
+  ]);
+  const apart = "1. Open the cart\n\n   Any cart will do\n2. Reload";
+  assert.deepEqual(
+    items(apart).map(({ type }) => type),
+    ["paragraph", "paragraph"],
+  );
+  for (const markdown of [wrapped, apart]) {
+    assert.equal(toAdf(markdown).content.length, 1);
+    assert.equal(fromAdf(toAdf(markdown)), markdown);
+    assert.deepEqual(beyondMarkdown(toAdf(markdown)), []);
+  }
+});
+
+test("an empty paragraph in a list's item changes nothing", () => {
+  const p = (text?: string): Node => ({ type: "paragraph", content: text ? [{ type: "text", text }] : [] });
+  const item = (...content: Node[]): Node => ({ type: "listItem", content });
+  const doc: Node = { type: "doc", content: [{ type: "bulletList", content: [item(p("One"), p()), item(p("Two"))] }] };
+  assert.equal(fromAdf(doc), "- One\n- Two");
+  assert.deepEqual(beyondMarkdown(doc), []);
+});

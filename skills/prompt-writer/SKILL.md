@@ -19,7 +19,6 @@ Readers are LLMs that work out the how themselves. State what must hold and why;
 - Specify only what was asked or what the reader would get wrong:
   - ✗ `Find unused exports in lib/. Check named and default exports. Ignore tests and re-exports. Sort by file.`
   - ✓ `List exports in lib/ that nothing imports. Read only. One line each: path:line: name.`
-- A line of judgment over a list of rules: ✓ `Match the surrounding code's comment density, naming and idiom.`
 - Say each thing once, unless a different reader needs it (e.g. a subagent brief).
 - Rules that clash, in the text or with the CLAUDE.md/AGENTS.md it loads with → keep one; which unclear → `same-page`.
 - ✗/✓ example only where a rule alone is misread: examples narrow what the reader tries.

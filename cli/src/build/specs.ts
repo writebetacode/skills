@@ -3,7 +3,19 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { baseRef } from "../branches/branch.ts";
 import { lintFiles } from "../repo/lint.ts";
 import { specFolders } from "../repo/repo.ts";
-import { ask, type Caller, type Change, changes, git, quote, Refused, run, same } from "../shell.ts";
+import {
+  ask,
+  askEach,
+  type Caller,
+  type Change,
+  changes,
+  git,
+  quote,
+  Refused,
+  run,
+  same,
+  uncommitted,
+} from "../shell.ts";
 import { localDay } from "../vault/check.ts";
 import { commit } from "./commit.ts";
 import { format } from "./message.ts";
@@ -94,9 +106,7 @@ function standing(plan: Plan, pr: Pr, work: Work, top: string, base: string) {
   const isBehind = point !== ask(["rev-parse", `${onto}^{commit}`], top);
   const specs = specsOf(plan, work);
   const past = isBehind ? carried(plan, pr, top, onto) : undefined;
-  const changed = ask(["diff", "--name-only", "-z", past ?? point, "HEAD"], top)
-    .split("\0")
-    .filter(Boolean);
+  const changed = askEach(["diff", "--name-only", "-z", past ?? point, "HEAD"], top);
   return { onto, point, past, isBehind, isOwn: changed.every((path) => specs.includes(path)) };
 }
 
@@ -121,7 +131,7 @@ export function reopenPlan(caller: Caller, given: string): string {
   return `${plan.name} is a draft: nothing builds it until it's approved again`;
 }
 
-export type Approval = { files: string[]; model: string; effort?: string };
+type Approval = { files: string[]; model: string; effort?: string };
 type Batch = Home & { top: string; changed: Change[]; paths: string[] };
 
 /** Approves a plan: commits its specs, a commit per repo, then says so in its status.md, last. */
@@ -356,7 +366,7 @@ export function bringUpToDate(plan: Plan, pr: Pr, top: string, base: string): vo
       `Not started, nothing moved: ${base} changed ${moved.join(", ")} since ${plan.name} was agreed. \`plan\` skill on ${plan.folder}, to revise it: first ${rebasing(at)} in ${top}, then each of these read whole. Then stop.`,
     );
   if (!isBehind || !isOwn) return;
-  const waiting = changes(top).map(({ path }) => path);
+  const waiting = uncommitted(top);
   if (waiting.length)
     throw new Refused(
       `Not started: ${base} has moved on, and ${top} can't be brought up to date over uncommitted changes: ${waiting.join(", ")}. Stop, and ask what they are.`,

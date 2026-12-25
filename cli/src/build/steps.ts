@@ -61,6 +61,15 @@ export const switchTo = (at: Where) =>
     inside(at, `git switch ${quote(at.work.branch)} && ${wbc(at.caller, `next ${quote(at.plan.folder)}`)}`),
   );
 
+export const rebasing = (at: Where) =>
+  step(
+    heading(at, "halfway through a rebase"),
+    "",
+    "Nothing can be finished there until it's over: `git status` there says where it stands. Settle each conflict with both sides' intent kept, then `git rebase --continue`; a side you can't be sure of → stop, and tell the user. Once it's over:",
+    "",
+    inside(at, wbc(at.caller, `next ${quote(at.plan.folder)}`)),
+  );
+
 const FIND =
   "Find the commands this repo runs its full test suite, its formatter and its linter with (README, CI, package files, hooks): one that changes files in the form that only checks. One it doesn't have → left out, and said in your reply; none of them → `--no-checks` instead.";
 const SETUP =
@@ -241,7 +250,7 @@ export const task = (at: Where, { number, text }: Task, leftover: string[]) =>
       `No checks kept, since this repo had none. This task gives it one (a test suite, say) → once it passes, before the command below: \`${inside(at, wbc(at.caller, `start ${quote(at.plan.folder)} --check '<command>'`))}\`, a \`--check\` each, in the form that only checks.\n`,
     "This task only, nothing of a later one:",
     "",
-    "1. Each unticked criterion: a test failing for the reason it names; run it in a command of its own and see it fail; then the least code that passes. Never weaken a test.",
+    "1. A test for each unticked criterion, failing for the reason it names: write them all, then run them once, in a command of their own, and see each fail. Then the least code that passes them. Never weaken a test.",
     `2. Grep the repo for each name and behavior changed; fix each doc, spec${at.plan.request ? "" : " (this plan's too)"}, docstring and comment made untrue, but not history (changelogs, migrations).${at.plan.request ? "" : " Code that misses what a spec agreed → fix the code, never the spec."}`,
     "3. Run the command below, naming only this task's files: it runs this task's tests, commits, ticks the criteria and gives the next step. Never commit or tick by hand.",
     "",

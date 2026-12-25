@@ -24,13 +24,11 @@ export const BRANCH: Record<string, Command> = {
   "branch checkout": command({
     usage: "branch checkout <plan> <PR's id>",
     least: 2,
-    most: 2,
     run: (caller, { words: [plan = "", id = ""] }) => checkOut(caller, plan, id),
   }),
   "branch merge": command({
     usage: "branch merge <branch> <base>",
     least: 2,
-    most: 2,
     run: ({ cwd }, { words: [name = "", base = ""] }) => {
       const main = mainCheckout(cwd);
       const place = main ? placeOn(main, name) : undefined;
@@ -43,7 +41,6 @@ export const BRANCH: Record<string, Command> = {
   "branch rebase": command({
     usage: "branch rebase <base>",
     least: 1,
-    most: 1,
     run: ({ cwd }, { words: [base = ""] }) => rebaseBranch(cwd, base),
   }),
   "copy add": command({
@@ -54,7 +51,6 @@ export const BRANCH: Record<string, Command> = {
   "copy remove": command({
     usage: "copy remove <path>",
     least: 1,
-    most: 1,
     run: ({ cwd }, { words: [path = ""] }) => {
       removeCopy(cwd, path);
       return "";

@@ -20,7 +20,7 @@ So they became part of `wbc`, each with tests, and the shell went. What stays in
 
 ## Keeping the place
 
-It works out where things stand from what's already there: the plan's own files, the branch, its commits and any uncommitted work. It keeps no second record of a plan, since two records can disagree, and the plan's files are ones you can read and correct yourself. So a new session, a compacted one or a different agent asks the same question and gets the same answer. Stopped halfway through the second of three tasks, the next session is told to carry on with the second, and which uncommitted work is already there.
+It works out where things stand from what's already there: the plan's own files, the branch, its commits and any uncommitted work. It keeps no second record of a plan, since two records can disagree, and the plan's files are ones you can read and correct yourself. So a new session, a compacted one or a different agent asks the same question and gets the same answer. Stopped halfway through the second of three tasks, the next session is told to carry on with the second, and which uncommitted work is already there. Stopped halfway through a rebase, it's told to finish that first, since nothing can be committed to the branch till then.
 
 A small request with no plan has no files to read. It gets the same steps, with its place kept outside the repo and the vault, so it works for someone with no vault. Each checkout has places of its own, so two clones of one repo never touch each other's.
 
@@ -69,6 +69,8 @@ It can't stop a model from going round it. Claude Code has hooks that could, and
 It's a plain command with text in and text out, so any agent that can run a shell command can use it. When it can't do something, it says why and what to do about it, in words a skill can follow or pass on to you as they stand. A step ends with the exact command to run next, written so it works as it stands, whichever agent or helper runs it.
 
 It's written in TypeScript that Node runs as it is, with nothing to build and nothing to install beside it. The plugin installs as plain files, and a compiled program would have meant one for each kind of machine with every release. On a Node too old to run it, it says which version it needs and does nothing else.
+
+Reading its own code is most of what a short command spends its time on, so Node keeps what it made of that code in your cache folder, under `~/.cache/wbc/node`, and the next command starts in about two thirds of the time. It's only a copy: delete it whenever you like. Where it can't be written, only the speed is lost, a cache folder you've set for Node yourself is used instead, and the checks and tools `wbc` starts aren't given it.
 
 It has its own tests, since a bug in it could stop work that a model would have found its way around when the steps were prose. The tools used to test and check it are held at exact versions, so they change only when someone means them to.
 

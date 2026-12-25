@@ -59,7 +59,7 @@ export type Sought = {
   label?: string;
 };
 
-export type Job = {
+type Job = {
   name: string;
   url: string /** What `pr log` finds it by; none when its log isn't on the host. */;
   id?: string;
@@ -79,6 +79,8 @@ export type Note = {
    * tell which they are gives every one the same, since any later one may be a reply.
    */
   thread?: string;
+  /** The comment it answers, on a host that keeps an answer to a general comment as one of its own. */
+  answers?: string;
 };
 /** A conversation on a pull request. Its first note's URL is what it's called by, there and in a review's file. */
 export type Thread = {
@@ -104,8 +106,11 @@ export type Line = { kind: "added" | "removed" | "same"; old: number; new: numbe
 export type Place = { path: string; was: string; from: Line; to: Line };
 export type Comment = { place?: Place; body: string };
 export type Verdict = "comment" | "approve" | "request changes";
-/** The user's own verdict on a pull request, as it stands. `id`: the host's own name for it, for its file alone. */
-export type Given = { verdict: Exclude<Verdict, "comment">; id: string };
+/**
+ * The user's own verdict on a pull request, as it stands. `id`: the host's own name for it, for its file alone. `of`:
+ * the commit it was given on, where the host tells. `lapses`: new comments of theirs take it away.
+ */
+export type Given = { verdict: Exclude<Verdict, "comment">; id: string; of?: string; lapses?: boolean };
 
 /** What a host answers. Nothing here changes anything there. */
 export interface CodeReads {
@@ -241,6 +246,8 @@ export interface TrackerReads {
   /** A ticket by its key there; none → nothing. */
   ticket(key: string): Ticket | undefined;
   comments(ticket: Ticket): Note[];
+  /** How a comment reads once it's there, where that isn't as it was written. */
+  asKept?(text: string): string;
   /** The tickets touched last first, or those a search fits best. */
   find(wanted: Wanted, most: number): Listed<Ticket>;
   /** How it takes a link to a ticket of its own: as the new one is filed, on one that's there, or not at all. */

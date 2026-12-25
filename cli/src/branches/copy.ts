@@ -6,14 +6,13 @@ import {
   mkdtempSync,
   readlinkSync,
   realpathSync,
-  rmdirSync,
   rmSync,
   statSync,
   symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { ask, git, Refused } from "../shell.ts";
+import { ask, askEach, git, Refused } from "../shell.ts";
 import { worktrees } from "./branch.ts";
 
 // A throwaway copy of a repo to try things in (a test, a repro, a proof) without touching the checkout.
@@ -29,8 +28,9 @@ export function addCopy(cwd: string, changes: boolean): string {
   const top = ask(["rev-parse", "--show-toplevel"], cwd);
   const copy = realpathSync(mkdtempSync(join(tmpdir(), NAME)));
   const made = git(["worktree", "add", "-q", "--detach", copy, "HEAD"], top);
-  if (made.code) {
-    rmdirSync(copy);
+  // With its files there, it's only a hook of the repo's that failed.
+  if (made.code && !existsSync(join(copy, ".git"))) {
+    rmSync(copy, { recursive: true, force: true });
     throw new Refused(`couldn't make a copy of HEAD: ${made.err.trim()}`);
   }
   if (!changes) return copy;
@@ -44,7 +44,7 @@ export function addCopy(cwd: string, changes: boolean): string {
     removeCopy(cwd, copy);
     throw new Refused(`the checkout's changes don't apply to a copy of HEAD: ${applied.err.trim()}`);
   }
-  for (const file of ask(["ls-files", "-z", "-o", "--exclude-standard"], top).split("\0").filter(Boolean))
+  for (const file of askEach(["ls-files", "-z", "-o", "--exclude-standard"], top))
     try {
       copyAsIs(join(top, file), join(copy, file));
     } catch (error) {
@@ -76,5 +76,4 @@ export function removeCopy(cwd: string, path: string): void {
   if (!main || !linked.some((each) => each.path === copy))
     throw new Refused(`${path} isn't one of this repo's worktrees`);
   ask(["worktree", "remove", "--force", copy], main.path);
-  ask(["worktree", "prune"], main.path);
 }

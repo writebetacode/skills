@@ -7,6 +7,7 @@ import {
   realpathSync,
   renameSync,
   rmdirSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
@@ -52,8 +53,13 @@ function spawn(what: string, args: string[], cwd: string, input?: string, env?: 
   return { code: status ?? 1, out: stdout, err: signal ? `${stderr}\nstopped by ${signal}` : stderr };
 }
 
-/** git, never taking the lock a mere look would take to refresh its index. */
-export const git = (args: string[], cwd: string): Ran => run("git", ["--no-optional-locks", ...args], cwd);
+/** Settings of the user's own that would change what git prints, or have a rebase move other branches. */
+const PLAIN = ["color.ui=false", "color.diff=false", "log.showSignature=false", "rebase.updateRefs=false"];
+/** git, in English, and never taking the lock a mere look would take to refresh its index. */
+export const git = (args: string[], cwd: string): Ran =>
+  run("git", ["--no-optional-locks", ...PLAIN.flatMap((each) => ["-c", each]), ...args], cwd, undefined, {
+    LANGUAGE: "en",
+  });
 
 /** git's answer, its last line break off; throws what git said when it fails. */
 export function ask(args: string[], cwd: string): string {
@@ -62,9 +68,28 @@ export function ask(args: string[], cwd: string): string {
   return out.replace(/\n$/, "");
 }
 
+/** The same as a list: a line each, or between NULs when it's asked for them. */
+export const askEach = (args: string[], cwd: string): string[] =>
+  ask(args, cwd)
+    .split(args.includes("-z") ? "\0" : "\n")
+    .filter(Boolean);
+
 /** A word a shell reads back as it is. */
 export const quote = (word: string): string =>
   /^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`;
+
+type Some<T> = { [K in keyof T]?: Exclude<T[K], undefined> };
+/** The fields that hold something, for what tells one left out from one that's empty. */
+export const having = <T extends object>(fields: T): Some<T> =>
+  Object.fromEntries(Object.entries(fields).filter(([, value]) => (value ?? "") !== "")) as Some<T>;
+
+/** What was asked for that isn't so already. */
+export const changed = <T extends object>(asked: T, now: { [K in keyof T]?: unknown }): Some<T> =>
+  Object.fromEntries(
+    Object.entries(asked).filter(([key, value]) => value !== undefined && value !== now[key as keyof T]),
+  ) as Some<T>;
+
+export const isFolder = (path: string): boolean => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
 
 /** Whether two paths are one folder, links seen through. */
 export function same(a: string, b: string): boolean {
@@ -91,19 +116,21 @@ export function wordsIn(cwd: string, file: string): string {
   return words;
 }
 
-/** Does it, or gives why it was refused. */
-export function triedTo(what: () => void): Refused | undefined {
+/** What came of something that can be refused: what it gave, or why not. */
+export function attempt<T>(what: () => T): { got: T; refused?: undefined } | { got?: undefined; refused: Refused } {
   try {
-    what();
-    return undefined;
+    return { got: what() };
   } catch (error) {
-    if (error instanceof Refused) return error;
+    if (error instanceof Refused) return { refused: error };
     throw error;
   }
 }
+/** Does it, or gives why it was refused. */
+export const triedTo = (what: () => void): Refused | undefined => attempt(what).refused;
 
-/** Writes a file through one beside it, so another session never reads half of it. */
-export function writeWhole(file: string, text: string): void {
+/** Writes a file through one beside it, so another session never reads half of it; a link stays one, to what's written. */
+export function writeWhole(path: string, text: string): void {
+  const file = existsSync(path) ? realpathSync(path) : path;
   const beside = mkdtempSync(join(dirname(file), ".wbc-"));
   const whole = join(beside, basename(file));
   writeFileSync(whole, text);
@@ -188,3 +215,6 @@ export function changes(top: string): Change[] {
   }
   return found;
 }
+
+/** Their paths alone. */
+export const uncommitted = (top: string): string[] => changes(top).map(({ path }) => path);

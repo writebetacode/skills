@@ -5,7 +5,7 @@ import { repoOf, ticketAt, trackerFor } from "../hosts/pick.ts";
 import { loggedIn } from "../hosts/tool.ts";
 import type { Assigned, Feed, Listed, Note, Owed, Own, Repo, Review, TrackerReads, Update } from "../hosts/types.ts";
 import { originOf } from "../repo/repo.ts";
-import { triedTo } from "../shell.ts";
+import { attempt, triedTo } from "../shell.ts";
 import { localDay } from "../vault/check.ts";
 import { globalSection } from "../vault/root.ts";
 import { sinceSaid, waitsOn } from "./owed.ts";
@@ -33,7 +33,7 @@ function sourcesOf(cwd: string): Sources {
   const feeds: Feed[] = [];
   const others: string[] = [];
   for (const line of lines) {
-    const [, source] = /^[-*] +(.+?)\s*$/.exec(line) ?? [];
+    const [, source] = /^\s*(?:(?:[-*+]|\d+[.)]) +)?(\S.*?)\s*$/.exec(line) ?? [];
     if (!source) continue;
     const [, name = ""] = /^(GitHub|GitLab|Jira)\b/i.exec(source) ?? [];
     const sites = source.match(/[\w-]+(?:\.[\w-]+)+/g);
@@ -50,11 +50,10 @@ function asking() {
   const failed: { from: string; what: string; why: string }[] = [];
   const cut: string[] = [];
   const part = <T>(from: string, what: string, ask: (() => Listed<T>) | undefined): T[] => {
-    let got: Listed<T> = { items: [], more: false };
-    const refused = ask && triedTo(() => (got = ask()));
+    const { got, refused } = attempt(() => ask?.());
     if (refused) failed.push({ from, what, why: refused.message });
-    if (got.more) cut.push(`${from}, ${what}`);
-    return got.items;
+    if (got?.more) cut.push(`${from}, ${what}`);
+    return got?.items ?? [];
   };
   /** A source that failed one way in everything asked of it is said once, by its name alone. */
   const unread = (from: string, asked: number): string[] => {
@@ -82,6 +81,7 @@ const called = ({ key, title }: { key: string; title: string }) => `${key} ${tit
 /** The user's pull requests on one ticket, or one on none, with what's owed on them. */
 type Work = { ticket?: Assigned; pulls: Own[]; owed: Owed[] };
 
+const OWED = 4;
 /** How near merging a pull request is, by what stands in its way that's the user's to do; none when it isn't theirs. */
 function rank({ checks, review, conflicts, owed, draft }: Own): number | undefined {
   if (draft) return 6;
@@ -89,7 +89,7 @@ function rank({ checks, review, conflicts, owed, draft }: Own): number | undefin
   if (review === "changes") return 1;
   if (conflicts === "yes") return 2;
   if (review === "approved") return 3;
-  if (owed.length) return 4;
+  if (owed.length) return OWED;
   // No one was asked, so no one is being waited for.
   return review === "none" ? 5 : undefined;
 }
@@ -119,10 +119,11 @@ const owedOn = ({ author, url, body }: Note, since: string) => {
   return `  - reply owed: ${link(`${author}'s comment`, url)}: ${said.length > EXCERPT ? `${said.slice(0, EXCERPT)}…` : said} ${since}`;
 };
 
-function workSaid({ ticket, pulls, owed }: Work, sinceOf: (url: string) => string, withCommand: boolean): string[] {
+type Asked = { url: string; at: string };
+function workSaid({ ticket, pulls, owed }: Work, sinceOf: (asked: Asked) => string, withCommand: boolean): string[] {
   const [first] = [...pulls].sort((a, b) => (rank(a) ?? 9) - (rank(b) ?? 9));
   const command = withCommand && first ? `. \`/wbc:build ${first.url}\`` : "";
-  const notes = pulls.flatMap((pull) => pull.owed.map((note) => owedOn(note, sinceOf(note.url))));
+  const notes = pulls.flatMap((pull) => pull.owed.map((note) => owedOn(note, sinceOf(note))));
   if (!ticket)
     return pulls.flatMap((pull) => [`- ${link(pull.title, pull.url)}: ${standing(pull)}${command}`, ...notes]);
   return [
@@ -131,7 +132,7 @@ function workSaid({ ticket, pulls, owed }: Work, sinceOf: (url: string) => strin
     ...notes,
     ...owed.map((each) =>
       isTalk(each)
-        ? `  - reply owed: ${link("there", each.url)}, ${each.why} ${sinceOf(each.url)}`
+        ? `  - reply owed: ${link("there", each.url)}, ${each.why} ${sinceOf(each)}`
         : `  - ${each.why}, ${day(each.at)}: ${link("there", each.url)}`,
     ),
   ];
@@ -158,19 +159,20 @@ export function inbox(cwd: string): string {
     missed.push(...unread(name, asked));
   }
   const updates = updatePulls(cwd, cut, missed);
-  const waitOn = waitsOn(localDay());
-  const sinceOf = (url: string) => sinceSaid(waitOn(url));
+  const waitsFrom = waitsOn(localDay());
+  const waitOn = ({ url, at }: Asked) => waitsFrom(url, day(at));
+  const sinceOf = (asked: Asked) => sinceSaid(waitOn(asked));
   const aged = new Set<string>();
   /** Whether a reply is still one to give; what's aged out since the last standup is named one more time. */
-  const isDue = (url: string, name: string) => {
-    const what = waitOn(url).do;
+  const isDue = (asked: Asked, name: string) => {
+    const what = waitOn(asked).do;
     if (what === "name") aged.add(`- ${name}`);
     return what === "list";
   };
 
   const pulls = all.map((pull) => {
     const on = `, on ${link(pull.title, pull.url)}`;
-    return { ...pull, owed: pull.owed.filter(({ url, author }) => isDue(url, link(`${author}'s comment`, url) + on)) };
+    return { ...pull, owed: pull.owed.filter((note) => isDue(note, link(`${note.author}'s comment`, note.url) + on)) };
   });
 
   // Each thing shows once: a dependency update isn't a review too, nor a review a reply.
@@ -182,19 +184,18 @@ export function inbox(cwd: string): string {
   const couldReview = !failed.some(({ what }) => what === "reviews");
   const replies = owed
     .filter((each) => !isIn(reviews)(each) && !isIn(pulls)(each) && !(couldReview && each.why === "review requested"))
-    .filter((each) => !isTalk(each) || isDue(each.url, link(each.title, each.url)));
+    .filter((each) => !isTalk(each) || isDue(each, link(each.title, each.url)));
   const isOwn = isIn(tickets);
   const works = worksOf(
     pulls,
     tickets,
     replies.filter((each) => isOwn(each) && !/^assign/.test(each.why)),
   );
-  const near = (work: Work) => Math.min(...work.pulls.map((pull) => rank(pull) ?? 9));
+  const near = ({ pulls, owed }: Work) => Math.min(...pulls.map((pull) => rank(pull) ?? 9), owed.length ? OWED : 9);
   const mine = works.filter((work) => work.pulls.length && near(work) < 9).sort((a, b) => near(a) - near(b));
   const waiting = works.filter((work) => work.pulls.length && near(work) === 9);
   const idle = works.filter((work) => !work.pulls.length);
 
-  const section = (title: string, lines: string[]) => (lines.length ? [`${title}\n\n${lines.join("\n")}`] : []);
   const group = (title: string, sections: string[]) => (sections.length ? [title, ...sections] : []);
   const WHY = { asked: "your review asked for", "changed since": "pushed to since your review" };
   const waits = [
@@ -210,7 +211,7 @@ export function inbox(cwd: string): string {
         "## Replies owed",
         once(replies.filter((each) => !isOwn(each))).map((each) => {
           const { url, title, why, at } = each;
-          return `- ${link(title, url)}: ${why}${isTalk(each) ? ` ${sinceOf(url)}` : `, ${day(at)}`}`;
+          return `- ${link(title, url)}: ${why}${isTalk(each) ? ` ${sinceOf(each)}` : `, ${day(at)}`}`;
         }),
       ),
     ]),
@@ -240,19 +241,20 @@ export function inbox(cwd: string): string {
   return [
     ...(waits.length ? waits : ["nothing is waiting on you there"]),
     ...section("# Aged out: name each once in your reply, and list it nowhere", [...aged]),
-    ...section(
-      "# Read these yourself",
-      others.map((each) => `- ${each}`),
-    ),
-    ...section("# Not checked", missed),
-    ...section(
-      "# There may be more than shows here",
-      cut.map((each) => `- ${each}`),
-    ),
-    ...(note ? [note] : []),
+    ...besides(others, missed, cut, note),
     ...leftOutSaid(),
   ].join("\n\n");
 }
+
+const section = (title: string, lines: string[]) => (lines.length ? [`${title}\n\n${lines.join("\n")}`] : []);
+/** What a listing doesn't hold, said after it. */
+const besides = (others: string[], missed: string[], cut: string[], note?: string) => [
+  ...section("# Read these yourself", bulleted(others)),
+  ...section("# Not checked", missed),
+  ...section("# There may be more than shows here", bulleted(cut)),
+  ...(note ? [note] : []),
+];
+const bulleted = (list: string[]) => list.map((each) => `- ${each}`);
 
 const once = (list: Owed[]) =>
   list.filter(({ url }, i) => list.findIndex((each) => sameUrl(each.url) === sameUrl(url)) === i);
@@ -281,8 +283,7 @@ function worksOf(pulls: Own[], tickets: Assigned[], owed: Owed[]): Work[] {
 /** The open update PRs in the repos the user is active in, whichever sources they named: each repo's own host. */
 function updatePulls(cwd: string, cut: string[], missed: string[]): Update[] {
   const say = (what: string, why: string) => missed.push(`- ${what}: ${why.replaceAll(/\s*\n\s*/g, " ")}`);
-  let checkouts: string[] = [];
-  const none = triedTo(() => (checkouts = activeRepos()));
+  const { got: checkouts = [], refused: none } = attempt(activeRepos);
   if (none) say("update PRs", none.message);
   const sites = new Map<string, Repo[]>();
   for (const checkout of checkouts) {
@@ -300,10 +301,9 @@ function updatePulls(cwd: string, cut: string[], missed: string[]): Update[] {
   return [...sites.values()].flatMap((repos) => {
     const [{ host, site } = { host: "github", site: "" } as const] = repos;
     const feed = FEEDS[host](site, cwd);
-    let found: ReturnType<NonNullable<Feed["updates"]>> = [];
-    const refused = triedTo(() => (found = feed.updates?.(repos.map(({ path }) => path)) ?? []));
+    const { got: found, refused } = attempt(() => feed.updates?.(repos.map(({ path }) => path)));
     if (refused) say(`${feed.name}, update PRs`, refused.message);
-    return found.flatMap(({ path, found: updates }) => {
+    return (found ?? []).flatMap(({ path, found: updates }) => {
       if (typeof updates === "string") {
         say(`${path}, update PRs`, updates);
         return [];
@@ -342,16 +342,12 @@ export function activity(cwd: string, on: string): string {
       const head = ticket ? `- ${link(ticket.title, ticket.url)}` : line;
       heads.set(head, [...(heads.get(head) ?? []), ...(ticket ? [`  ${line}`] : [])]);
     }
-    const lines = [...heads].flatMap(([head, under]) => [head, ...under]);
-    return lines.length ? [`## ${name}\n\n${lines.join("\n")}`] : [];
+    return section(`## ${name}`, [...heads].flat(2));
   });
   const missed = feeds.flatMap(({ name }) => unread(name, 1));
   return [
     `# What you did on ${on}`,
     ...(said.length ? said : ["nothing there"]),
-    ...(others.length ? [`# Read these yourself\n\n${others.map((each) => `- ${each}`).join("\n")}`] : []),
-    ...(missed.length ? [`# Not checked\n\n${missed.join("\n")}`] : []),
-    ...(cut.length ? [`# There may be more than shows here\n\n${cut.map((each) => `- ${each}`).join("\n")}`] : []),
-    ...(note ? [note] : []),
+    ...besides(others, missed, cut, note),
   ].join("\n\n");
 }

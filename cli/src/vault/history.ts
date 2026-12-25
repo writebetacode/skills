@@ -5,7 +5,7 @@ import { withBlocks, withListed, withParagraph, withProperty } from "./edit.ts";
 import { notesIn, readNote } from "./files.ts";
 import { nameOf } from "./find.ts";
 import { type Change, dayLines, lostLines } from "./lines.ts";
-import { findName, linesOf, newNote, write } from "./note.ts";
+import { asText, findName, linesOf, newNote, write } from "./note.ts";
 import { vaultOrRefuse } from "./root.ts";
 
 // A hub stays short because lines leave it, and nothing is lost because each goes word for word to the hub's history, a
@@ -64,7 +64,7 @@ export function changeHub<T extends Edit>(cwd: string, hub: string, edit: (lines
       const linked = history ? withParagraph(after, "Records", `What it used to say: [[${nameOf(history)}]]`) : after;
       if (history) keep(hub, history, { before, after: linked }, made.moved, today);
       if (!same(linesOf(hub), before)) continue;
-      write(hub, textOf(linked));
+      write(hub, asText(hub, linked));
       return made;
     }
     throw new Refused(`${hub} keeps changing while it's saved: close it where it's open, then the same command again`);
@@ -77,7 +77,7 @@ function keep(hub: string, history: string, change: Change, moved: string[], tod
     const kept = withPast(past, moved, today);
     const isNew = !readNote(history).properties.about?.length;
     const now = isNew ? withListed(kept, "about", `[[${nameOf(hub)}]]`) : kept;
-    const text = textOf(withProperty(now, "updated", [today]));
+    const text = asText(history, withProperty(now, "updated", [today]));
     write(history, text);
     const read = readFileSync(history, "utf8");
     if (read !== text) throw new Refused(`${history} didn't take the lines leaving ${hub}, which is as it was`);
@@ -106,4 +106,3 @@ function refuseLoss(hub: string, change: Change, history: Change, day: string): 
 }
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((line, i) => line === b[i]);
-const textOf = (lines: string[]) => `${lines.join("\n")}\n`;

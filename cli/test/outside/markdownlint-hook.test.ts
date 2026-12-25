@@ -57,3 +57,27 @@ test("after a shell command, only Markdown changed since the hook last ran is li
   assert.equal(after("Bash"), "");
   assert.equal(text("later.md"), "Two\n");
 });
+
+test("Markdown a shell command wrote and staged or committed is linted too, and nothing older", () => {
+  const { after, write, repo, commit, git, text } = hooked();
+  write("old.md", "BAD\n");
+  commit("docs: Before the hook ever ran");
+  assert.equal(after("Bash"), "");
+  /** Written after the hook last ran, whatever the clock's grain. */
+  const put = (path: string, words: string) => {
+    write(path, words);
+    const soon = new Date(Date.now() + 2000);
+    utimesSync(join(repo, path), soon, soon);
+  };
+  put("new.md", "BAD\n");
+  put("old.md", "Now BAD\n");
+  git(["add", "."]);
+  assert.match(after("Bash"), /^2: \S.*\/new\.md:1 BAD\n\S.*\/old\.md:1 Now BAD$/);
+  put("landed.md", "One\nBAD\n");
+  put("tidied.md", "One FIXABLE\n");
+  commit("docs: Say more");
+  const said = after("Bash");
+  assert.match(said, /\/landed\.md:2 BAD/);
+  assert.match(said, /\/tidied\.md: committed, then fixed here: commit it again$/m);
+  assert.equal(text("tidied.md"), "One\n");
+});

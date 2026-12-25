@@ -1,5 +1,5 @@
 import { ticketsOf } from "../pulls/pull.ts";
-import { triedTo } from "../shell.ts";
+import { attempt, triedTo } from "../shell.ts";
 import { lastWords, once, onDay, tally } from "./feeds.ts";
 import { isUpdate } from "./github-feed.ts";
 import { gitlab } from "./gitlab.ts";
@@ -107,8 +107,7 @@ export function gitlabFeed(site: string, cwd: string): Feed {
     updates: (paths) =>
       paths.map((path) => {
         const route = `projects/${encodeURIComponent(path)}/merge_requests?state=opened&per_page=100`;
-        let open: PullJson[] = [];
-        const refused = triedTo(() => (open = get<PullJson[]>(route)));
+        const { got: open = [], refused } = attempt(() => get<PullJson[]>(route));
         const items = open
           .filter(({ source_branch }) => isUpdate(source_branch))
           .map(({ web_url: url, title }): Update => ({ url, title }));

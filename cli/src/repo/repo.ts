@@ -1,16 +1,13 @@
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { homedir } from "node:os";
-import { basename, isAbsolute, join, relative, resolve } from "node:path";
-import { git, Refused, run } from "../shell.ts";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { basename, isAbsolute, join, relative } from "node:path";
+import { folderAt, git, isFolder, Refused, run } from "../shell.ts";
 import { readNote } from "../vault/files.ts";
 import { vaultFolder } from "../vault/root.ts";
 
 // What a skill asks about a repo. Each answer comes from here alone, so no two skills work it out differently.
 
-const isFolder = (path: string) => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
-
 /** A path as given from a folder, a leading ~ included. */
-export const at = (cwd: string, path = ".") => resolve(cwd, path.replace(/^~(?=\/|$)/, homedir()));
+export const at = (cwd: string, path = ".") => folderAt(cwd, path);
 
 /** The first thing git says to a question, or nothing when it can't answer. */
 const says = (args: string[], cwd: string): string | undefined => {
@@ -47,8 +44,13 @@ function locate(path: string, given: string): Found {
   const kinds = says(["rev-parse", "--is-inside-git-dir", "--is-bare-repository"], folder);
   if (kinds?.includes("true"))
     return lost(`${given} is a git folder or a bare repo's own folder, with no checkout`, true);
-  const top = says(["rev-parse", "--show-toplevel"], folder);
-  if (!top) return lost(`not in a git repo: ${given}`);
+  const { code, out, err } = git(["rev-parse", "--show-toplevel"], folder);
+  const top = code ? "" : out.trimEnd();
+  if (!top) {
+    const [said = ""] = err.trim().split("\n");
+    const isNone = !said || said.includes("not a git repository");
+    return lost(isNone ? `not in a git repo: ${given}` : `git can't read ${given}: ${said.replace(/^fatal: /, "")}`);
+  }
 
   // A submodule checked out in a linked worktree: the same submodule in its superproject's main checkout.
   const parent = says(["rev-parse", "--show-superproject-working-tree"], folder);
@@ -101,13 +103,17 @@ export const hasBranch = (branch: string, cwd: string) =>
 export const originOf = (cwd: string): string | undefined => says(["remote", "get-url", "origin"], cwd) || undefined;
 
 /**
- * Origin's default branch, asked afresh: `main`, not `origin/main`. With no origin, the first there is of git's
+ * Origin's default branch, asked afresh: `main`, not `origin/main`; out of reach, as git last saw it. With no origin, the first there is of git's
  * init.defaultBranch, main and master, else the branch checked out, which covers a name of its own.
  */
 export function defaultBranch(cwd: string): string {
   if (originOf(cwd)) {
-    git(["remote", "set-head", "origin", "-a"], cwd);
+    const asked = says(["ls-remote", "--symref", "origin", "HEAD"], cwd) ?? "";
+    const [, now] = /^ref: refs\/heads\/(.+)\tHEAD$/m.exec(asked) ?? [];
     const head = says(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], cwd);
+    // Kept where git keeps it, for when origin is out of reach.
+    if (now && head !== `origin/${now}`) git(["remote", "set-head", "origin", now], cwd);
+    if (now) return now;
     if (!head) throw new Refused("origin has no default branch");
     return head.replace(/^origin\//, "");
   }
@@ -142,7 +148,7 @@ export function hostName(url: string): string {
   return { "ssh.github.com": "github.com", "altssh.gitlab.com": "gitlab.com" }[host] ?? host;
 }
 
-export type Host = "github" | "gitlab";
+type Host = "github" | "gitlab";
 /**
  * The code host origin is on, or nothing with no origin. Judged by its host name alone, since a repo's path can name
  * the other one (gitlab.com/acme/github-sync); a name that says neither is asked of both hosts' tools.

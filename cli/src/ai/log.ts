@@ -1,9 +1,8 @@
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 
 // What reading any AI tool's log of a session needs.
 
 export const isText = (value: unknown): value is string => typeof value === "string";
-export const isFolder = (path: string) => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
 export const isUnder = (path: string, folder: string) => path === folder || path.startsWith(`${folder}/`);
 export const isTemp = (path: string) => /^(?:\/private)?\/(?:tmp|var\/folders)\//.test(path);
 

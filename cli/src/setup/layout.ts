@@ -1,6 +1,6 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { attemptAt, folderAt, PLUGIN, writeInPlace } from "../shell.ts";
+import { attemptAt, folderAt, isFolder, PLUGIN, writeInPlace } from "../shell.ts";
 
 // A knowledge vault's folder, held to the plugin's layout and its presets.
 
@@ -53,7 +53,6 @@ function kindsIn(lines: string[]): { rows: Row[]; end: number | undefined } {
 }
 
 const linesIn = (file: string) => readFileSync(file, "utf8").split("\n");
-const isFolder = (path: string) => Boolean(statSync(path, { throwIfNoEntry: false })?.isDirectory());
 
 /**
  * What a vault lacks, a line each: `add` a folder, or a preset it has no file for; `row` a kind the plugin gained since

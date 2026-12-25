@@ -162,6 +162,8 @@ export function relatedTo(news: string[], lines: string[]): string[] {
     .map(({ line }) => line);
 }
 
+const count = (lines: string[], text: string) => lines.filter((line) => line === text).length;
+
 export type Change = { before: string[]; after: string[] };
 
 /**
@@ -170,7 +172,6 @@ export type Change = { before: string[]; after: string[] };
  * outside `## Now` changes but the two dates and the link to the history.
  */
 export function lostLines(hub: Change, history: Change, day: string): string[] {
-  const count = (lines: string[], text: string) => lines.filter((line) => line === text).length;
   const held = (lines: string[]) => [...new Set(lines)].filter((line) => !isBlank(line));
   const less = ({ before, after }: Change) => held(before).filter((line) => count(after, line) < count(before, line));
 
@@ -207,17 +208,24 @@ export function dayLines(lines: string[], day: string): string[] {
   return lines.slice(start + 1, next < 0 ? end : next).filter((line) => !isBlank(line));
 }
 
-/** The first line that no longer comes after the ones it came after, those gone left out. */
+/**
+ * A line that no longer comes where it did among the others, those gone and those new left out. Of a line there more than
+ * once, any may be the one that's gone, so it's counted how many lines can be kept in their order at most.
+ */
 function outOfOrder({ before, after }: Change): string[] {
-  const waiting = [...after];
-  for (const line of before) {
-    if (isBlank(line) || !after.includes(line)) continue;
-    const at = waiting.indexOf(line);
-    // Gone once and there once more, further up: a repeat, counted already.
-    if (at < 0 && before.filter((other) => other === line).length > after.filter((other) => other === line).length)
-      continue;
-    if (at < 0) return [line];
-    waiting.splice(0, at + 1);
+  const [olds, news] = [
+    before.filter((line) => after.includes(line)),
+    after.filter((line) => before.includes(line)),
+  ].map((lines) => lines.filter((line) => !isBlank(line))) as [string[], string[]];
+  if (olds.join("\n") === news.join("\n")) return [];
+  const least = [...new Set(olds)].reduce((sum, line) => sum + Math.min(count(olds, line), count(news, line)), 0);
+  let most = [0, ...news.map(() => 0)];
+  for (const old of olds) {
+    const next = [0];
+    for (const [i, line] of news.entries())
+      next.push(line === old ? (most[i] ?? 0) + 1 : Math.max(most[i + 1] ?? 0, next[i] ?? 0));
+    most = next;
   }
-  return [];
+  if (most.at(-1) === least) return [];
+  return news.filter((line, i) => line !== olds[i]).slice(0, 1);
 }

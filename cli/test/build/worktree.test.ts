@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, realpathSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { cart, type PrSpec, snapshot, world } from "../world.ts";
@@ -152,4 +152,39 @@ test("a repo whose git folder is kept elsewhere is built in the same way", () =>
   const { status, stdout, stderr } = w.wbc(start("gift-cards"), w.tree("cart-extras"));
   assert.equal(status, 0, stderr);
   assert.ok(stdout.includes(`Work in ${realpathSync(w.repo)}, not here.`), stdout);
+});
+
+test("a worktree of the user's stays after a start set it up", () => {
+  const w = world();
+  w.write(".gitignore", ".env\n");
+  w.commit("chore: Ignore it");
+  w.git(["push", "-q", "origin", "main"]);
+  const mine = join(w.repo, ".worktrees/mine");
+  w.git(["worktree", "add", "-q", "-b", "feat/cart-extras", mine, "main"]);
+  w.write(".env", "KEY=1\n", mine);
+  w.plan({ name: "cart-extras", prs: [cart()] });
+  w.wbc(["start", "cart-extras", "--check", "true", "--setup", "true"]);
+  w.wbc(["branch", "prune", "feat/cart-extras"]);
+  assert.ok(existsSync(join(mine, ".env")));
+});
+
+test("a start that can't record its checkout leaves none", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: [cart()] });
+  mkdirSync(join(w.home, ".local"));
+  chmodSync(join(w.home, ".local"), 0o555);
+  assert.equal(w.wbc(["start", "cart-extras", "--check", "true"]).status, 1);
+  assert.equal(w.git(["branch", "--list", "feat/cart-extras"]), "");
+});
+
+test("a tag named like the base doesn't leave a branch behind it", () => {
+  const w = world({ origin: false });
+  w.git(["branch", "v2"]);
+  w.git(["tag", "v2"]);
+  const folder = w.plan({ name: "cart-extras", prs: [cart({ base: "v2" })], specs: { cart: "# Cart\n" } });
+  w.git(["switch", "-q", "v2"]);
+  w.write("two.py", "");
+  w.commit("feat: Two");
+  assert.equal(w.wbc(["start", folder, "--check", "true"]).status, 0);
+  assert.ok(existsSync(join(w.tree("cart-extras"), "two.py")));
 });

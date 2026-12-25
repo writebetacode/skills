@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { hosted } from "../hosts/hosts.ts";
@@ -90,6 +90,47 @@ test("a comment on an unchanged line names it on both sides, and one in a delete
   assert.equal(far, undefined);
 });
 
+test("no setting of the user's own moves a comment off the lines the host shows", () => {
+  const w = hosted("github");
+  const lines = Array.from({ length: 40 }, (_, i) => `line ${i + 1}`);
+  w.git(["switch", "-q", "main"]);
+  w.write("long.txt", `${lines.join("\n")}\n`);
+  w.write("old.txt", `${lines.map((line) => `old ${line}`).join("\n")}\n`);
+  w.commit("feat: Long");
+  w.git(["push", "-q", "origin", "main"]);
+  w.git(["switch", "-q", "feat/saved-carts"]);
+  w.git(["merge", "-q", "main", "-m", "Merge"]);
+  w.write("long.txt", `${lines.with(4, "changed 5").with(29, "changed 30").join("\n")}\n`);
+  w.git(["mv", "old.txt", "new.txt"]);
+  w.commit("feat: Change it");
+  w.git(["push", "-q"]);
+  w.pull();
+  const own = { interHunkContext: "30", renames: "false", relative: "true", "shown.textconv": "true" };
+  for (const [name, value] of Object.entries(own)) w.git(["config", `diff.${name}`, value]);
+  w.write(".git/info/attributes", "saved.py diff=shown\n");
+  const at = (place: string, i: number) => `## ${i + 1}. question (blocking): ${place}\n\nThe ask: Why?\n`;
+  const file = "reviews/shop/active/shop-7.md";
+  const entries = ["saved.py:4", "long.txt:5", "long.txt:17", "new.txt:30"].map(at).join("\n");
+  w.write(file, `---\nreviewed_at: ${w.head()}\n---\n\n# [PR #7](${w.url}): Carts\n\n${entries}`, w.vault);
+  const list = w.wbc(["review", "list", join(w.vault, file)]).stdout;
+  assert.deepEqual(
+    [...list.matchAll(/^=== .*\): (.*)\na (comment|general)/gm)].map(([, place, how]) => `${place} ${how}`),
+    ["saved.py:4 comment", "long.txt:5 comment", "long.txt:17 general", "new.txt:30 general"],
+  );
+});
+
+test("on GitHub, an approval of older code is given again for what's there now", () => {
+  const w = hosted("github");
+  w.answer("gh", "api --method POST *pulls/7/reviews *", { id: 1 });
+  w.answer("gh", "pr comment 7 *", `${w.url}#issuecomment-8100\n`);
+  w.answer("gh", "api --method POST *replies *", { html_url: `${w.url}#discussion_r9100` });
+  const mine = { id: "PRR_2", state: "APPROVED", author: { login: "eval-user" }, commit: { oid: "0ld" } };
+  const pullRequest = { latestOpinionatedReviews: { nodes: [mine] } };
+  w.answer("gh", "api graphql *latestOpinionatedReviews*", { data: { repository: { pullRequest } } });
+  assert.match(w.wbc(["review", "post", reviewed(w), "--approve"]).stdout, /\napproved$/m);
+  assert.equal(w.writes().filter((call) => /"event":"APPROVE"/.test(call)).length, 1);
+});
+
 test("the diff of local work starts where it should, new files included, and touches nothing", () => {
   const w = hosted("github");
   const diff = (args: string[] = []) => {
@@ -155,4 +196,36 @@ test("a posted finding is marked under its heading, whatever keys its test's cod
   assert.match(left, /\nproof: ran: x\nposted: \d{4}-\d\d-\d\d/);
   assert.ok(left.includes(code));
   assert.match(w.wbc(["review", "list", file]).stdout, /^nothing would post/);
+});
+
+test("a review's code is fetched though a checkout hook fails", () => {
+  const w = hosted("github");
+  w.env.TMPDIR = join(w.top, "tmp");
+  mkdirSync(w.env.TMPDIR);
+  writeFileSync(join(w.repo, ".git/hooks/post-checkout"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  const { status, stderr } = w.wbc(["pr", "fetch", "7"]);
+  assert.equal(status, 0, stderr);
+});
+
+test("a low rename limit moves no comment", () => {
+  const w = hosted("github");
+  const lines = (name: string) => Array.from({ length: 40 }, (_, i) => `${name} line ${i + 1}`);
+  w.git(["switch", "-q", "main"]);
+  for (const name of ["a", "b"]) w.write(`${name}-old.txt`, `${lines(name).join("\n")}\n`);
+  w.commit("feat: Long");
+  w.git(["push", "-q", "origin", "main"]);
+  w.git(["switch", "-q", "feat/saved-carts"]);
+  w.git(["merge", "-q", "main", "-m", "Merge"]);
+  for (const name of ["a", "b"]) {
+    w.git(["mv", `${name}-old.txt`, `${name}-new.txt`]);
+    w.write(`${name}-new.txt`, `${lines(name).with(4, "changed").join("\n")}\n`);
+  }
+  w.commit("feat: Move");
+  w.git(["push", "-q"]);
+  w.pull();
+  w.git(["config", "diff.renameLimit", "1"]);
+  const file = "reviews/shop/active/shop-7.md";
+  const entry = "## 1. question (blocking): a-new.txt:30\n\nThe ask: Why?\n";
+  w.write(file, `---\nreviewed_at: ${w.head()}\n---\n\n# [PR #7](${w.url}): Carts\n\n${entry}`, w.vault);
+  assert.match(w.wbc(["review", "list", join(w.vault, file)]).stdout, /a general comment/);
 });

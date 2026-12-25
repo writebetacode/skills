@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { chmodSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
+import { setTimeout as soon } from "node:timers/promises";
 
 // What evals/lib/suite.sh makes of the results `claude plugin eval` gives, by a stand-in for it.
 
@@ -25,15 +27,16 @@ type Setup = {
   hangs?: string[];
   /** Cases whose call runs on when asked to stop, as one stuck in a check does, and gives nothing. */
   stuck?: string[];
+  /** Cases whose call ends partway through writing what it gives. */
+  torn?: string[];
   /** Whether listing the cases takes longer than the time limit, as on a busy machine. */
   slowList?: boolean;
   /** What it may spend in all, each call costing 50 cents. */
   usd?: string;
 };
 
-/** The suite's exit code and output, its eval giving these runs of each case, the most calls it had going at once, and
- * what each was called with, its effort first. */
-function given(cases: Record<string, Run[]>, { cut, hangs = [], stuck = [], slowList, usd }: Setup, ...args: string[]) {
+/** A `claude` whose eval gives these runs of each case, and what the suite needs to find it. */
+function standIn(cases: Record<string, Run[]>, { cut, hangs = [], stuck = [], torn = [], slowList, usd }: Setup) {
   const bin = mkdtempSync(join(home, "bin-"));
   const result = {
     costUsd: 0.5,
@@ -60,6 +63,7 @@ case " ${hangs.join(" ")} " in *" $only "*) trap 'give; exit 143' TERM; sleep 60
 case " ${stuck.join(" ")} " in *" $only "*) trap '' TERM; sleep 60; exit ;; esac
 sleep 0.2
 give
+case " ${torn.join(" ")} " in *" $only "*) head -c 40 "$json" > "$json.half"; mv "$json.half" "$json" ;; esac
 `,
   );
   chmodSync(claude, 0o755);
@@ -79,6 +83,13 @@ give
     ...(isLate ? { SUITE_SECONDS: `${LIMIT}` } : {}),
     ...(usd ? { SUITE_USD: usd } : {}),
   };
+  return { bin, env };
+}
+
+/** The suite's exit code and output, the most calls it had going at once, and what each was called with, its effort
+ * first. */
+function given(cases: Record<string, Run[]>, setup: Setup, ...args: string[]) {
+  const { bin, env } = standIn(cases, setup);
   const { status, stdout, stderr } = spawnSync("sh", [suite, ...args], { env, encoding: "utf8" });
   const read = (name: string) =>
     existsSync(join(bin, name)) ? readFileSync(join(bin, name), "utf8").trimEnd().split("\n") : [];
@@ -211,6 +222,62 @@ test("once the budget is spent nothing more starts, and what never ran is named"
   assert.ok(left.length);
   assert.equal(stdout.trim().split("\n").length, args.length + 1);
   assert.equal(stderr, `no verdict: the cost cap left out runs of these, to run again: ${left.join(" ")}\n`);
+});
+
+test("a case the eval couldn't load is no verdict, and named", () => {
+  const { status, stdout, stderr } = given(
+    { "plan-agreed": [pass] },
+    {},
+    ...["--case", "plan-agreed", "--case", "plan-asks-first"],
+  );
+  assert.equal(status, 3);
+  assert.match(stdout, /^plan-agreed 1\/1 /);
+  assert.equal(stderr, "the eval of plan-asks-first gave no result\n");
+});
+
+test("a result cut short partway is said, its case named, and the others still count", () => {
+  const { status, stdout, stderr } = given(
+    { "plan-agreed": [pass], "plan-asks-first": [pass] },
+    { torn: ["plan-asks-first"] },
+    ...["--case", "plan-agreed", "--case", "plan-asks-first"],
+  );
+  assert.equal(status, 3);
+  assert.match(stdout, /^plan-agreed 1\/1 /);
+  assert.equal(stderr, "no verdict: the results of these were cut short, to run again: --case plan-asks-first\n");
+});
+
+test("stopped, it stops the runs it started, starts no more, and says what's left to run", async () => {
+  const names = ["plan-asks-first", "plan-agreed"];
+  const { env } = standIn({ "plan-agreed": [pass], "plan-asks-first": [pass] }, { hangs: ["plan-asks-first"] });
+  const cases = [...Array(12).fill(names[0]), names[1]].flatMap((name) => ["--case", `${name}`]);
+  const ran = spawn("sh", [suite, ...cases], { env: { ...env, SUITE_SECONDS: "60" } });
+  let said = "";
+  ran.stderr.on("data", (more) => (said += more));
+  const marked = () => spawnSync("ps", ["-axo", "command"], { encoding: "utf8" }).stdout.split(`${env.TMPDIR}/suite.`);
+  while (marked().length < 13) await soon(100);
+  const from = Date.now();
+  ran.kill("SIGTERM");
+  const [status] = await once(ran, "close");
+  assert.ok(Date.now() - from < 30_000);
+  assert.equal(status, 3);
+  assert.match(said, /^no verdict: it was stopped, which cut these off, to run again: .*--case plan-agreed\n$/);
+  assert.equal(marked().length, 1);
+});
+
+test("the old text's worktree is made again when its folder was cleared away", () => {
+  const repo = join(mkdtempSync(join(home, "old-")), "shop");
+  const script = `set -e
+git init -q -b main "${repo}" && cd "${repo}" && mkdir -p bin evals
+printf '#!/bin/sh\necho main\n' > bin/wbc && chmod +x bin/wbc && echo x > evals/x
+git add . && git -c user.name=x -c user.email=x@x.x commit -qm x && git remote add origin "${repo}"
+. "${join(suite, "../old-text.sh")}"
+at=$(old_text "${repo}") && rm -r "$at" && old_text "${repo}"`;
+  const { status, stdout, stderr } = spawnSync("sh", ["-c", script], {
+    env: { ...process.env, TMPDIR: join(repo, "..") },
+    encoding: "utf8",
+  });
+  assert.equal(status, 0, stderr);
+  assert.ok(existsSync(join(stdout.trim(), "evals/x")));
 });
 
 test("nothing it started outlives it, since a watcher left behind would later stop whatever has its case's old id", () => {

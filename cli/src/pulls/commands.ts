@@ -1,4 +1,5 @@
 import { fetchReview } from "../reviews/file.ts";
+import { having } from "../shell.ts";
 import { type Command, command, flag, many, text, UsageError } from "../usage.ts";
 import {
   editPull,
@@ -33,15 +34,9 @@ export const PULL: Record<string, Command> = {
       const known = STATES.find((each) => each === state);
       if (!known) throw new UsageError("--state: open, merged, closed or all");
       if (mine && author) throw new UsageError("--mine and --author: one or the other");
-      const whose = mine ? "me" : author?.replace(/^@/, "");
-      const sought = {
-        state: known,
-        ...(words ? { text: words } : {}),
-        ...(whose ? { author: whose } : {}),
-        ...(reviewer ? { reviewer: reviewer.replace(/^@/, "") } : {}),
-        ...(label ? { label } : {}),
-      };
-      return findPulls(cwd, sought, where);
+      const login = (name?: string) => name?.replace(/^@/, "");
+      const people = { author: mine ? "me" : login(author), reviewer: login(reviewer) };
+      return findPulls(cwd, { state: known, ...having({ text: words, ...people, label }) }, where);
     },
   }),
   "pr titles": command({ usage: "pr titles", run: ({ cwd }) => titles(cwd) }),
@@ -50,10 +45,8 @@ export const PULL: Record<string, Command> = {
     ends: true,
     usage: "pr open --title '<title>' --body-file <file> [--base <branch>] [--draft]",
     options: { title: text, "body-file": text, base: text, draft: flag },
-    run: ({ cwd }, { flags: { title, "body-file": file, base, draft } }) => {
-      if (!title || !file) throw new UsageError("`wbc pr open` needs a --title and a --body-file");
-      return openPull(cwd, { title, file, base, draft });
-    },
+    needs: ["title", "body-file"],
+    run: ({ cwd }, { flags: { "body-file": file, ...flags } }) => openPull(cwd, { ...flags, file }),
   }),
   "pr edit": command({
     sends: true,
@@ -93,11 +86,9 @@ export const PULL: Record<string, Command> = {
     sends: true,
     usage: `pr comment [${PR}] --body-file <file>`,
     options: { "body-file": text },
+    needs: ["body-file"],
     most: 1,
-    run: ({ cwd }, { words: [given], flags: { "body-file": file } }) => {
-      if (!file) throw new UsageError("`wbc pr comment` needs a --body-file");
-      return commentOnPull(cwd, given, file);
-    },
+    run: ({ cwd }, { words: [given], flags }) => commentOnPull(cwd, given, flags["body-file"]),
   }),
   "pr checks": command({
     usage: `pr checks [${PR}] [--wait]`,
@@ -108,7 +99,6 @@ export const PULL: Record<string, Command> = {
   "pr log": command({
     usage: `pr log ${PR} <job>`,
     least: 2,
-    most: 2,
     run: ({ cwd }, { words: [given = "", job = ""] }) => pullLog(cwd, given, job),
   }),
   "pr rerun": command({
@@ -149,25 +139,20 @@ export const PULL: Record<string, Command> = {
     sends: true,
     usage: "thread reply <thread's link> --body-file <file>",
     options: { "body-file": text },
+    needs: ["body-file"],
     least: 1,
-    most: 1,
-    run: ({ cwd }, { words: [url = ""], flags: { "body-file": file } }) => {
-      if (!file) throw new UsageError("`wbc thread reply` needs a --body-file");
-      return replyTo(cwd, url, file);
-    },
+    run: ({ cwd }, { words: [url = ""], flags }) => replyTo(cwd, url, flags["body-file"]),
   }),
   "thread resolve": command({
     sends: true,
     usage: "thread resolve <thread's link>",
     least: 1,
-    most: 1,
     run: ({ cwd }, { words: [url = ""] }) => resolveThread(cwd, url),
   }),
   "thread reopen": command({
     sends: true,
     usage: "thread reopen <thread's link>",
     least: 1,
-    most: 1,
     run: ({ cwd }, { words: [url = ""] }) => reopenThread(cwd, url),
   }),
 };

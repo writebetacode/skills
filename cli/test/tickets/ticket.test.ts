@@ -47,6 +47,12 @@ test("a ticket's tracker is told by the shape of its key or its link", () => {
     "browse/SHOP-42",
     "jira/software/projects/SHOP/boards/1?selectedIssue=SHOP-42",
     "jira/browse/SHOP-42?x=1",
+    "jira/software/c/projects/SHOP/issues/SHOP-42",
+    "jira/software/c/projects/SHOP/issues/?jql=project%20%3D%20SHOP&selectedIssue=SHOP-42",
+    "jira/core/projects/SHOP/board?selectedIssue=SHOP-42",
+    "jira/servicedesk/projects/SHOP/queues/custom/12/SHOP-42",
+    "projects/SHOP/issues/SHOP-42?filter=allopenissues",
+    "servicedesk/customer/portal/3/SHOP-42",
   ])
     assert.deepEqual(at(`https://acme.atlassian.net/${link}`)?.key, "SHOP-42");
   for (const given of ["42", "#42"]) assert.deepEqual(at(given), { place: shop, key: "#42" });
@@ -55,7 +61,13 @@ test("a ticket's tracker is told by the shape of its key or its link", () => {
     place: { host: "gitlab", site: "gitlab.com", path: "a/b/c" },
     key: "#3",
   });
-  for (const neither of ["&5", "shop#3", "cart", "https://github.com/acme/shop/pull/7"])
+  for (const neither of [
+    "&5",
+    "shop#3",
+    "cart",
+    "https://github.com/acme/shop/pull/7",
+    "https://github.com/acme/shop/tree/SHOP-42",
+  ])
     assert.equal(at(neither), undefined);
 });
 
@@ -81,4 +93,13 @@ test("where a ticket goes: the place named, else where the branch's ticket is, e
   assert.deepEqual(placeOf(w.repo), shop);
   w.git(["remote", "remove", "origin"]);
   assert.throws(() => placeOf(w.repo), /this repo has no origin: --in the tracker the user named, else ask/);
+});
+
+test("Close takes --duplicate-of", () => {
+  const w = tracked("github");
+  w.there(12);
+  w.ticket({ open: false });
+  w.ticket({}, true);
+  const { status, stderr } = w.wbc(["ticket", "move", w.key(42), "Close", "--duplicate-of", w.key(12)]);
+  assert.equal(status, 0, stderr);
 });

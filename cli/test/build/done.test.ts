@@ -163,12 +163,17 @@ test("a review another session closes while the checks run isn't closed twice", 
   assert.match(late.stderr, /^Nothing committed or ticked: the review .*\n\n.*Stop here/s);
 });
 
-test("a task's step asks for its own tests alone, and leaves the rest to the end", () => {
+test("a task's step asks for its own tests alone, written and seen to fail in one go, and leaves the rest to the end", () => {
   const w = building();
   const { stdout } = w.wbc(["next"]);
   assert.match(lastLine(stdout), / --test '<command>' /);
   assert.match(stdout, /`no new test` → `--no-test`/);
   assert.match(stdout, /full suite.*wait for the PR's end/);
+  // A round for each criterion cost more and proved no more.
+  assert.match(
+    stdout,
+    /^1\. A test for each unticked criterion.* write them all, then run them once.*see each fail\. Then/m,
+  );
 });
 
 test("--no-changes can't skip a task", () => {
@@ -243,4 +248,18 @@ test("in a repo with no checks a task is still committed and ticked", () => {
   const { status, stdout, stderr } = b.done(both);
   assert.equal(status, 0, stderr);
   assert.match(stdout, /task 2 of 2/);
+});
+
+test("two tasks with a criterion in the same words are each ticked when their own is done", () => {
+  const same: [string, boolean][] = [["suite passes (no behaviour change: no new test)", false]];
+  const w = building({
+    tasks: [
+      { title: "One", criteria: same },
+      { title: "Two", criteria: same },
+    ],
+  });
+  const { status, stdout, stderr } = w.done(["shop.py"], "refactor: One", "--no-test");
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /task 2 of 2/);
+  assert.deepEqual(w.tasks().match(/^- \[.\]/gm), ["- [x]", "- [ ]"]);
 });

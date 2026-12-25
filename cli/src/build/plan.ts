@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { Refused, same } from "../shell.ts";
+import { folderAt, Refused, same } from "../shell.ts";
 import { findNotes } from "../vault/find.ts";
 import { vaultIfSet } from "../vault/root.ts";
 import { NO_CHECKS, nameOf } from "./request.ts";
@@ -93,7 +93,7 @@ function readWork(file: string): Work | undefined {
   return {
     title: /^# (?:\d+: )?(.+)$/m.exec(head)?.[1]?.trim() ?? "",
     // `repo: <name> <local path>`
-    repo: field("repo").replace(/^\S+\s+/, ""),
+    repo: folderAt("/", field("repo").replace(/^\S+\s+/, "")),
     branch: field("branch"),
     base: field("base"),
     needs: needs ? needs.split(/[,\s]+/).filter((name) => name && name !== "none") : undefined,
@@ -127,11 +127,11 @@ export const below = (plan: Plan, pr: Pr): Pr | undefined =>
   );
 
 /** The branch a PR goes on: its own base, or while that's a merged PR's branch, that PR's base. */
-export function baseOf(plan: Plan, pr: Pr): string {
+export function baseOf(plan: Plan, pr: Pr, goesThrough = (on: Pr) => on.state === "merged"): string {
   let at = pr;
   for (const _ of plan.prs) {
     const on = below(plan, at);
-    if (on?.state !== "merged") break;
+    if (!on || !goesThrough(on)) break;
     at = on;
   }
   return workOf(plan, at).base;

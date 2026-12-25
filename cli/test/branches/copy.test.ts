@@ -120,3 +120,12 @@ test("a copy is removed in a repo whose git folder is bare or kept elsewhere", (
     assert.equal(existsSync(made), false);
   }
 });
+
+test("a checkout hook that fails leaves the copy made, and no stray folder", () => {
+  const w = world();
+  writeFileSync(join(w.repo, ".git/hooks/post-checkout"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  const { status, stdout, stderr } = w.wbc(["copy", "add"]);
+  assert.equal(status, 0, stderr);
+  assert.ok(existsSync(join(stdout.trim(), "shop.py")));
+  assert.equal(w.wbc(["copy", "remove", stdout.trim()]).status, 0);
+});

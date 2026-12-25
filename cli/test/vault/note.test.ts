@@ -173,3 +173,29 @@ test("with Obsidian's tool on it makes and moves notes, and when it fails the fi
     assert.doesNotMatch(w.said(), /delete/);
   }
 });
+
+test("a property with a colon in its name is set in place", () => {
+  const w = vaultWorld();
+  w.put("topics/till.md", "---\ntype: topic\nog:title: Till\n---\n\nThe till.\n");
+  w.vault(["set", "till", "og:title", "Tills"]);
+  assert.equal(w.text("topics/till.md").match(/og:title/g)?.length, 1);
+});
+
+test("a push keeps the rest of the list", () => {
+  const w = vaultWorld();
+  w.put(
+    "topics/till.md",
+    "---\ntype: topic\naliases:\n  - cash desk by\n    the door\n# Dana's\n  - register\n---\n\nThe till.\n",
+  );
+  w.vault(["push", "till", "aliases", "checkout"]);
+  assert.match(w.text("topics/till.md"), /the door/);
+  assert.match(w.text("topics/till.md"), /# Dana's/);
+});
+
+test("a rename fixes a link after code in double backticks", () => {
+  const w = vaultWorld();
+  w.note("topics/pricing.md", "topic");
+  w.note("topics/t.md", "topic", "", "Run ``a ` b``, see [[pricing]], then `c`.\n");
+  w.vault(["rename", "pricing", "costs"]);
+  assert.match(w.text("topics/t.md"), /\[\[costs\]\]/);
+});

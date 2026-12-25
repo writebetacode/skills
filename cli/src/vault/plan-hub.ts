@@ -1,4 +1,4 @@
-import { withLine, withProperty } from "./edit.ts";
+import { withClaim, withProperty } from "./edit.ts";
 import type { Edit } from "./history.ts";
 import {
   asLine,
@@ -137,7 +137,7 @@ export function planHub(before: string[], past: string[], marks: Mark[], facts: 
   for (const { at } of events) leaving.add(at);
   const moved = now.flatMap(({ at, text }) => (leaving.has(at) || swaps.has(at) ? text : []));
   const kept = before.flatMap((line, at) => (leaving.has(at) ? [] : (swaps.get(at) ?? line)));
-  let lines = added.reduce((all, line) => withLine(all, "Now", line), kept);
+  let lines = added.reduce((all, line) => withClaim(all, line), kept);
   // Condensed: what could be told to be ready has gone.
   if (chosen.length && !readyToLeave(lines, facts).length) lines = withProperty(lines, "condensed", [today]);
   return {

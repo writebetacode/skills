@@ -1,10 +1,14 @@
-import { ask } from "../shell.ts";
+import { ask, askEach } from "../shell.ts";
 
 // Whether a base took a branch's work out again once it had it. Merging the branch can't tell where the same lines
 // changed too, so this follows the work's lines, by where they are, through each commit that touched its files since.
 
 /** What a file's name is as a path git takes as it stands. */
-export const literal = (path: string) => `:(literal)${path}`;
+const literal = (path: string) => `:(literal)${path}`;
+/** Whether some files' names are more than a command line may hold. */
+const isLong = (paths: string[]) => paths.reduce((sum, path) => sum + literal(path).length, 0) > 200_000;
+/** What keeps a git command to some files, or to all of them when it couldn't be told which: a wider answer, never a wrong one. */
+export const only = (paths: string[]): string[] => ["--", ...(isLong(paths) ? [] : paths.map(literal))];
 
 /** Lines a commit takes out of a file, those it puts in their place, and where: the first's number on each side. */
 type Block = { old: number; now: number; removed: string[]; added: string[] };
@@ -15,7 +19,7 @@ const PLAIN = ["--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/"
 const PATCH = [...PLAIN, "--patch", "--unified=0", "--inter-hunk-context=0"];
 
 function diffOf(cwd: string, from: string, to: string, paths: string[]): FileDiff[] {
-  return filesIn(ask(["diff", ...PATCH, "-M", "-z", from, to, "--", ...paths.map(literal)], cwd));
+  return filesIn(ask(["diff", ...PATCH, "-M", "-z", from, to, ...only(paths)], cwd));
 }
 
 /** The files of a patch, or of several in a row. */
@@ -65,12 +69,13 @@ export function mayHave(cwd: string, onto: string): (asked: Asked) => boolean {
     const files = names.filter((_, i) => ["unspecified", "set"].includes(drivers[i * 3 + 2] ?? ""));
     const nothing = ask(["hash-object", "-t", "tree", "/dev/null"], cwd);
     const log = ["log", "--first-parent", "--diff-merges=first-parent", "--format=", "--no-renames", ...PATCH];
-    const since = files.length ? ask([...log, `${first}..${onto}`, "--", ...files.map(literal)], cwd) : "";
+    const since = files.length ? ask([...log, `${first}..${onto}`, ...only(files)], cwd) : "";
     const lines = new Set(addedIn([...diffOf(cwd, nothing, first, names), ...filesIn(since)]));
     seen.set(key, { files, lines });
     return { files, lines };
   };
   return ({ from, first, commit, names }) => {
+    if (isLong(names)) return true;
     const { files, lines } = everIn(first, names);
     return !files.length || addedIn(diffOf(cwd, from, commit, files)).every((line) => lines.has(line));
   };
@@ -191,8 +196,8 @@ export function wasTakenOut(cwd: string, { from, commit, version, onto }: Stay, 
     return false;
   };
   const touching = (after: string) => {
-    const log = ["log", "--first-parent", "--reverse", "--format=%H", `${after}..${onto}`, "--", ...paths.map(literal)];
-    return ask(log, cwd).split("\n").filter(Boolean);
+    const log = ["log", "--first-parent", "--reverse", "--format=%H", `${after}..${onto}`, ...only(paths)];
+    return askEach(log, cwd);
   };
 
   // What the base had beside the work already took none of it out.

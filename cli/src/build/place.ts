@@ -10,7 +10,7 @@ export function findPlan(caller: Caller, named: string): Plan {
   const path = isAbsolute(named) ? named : resolve(cwd, named);
   if (isWritten(path)) return readPlan(path);
   const active = activePlans();
-  const [found, twin] = active.filter((folder) => basename(folder) === named);
+  const [found, twin] = active.filter((folder) => basename(folder) === named || same(folder, path));
   if (found && !twin) return readPlan(found);
   const request = requestHere(caller);
   if (!found && request?.name === named) return request;
@@ -19,7 +19,7 @@ export function findPlan(caller: Caller, named: string): Plan {
 }
 
 /** `drafts`: those still being written, which nobody can build yet. */
-export type Choice = { ready: Plan[]; drafts: string[] };
+type Choice = { ready: Plan[]; drafts: string[] };
 
 /**
  * What could be built when no plan is named: every approved plan still active, this repo's first, and a request under

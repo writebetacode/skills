@@ -13,7 +13,6 @@ export const REVIEW: Record<string, Command> = {
   "review list": command({
     usage: "review list <review's file>",
     least: 1,
-    most: 1,
     run: ({ cwd }, { words: [file = ""] }) => listReview(cwd, file),
   }),
   "review post": command({
@@ -22,7 +21,6 @@ export const REVIEW: Record<string, Command> = {
     usage: "review post <review's file> [--approve | --request-changes]",
     options: { approve: flag, "request-changes": flag },
     least: 1,
-    most: 1,
     run: ({ cwd }, { words: [file = ""], flags }) => {
       const { approve, "request-changes": asks } = flags;
       if (approve && asks) throw new UsageError("--approve and --request-changes: one or the other");

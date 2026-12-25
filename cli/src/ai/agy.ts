@@ -1,8 +1,8 @@
 import { readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { run } from "../shell.ts";
-import { clip, isFolder, isTemp, isText, isUnder, stepsIn } from "./log.ts";
+import { isFolder, run } from "../shell.ts";
+import { clip, isTemp, isText, isUnder, stepsIn } from "./log.ts";
 import type { Cli, Places, Session, Turn } from "./types.ts";
 
 /** The Antigravity CLI's own folder. Its instructions and plugins sit beside it, shared with Antigravity's app. */

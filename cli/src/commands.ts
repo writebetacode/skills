@@ -16,7 +16,7 @@ import { REPO } from "./repo/commands.ts";
 import { lintFiles } from "./repo/lint.ts";
 import { REVIEW } from "./reviews/commands.ts";
 import { SETUP } from "./setup/commands.ts";
-import { PLUGIN, Refused } from "./shell.ts";
+import { having, PLUGIN, Refused } from "./shell.ts";
 import { TICKET } from "./tickets/commands.ts";
 import { type Command, command, flag, many, text, UsageError } from "./usage.ts";
 import { VAULT } from "./vault/commands.ts";
@@ -71,14 +71,13 @@ export const COMMANDS: Record<string, Command> = {
       const tests = isUntested || flags.test.length ? flags.test : undefined;
       return done(caller, {
         ...{ plan, task, changes: true, tests, files },
-        ...{ message, why, model, ...(effort ? { effort } : {}) },
+        ...{ message, why, model, ...having({ effort }) },
       });
     },
   }),
   "plan open": command({
     usage: "plan open <plan>",
     least: 1,
-    most: 1,
     run: (caller, { words: [plan = ""] }) => openPlan(caller, plan),
   }),
   "plan approve": command({
@@ -86,18 +85,16 @@ export const COMMANDS: Record<string, Command> = {
     usage: ["plan approve <plan> --model '<name>' [--effort <level>] [-- <spec>…]", "plan approve --undo <plan>"],
     options: { model: text, effort: text, undo: flag },
     least: 1,
-    most: 1,
     files: true,
     run: (caller, { words: [plan = ""], flags: { model, effort, undo }, files }) => {
       if (undo) return reopenPlan(caller, plan);
       if (!model) throw new UsageError("`wbc plan approve` needs --model, the name of the model doing the work");
-      return approvePlan(caller, plan, { files, model, ...(effort ? { effort } : {}) });
+      return approvePlan(caller, plan, { files, model, ...having({ effort }) });
     },
   }),
   "plan order": command({
     usage: "plan order <plan>",
     least: 1,
-    most: 1,
     run: (caller, { words: [plan = ""] }) => planOrder(caller, plan),
   }),
   "plan mark": command({

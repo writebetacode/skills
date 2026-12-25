@@ -1,9 +1,18 @@
-import { Refused, triedTo } from "../shell.ts";
-import { tool } from "./tool.ts";
+import { attempt, having, Refused, triedTo } from "../shell.ts";
+import { atLast, options, REST, tool, upTo } from "./tool.ts";
 import type { Checks, CodeHost, Comment, Line, Names, Note, Pull, Repo, Seen, Standing, Thread } from "./types.ts";
 
 type Who = { login: string } | null;
-type Check = { __typename?: string; state?: string; status?: string; conclusion?: string };
+type Check = {
+  __typename?: string;
+  /** A run's, with its workflow's, or a status's own. */
+  name?: string;
+  workflowName?: string;
+  context?: string;
+  state?: string;
+  status?: string;
+  conclusion?: string;
+};
 type PullJson = {
   number: number;
   url: string;
@@ -67,13 +76,14 @@ const RESOLVE = "mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thr
 const REOPEN = "mutation($id:ID!){unresolveReviewThread(input:{threadId:$id}){thread{isResolved}}}";
 // Its list of every review keeps the state of one overtaken since; this has each person's as it stands.
 const VERDICTS = `query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){pullRequest(number:$n){
-latestOpinionatedReviews(first:100){nodes{id state author{login}}}}}}`;
+latestOpinionatedReviews(first:100){nodes{id state author{login}commit{oid}}}}}}`;
 const DISMISS =
   "mutation($id:ID!,$why:String!){dismissPullRequestReview(input:{pullRequestReviewId:$id,message:$why}){pullRequestReview{state}}}";
+type VerdictJson = { id: string; state: string; author: Who; commit?: { oid: string } | null };
 type VerdictsJson = {
   data: {
     repository: {
-      pullRequest: { latestOpinionatedReviews: { nodes: { id: string; state: string; author: Who }[] } | null };
+      pullRequest: { latestOpinionatedReviews: { nodes: VerdictJson[] } | null };
     };
   };
 };
@@ -107,7 +117,9 @@ export function github(repo: Repo, cwd: string): CodeHost {
   const isMe = (who?: Who) => who?.login === me();
   const post = <T>(route: string, body: unknown): T => gh.read(send("POST", route, body));
   const graphql = ["api", "graphql", "--hostname", site];
-  const about = (pull: Pull) => ["-F", `owner=${owner}`, "-F", `name=${name}`, "-F", `n=${pull.number}`];
+  const mutate = (query: string, id: string, more: string[] = []) =>
+    gh.asks([...graphql, "-f", `id=${id}`, ...more, "-f", `query=${query}`]);
+  const about = (pull: Pull) => ["-f", `owner=${owner}`, "-f", `name=${name}`, "-F", `n=${pull.number}`];
 
   const askedOf = ({ reviewRequests }: PullJson): Names =>
     reviewRequests?.map(({ login = "", slug }) => slug ?? login) ?? "unknown";
@@ -124,32 +136,50 @@ export function github(repo: Repo, cwd: string): CodeHost {
     title: json.title,
     draft: json.isDraft ?? false,
     author: json.author?.login ?? "ghost",
-    mine: json.author?.login === me(),
+    mine: isMe(json.author),
     state: json.state.toLowerCase() as Pull["state"],
   });
+  const checksOf = ({ number }: { number: number }): Checks => {
+    const ran = gh.tries(["pr", "checks", `${number}`, ...here, "--json", "name,bucket,link"]);
+    if (/^no checks reported/m.test(ran.err)) return { standing: "none", failed: [] };
+    if (ran.code && !ran.out.startsWith("[")) throw gh.failed(ran);
+    const checks: { name: string; bucket: string; link: string }[] = gh.read(ran.out);
+    const failed = checks.filter(({ bucket }) => bucket === "fail" || bucket === "cancel");
+    const isRunning = checks.some(({ bucket }) => bucket === "pending");
+    return {
+      standing: failed.length ? "fail" : isRunning ? "pending" : checks.length ? "pass" : "none",
+      // Only GitHub's own jobs have a log there.
+      failed: failed.map(({ name, link }) => {
+        const [, id] = /\/actions\/runs\/\d+\/job\/(\d+)/.exec(link) ?? [];
+        return { name, url: link, ...having({ id }) };
+      }),
+    };
+  };
+  /**
+   * Where its checks stand by what came with it, unless one that's in there twice may be in the way: run again, only its
+   * last run counts, and run for a push and for the pull request, both do. Only gh's own list tells which it is.
+   */
+  const standingIn = (json: PullJson): Standing => {
+    const standing = standingOf(json.statusCheckRollup);
+    const names = json.statusCheckRollup?.map((each) => [each.workflowName, each.name, each.context].join("\0")) ?? [];
+    if (!/fail|pending/.test(standing) || new Set(names).size === names.length) return standing;
+    return attempt(() => checksOf(json)).got?.standing ?? standing;
+  };
   const readPull = (json: PullJson): Pull => ({
-    number: json.number,
-    name: `#${json.number}`,
-    url: json.url,
-    title: json.title,
+    ...seenOf(json),
     body: json.body ?? "",
-    author: json.author?.login ?? "ghost",
-    mine: isMe(json.author),
-    state: json.state === "MERGED" ? "merged" : json.state === "CLOSED" ? "closed" : "open",
-    draft: json.isDraft ?? false,
     base: json.baseRefName,
     branch: json.headRefName,
     head: json.headRefOid,
-    ...(json.mergeCommit ? { mergedAs: json.mergeCommit.oid } : {}),
-    ...(json.baseRefOid ? { onto: json.baseRefOid } : {}),
+    ...having({ mergedAs: json.mergeCommit?.oid, onto: json.baseRefOid }),
     fork: json.isCrossRepository ?? false,
-    checks: standingOf(json.statusCheckRollup),
+    checks: standingIn(json),
     review: reviewOf(json),
     asked: askedOf(json),
     reviewers: reviewersOf(json),
     labels: json.labels?.map((label) => label.name) ?? "unknown",
     assignees: json.assignees?.map((each) => each.login) ?? "unknown",
-    conflicts: json.mergeable === "CONFLICTING" ? "yes" : json.mergeable === "MERGEABLE" ? "no" : "unknown",
+    conflicts: conflictsOf(json.mergeable),
     closes: (json.closingIssuesReferences ?? []).map(({ url }) => url),
   });
 
@@ -159,10 +189,15 @@ export function github(repo: Repo, cwd: string): CodeHost {
   return {
     me,
     pull: (ref) => {
-      const ran = gh.tries(["pr", "view", `${ref}`, ...here, "--json", PULL]);
-      if (ran.code && NO_PULL.test(ran.err)) return undefined;
-      if (ran.code) throw gh.failed(ran);
-      return readPull(gh.read(ran.out));
+      // gh takes a branch named by digits for the number.
+      if (typeof ref === "string" && /^#?\d+$/.test(ref)) {
+        const list = ["pr", "list", ...here, "--head", ref, "--state", "all", "--json", PULL];
+        const own = gh.json<PullJson[]>(list).filter(({ isCrossRepository }) => !isCrossRepository);
+        const json = own.find(({ state }) => state === "OPEN") ?? own[0];
+        return json && readPull(json);
+      }
+      const json = gh.find<PullJson>(["pr", "view", `${ref}`, ...here, "--json", PULL], NO_PULL);
+      return json && readPull(json);
     },
     find: ({ text, state, author, reviewer, label }, most) => {
       const login = (name: string) => (name === "me" ? "@me" : name);
@@ -180,11 +215,10 @@ export function github(repo: Repo, cwd: string): CodeHost {
       ];
       const found = gh.json<PullJson[]>([
         ...["pr", "list", ...here, "--search", search.join(" "), "--state", state],
-        ...(author ? ["--author", login(author)] : []),
-        ...(label ? ["--label", label] : []),
+        ...options({ "--author": author && login(author), "--label": label }),
         ...["--limit", `${most + 1}`, "--json", "number,url,title,isDraft,state,author"],
       ]);
-      return { items: found.slice(0, most).map(seenOf), more: found.length > most };
+      return upTo(most, found, seenOf);
     },
     stacked: (branch) =>
       gh
@@ -212,28 +246,9 @@ export function github(repo: Repo, cwd: string): CodeHost {
         .json<{ title: string }[]>(["pr", "list", ...here, "--state", "merged", "--limit", "20", "--json", "title"])
         .map(({ title }) => title),
     unreleasable: () => undefined,
-    release: (tag) => {
-      const ran = gh.tries(["release", "view", tag, ...here, "--json", "url"]);
-      if (ran.code && /release not found/i.test(ran.err)) return undefined;
-      if (ran.code) throw gh.failed(ran);
-      return gh.read<{ url: string }>(ran.out).url;
-    },
-    checks: (pull): Checks => {
-      const ran = gh.tries(["pr", "checks", `${pull.number}`, ...here, "--json", "name,bucket,link"]);
-      if (/^no checks reported/m.test(ran.err)) return { standing: "none", failed: [] };
-      if (ran.code && !ran.out.startsWith("[")) throw gh.failed(ran);
-      const checks: { name: string; bucket: string; link: string }[] = gh.read(ran.out);
-      const failed = checks.filter(({ bucket }) => bucket === "fail" || bucket === "cancel");
-      const isRunning = checks.some(({ bucket }) => bucket === "pending");
-      return {
-        standing: failed.length ? "fail" : isRunning ? "pending" : checks.length ? "pass" : "none",
-        // Only GitHub's own jobs have a log there.
-        failed: failed.map(({ name, link }) => {
-          const [, id] = /\/actions\/runs\/\d+\/job\/(\d+)/.exec(link) ?? [];
-          return { name, url: link, ...(id ? { id } : {}) };
-        }),
-      };
-    },
+    release: (tag) =>
+      gh.find<{ url: string }>(["release", "view", tag, ...here, "--json", "url"], /release not found/i)?.url,
+    checks: checksOf,
     log: (job) => {
       const failed = gh.asks(["run", "view", ...here, "--job", job, "--log-failed"]);
       return failed.trim() ? failed : gh.asks(["run", "view", ...here, "--job", job, "--log"]);
@@ -247,7 +262,8 @@ export function github(repo: Repo, cwd: string): CodeHost {
       const note = ({ author, body, url, createdAt, submittedAt }: Said) => ({
         author: author?.login ?? "ghost",
         mine: isMe(author),
-        body,
+        body: body.replace(ANSWERS, ""),
+        ...having({ answers: ANSWERS.exec(body)?.[1] }),
         url,
         at: createdAt ?? submittedAt ?? "",
       });
@@ -265,10 +281,9 @@ export function github(repo: Repo, cwd: string): CodeHost {
               ? { resolver: { author: thread.resolvedBy.login, mine: isMe(thread.resolvedBy) } }
               : {}),
             outdated: thread.isOutdated ?? false,
-            ...(thread.path ? { path: thread.path } : {}),
-            ...(line ? { line } : {}),
+            ...having({ path: thread.path, line: line || undefined }),
             notes: nodes.map(note),
-            ...(totalCount > nodes.length ? { more: true } : {}),
+            more: totalCount > nodes.length,
           };
         });
       // A review's own words, above its comments, are as general as a comment of their own.
@@ -282,7 +297,7 @@ export function github(repo: Repo, cwd: string): CodeHost {
               general: true,
               resolved: false,
               notes: [note(said)],
-              ...(i === 0 && (list?.totalCount ?? 0) > 100 ? { more: true } : {}),
+              more: i === 0 && (list?.totalCount ?? 0) > 100,
             }),
           ),
       );
@@ -293,7 +308,8 @@ export function github(repo: Repo, cwd: string): CodeHost {
       const { data } = gh.json<VerdictsJson>([...graphql, ...about(pull), "-f", `query=${VERDICTS}`]);
       const all = data.repository.pullRequest.latestOpinionatedReviews?.nodes ?? [];
       const own = all.find(({ state, author }) => /^(?:APPROVED|CHANGES_REQUESTED)$/.test(state) && isMe(author));
-      return own && { id: own.id, verdict: own.state === "APPROVED" ? "approve" : "request changes" };
+      const verdict = own?.state === "APPROVED" ? "approve" : "request changes";
+      return own && { id: own.id, verdict, ...having({ of: own.commit?.oid }) };
     },
     ref: (number) => `refs/pull/${number}/head`,
     link: ({ url, head }, file, from, to) =>
@@ -303,30 +319,27 @@ export function github(repo: Repo, cwd: string): CodeHost {
       const made = gh.asks(
         [
           ...["pr", "create", ...here, "--title", title, "--body-file", "-", "--base", base, "--head", branch],
-          ...["--assignee", "@me", ...(draft ? ["--draft"] : [])],
+          ...options({ "--assignee": "@me", "--draft": draft }),
         ],
         body,
       );
       return urlIn(made) ?? made.trim();
     },
     edit: ({ number }, { title, body, base, draft }) => {
-      const args = [
-        ...(title === undefined ? [] : ["--title", title]),
-        ...(body === undefined ? [] : ["--body-file", "-"]),
-        ...(base === undefined ? [] : ["--base", base]),
-      ];
+      const args = options({ "--title": title, "--body-file": body === undefined ? body : "-", "--base": base });
       if (args.length) gh.asks(["pr", "edit", `${number}`, ...here, ...args], body);
-      if (draft !== undefined) gh.asks(["pr", "ready", `${number}`, ...here, ...(draft ? ["--undo"] : [])]);
+      if (draft === undefined) return;
+      const ready = () => gh.asks(["pr", "ready", `${number}`, ...here, ...options({ "--undo": draft })]);
+      if (args.length) atLast(REST, ready);
+      else ready();
     },
     tag: ({ number }, { reviewers, labels, assignees }) => {
-      const all = (option: string, names: string[]) =>
-        names.flatMap((each) => [option, each.replace(COPILOT, "@copilot")]);
+      const as = (names: string[]) => names.map((each) => each.replace(COPILOT, "@copilot"));
       gh.asks([
         ...["pr", "edit", `${number}`, ...here],
-        ...[...all("--add-reviewer", reviewers.on), ...all("--remove-reviewer", reviewers.off)],
-        ...labels.on.flatMap((label) => ["--add-label", label]),
-        ...labels.off.flatMap((label) => ["--remove-label", label]),
-        ...[...all("--add-assignee", assignees.on), ...all("--remove-assignee", assignees.off)],
+        ...options({ "--add-reviewer": as(reviewers.on), "--remove-reviewer": as(reviewers.off) }),
+        ...options({ "--add-label": labels.on, "--remove-label": labels.off }),
+        ...options({ "--add-assignee": as(assignees.on), "--remove-assignee": as(assignees.off) }),
       ]);
       const people = [...reviewers.on, ...reviewers.off, ...assignees.on, ...assignees.off];
       const unseen = people.filter((name) => COPILOT.test(name));
@@ -352,7 +365,7 @@ export function github(repo: Repo, cwd: string): CodeHost {
     merge: ({ number, head }, squash, deletes) => {
       const how = squash ? ["--squash", "--subject", squash.subject, "--body-file", "-"] : ["--merge"];
       const args = ["pr", "merge", `${number}`, ...here, ...how, "--match-head-commit", head];
-      const ran = gh.tries([...args, ...(deletes ? ["--delete-branch"] : [])], squash?.body);
+      const ran = gh.tries([...args, ...options({ "--delete-branch": deletes })], squash?.body);
       // A base with a merge queue takes it only without that flag, and queues it.
       if (ran.code && /merge queue/i.test(ran.err)) gh.asks(args, squash?.body);
       else if (ran.code) throw gh.failed(ran);
@@ -372,10 +385,10 @@ export function github(repo: Repo, cwd: string): CodeHost {
       else sent(placed);
     },
     comment,
-    // A general comment has no thread to answer in.
+    // A general comment has no thread to answer in, so the answer says which it's for.
     reply: (pull, thread, body) => {
       const [, id] = /#discussion_r(\d+)$/.exec(thread.url) ?? [];
-      if (!id) return comment(pull, body);
+      if (!id) return comment(pull, `${body}\n\n<!-- answers ${thread.url} -->`);
       return post<{ html_url: string }>(`pulls/${pull.number}/comments/${id}/replies`, { body }).html_url;
     },
     publish: (tag, notes) => {
@@ -385,13 +398,13 @@ export function github(repo: Repo, cwd: string): CodeHost {
       return urlIn(said) ?? said.trim();
     },
     resolve: (_, { id }) => {
-      gh.asks([...graphql, "-f", `id=${id}`, "-f", `query=${RESOLVE}`]);
+      mutate(RESOLVE, id);
     },
     reopen: (_, { id }) => {
-      gh.asks([...graphql, "-f", `id=${id}`, "-f", `query=${REOPEN}`]);
+      mutate(REOPEN, id);
     },
     dismiss: (_, { id }, why) => {
-      gh.asks([...graphql, "-f", `id=${id}`, "-f", `why=${why}`, "-f", `query=${DISMISS}`]);
+      mutate(DISMISS, id, ["-f", `why=${why}`]);
       return true;
     },
     editNote: (pull, note, body) => {
@@ -418,6 +431,9 @@ function routeOf({ number }: Pull, { url }: Note): { route: string; isReview: bo
   return { route: `${folder}/${id}`, isReview };
 }
 
+/** What an answer to a general comment ends with, hidden where it's posted: the comment's link. */
+const ANSWERS = /\s*<!-- answers (\S+) -->\s*$/;
+
 const urlIn = (text: string) => /https:\/\/\S+/.exec(text)?.[0];
 
 function standingOf(checks?: Check[]): Standing {
@@ -433,6 +449,9 @@ function standingOf(checks?: Check[]): Standing {
   if (states.some((state) => FAILED.includes(state ?? ""))) return "fail";
   return states.every((state) => PASSED.includes(state ?? "")) ? "pass" : "pending";
 }
+
+export const conflictsOf = (mergeable?: string): Pull["conflicts"] =>
+  mergeable === "CONFLICTING" ? "yes" : mergeable === "MERGEABLE" ? "no" : "unknown";
 
 /** GitHub's own decision, which it gives only where a review is required, else what the latest reviews say. */
 export function reviewOf({

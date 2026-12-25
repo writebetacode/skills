@@ -21,7 +21,7 @@ Each subagent you start: in the foreground (`run_in_background: false` where off
 
 Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo related`. Debug tools: `## Debug tools` in `CLAUDE.md` and `CLAUDE.local.md` of `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo main`'s checkout.
 
-Answer from the code, docs, web and connected tools. Only trying settles it → experiment only in a copy: `${CLAUDE_PLUGIN_ROOT}/bin/wbc copy add`, plus `--changes` when the uncommitted work bears on it (it carries staged, unstaged and new files); then `wbc copy remove <path>` and stop each process you started.
+Only trying settles it → experiment only in a copy: `${CLAUDE_PLUGIN_ROOT}/bin/wbc copy add`, plus `--changes` when the uncommitted work bears on it (it carries staged, unstaged and new files); then `wbc copy remove <path>` and stop each process you started.
 
 ## Questions
 

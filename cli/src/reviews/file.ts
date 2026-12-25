@@ -2,15 +2,18 @@ import { existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { activeRepos } from "../day/repos.ts";
-import type { Pull } from "../hosts/types.ts";
 import { fetchPull, pullHere, pullOf } from "../pulls/pull.ts";
-import { mainCheckout, mainOf, repoName } from "../repo/repo.ts";
-import { git, Refused, triedTo } from "../shell.ts";
-import { recordsFolder } from "../vault/hub.ts";
+import { mainCheckout, mainOf } from "../repo/repo.ts";
+import { attempt, git, Refused } from "../shell.ts";
+import { recordsFolder, reviewsName } from "../vault/hub.ts";
 import { linesOf, moveNote, setProperty } from "../vault/note.ts";
+import { titleLink } from "./entries.ts";
 
 /** Where a review keeps its copy of the code, by its file's name: <repo>-<number>. */
 const copyOf = (name: string) => join(tmpdir(), `review-${name}`);
+
+/** Has git forget a copy that's gone, after a restart say: one still on its list stops the next from being made. */
+const forgetCopy = (copy: string, main: string) => existsSync(copy) || git(["worktree", "remove", copy], main);
 
 /**
  * Fetches a pull request and checks its code out in the review's own copy, made the first time, so what's read is what
@@ -21,16 +24,24 @@ export function fetchReview(cwd: string, given?: string): string {
   const { code, pull } = found;
   const { base } = fetchPull(cwd, found);
   const main = mainOf(cwd);
-  const copy = copyOf(`${repoName(cwd).name}-${pull.number}`);
+  const copy = copyOf(`${reviewsName(cwd)}-${pull.number}`);
   if (existsSync(copy) && mainCheckout(copy) !== main)
     throw new Refused(`${copy} is there already and isn't this repo's: move it away first`);
-  git(["worktree", "prune"], main);
+  forgetCopy(copy, main);
   const { code: failed, err } = existsSync(copy)
     ? git(["checkout", "-q", "--detach", pull.head], copy)
     : git(["worktree", "add", "-q", "--detach", copy, pull.head], main);
-  if (failed) throw new Refused(`couldn't check ${pull.name} out in ${copy}: ${err.trim()}`);
+  // With it at that commit, only a hook of the repo's failed.
+  const isThere = existsSync(copy) && git(["rev-parse", "HEAD"], copy).out.trim() === pull.head;
+  if (failed && !isThere) throw new Refused(`couldn't check ${pull.name} out in ${copy}: ${err.trim()}`);
   const links = code.link(pull, "<path>", "<line>", "<last line>");
   return `head: ${pull.head}\nbase: ${base}\ncode: ${copy}\npermalink: ${links}`;
+}
+
+export function reviewAt(cwd: string, given: string): string {
+  const file = resolve(cwd, given);
+  if (!existsSync(file)) throw new Refused(`no such review file: ${given}`);
+  return file;
 }
 
 /**
@@ -39,8 +50,7 @@ export function fetchReview(cwd: string, given?: string): string {
  * status to match. Says where it went, and what it kept and why.
  */
 export function fileReview(cwd: string, given: string, state: "merged" | "closed", checkout = "."): string {
-  const file = resolve(cwd, given);
-  if (!existsSync(file)) throw new Refused(`no such review file: ${given}`);
+  const file = reviewAt(cwd, given);
   const name = basename(file, ".md");
   const kept = removeCode(resolve(cwd, checkout), name);
   const to = moveNote(cwd, file, join(dirname(dirname(file)), state));
@@ -64,19 +74,16 @@ export function fileDone(cwd: string): string {
   if (!files.length) return "no reviews are filed as active";
   let open = 0;
   const said = files.flatMap(({ checkout, file }) => {
-    const title = linesOf(file).find((line) => line.startsWith("# [")) ?? "";
-    const [, url] = /\]\(([^)]*)\)/.exec(title) ?? [];
-    let state: Pull["state"] = "open";
-    const lost = url
-      ? triedTo(() => (state = pullOf(checkout, url).pull.state))?.message.split("\n")[0]
-      : "no link to its pull request on its title line";
-    if (lost) return `not checked: ${file}: ${lost}`;
-    let filed = "";
-    const refused = triedTo(() => {
-      if (state === "open") open++;
-      else filed = fileReview(cwd, file, state, checkout);
-    });
-    return refused ? `kept ${file}: ${refused.message}` : filed || [];
+    const url = titleLink(linesOf(file));
+    if (!url) return `not checked: ${file}: no link to its pull request on its title line`;
+    const { got: state, refused: lost } = attempt(() => pullOf(checkout, url).pull.state);
+    if (lost) return `not checked: ${file}: ${lost.message.split("\n")[0]}`;
+    if (state === "open") {
+      open++;
+      return [];
+    }
+    const { got: filed, refused } = attempt(() => fileReview(cwd, file, state, checkout));
+    return refused ? `kept ${file}: ${refused.message}` : filed;
   });
   const still = `${open === 1 ? "1 review is of a pull request" : `${open} reviews are of pull requests`} still open`;
   return said.length ? said.join("\n") : `nothing to file: ${still}`;
@@ -86,9 +93,8 @@ export function fileDone(cwd: string): string {
 export function removeCode(checkout: string, name: string): string[] {
   const copy = copyOf(name);
   if (!existsSync(copy)) {
-    // Gone after a restart, say, but still on its repo's list, where the next review's copy couldn't be made.
     const main = mainCheckout(checkout);
-    if (main) git(["worktree", "prune"], main);
+    if (main) forgetCopy(copy, main);
     return [];
   }
   const main = mainCheckout(copy);

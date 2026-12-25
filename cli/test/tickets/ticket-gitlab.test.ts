@@ -52,3 +52,13 @@ test("only an epic has GitLab tickets under it", () => {
   assert.equal(status, 1);
   assert.match(stderr, /GitLab's tickets have only an epic as their parent, and #12 isn't one/);
 });
+
+test("a label a project lacks is refused on a ticket too, never made", () => {
+  const w = tracked("gitlab");
+  const lacks = /acme\/shop has no label bgu, and GitLab would make a new one: /;
+  assert.match(w.wbc(["ticket", "edit", "42", "--label", "cart", "--label", "bgu"]).stderr, lacks);
+  const file = w.file("b.md", "Pay by card.\n");
+  const filing = ["ticket", "create", "--title", "x", "--body-file", file, "--label", "bgu", ...w.place];
+  assert.match(w.wbc(filing).stderr, lacks);
+  assert.deepEqual(w.writes(), []);
+});

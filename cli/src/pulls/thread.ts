@@ -48,8 +48,9 @@ function threadOf(cwd: string, url: string): Found & { thread: Thread; threads: 
 
 export function replyTo(cwd: string, url: string, file: string): string {
   const body = wordsIn(cwd, file);
-  const { code, pull, thread } = threadOf(cwd, url);
-  const there = alreadySaid([thread], body);
+  const { code, pull, thread, threads } = threadOf(cwd, url);
+  const answers = threads.filter(({ notes }) => notes[0]?.answers === thread.url);
+  const there = alreadySaid([thread, ...answers], body);
   if (there) throw new Refused(`you said that there already: ${there.url}`);
   return code.reply(pull, thread, body);
 }
@@ -63,13 +64,9 @@ export function resolveThread(cwd: string, url: string): string {
 export function commentOnPull(cwd: string, given: string | undefined, file: string): string {
   const body = wordsIn(cwd, file);
   const { code, pull } = pullOf(cwd, given);
-  const general = code.threads(pull).filter((thread) => thread.general);
-  const last = general.reduce<Thread | undefined>(
-    (late, thread) => ((thread.notes[0]?.at ?? "") >= (late?.notes[0]?.at ?? "") ? thread : late),
-    undefined,
-  );
-  const there = alreadySaid(last ? [last] : [], body);
-  if (there) throw new Refused(`you said that there last already: ${there.url}`);
+  const general = code.threads(pull).flatMap(({ general, notes }) => (general ? notes : []));
+  const last = general.toSorted((a, b) => (a.at < b.at ? -1 : 1)).at(-1);
+  if (last?.mine && isSameText(last.body, body)) throw new Refused(`you said that there last already: ${last.url}`);
   return code.comment(pull, body);
 }
 

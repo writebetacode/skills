@@ -1,4 +1,4 @@
-import { frontEnd, quoted, unquote, valuesOf } from "./text.ts";
+import { addressed, frontEnd, propertiesIn, quoted } from "./text.ts";
 
 // Changes to a note's lines, one property, line or section at a time. None reaches below "## My notes", which is the
 // user's.
@@ -39,31 +39,23 @@ const textEnd = (lines: string[], start: number, end: number): number => {
   return last;
 };
 
+/** The lines with others in place of a stretch, a blank one before what follows it. */
+const put = (lines: string[], start: number, end: number, others: string[]): string[] => [
+  ...lines.slice(0, start),
+  ...others,
+  ...(end < lines.length ? ["", ...lines.slice(end)] : []),
+];
+
 /** A new section, at the end of what agents write. */
 function appendSection(lines: string[], section: string[]): string[] {
   const mine = mineAt(lines);
   const gap = mine > 0 && !isBlank(lines[mine - 1]) ? [""] : [];
-  const rest = lines.slice(mine);
-  return [...lines.slice(0, mine), ...gap, ...section, ...(rest.length ? ["", ...rest] : [])];
-}
-
-/** Where a property's lines start and end; both where a new one goes when it isn't there. */
-function propertyAt(lines: string[], name: string): { start: number; end: number; close: number } {
-  const close = frontEnd(lines);
-  let start = 1;
-  while (start < close && !lines[start]?.startsWith(`${name}:`)) start++;
-  let end = start;
-  if (start < close) for (end++; end < close && /^([ \t]|-)/.test(lines[end] ?? ""); end++);
-  return { start, end, close };
+  return put(lines, mine, mine, [...gap, ...section]);
 }
 
 /** Whether a property holds a list, or is one that notes keep as a list. */
-export function holdsList(lines: string[], name: string): boolean {
-  const { start, end } = propertyAt(lines, name);
-  const value = lines[start]?.slice(name.length + 1).trim() ?? "";
-  const held = end > start && (/^\[.*\]$/.test(value) || (!value && /^[ \t]*- /.test(lines[start + 1] ?? "")));
-  return LISTS.includes(name) || held;
-}
+export const holdsList = (lines: string[], name: string): boolean =>
+  LISTS.includes(name) || propertiesIn(lines).some((each) => each.name === name && each.isList);
 
 /** The note with a property set: several values make a list, and so does one where the property holds a list. */
 export const withProperty = (lines: string[], name: string, values: string[]): string[] =>
@@ -71,20 +63,23 @@ export const withProperty = (lines: string[], name: string, values: string[]): s
 
 /** The note with a value added to a property's list, unless it's there. */
 export function withListed(lines: string[], name: string, value: string): string[] {
-  const { start, end } = propertyAt(lines, name);
-  const own = end > start ? valuesOf(lines[start]?.slice(name.length + 1) ?? "") : [];
-  const items = lines.slice(start + 1, end).flatMap((line) => /^[ \t]*- (.*)$/.exec(line)?.[1] ?? []);
-  return putProperty(lines, name, [...new Set([...own, ...items.map(unquote), value])], true);
+  const { values = [], at = 0, end = 0 } = propertiesIn(lines).find((each) => each.name === name) ?? {};
+  if (values.includes(value)) return lines;
+  // One with a line per item gets its own, the others left as they are, an item's second line and a comment included.
+  const [, mark] = (/:\s*$/.test(lines[at] ?? "") && /^([ \t]*- )/.exec(lines[at + 1] ?? "")) || [];
+  if (mark) return [...lines.slice(0, end), mark + quoted(value), ...lines.slice(end)];
+  return putProperty(lines, name, [...new Set([...values, value])], true);
 }
 
 function putProperty(lines: string[], name: string, values: string[], isList: boolean): string[] {
-  const one = `${name}: ${quoted(values[0] ?? "")}`;
+  const key = quoted(name);
   const entry = !values.length
-    ? [`${name}: []`]
+    ? [`${key}: []`]
     : isList
-      ? [`${name}:`, ...values.map((v) => `  - ${quoted(v)}`)]
-      : [one];
-  const { start, end, close } = propertyAt(lines, name);
+      ? [`${key}:`, ...values.map((v) => `  - ${quoted(v)}`)]
+      : [`${key}: ${quoted(values[0] ?? "")}`];
+  const close = frontEnd(lines);
+  const { at: start, end } = propertiesIn(lines).find((each) => each.name === name) ?? { at: close, end: close };
   if (!close) return ["---", ...entry, "---", ...(lines.length ? ["", ...lines] : [])];
   return [...lines.slice(0, start), ...entry, ...lines.slice(end)];
 }
@@ -100,9 +95,17 @@ export function withLine(lines: string[], heading: string, line: string): string
   let end = at + 1;
   while (end < mine && (level(end) ?? Number.POSITIVE_INFINITY) > (level(at) ?? 0)) end++;
   const last = textEnd(lines, at + 1, end);
-  const rest = lines.slice(end);
-  const gap = last === at + 1 ? [""] : [];
-  return [...lines.slice(0, last), ...gap, line, ...(rest.length ? ["", ...rest] : [])];
+  return put(lines, last, end, last === at + 1 ? ["", line] : [line]);
+}
+
+/** A hub with a claim added to its "## Now", above any part of the user's own making there. */
+export function withClaim(lines: string[], claim: string): string[] {
+  const { at, end } = sectionAt(lines, "Now") ?? { at: 0, end: 0 };
+  const code = inCode(lines);
+  const part = lines.findIndex((line, i) => i > at && i < end && !code[i] && /^#{3,} /.test(line));
+  if (part < 0) return withLine(lines, "Now", claim);
+  const last = textEnd(lines, at + 1, part);
+  return put(lines, last, part, last === at + 1 ? ["", claim] : [claim]);
 }
 
 /** A "## " section's heading and end, or nothing when agents have none of that name. */
@@ -161,8 +164,7 @@ export function withBlocks(lines: string[], heading: string, blocks: string[][])
 export function withSection(lines: string[], heading: string, body: string[]): string[] {
   const section = sectionAt(lines, heading);
   if (!section) return appendSection(lines, [`## ${heading}`, "", ...body]);
-  const rest = lines.slice(section.end);
-  return [...lines.slice(0, section.at + 1), "", ...body, ...(rest.length ? ["", ...rest] : [])];
+  return put(lines, section.at + 1, section.end, ["", ...body]);
 }
 
 /** The note with a text of its own at the end of a "## " section, unless the note says it already. */
@@ -170,9 +172,7 @@ export function withParagraph(lines: string[], heading: string, text: string): s
   if (lines.slice(0, mineAt(lines)).includes(text)) return lines;
   const section = sectionAt(lines, heading);
   if (!section) return appendSection(lines, [`## ${heading}`, "", text]);
-  const last = textEnd(lines, section.at + 1, section.end);
-  const rest = lines.slice(section.end);
-  return [...lines.slice(0, last), "", text, ...(rest.length ? ["", ...rest] : [])];
+  return put(lines, textEnd(lines, section.at + 1, section.end), section.end, ["", text]);
 }
 
 /** The note with a text before anything else it says, unless it's there. */
@@ -185,24 +185,13 @@ export function withOpening(lines: string[], text: string): string[] {
   return [...lines.slice(0, start), ...(start ? [""] : []), ...text.split("\n"), "", ...body.slice(Math.max(first, 0))];
 }
 
-/** A file's place in a folder record's list: a link that survives spaces and brackets in its name. */
-const listed = (file: string): string => {
-  const codes: Record<string, string> = {
-    "%": "%25",
-    " ": "%20",
-    "(": "%28",
-    ")": "%29",
-    "#": "%23",
-    "[": "%5B",
-    "]": "%5D",
-  };
-  return `- [${file.replaceAll(/[[\]]/g, "\\$&")}](${file.replaceAll(/[% ()#[\]]/g, (c) => codes[c] ?? c)})`;
-};
+/** A file's place in a folder record's list. */
+const listed = (file: string): string => `- [${file.replaceAll(/[[\]]/g, "\\$&")}](${addressed(file)})`;
 
-/** Whether the list made a line: a relative link into the folder. A URL, a path elsewhere or an anchor was put there. */
+/** Whether the list made a line, as it would write it. Any other link there was put there by hand. */
 function isListed(line: string): boolean {
-  const [, to] = /^- \[(?:[^\]\\]|\\.)*\]\(([^)]*)\)[ \t]*$/.exec(line) ?? [];
-  return to !== undefined && !/^([A-Za-z][A-Za-z0-9+.-]*:|[/#]|\.\.\/)/.test(to);
+  const [, file] = /^- \[((?:[^\]\\]|\\.)*)\]\(/.exec(line) ?? [];
+  return file !== undefined && listed(file.replaceAll(/\\([[\]])/g, "$1")) === line.trimEnd();
 }
 
 /** The note with its "## Files" listing these, every other line there kept above them. */
@@ -213,12 +202,5 @@ export function withFiles(lines: string[], files: string[]): string[] {
   const kept = lines.slice(section.at + 1, section.end).filter((line) => !isListed(line));
   const start = kept.findIndex((line) => !isBlank(line));
   const own = start < 0 ? [] : ["", ...kept.slice(start, textEnd(kept, start, kept.length))];
-  const rest = lines.slice(section.end);
-  return [...lines.slice(0, section.at + 1), ...own, ...list, ...(rest.length ? ["", ...rest] : [])];
+  return put(lines, section.at + 1, section.end, [...own, ...list]);
 }
-
-/** The text with each [[link]] to a note, whatever folder and case it's written with, leading to its new name. */
-export const relinked = (text: string, old: string, name: string): string =>
-  text.replaceAll(/\[\[([^\]|#\n]*)(?=[\]|#])/g, (link, to: string) =>
-    to.replace(/.*\//, "").replace(/\.md$/, "").toLowerCase() === old.toLowerCase() ? `[[${name}` : link,
-  );

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { Refused, triedTo } from "../shell.ts";
-import { tool } from "./tool.ts";
+import { attempt, having, Refused, triedTo } from "../shell.ts";
+import { atLast, REST, tool, UNANSWERED, upTo } from "./tool.ts";
 import type { CodeHost, Line, Note, Place, Pull, Repo, Seen, Stacked, Standing, Thread } from "./types.ts";
 
 type Person = { id: number; username: string };
@@ -54,6 +54,9 @@ const PIPELINE: Record<string, Standing> = {
   manual: "fail",
 };
 
+/** How glab says there's no such thing. */
+export const NOT_THERE = /\b404\b/;
+
 /** glab's plain calls to GitLab's web service, whose shapes GitLab documents, about one project. */
 export function gitlabCalls({ site, path }: Repo, cwd: string) {
   const glab = tool("glab", site, cwd);
@@ -66,12 +69,7 @@ export function gitlabCalls({ site, path }: Repo, cwd: string) {
       JSON.stringify(body),
     );
   /** What's at a route, or nothing when GitLab says there's no such thing. */
-  const find = <T>(route: string): T | undefined => {
-    const ran = glab.tries(["api", ...at(route)]);
-    if (ran.code && /\b404\b/.test(ran.err + ran.out)) return undefined;
-    if (ran.code) throw glab.failed(ran);
-    return glab.read(ran.out);
-  };
+  const find = <T>(route: string) => glab.find<T>(["api", ...at(route)], NOT_THERE);
   let known: Person | undefined;
   const me = () => (known ??= glab.json<Person>(["api", "user", "--hostname", site]));
   /** GitLab's number for someone, by login or as `me`. */
@@ -82,14 +80,41 @@ export function gitlabCalls({ site, path }: Repo, cwd: string) {
     if (!found) throw new Refused(`GitLab has nobody called ${username}`);
     return found.id;
   };
-  return { glab, at, read, send, find, me, idOf };
+  /** Who it's to be given to, for a list GitLab takes only whole: whoever else is on it is named again. */
+  const idsOf = (there: Person[], on: string[], off: string[]): number[] => {
+    const has = new Set(there.map(({ id }) => id));
+    for (const name of on) has.add(idOf(name));
+    for (const name of off) has.delete(idOf(name));
+    return has.size ? [...has] : [0];
+  };
+  /** Refuses a label the project lacks: GitLab makes a new one of any name it doesn't know, a mistyped one too. */
+  const needLabels = (labels: string[]) => {
+    const isKnown = (label: string) =>
+      read<{ name: string }[]>(`labels?search=${encodeURIComponent(label)}&per_page=100`).some(
+        ({ name }) => name === label,
+      );
+    const unknown = labels.filter((label) => !isKnown(label));
+    if (unknown.length)
+      throw new Refused(
+        `${path} has no label ${unknown.join(" or ")}, and GitLab would make a new one: its own are on https://${site}/${path}/-/labels`,
+      );
+  };
+  return { glab, at, read, send, find, me, idsOf, needLabels };
+}
+
+/** What a list is asked for, what's touched last first, and one more than is shown. */
+export function queryOf(most: number, { state, ...wanted }: Record<string, string | undefined>): string {
+  const of = { search: wanted.search, state: { open: "opened", all: "" }[state ?? ""] ?? state };
+  const asked = Object.entries(having({ ...of, ...wanted }));
+  const said = asked.map(([name, value = ""]) => `${name}=${encodeURIComponent(value)}`);
+  return [...said, `order_by=updated_at&sort=desc&per_page=${most + 1}`].join("&");
 }
 
 const NO_RELEASES = "releases are published only on GitHub, and this repo is on GitLab";
 
 /** GitLab, through glab. */
 export function gitlab(repo: Repo, cwd: string): CodeHost {
-  const { glab, at, read, send, find, me, idOf } = gitlabCalls(repo, cwd);
+  const { glab, at, read, send, find, me, idsOf, needLabels } = gitlabCalls(repo, cwd);
   const web = `https://${repo.site}/${repo.path}`;
   const single = (number: number) => find<PullJson>(`merge_requests/${number}`);
 
@@ -97,12 +122,13 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
   const approvalsOf = (number: number) =>
     find<{ approved_by?: Reviewer[]; approvals_left?: number }>(`merge_requests/${number}/approvals`);
   const isMe = ({ user }: Reviewer) => user.username === me().username;
-  const asksForChanges = (number: number) =>
-    read<Reviewer[]>(`merge_requests/${number}/reviewers`).some(
-      (each) => isMe(each) && each.state === "requested_changes",
-    );
+  /** Those who ask for changes still. */
+  const askers = (number: number) =>
+    read<Reviewer[]>(`merge_requests/${number}/reviewers`).filter(({ state }) => state === "requested_changes");
   const reviewOf = (json: PullJson): Pull["review"] => {
+    // Its merge status names only the first thing in the way, and its reviewers only those still on it.
     if (json.detailed_merge_status === "requested_changes") return "changes";
+    if (json.reviewers?.length && askers(json.iid).length) return "changes";
     const said = approvalsOf(json.iid);
     if (!said) return "unknown";
     if (said.approved_by?.length && !said.approvals_left) return "approved";
@@ -131,8 +157,7 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
       base: json.target_branch,
       branch: json.source_branch,
       head: json.sha,
-      ...(json.state === "merged" ? { mergedAs } : {}),
-      ...(json.diff_refs ? { onto: json.diff_refs.base_sha } : {}),
+      ...having({ mergedAs: json.state === "merged" ? mergedAs : undefined, onto: json.diff_refs?.base_sha }),
       fork: isFork(json),
       checks: standingOf(json.head_pipeline),
       review: reviewOf(json),
@@ -145,6 +170,9 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
     };
   };
   const noteUrl = (pull: Pull, id: number) => `${pull.url}#note_${id}`;
+  /** Its URL, once it's said there. */
+  const said = (pull: Pull, where: string, body: string) =>
+    noteUrl(pull, glab.read<{ id: number }>(send("POST", `merge_requests/${pull.number}/${where}`, { body })).id);
   const noteAt = ({ number }: Pull, { url }: Note) =>
     `merge_requests/${number}/notes/${/#note_(\d+)$/.exec(url)?.[1] ?? ""}`;
 
@@ -173,17 +201,12 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
       return json && readPull(json);
     },
     find: ({ text, state, author, reviewer, label }, most) => {
-      const login = (name: string) => encodeURIComponent(name === "me" ? me().username : name);
-      const query = [
-        ...(text ? [`search=${encodeURIComponent(text)}`] : []),
-        ...(state === "all" ? [] : [`state=${state === "open" ? "opened" : state}`]),
-        ...(author ? [`author_username=${login(author)}`] : []),
-        ...(reviewer ? [`reviewer_username=${login(reviewer)}`] : []),
-        ...(label ? [`labels=${encodeURIComponent(label)}`] : []),
-        `order_by=updated_at&sort=desc&per_page=${most + 1}`,
-      ];
-      const found = read<PullJson[]>(`merge_requests?${query.join("&")}`);
-      return { items: found.slice(0, most).map(seenOf), more: found.length > most };
+      const login = (name: string) => (name === "me" ? me().username : name);
+      const query = queryOf(most, {
+        ...{ search: text, state },
+        ...{ author_username: author && login(author), reviewer_username: reviewer && login(reviewer), labels: label },
+      });
+      return upTo(most, read<PullJson[]>(`merge_requests?${query}`), seenOf);
     },
     stacked: (branch) =>
       read<PullJson[]>(
@@ -236,8 +259,7 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
             general: !position && !canResolve.length,
             resolved,
             ...(by ? { resolver: { author: by, mine: by === me().username } } : {}),
-            ...(file ? { path: file } : {}),
-            ...(line ? { line } : {}),
+            ...having({ path: file, line: line || undefined }),
             notes: notes.map((note) => ({
               author: note.author.username,
               mine: note.author.username === me().username,
@@ -251,7 +273,7 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
     blocked,
     verdict: ({ number }) => {
       if (approvalsOf(number)?.approved_by?.some(isMe)) return { id: "", verdict: "approve" };
-      return asksForChanges(number) ? { id: "", verdict: "request changes" } : undefined;
+      return askers(number).some(isMe) ? { id: "", verdict: "request changes", lapses: true } : undefined;
     },
     ref: (number) => `refs/merge-requests/${number}/head`,
     link: ({ url, head }, file, from, to) =>
@@ -269,48 +291,35 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
     },
     edit: (pull, { title = pull.title, body, base, draft = pull.draft }) => {
       send("PUT", `merge_requests/${pull.number}`, {
-        ...(title !== pull.title || draft !== pull.draft ? { title: `${draft ? "Draft: " : ""}${title}` } : {}),
-        ...(body === undefined ? {} : { description: body }),
-        ...(base === undefined ? {} : { target_branch: base }),
+        title: title !== pull.title || draft !== pull.draft ? `${draft ? "Draft: " : ""}${title}` : undefined,
+        description: body,
+        target_branch: base,
       });
     },
     tag: ({ number, url }, { reviewers, labels, assignees }) => {
-      // GitLab makes a new label of any name it doesn't know, a mistyped one too.
-      const isKnown = (label: string) =>
-        read<{ name: string }[]>(`labels?search=${encodeURIComponent(label)}&per_page=100`).some(
-          ({ name }) => name === label,
-        );
-      const unknown = labels.on.filter((label) => !isKnown(label));
-      if (unknown.length)
-        throw new Refused(
-          `${repo.path} has no label ${unknown.join(" or ")}, and GitLab would make a new one: its own are on ${web}/-/labels`,
-        );
+      needLabels(labels.on);
       const now = single(number);
-      // It takes a list of people whole, so whoever else is on it is named again.
-      const ids = (there: Person[] | undefined, what: string, on: string[], off: string[]) => {
-        if (!there)
-          throw new Refused(`GitLab didn't say who its ${what} are, and takes only the whole list: do it on ${url}`);
-        const has = new Set(there.map(({ id }) => id));
-        for (const name of on) has.add(idOf(name));
-        for (const name of off) has.delete(idOf(name));
-        return has.size ? [...has] : [0];
+      const ids = (what: "reviewers" | "assignees", on: string[], off: string[]) => {
+        if (!on.length && !off.length) return undefined;
+        const there = now?.[what];
+        if (there) return idsOf(there, on, off);
+        throw new Refused(`GitLab didn't say who its ${what} are, and takes only the whole list: do it on ${url}`);
       };
       const isThere = (name: string) =>
         !!now?.reviewers?.some(({ username }) => username.toLowerCase() === name.toLowerCase());
       const [again, fresh] = [reviewers.on.filter(isThere), reviewers.on.filter((name) => !isThere(name))];
-      const body = {
-        ...(fresh.length || reviewers.off.length
-          ? { reviewer_ids: ids(now?.reviewers, "reviewers", fresh, reviewers.off) }
-          : {}),
-        ...(labels.on.length ? { add_labels: labels.on.join(",") } : {}),
-        ...(labels.off.length ? { remove_labels: labels.off.join(",") } : {}),
-        ...(assignees.on.length || assignees.off.length
-          ? { assignee_ids: ids(now?.assignees, "assignees", assignees.on, assignees.off) }
-          : {}),
-      };
-      if (Object.keys(body).length) send("PUT", `merge_requests/${number}`, body);
+      const body = having({
+        reviewer_ids: ids("reviewers", fresh, reviewers.off),
+        add_labels: labels.on.join(","),
+        remove_labels: labels.off.join(","),
+        assignee_ids: ids("assignees", assignees.on, assignees.off),
+      });
+      const isMore = Object.keys(body).length > 0;
+      if (isMore) send("PUT", `merge_requests/${number}`, body);
       if (!again.length) return { also: [], unseen: [] };
-      glab.asks(["mr", "update", `${number}`, "--repo", web, "--re-request-review", again.join(",")]);
+      const ask = () => glab.asks(["mr", "update", `${number}`, "--repo", web, "--re-request-review", again.join(",")]);
+      if (isMore) atLast(REST, ask);
+      else ask();
       return { also: [`asked again: ${again.join(", ")}, which takes off an approval they gave`], unseen: [] };
     },
     move: ({ number }, to) => {
@@ -331,7 +340,7 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
         auto_merge: false,
         should_remove_source_branch: deletes,
         squash: squash !== undefined,
-        ...(squash ? { squash_commit_message: `${squash.subject}\n\n${squash.body}`.trimEnd() } : {}),
+        squash_commit_message: squash && `${squash.subject}\n\n${squash.body}`.trimEnd(),
       });
     },
     // Each a draft only you see, then all of them published at once, so one refused leaves nothing half sent.
@@ -351,24 +360,31 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
             verdict === "request changes" ? { reviewer_state: "requested_changes" } : {},
           );
         } catch (error) {
-          const left = made.filter((id) => glab.tries(["api", "--method", "DELETE", ...at(`${drafts}/${id}`)]).code);
-          const kept = left.length
-            ? `\n${left.length} drafts are still there, seen only by you: delete them on ${pull.url}`
-            : "";
-          throw new Refused(`${error instanceof Error ? error.message : error}${kept}`);
+          if (!(error instanceof Refused)) throw error;
+          // With no answer, they may be published all the same, and are drafts no longer.
+          const isLost = made.length === comments.length && UNANSWERED.test(error.message);
+          const { got: isLeft, refused } = attempt(
+            () => !isLost || read<unknown[]>(`${drafts}?per_page=100`).length > 0,
+          );
+          if (refused)
+            throw new Refused(`${error.message}\nwhether its comments were published is unknown: look on ${pull.url}`);
+          if (isLeft) {
+            const left = made.filter((id) => glab.tries(["api", "--method", "DELETE", ...at(`${drafts}/${id}`)]).code);
+            const kept = `\n${left.length} drafts are still there, seen only by you: delete them on ${pull.url}`;
+            throw new Refused(`${error.message}${left.length ? kept : ""}`);
+          }
+          sent(comments);
+          // The verdict goes in after them, so it may not have.
+          if (verdict === "request changes" && !attempt(() => askers(pull.number).some(isMe)).got) throw error;
+          return;
         }
         sent(comments);
       }
       // Tied to what was reviewed: GitLab refuses it once the branch has moved.
       if (verdict === "approve") send("POST", `merge_requests/${pull.number}/approve`, { sha: pull.head });
     },
-    comment: (pull, body) =>
-      noteUrl(pull, glab.read<{ id: number }>(send("POST", `merge_requests/${pull.number}/notes`, { body })).id),
-    reply: (pull, { id }, body) =>
-      noteUrl(
-        pull,
-        glab.read<{ id: number }>(send("POST", `merge_requests/${pull.number}/discussions/${id}/notes`, { body })).id,
-      ),
+    comment: (pull, body) => said(pull, "notes", body),
+    reply: (pull, { id }, body) => said(pull, `discussions/${id}/notes`, body),
     publish: () => {
       throw new Refused(NO_RELEASES);
     },
@@ -389,7 +405,7 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
       if (why) throw new Refused(why);
       // An empty review saying only that they've looked again.
       send("POST", `${route}/draft_notes/bulk_publish`, { reviewer_state: "reviewed" });
-      if (asksForChanges(pull.number))
+      if (askers(pull.number).some(isMe))
         throw new Refused(
           `your request for changes still stands: a GitLab from before July 2026 clears one only by your approval\n${pull.url}`,
         );

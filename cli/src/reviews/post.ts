@@ -1,25 +1,23 @@
-import { existsSync, readFileSync } from "node:fs";
-import { basename, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { linked } from "../hosts/pick.ts";
-import type { Comment, Thread, Verdict } from "../hosts/types.ts";
+import type { Comment, Pull, Thread, Verdict } from "../hosts/types.ts";
 import { type Found, fetchPull, pullHere } from "../pulls/pull.ts";
 import { alreadySaid, resolveOwn, threadAt } from "../pulls/thread.ts";
-import { ask, git, Refused, writeWhole } from "../shell.ts";
+import { ask, attempt, git, Refused, writeWhole } from "../shell.ts";
 import { localDay } from "../vault/check.ts";
-import { inCode } from "../vault/edit.ts";
 import { readNote } from "../vault/files.ts";
 import { hunksOf, placeOf } from "./diff.ts";
-import { type Entry, entriesIn, MARK } from "./entries.ts";
-import { removeCode } from "./file.ts";
+import { type Entry, entriesIn, MARK, plain, titleLink } from "./entries.ts";
+import { removeCode, reviewAt } from "./file.ts";
 
 type Review = { file: string; found: Found; entries: Entry[]; comments: Map<Entry, Comment>; moved?: string };
 
 /** A review's file with its pull request, and each entry as it would post. */
 function read(cwd: string, given: string): Review {
-  const file = resolve(cwd, given);
-  if (!existsSync(file)) throw new Refused(`no such review file: ${given}`);
+  const file = reviewAt(cwd, given);
   const lines = readFileSync(file, "utf8").split("\n");
-  const [, url] = /^# \[[^\]]*\]\(<?([^)>]+)>?\)/.exec(lines.find((line) => line.startsWith("# ")) ?? "") ?? [];
+  const url = titleLink(lines);
   if (!url || linked(url)?.kind !== "pull")
     throw new Refused(`${basename(file)}: its first heading links no pull request: # [PR #7](<url>): <title>`);
   const entries = entriesIn(lines);
@@ -37,11 +35,15 @@ function read(cwd: string, given: string): Review {
     const place = placeOf(hunks, path, from, to);
     const lines = from === to ? `${from}` : `${from}-${to}`;
     // A host refuses a comment outside the diff, so there it goes on the pull request, linking its lines.
-    const link = `\n\nOn [${path}:${lines}](${code.link(pull, path, from, to)}).`;
+    const address = encodeURI(path).replaceAll(/[?#()]/g, (each) => `%${each.charCodeAt(0).toString(16)}`);
+    const link = `\n\nOn [${path}:${lines}](${code.link(pull, address, from, to)}).`;
     comments.set(entry, place ? { place, body } : { body: body + link });
   }
   return { file, found, entries, comments, ...(seen === pull.head ? {} : { moved: at }) };
 }
+
+const isOld = ({ name, head }: Pull, at: string) =>
+  `${name} is at ${head} now, and this review at ${at || "no commit"}: review it again before posting`;
 
 /** What a post would send, entry by entry, each word for word. */
 export function listReview(cwd: string, given: string): string {
@@ -51,12 +53,6 @@ export function listReview(cwd: string, given: string): string {
   const count = entries.length
     ? `${entries.length} would post on ${pull.url}, ${left ? `${left} not walked yet` : "all walked"}`
     : `nothing would post on ${pull.url}`;
-  const old =
-    moved === undefined
-      ? []
-      : [
-          `${pull.name} is at ${pull.head} now, and this review at ${moved || "no commit"}: review it again before posting`,
-        ];
   const shown = entries.map((entry, i) => {
     const { heading, walked, doubt } = entry;
     const comment = comments.get(entry);
@@ -74,7 +70,7 @@ export function listReview(cwd: string, given: string): string {
       `\n${body}`,
     ].join("\n");
   });
-  return [[count, ...old].join("\n"), ...shown].join("\n\n");
+  return [moved === undefined ? count : `${count}\n${isOld(pull, moved)}`, ...shown].join("\n\n");
 }
 
 /**
@@ -85,10 +81,7 @@ export function listReview(cwd: string, given: string): string {
 export function postReview(cwd: string, given: string, verdict: Verdict): string {
   const { file, found, entries, comments, moved } = read(cwd, given);
   const { code, pull } = found;
-  if (moved !== undefined)
-    throw new Refused(
-      `${pull.name} is at ${pull.head} now, and this review at ${moved || "no commit"}: review it again before posting`,
-    );
+  if (moved !== undefined) throw new Refused(isOld(pull, moved));
   const resolves = plain(readFileSync(file, "utf8").split("\n")).flatMap((line) => RESOLVE.exec(line)?.[1] ?? []);
   if (!entries.length && !resolves.length && verdict === "comment")
     return `nothing to post on ${pull.url}${tidied(cwd, file)}`;
@@ -106,11 +99,13 @@ export function postReview(cwd: string, given: string, verdict: Verdict): string
     if (there) sent(entry, there.url);
   }
   const fresh = new Map([...comments].filter(([entry]) => isLeft(entry)).map(([entry, it]) => [it, entry]));
-  // Comments there already took the request for changes with them.
   const asks = verdict === "request changes";
-  if (asks && !comments.size)
+  // Given already, by a run whose answer was lost, unless that was of older code.
+  const own = verdict === "comment" ? undefined : code.verdict(pull);
+  const stands = own?.verdict === verdict && (own.of ?? pull.head) === pull.head && !(own.lapses && fresh.size);
+  let isGiven = verdict === "comment" || stands;
+  if (asks && !isGiven && !fresh.size)
     throw new Refused("asking for changes takes a comment saying which: nothing here is left to post as one");
-  let isGiven = verdict === "comment" || (asks && !fresh.size);
 
   try {
     const why = fresh.size ? code.blocked(pull) : undefined;
@@ -123,11 +118,11 @@ export function postReview(cwd: string, given: string, verdict: Verdict): string
       sent(entry, code.reply(pull, thread, entry.body));
     }
     if (fresh.size || !isGiven)
-      code.review(pull, [...fresh.keys()], verdict, (out, url) => {
+      code.review(pull, [...fresh.keys()], isGiven ? "comment" : verdict, (out, url) => {
         // Marked before anything else can fail, then again once the host says where each one is.
         const went = out.flatMap((comment) => fresh.get(comment) ?? []);
         for (const entry of went) sent(entry, url);
-        if (!url) threads = tried(() => code.threads(pull)) ?? threads;
+        if (!url) threads = attempt(() => code.threads(pull)).got ?? threads;
         for (const entry of went) sent(entry, url ?? alreadySaid(threads, comments.get(entry)?.body ?? "")?.url);
       });
     isGiven = true;
@@ -136,9 +131,12 @@ export function postReview(cwd: string, given: string, verdict: Verdict): string
     const went = done.size ? `sent, and marked in the file:\n${outcome().join("\n")}` : "nothing was sent";
     const numbers = entries.filter(isLeft).map(({ number }) => number);
     const left = [...numbers, ...(isGiven ? [] : [asks ? "the request for changes" : "the approval"])].join(", ");
-    throw new Refused(
-      `${error.message}\n\n${went}${left && `\nnot sent: ${left}. The same command again sends only those`}`,
-    );
+    // With no comment left there's nothing to ask for changes with.
+    const next =
+      asks && !numbers.length
+        ? `The comments are in, so look on ${pull.url} and ask for changes there`
+        : "The same command again sends only those";
+    throw new Refused(`${error.message}\n\n${went}${left && `\nnot sent: ${left}. ${next}`}`);
   }
 
   const verdicts = { comment: [], approve: ["approved"], "request changes": ["changes requested"] }[verdict];
@@ -146,39 +144,20 @@ export function postReview(cwd: string, given: string, verdict: Verdict): string
   return [`posted on ${pull.url}`, ...outcome(), ...verdicts, ...settled].join("\n") + tidied(cwd, file);
 }
 
-function tried<T>(what: () => T): T | undefined {
-  try {
-    return what();
-  } catch (error) {
-    if (error instanceof Refused) return undefined;
-    throw error;
-  }
-}
-
 /** Resolves a thread the file says is settled, its line then gone; one that can't be stays, with why. */
 function settle(file: string, { code, pull }: Found, threads: Thread[], url: string): string {
   const thread = threadAt(threads, url);
   if (!thread) return `not resolved: no thread at ${url}`;
-  try {
-    const said = resolveOwn(code, pull, thread);
-    change(file, (lines) => {
-      const own = plain(lines);
-      return lines.filter((_, i) => RESOLVE.exec(own[i] ?? "")?.[1] !== url);
-    });
-    return said;
-  } catch (error) {
-    if (error instanceof Refused) return `not resolved: ${error.message}`;
-    throw error;
-  }
+  const { got: said, refused } = attempt(() => resolveOwn(code, pull, thread));
+  if (refused) return `not resolved: ${refused.message}`;
+  change(file, (lines) => {
+    const own = plain(lines);
+    return lines.filter((_, i) => RESOLVE.exec(own[i] ?? "")?.[1] !== url);
+  });
+  return said;
 }
 
 const RESOLVE = /^resolve: <?([^\s>]+)>?\s*$/;
-
-/** The lines, those inside a code block blank: a finding's test can hold one that reads as a key of the file's own. */
-function plain(lines: string[]): string[] {
-  const code = inCode(lines);
-  return lines.map((line, i) => (code[i] ? "" : line));
-}
 
 const change = (file: string, edit: (lines: string[]) => string[]) =>
   writeWhole(file, edit(readFileSync(file, "utf8").split("\n")).join("\n"));
@@ -193,7 +172,7 @@ function markSent(file: string, { number }: Entry, url?: string): void {
     const next = lines.findIndex((line, i) => i > at && line.startsWith("## "));
     const end = entry?.end ?? (next < 0 ? lines.length : next);
     let own = lines.slice(at, end);
-    const draft = plain(own).findIndex((line) => line.startsWith("Reply draft: "));
+    const draft = plain(own).findIndex((line) => /^Reply draft:(?: |\s*$)/.test(line));
     // The next one in that thread is a new one to walk through.
     if (entry?.kind === "reply" && draft >= 0)
       own = [

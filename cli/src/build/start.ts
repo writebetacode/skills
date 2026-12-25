@@ -1,8 +1,21 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { isPlanFolder, newBranch, reach } from "../branches/branch.ts";
+import { newBranch, reach, wayBack } from "../branches/branch.ts";
+import { isPlanFolder } from "../branches/made.ts";
 import { defaultBranch, hasBranch, mainCheckout } from "../repo/repo.ts";
-import { ask, type Caller, changes, git, quote, Refused, runCheck, same, writeWhole } from "../shell.ts";
+import {
+  ask,
+  askEach,
+  type Caller,
+  changes,
+  git,
+  quote,
+  Refused,
+  runCheck,
+  same,
+  uncommitted,
+  writeWhole,
+} from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { canStart, proveNeeds } from "./needs.ts";
 import { stepOf } from "./next.ts";
@@ -121,7 +134,7 @@ export function checkOut(caller: Caller, named: string, id: string): string {
 
 function leftAlone(top: string): string {
   const branch = ask(["branch", "--show-current"], top);
-  const waiting = changes(top).map(({ path }) => path);
+  const waiting = uncommitted(top);
   const work = waiting.length ? `, its uncommitted work too: ${waiting.join(", ")}` : "";
   return `${top} stays as it was, on ${branch || "no branch"}${work}.`;
 }
@@ -147,7 +160,7 @@ function startRequest(caller: Caller, branch: string, criteria: string[], checks
     throw new Refused(
       `${top} is a plan's own checkout, and a request with no plan would take it over. Same command from the main one: \`cd ${quote(main)}\` first.`,
     );
-  const folder = onBranch(top, branch, undefined, (from) => {
+  const folder = onBranch(top, branch, already, (from) => {
     proveChecks({ main, top, checks, isSetUp: true });
     return writeRequest(main, { branch, base: from.replace(/^origin\//, ""), criteria, checks });
   });
@@ -158,28 +171,48 @@ function startRequest(caller: Caller, branch: string, criteria: string[], checks
  * Runs `work` on a new branch; anything it refuses puts the checkout back as it was, uncommitted work untouched. A
  * branch checked out already is meant as it is: follow-up work stays on its session's, and so does a start cut off.
  */
-function onBranch<T>(top: string, branch: string, base: string | undefined, work: (from: string) => T): T {
-  const was = ask(["branch", "--show-current"], top);
-  if (was === branch) return work(base ?? defaultBranch(top));
+function onBranch<T>(top: string, branch: string, before: string | undefined, work: (from: string) => T): T {
+  if (ask(["branch", "--show-current"], top) === branch) return work(cutFrom(top, branch, before));
   if (hasBranch(branch, top)) {
     const go = `git switch ${quote(branch)}`;
     throw new Refused(`branch ${branch} already exists here. Meant for this work → \`${go}\`, same command again.`);
   }
-  const back = was ? ["switch", "-q", was] : ["switch", "-q", "--detach", ask(["rev-parse", "HEAD"], top)];
-  const from = newBranch(top, branch, base);
+  const back = wayBack(top);
+  const from = newBranch(top, branch);
   try {
     return work(from);
   } catch (error) {
-    const left = git(back, top).code === 0 && git(["branch", "-q", "-D", branch], top).code === 0;
+    const left = back() && git(["branch", "-q", "-D", branch], top).code === 0;
     if (!left && error instanceof Refused) error.message += `\n${branch} is still here: git wouldn't go back.`;
     throw error;
   }
 }
 
+/**
+ * What a branch checked out already goes back into: the default one. With no origin, and a default branch of a name of its
+ * own, that can be the branch itself: then what its request `before` went into, else the one git says it was made from,
+ * else the branch it has the least over.
+ */
+function cutFrom(top: string, branch: string, before: string | undefined): string {
+  const main = defaultBranch(top);
+  if (main !== branch) return main;
+  const [had] = before ? readPlan(before).prs.map(({ work }) => work?.base) : [];
+  if (had && had !== branch && hasBranch(had, top)) return had;
+  const [, made] =
+    /^branch: Created from (?:refs\/heads\/)?(.+)$/m.exec(
+      git(["reflog", "show", "--format=%gs", `refs/heads/${branch}`], top).out,
+    ) ?? [];
+  if (made && made !== branch && hasBranch(made, top)) return made;
+  const all = askEach(["for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads"], top);
+  const over = (name: string) => Number(ask(["rev-list", "--count", `refs/heads/${name}..refs/heads/${branch}`], top));
+  const [nearest] = all.filter((name) => name !== branch).sort((a, b) => over(a) - over(b));
+  return nearest ?? branch;
+}
+
 /** Runs each check, refusing any that changes a file: what it changed at the PR's end would be in no commit. */
 function tryChecks(top: string, checks: string[]): { check: string; code: number; out: string }[] {
   const before = ask(["diff", "HEAD"], top);
-  const waiting = changes(top).map(({ path }) => path);
+  const waiting = uncommitted(top);
   const tried = checks.map((check) => ({ check, ...runCheck(check, top) }));
   if (ask(["diff", "HEAD"], top) !== before) {
     const now = changes(top).flatMap(({ path }) => (waiting.includes(path) ? [] : path));
@@ -194,7 +227,7 @@ type Proving = { main: string; top: string; checks: string[]; isSetUp: boolean }
 
 /** Each check has to pass before the work starts, or a later failure wouldn't tell whose it is. */
 function proveChecks({ main, top, checks, isSetUp }: Proving): void {
-  const waiting = changes(top).map(({ path }) => path);
+  const waiting = uncommitted(top);
   const failed = tryChecks(top, checks).filter(({ code }) => code);
   if (!failed.length) return;
   const missing = lacking(main, top);
@@ -222,9 +255,9 @@ function proveRuns(top: string, checks: string[]): void {
 
 function keepChecks(plan: Plan, pr: Pr, checks: string[], setup: string[]): void {
   const file = join(plan.folder, "tasks", `${pr.id}.md`);
-  const text = readFileSync(file, "utf8").replaceAll(/^(?:check|setup): .*\n/gm, "");
-  writeWhole(
-    file,
-    text.replace(/^with: .*\n/m, (line) => line + checkLines(checks, setup)),
-  );
+  const [head = "", ...tasks] = readFileSync(file, "utf8").split(/^(?=## \d+\. )/m);
+  const own = head.replaceAll(/^(?:check|setup): .*\n/gm, "");
+  // An older plan has no `with:`.
+  const last = /^with: /m.test(own) ? /^with: .*\n/m : /^base: .*\n/m;
+  writeWhole(file, [own.replace(last, (line) => line + checkLines(checks, setup)), ...tasks].join(""));
 }

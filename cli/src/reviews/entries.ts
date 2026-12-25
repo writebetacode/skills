@@ -1,4 +1,4 @@
-import { Refused } from "../shell.ts";
+import { attempt, Refused } from "../shell.ts";
 import { inCode } from "../vault/edit.ts";
 
 // What a pull request's review file says to post, in the shape skills/review/file.md gives it: read once here, so what's
@@ -35,11 +35,30 @@ type Key =
   | "Nothing to add"
   | "context";
 
+/** The link to its pull request on a review's title line. */
+export function titleLink(lines: string[]): string | undefined {
+  const title = lines.find((line) => line.startsWith("# ")) ?? "";
+  return /^# \[.*?\]\(<?([^)>]+)>?\)/.exec(title)?.[1];
+}
+
+/** Where `## My notes` starts, everything below it the user's, whatever it looks like; none → -1. */
+const mineAt = (lines: string[], code: boolean[]) =>
+  lines.findIndex((line, i) => !code[i] && line.trim() === "## My notes");
+
+/**
+ * The lines that may hold a key of the file's own, any other blank: those of the user's notes, and those in a code
+ * block, since a finding's test can hold one that reads as a key.
+ */
+export function plain(lines: string[]): string[] {
+  const code = inCode(lines);
+  const mine = mineAt(lines, code);
+  return lines.map((line, i) => (code[i] || (mine >= 0 && i > mine) ? "" : line));
+}
+
 /** The entries that would post, in the file's order; refused, naming each, when one can't be read. */
 export function entriesIn(lines: string[]): Entry[] {
   const code = inCode(lines);
-  // Below `## My notes` everything is the user's, whatever it looks like.
-  const mine = lines.findIndex((line, i) => !code[i] && line.trim() === "## My notes");
+  const mine = mineAt(lines, code);
   const heads = lines.flatMap((line, i) => (!code[i] && line.startsWith("## ") && (mine < 0 || i <= mine) ? [i] : []));
   const wrong: string[] = [];
   const entries = heads.flatMap((at, i): Entry[] => {
@@ -69,13 +88,9 @@ export function entriesIn(lines: string[]): Entry[] {
       const body = [`${mark}${label}: ${ask}`, says.context, says.Example].filter(Boolean).join("\n\n");
       return [{ ...shared, kind: "comment", path, from: Number(from), to: Number(to ?? from), body }];
     };
-    try {
-      return read();
-    } catch (error) {
-      if (!(error instanceof Refused)) throw error;
-      wrong.push(`${number}: ${error.message}`);
-      return [];
-    }
+    const { got = [], refused } = attempt(read);
+    if (refused) wrong.push(`${number}: ${refused.message}`);
+    return got;
   });
   if (wrong.length) throw new Refused(`findings that can't be read, so nothing would post:\n${wrong.join("\n")}`);
   return entries;

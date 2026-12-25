@@ -11,7 +11,7 @@
 # a passing run's temp folder goes), with the checks they failed or the cost cap left not judged, and the runs that
 # passed but erred, then the total.
 # Exit 1: a case fell short. Exit 3: no verdict (no such case, a call gave no result, a run erred, or a limit cut runs
-# short: the cases it left runs out of are named, to run again).
+# short, or was told to stop, and stopped its runs first: the cases it left runs out of are named, to run again).
 set -u
 use="usage: suite.sh [--old] [--runs <n>] [--tag <skill>]... [--case <case>]..."
 here=$(cd "$(dirname "$0")/../.." && pwd -P)
@@ -34,7 +34,9 @@ tmp=$(mktemp -d "${TMPDIR:-/tmp}/suite.XXXXXX") || exit 3
 trap 'rm -r "$tmp"' EXIT
 limit=${SUITE_SECONDS:-600} budget=${SUITE_USD:-15}
 grace=10; [ "$limit" -ge "$grace" ] || grace=$limit
-late() { [ "$(date +%s)" -ge "$end" ]; }
+# Out of time, or told to stop, by which the runs it started are stopped just the same: left behind, they'd go on spending.
+trap ': > "$tmp/stop"' INT TERM HUP
+late() { [ -f "$tmp/stop" ] || [ "$(date +%s)" -ge "$end" ]; }
 # How many runs of a case go at once, the eval taking 8 at most, and how many cases.
 j=$runs; [ "$j" -le 8 ] || j=8
 most=$((12 / j))
@@ -55,6 +57,8 @@ run() (
   wait "$eval" 2>/dev/null
   # Stopped here, never left to notice by itself: later, that id could be anyone's.
   kill "$watch" 2>/dev/null; wait "$watch" 2>/dev/null
+  # Ended while it wrote them, it leaves half its results, which would lose everyone's.
+  [ ! -f "$1.json" ] || jq -e . "$1.json" >/dev/null 2>&1 || mv "$1.json" "$1.torn"
   : > "$1.done"
 )
 # named <a tag, or nothing> <a case's name or glob>: the cases that fit, a line each.
@@ -84,18 +88,21 @@ calls=0
 while read -r name; do
   call=$tmp/$(printf %03d "$calls")
   echo "$name" > "$call.asked"
-  while [ $((calls - $(finished))) -ge "$most" ]; do sleep 1; done
+  until late || [ $((calls - $(finished))) -lt "$most" ]; do sleep 1; done
   calls=$((calls + 1))
   if late; then : > "$call.late"; : > "$call.done"
   elif broke; then : > "$call.over"; : > "$call.done"
   else run "$call" "$name" </dev/null & fi
 done < "$tmp/names"
-wait
-# left <late | over>: ` --case <case>` for each case the time limit, or the cost cap, left runs out of.
+until wait; do :; done  # told to stop, it's back at once
+# left <late | over | torn>: ` --case <case>` for each case the time limit, or the cost cap, left runs out of, or whose
+# results were cut short.
 left() {
   for asked in "$tmp"/*.asked; do
     call=${asked%.asked} name=$(cat "$asked")
-    if [ -f "$call.json" ]; then
+    # Out of time as it wrote: that's what cut it.
+    [ "$1" != torn ] || [ ! -f "$call.late" ] || continue
+    if [ "$1" != torn ] && [ -f "$call.json" ]; then
       jq -r --arg why "$1" --arg name "$name" --argjson runs "$runs" '
         select(.partial and (.partialReason == "interrupted") == ($why == "late"))
         | [.cases[].arms.with[] | select(.error != "interrupted")
@@ -105,12 +112,15 @@ left() {
     fi
   done | awk '!seen[$0]++' | tr -d '\n'
 }
-overtime=$(left late) overcost=$(left over)
-[ -z "$overtime" ] || { echo "no verdict: the time limit ($limit s) cut these off, to run again:$overtime" >&2; noverdict=1; }
+overtime=$(left late) overcost=$(left over) torn=$(left torn)
+why="the time limit ($limit s) cut"; [ ! -f "$tmp/stop" ] || why="it was stopped, which cut"
+[ -z "$overtime" ] || { echo "no verdict: $why these off, to run again:$overtime" >&2; noverdict=1; }
+[ -z "$torn" ] || { echo "no verdict: the results of these were cut short, to run again:$torn" >&2; noverdict=1; }
 [ -z "$overcost" ] || { echo "no verdict: the cost cap left out runs of these, to run again:$overcost" >&2; noverdict=1; }
 for asked in "$tmp"/*.asked; do
   call=${asked%.asked}
-  [ -f "$call.json" ] || [ -f "$call.late" ] || [ -f "$call.over" ] || {
+  # With no case in it, though nothing cut it short, the case couldn't be loaded.
+  jq -e '.partial or (.cases | length > 0)' "$call.json" >/dev/null 2>&1 || [ -f "$call.late" ] || [ -f "$call.over" ] || [ -f "$call.torn" ] || {
     echo "the eval of $(cat "$asked") gave no result" >&2; noverdict=1; }
 done
 set -- "$tmp"/*.json

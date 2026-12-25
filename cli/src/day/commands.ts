@@ -29,7 +29,7 @@ export const DAY: Record<string, Command> = {
     run: ({ cwd }, { words: [before] }) => lastDay(cwd, dayGiven(before)),
   }),
   "day owed": command({
-    usage: "day owed [--on <YYYY-MM-DD>] <link>…",
+    usage: "day owed [--on <YYYY-MM-DD>] (<link> [<YYYY-MM-DD>])…",
     options: { on: text },
     least: 1,
     most: Number.POSITIVE_INFINITY,

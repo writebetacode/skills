@@ -13,10 +13,14 @@ if [ "$major" -lt 22 ] || { [ "$major" -eq 22 ] && [ "$minor" -lt 18 ]; } || { [
   echo "$needs, and found $found. $how" >&2
   exit 3
 fi
+# Set, it can send a relative path below somewhere else.
+unset CDPATH
 called=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 file=$called
 while [ -L "$file" ]; do
   to=$(readlink "$file")
   case $to in /*) file=$to ;; *) file=$(dirname "$file")/$to ;; esac
 done
+# Node keeps what it made of the code there, for the next run to start sooner; main.ts keeps it from what it starts.
+export NODE_COMPILE_CACHE="${NODE_COMPILE_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/wbc/node}"
 exec node "$(cd "$(dirname "$file")/.." && pwd -P)/cli/src/main.ts" "$called" "$@"

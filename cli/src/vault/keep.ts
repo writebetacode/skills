@@ -4,21 +4,17 @@ import { UsageError } from "../usage.ts";
 import { withOpening, withProperty } from "./edit.ts";
 import { notesIn, readNote } from "./files.ts";
 import { nameOf } from "./find.ts";
-import { hubOfRepo, repoHub } from "./hub.ts";
+import { hubOfRepo, refuseTwins, repoHub } from "./hub.ts";
 import { sharedWords, wordsOf } from "./lines.ts";
 import { change, cleanName, newNote, touch } from "./note.ts";
 import { vaultOrRefuse } from "./root.ts";
-import { aboutOf, linkTo, lostLinks, NEXT, withLists } from "./save.ts";
+import { type Asked, aboutOf, linkTo, lostLinks, NEXT, withLists } from "./save.ts";
 
 // A to-do or an idea, saved whole: a note of its own in the user's words, no hub's lines changed.
 
-export type Kept = {
+type Kept = Pick<Asked, "repos" | "tickets" | "about" | "status"> & {
   kind: "todo" | "idea";
   name: string;
-  repos: string[];
-  tickets: string[];
-  about: string[];
-  status?: string | undefined;
   text: string;
   anyway: boolean;
 };
@@ -35,6 +31,7 @@ export function keep(cwd: string, { kind, name, repos, tickets, about, status, t
     );
   // An idea is the user's to delete whole, so no hub is made for one.
   const hubs = repos.map((repo) => ({ repo, ...hubOfRepo(cwd, repo) }));
+  if (kind !== "idea") refuseTwins(cwd, hubs);
   const linked = about.map((given) => aboutOf(vault, given));
   const note = newNote(cwd, kind, name);
   const paths = hubs.flatMap(({ repo, path }) => (kind === "idea" ? (path ?? []) : repoHub(cwd, repo)));

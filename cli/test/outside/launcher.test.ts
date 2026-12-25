@@ -4,6 +4,7 @@ import {
   chmodSync,
   cpSync,
   existsSync,
+  globSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -19,10 +20,14 @@ const root = join(import.meta.dirname, "../../..");
 const temp = mkdtempSync(join(tmpdir(), "wbc-launcher-"));
 after(() => rmSync(temp, { recursive: true, force: true }));
 
-function run(bin: string, args: string[], path?: string) {
+/** Where it's told to keep caches, never the user's own. */
+const XDG_CACHE_HOME = join(temp, "cache");
+function run(bin: string, args: string[], path?: string, more: Record<string, string> = {}, cwd?: string) {
+  const { NODE_COMPILE_CACHE: _, ...own } = process.env;
   const { status, stdout, stderr } = spawnSync(bin, args, {
     encoding: "utf8",
-    env: { ...process.env, ...(path === undefined ? {} : { PATH: path }) },
+    env: { ...own, XDG_CACHE_HOME, ...(path === undefined ? {} : { PATH: path }), ...more },
+    cwd,
   });
   return { status, stdout, stderr };
 }
@@ -83,6 +88,58 @@ test("it runs through a link, from any folder", () => {
   assert.equal(run(link, ["--version"]).status, 0);
 });
 
+test("by a relative path it runs whatever CDPATH holds", () => {
+  mkdirSync(join(temp, "elsewhere/bin"), { recursive: true });
+  const { status, stdout, stderr } = run(
+    "bin/wbc",
+    ["--version"],
+    undefined,
+    { CDPATH: join(temp, "elsewhere") },
+    root,
+  );
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /^wbc /);
+});
+
+test("what Node makes of its code is kept for the next run, in the cache folder", () => {
+  const home = join(temp, "cached");
+  assert.equal(run(bin, ["--version"], undefined, { XDG_CACHE_HOME: home }).status, 0);
+  assert.ok(globSync("wbc/node/*/*", { cwd: home }).length > 0);
+  const unset = join(temp, "no XDG");
+  assert.equal(run(bin, ["--version"], undefined, { XDG_CACHE_HOME: "", HOME: unset }).status, 0);
+  assert.ok(globSync(".cache/wbc/node/*/*", { cwd: unset }).length > 0);
+});
+
+test("a cache folder set for Node already is used as it is", () => {
+  const [home, own] = [join(temp, "not used"), join(temp, "the user's")];
+  assert.equal(run(bin, ["--version"], undefined, { XDG_CACHE_HOME: home, NODE_COMPILE_CACHE: own }).status, 0);
+  assert.equal(existsSync(home), false);
+  assert.ok(globSync("*/*", { cwd: own }).length > 0);
+});
+
+test("where the cache can't be written it runs all the same, and says nothing of it", () => {
+  const file = join(temp, "a file");
+  writeFileSync(file, "");
+  const { status, stdout, stderr } = run(bin, ["--version"], undefined, { XDG_CACHE_HOME: file });
+  assert.deepEqual([status, stderr], [0, ""]);
+  assert.match(stdout, /^wbc /);
+});
+
+test("what it starts isn't given its cache, only one the user set", () => {
+  const tools = join(temp, "tools");
+  mkdirSync(tools);
+  const log = join(tools, "log");
+  const git = `#!/bin/sh\necho "\${NODE_COMPILE_CACHE-none}" >> "${log}"\nexit 1\n`;
+  writeFileSync(join(tools, "git"), git, { mode: 0o755 });
+  const given = (more: Record<string, string>) => {
+    rmSync(log, { force: true });
+    run(bin, ["repo", "main"], `${tools}:${process.env.PATH}`, more);
+    return [...new Set(readFileSync(log, "utf8").trim().split("\n"))];
+  };
+  assert.deepEqual(given({}), ["none"]);
+  assert.deepEqual(given({ NODE_COMPILE_CACHE: join(temp, "own") }), [join(temp, "own")]);
+});
+
 test("it runs with no package installed", () => {
   const copy = join(temp, "a copy");
   for (const part of ["bin/wbc", "cli/src", "cli/package.json", ".claude-plugin/plugin.json"]) {
@@ -100,3 +157,15 @@ for (const args of [[], ["nope"], ["next", "--nope"], ["--nope"]]) {
     assert.match(stderr, /usage: wbc/);
   });
 }
+
+test("from a folder that's gone it says so in a line", () => {
+  const gone = mkdtempSync(join(temp, "gone-"));
+  const { status, stderr } = spawnSync("sh", ["-c", 'rmdir "$PWD" && "$0" --version', bin], {
+    cwd: gone,
+    encoding: "utf8",
+  });
+  assert.equal(status, 1);
+  // The shell itself may grumble first.
+  assert.match(stderr, /^the folder this runs in is gone: cd to one that's there, then the same command\n$/m);
+  assert.doesNotMatch(stderr, /node:internal/);
+});

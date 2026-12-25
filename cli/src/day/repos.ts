@@ -1,6 +1,6 @@
 import { isTemp } from "../ai/log.ts";
 import { mainCheckout, relatedRepos } from "../repo/repo.ts";
-import { triedTo } from "../shell.ts";
+import { attempt } from "../shell.ts";
 import { places, withSessions } from "./session-log.ts";
 
 /**
@@ -14,10 +14,8 @@ export function activeRepos(days = 7): string[] {
     .filter((path) => !isTemp(path));
   const mains = (paths: string[]) => paths.flatMap((path) => mainCheckout(path) ?? []);
   const checkouts = [...new Set(mains([...new Set(ran)]))];
-  const related = checkouts.flatMap((checkout) => {
-    let paths: string[] = [];
-    triedTo(() => (paths = relatedRepos(checkout).map(({ path }) => path)));
-    return mains(paths);
-  });
+  const related = checkouts.flatMap((checkout) =>
+    mains((attempt(() => relatedRepos(checkout)).got ?? []).map(({ path }) => path)),
+  );
   return [...new Set([...checkouts, ...related])].sort();
 }

@@ -43,16 +43,19 @@ VAULT_LINE = ("Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` 
               "each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it "
               "again.")
 # A cap on words, or a count of sentences. One sentence is a slot's shape, and `<2–4 kebab-case words>` a name's.
-_MANY = r"(?:\d+(?:–\d+)?|two|three|four|five|six|seven|eight|nine|ten)"
-CAP = re.compile(rf"(?:≤ ?|\b(?:under|at most|up to) ){_MANY} (?:\w+ )?(?:words|sentences)\b"
-                 rf"|\b{_MANY} (?:\w+ )?sentences\b", re.I)
+_MANY = r"(?:\d+(?:,\d{3})*(?:–\d+)?|two|three|four|five|six|seven|eight|nine|ten)"
+CAP = re.compile(rf"(?:≤ ?|\b(?:under|within|at most|up to|max(?:imum)?(?: of)?|(?:fewer|less|no more) than) )"
+                 rf"{_MANY} (?:\w+ )?(?:words|sentences)\b"
+                 rf"|\b{_MANY} (?:\w+ )?sentences\b|\b{_MANY} words (?:or (?:fewer|less)|at most|max)\b"
+                 r"|\b\d+-word\b", re.I)
 # A skill that starts a subagent waits for it: Claude Code starts one in the background unless asked to wait, the
 # caller's turn ends there, and the turn its reply starts dropped the steps after it (the review file, the walk), on
 # every model tried.
 SUBAGENT_LINE = ("Each subagent you start: in the foreground (`run_in_background: false` where offered), its reply "
                  "before your next step; only the background on offer → end your turn naming the step its reply "
                  "resumes at.")
-SUBAGENT_START = re.compile(r"\bfresh\b[^.\n]{0,40}\bsubagents?\b")
+SUBAGENT_START = re.compile(r"\b(?:fresh|new|another|second)\b[^.\n]{0,40}\bsubagents?\b"
+                            r"|\b(?:start|spawn|launch) [^.\n]{0,30}\bsubagents?\b", re.I)
 
 
 def check_cli_flags(calls):
@@ -108,13 +111,35 @@ def check_scripts():
             errors.append(f"{path}: what a skill runs is a wbc command (cli/src/commands.ts), never a file of its own")
 
 
+def description_words(frontmatter):
+    """How many words a description is, on its line or in a block under it."""
+    m = re.search(r"^description:(.*(?:\n(?:[ \t].*)?)*)", frontmatter, re.M)
+    return len(re.sub(r"^\s*[>|][+-]?\s", " ", m[1]).split()) if m else 0
+
+
+def anchors_in(text):
+    """What a link to each of a file's headings ends with, as GitHub makes it; a `#` line in a code block is none."""
+    found, seen = set(), {}
+    for line in re.sub(r"^( *)(`{3,}|~{3,}).*?^\1\2", "", text, flags=re.M | re.S).splitlines():
+        if m := re.match(r"#{1,6} +(.*?)[ #]*$", line):
+            slug = re.sub(r"[^\w\- ]", "", m[1].lower()).replace(" ", "-")
+            n = seen[slug] = seen.get(slug, -1) + 1
+            found.add(f"{slug}-{n}" if n else slug)
+    return found
+
+
 def check_skills():
     """Progressive disclosure only works if every pointer resolves and every sibling file is pointed at."""
     root, linked, descs, links_from = ROOT, set(), 0, {}
     # .claude/skills/: this repo's own skills, never shipped, held to the same links and budgets.
     for f in sorted([*root.glob("skills/*/*.md"), *root.glob("agents/*.md"), *root.glob(".claude/skills/*/*.md")]):
         t, rel = f.read_text(), f.relative_to(root)
-        targets = [f.parent / l for l in re.findall(r"\]\(([^)\s#]+)\)", t) if not re.match(r"[a-z]+:|<", l)]
+        targets = []
+        for path, anchor in re.findall(r"\]\((?![a-z]+:|<)([^)\s#]*)(?:#([^)\s]*))?\)", t):
+            target = f.parent / path if path else f
+            targets.append(target)
+            if anchor and target.is_file() and anchor not in anchors_in(target.read_text()):
+                errors.append(f"{rel}: links to #{anchor}, no heading of {os.path.relpath(target, root)}")
         run = [f.parent / l for l in re.findall(r"(?:\$\{CLAUDE_SKILL_DIR\}|<this skill's base directory>)/([\w./-]+\w)", t)]
         run += [root / l for l in re.findall(r"\$\{CLAUDE_PLUGIN_ROOT\}/([\w./-]+\w)", t)]
         targets += run
@@ -123,14 +148,15 @@ def check_skills():
                 errors.append(f"{rel}: links to missing {os.path.relpath(target, root)}")
             elif target in run and target.suffix != ".md" and not os.access(target, os.X_OK):
                 errors.append(f"{rel}: runs {os.path.relpath(target, root)}, which isn't executable")
-            linked.add(target.resolve())
+            if target != f:  # one to a heading of its own makes nobody load it
+                linked.add(target.resolve())
         if "docs/specs" in t:  # repos keep specs elsewhere too: docs/superpowers/specs, openspec/specs…
             errors.append(f"{rel}: names docs/specs: find a repo's spec folders with wbc repo specs")
         if m := re.search(r"(?:as|per) the `[\w-]+` skill \w+", t):
             errors.append(f"{rel}: '{m.group(0)}' points at a skill that may not be loaded: invoke that skill, or inline the rule")
         fm = re.match(r"---\n(.*?)\n---\n", t, re.S)
         if fm:
-            n = len((re.search(r"^description: (.*)$", fm.group(1), re.M) or [""])[0].split()) - 1
+            n = description_words(fm.group(1))
             if not re.search(r"^disable-model-invocation: true$", fm.group(1), re.M):
                 descs += n
             if n > DESC_MAX:

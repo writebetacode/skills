@@ -4,7 +4,7 @@ import { tool } from "./tool.ts";
 // The door `daily` reads the hosts through. It has no way to send anything: each call names its method, GET, or asks a
 // GraphQL question with no mutation in it.
 
-export type Reader = {
+type Reader = {
   /** What's at a route of a host's web service, every page of it unless told `once`. */
   get<T>(route: string, pages?: "all" | "once"): T;
 };

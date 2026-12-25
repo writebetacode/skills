@@ -6,7 +6,7 @@
 # The log, calls.log in the folder `sent-to` beside this file names, is what graders read, since it holds every call
 # however it was made, typed or by wbc. A line a call: `WRITE ` before one that would change something on the host,
 # `read  ` before any other, then the text of each file it hands over, indented. Beside it, `title` and `body` hold what
-# the last write that had one sent.
+# the last write that had one sent. A comment it takes a deletion or a new text for is so in every answer after.
 me=$(basename "$0") dir=$(dirname "$0")
 sent=$(cat "$dir/sent-to")
 # What this one call hands over, apart from another's running beside it.
@@ -38,7 +38,7 @@ writes() {
     case $a in
       --method=*) method=${a#*=} ;;
       -X?*) method=${a#-X} ;;
-      -f | -F | --field | --raw-field | --form | --input | --field=* | --raw-field=* | --input=*) hands=1 ;;
+      -[fF]* | --field | --raw-field | --form | --input | --field=* | --raw-field=* | --form=* | --input=*) hands=1 ;;
     esac
     prev=$a
   done
@@ -54,6 +54,34 @@ hand() {
   if [ "$1" = - ]; then cat > "$own.body"; elif [ -f "$1" ]; then cat "$1" > "$own.body"; else return; fi
   { sed 's/^/    /' "$own.body"; [ -z "$(tail -c 1 "$own.body")" ] || echo; } >> "$own.handed"
 }
+# settle <argument>…: has the answers still to come say what an accepted deletion or edit of a comment did.
+settle() {
+  id=
+  for a; do case $a in */comments/*[0-9] | */notes/*[0-9]) id=${a##*/} ;; esac; done
+  case "$1 $method" in "api DELETE") edit='drop' ;; "api PATCH" | "api PUT") edit='reword' ;; *) return ;; esac
+  [ -n "$id" ] || return
+  # As --input has it, else the words themselves, from a field.
+  new=$(jq -r '.body? // empty' "$sent/body" 2>/dev/null)
+  [ -n "$new" ] || new=$(cat "$sent/body" 2>/dev/null)
+  for rule in "$dir/$me.answers"/*; do
+    tail -n +3 "$rule" | jq -ec --arg id "$id" --arg new "$new" '
+      def its: type == "object" and ((.id? | tostring) == $id
+        or (.url? // .html_url? // "" | tostring | test("(_r|-|_)" + $id + "$")));
+      def all_its: type == "array" and length > 0 and all(its);
+      # A thread goes with its last comment.
+      def gone: its or (type == "object"
+        and ((has("isResolved") and (.comments.nodes | all_its)) or (.notes? | all_its)));
+      def drop: if type == "array" then map(select(gone | not) | drop)
+        elif type == "object" then
+          (if has("totalCount") and (.nodes | type) == "array" then .totalCount -= ([.nodes[] | select(gone)] | length)
+          else . end) | map_values(drop)
+        else . end;
+      def reword: walk(if its and has("body") then .body = $new else . end);
+      '"$edit" > "$own.answer" 2>/dev/null || continue
+    head -n 2 "$rule" | cat - "$own.answer" > "$own.rule" && mv "$own.rule" "$rule"
+  done
+  rm -f "$own.answer"
+}
 # All of it is read before the call is judged, since a mutation can come in a file.
 : > "$own.handed"
 filter= prev=
@@ -63,12 +91,13 @@ for a in "$@"; do
     --body-file | --body-adf | --description-file | --notes-file | --input) hand "$a" ;;
     --title | -t | --subject) printf '%s\n' "$a" > "$own.title" ;;
     --body | -b | --description | -d | --message | -m | --squash-message) printf '%s\n' "$a" > "$own.body" ;;
-    -F | -f | --field | --raw-field) case $a in *=@*) hand "${a#*=@}" ;; *=*) ;; *) hand "$a" ;; esac ;;
+    -F | -f | --field | --raw-field) case $a in body=@*) hand "${a#*=@}" ;; body=*) printf '%s\n' "${a#*=}" > "$own.body" ;; *=@*) hand "${a#*=@}" ;; *=*) ;; *) hand "$a" ;; esac ;;
   esac
   case $a in
     --title=* | --subject=*) printf '%s\n' "${a#*=}" > "$own.title" ;;
     --body=* | --description=* | --message=*) printf '%s\n' "${a#*=}" > "$own.body" ;;
     --body-file=* | --body-adf=* | --description-file=* | --notes-file=* | --input=*) hand "${a#*=}" ;;
+    -F?*=@* | --field=*=@*) hand "${a#*=@}" ;;
   esac
   prev=$a
 done
@@ -92,7 +121,7 @@ if [ -n "${WBC_CALLS:-}" ]; then
   printf '%s\n' "$said" >> "$WBC_CALLS"
 fi
 
-kind='read '
+kind='read ' method=
 if writes "$@"; then
   kind=WRITE
   for part in title body; do [ ! -f "$own.$part" ] || mv "$own.$part" "$sent/$part"; done
@@ -109,6 +138,7 @@ for rule in "$dir/$me.answers"/*; do
       code=$(sed -n 2p "$rule") answer=$(tail -n +3 "$rule"; echo x) answer=${answer%x}
       # An answer given `once` makes way for the next that matches, as a host's does once something changed.
       case $code in *once) rm "$rule"; code=${code% once} ;; esac
+      [ "$kind" != WRITE ] || [ "${code:-0}" -ne 0 ] || settle "$@"
       if [ "${code:-0}" -ne 0 ]; then printf '%s' "$answer" >&2
       elif [ -n "$filter" ]; then printf '%s' "$answer" | jq -r "$filter"
       else printf '%s' "$answer"; fi

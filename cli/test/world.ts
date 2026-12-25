@@ -128,6 +128,8 @@ exit $bad
   // What any login shell has and what the tools running set: nothing of the shell the tests run in.
   const env = {
     ...{ HOME: home, PATH: `${tools}:${process.env.PATH}`, TMPDIR: TEMP },
+    // One cache for every made-up home, or each would start wbc cold.
+    XDG_CACHE_HOME: join(TEMP, "wbc-tests-cache"),
     ...Object.assign({}, ...(options.running ?? ["claude"]).map((tool) => SET[tool])),
     // Where the repo's check has each call to a host's tool kept.
     ...(process.env.WBC_CALLS ? { WBC_CALLS: process.env.WBC_CALLS } : {}),
