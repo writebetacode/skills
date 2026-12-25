@@ -261,17 +261,30 @@ test("pruning keeps a squash-merged branch whose work was taken out after its fi
   assert.equal(prunedAfter(total(1), total(5), rename, set(total(9), "store.py")), "deleted feat/a");
 });
 
+test("pruning keeps a squash-merged branch whose work was put back as it was, or taken out once changed", () => {
+  const two = "a = 1\none = 1\ntwo = 2\n";
+  const cases: [string, string, string, ...string[]][] = [
+    ["one edit of two put back", "a = 1\nb = 1\n", "a = 2\nb = 2\n", "a = 2\nb = 2\nd = 4\n", "a = 1\nb = 2\nd = 4\n"],
+    ["changed, then taken out", "a = 1\n", two, "a = 1\none = 7\ntwo = 8\nthree = 3\n", "a = 1\nthree = 3\n"],
+    ["changed, then put back", "p = 1\n", "p = 5\n", "p = 7\nt = 1\n", "p = 1\nt = 1\n"],
+    ["a line it dropped is back", "a = 1\nb = 1\nc = 1\n", "a = 1\nc = 1\n", "a = 1\nc = 2\n", "a = 1\nb = 1\nc = 2\n"],
+    ["not in English", "начало\n", "начало\nпервая\nвторая\n", "начало\nпервая\nвторая\nтретья\n", "начало\nтретья\n"],
+  ];
+  for (const [what, from, to, ...since] of cases)
+    assert.equal(prunedAfter(from, to, ...since.map((text) => set(text))), KEPT, what);
+  // The same line, new in another file, isn't this one moved.
+  const swap = (w: World) => (host: string) => {
+    w.write("other.py", "def f():\n  return x\n", host);
+    edit(w, "shop.py", "a = 1\nthree = 3\n")(host);
+  };
+  assert.equal(prunedAfter("a = 1\n", "a = 1\nreturn x\n", set("a = 1\nreturn x\nthree = 3\n"), swap), KEPT);
+});
+
 test("pruning deletes a squash-merged branch whose lines were changed or moved since, not taken out", () => {
-  // A line it dropped turns up again in someone's new code, which puts none of its work back.
-  assert.equal(
-    prunedAfter(
-      "load(\n  tree,\n)\na = 1\n",
-      "load(tree)\na = 2\n",
-      set("load(tree)\na = 3\n"),
-      set("load(tree)\na = 4\nsave(\n  tree,\n)\n"),
-    ),
-    "deleted feat/a",
-  );
+  // A line it dropped turns up again in someone's new code further down, which puts none of its work back.
+  const loads = (a: number, more = "") => `load(tree)\na = ${a}\nb = 1\n${more}`;
+  const from = "load(\n  tree,\n)\na = 1\nb = 1\n";
+  assert.equal(prunedAfter(from, loads(2), set(loads(3)), set(loads(4, "save(\n  tree,\n)\n"))), "deleted feat/a");
   const two = "a = 1\none = 1\ntwo = 2\n";
   assert.equal(
     prunedAfter("a = 1\n", two, set(`${two}three = 3\n`), set("a = 1\none = 7\ntwo = 8\nthree = 3\n")),
@@ -451,6 +464,15 @@ test("rebasing drops merged work its base has changed since, rather than stoppin
     "feat: Add 1 to b.py",
   ]);
   assert.equal(w.read(join(w.repo, "a.py")), "one = 1\ntwo = 3\n");
+});
+
+test("rebasing drops merged work whose lines were folded into fewer since", () => {
+  const w = world();
+  work(w, "feat/a", "a.py");
+  work(w, "feat/b", "b.py", "feat/a");
+  land(w, "feat/a", "--squash");
+  later(w, "feat/a", edit(w, "a.py", "both = (1, 2)\n"));
+  assert.match(branch(w, ["rebase", "main"]), /^rebased onto origin\/main, dropping \w+ and older: main already has/);
 });
 
 test("a rebase that stops on a conflict stays in progress and says how to go on", () => {

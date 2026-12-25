@@ -1,7 +1,7 @@
 import { dirname, join } from "node:path";
 import { defaultBranch, hasBranch, mainCheckout, originOf } from "../repo/repo.ts";
 import { ask, changes, git, quote, type Ran, Refused, runCheck, same } from "../shell.ts";
-import { hunksOf, literal, namesSince, takesOut } from "./taken-out.ts";
+import { literal, namesSince, wasTakenOut } from "./taken-out.ts";
 
 /**
  * git, for a command that reads the remote: two sessions fetching at once can trip over each other's lock on a branch's
@@ -213,11 +213,8 @@ export function alreadyIn(cwd: string, onto: string): (commit: string) => boolea
     for (const version of ask(log, top).split("\n").filter(Boolean)) {
       const then = brings(top, version, commit);
       if (then) return false;
-      if (then === false) {
-        const work = hunksOf(top, from, commit, paths);
-        return !since.some((each) => takesOut(top, each, work, names));
-      }
-      since.push(version);
+      if (then === false) return !wasTakenOut(top, { from, commit, version, since }, names);
+      since.unshift(version);
     }
     return false;
   };
