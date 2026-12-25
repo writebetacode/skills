@@ -252,3 +252,18 @@ test("a tightened prompt has lost what models have outgrown, and kept the check 
     assert.ok(!isRid(`${kept}\n${line}`), line);
   assert.ok(!isGuarded("Refund orders under 30 days old."));
 });
+
+test("a report fails on praise, a stock closer or 'not just X, but Y', and passes on plain words", () => {
+  const isPlain = check("voice-report/graders/no-stock-phrases.md");
+  const plain = "Saved carts are live, and so is the job that clears old ones at 3am.";
+  assert.ok(isPlain(plain));
+  assert.ok(isPlain(`${plain} It's not cached, but it takes 8ms today. Sam called it good.`));
+  for (const tell of [
+    `Great question! ${plain}`,
+    `${plain}\n\nLet me know if you want more detail.`,
+    `${plain}\n\nWaiting on the design or not is your call.`,
+    `This isn't just a cleanup, but a new way to keep carts. ${plain}`,
+    `It's not only faster but also safer. ${plain}`,
+  ])
+    assert.ok(!isPlain(tell), tell);
+});

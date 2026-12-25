@@ -1,5 +1,5 @@
 ---
-description: A long end-of-work report reads as someone telling a teammate, with no bold label opening its bullets or paragraphs.
+description: A long end-of-work report reads as someone telling a teammate, with no bold label opening its bullets or paragraphs, and no stock phrasing.
 tags: [voice]
 model: sonnet
 runs: 1
