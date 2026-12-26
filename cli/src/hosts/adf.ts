@@ -6,7 +6,10 @@ type Mark = { type: string; attrs?: { href?: string } };
 export type Node = { type: string; text?: string; attrs?: Record<string, unknown>; marks?: Mark[]; content?: Node[] };
 export type Doc = Node & { type: "doc"; version: 1; content: Node[] };
 
-const FENCE = /^\s*```\s*(\S*)/;
+/** What opens a block of code: its mark, then its language. */
+const FENCE = /^\s*(`{3,}(?!.*`)|~{3,})\s*(\S*)/;
+/** What closes one: the same mark, at least as long, alone on its line. */
+const isClosed = (line: string, mark: string) => /^\s*(`{3,}|~{3,})\s*$/.exec(line)?.[1]?.startsWith(mark) === true;
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*$/;
 const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 const ITEM = /^(\s*)(?:[-*+]|(\d+)[.)])\s+(.*)$/;
@@ -31,10 +34,10 @@ function blocks(lines: string[]): Node[] {
       return lines.slice(from, i);
     };
     const [, hashes, title = ""] = HEADING.exec(line) ?? [];
-    const [, language] = FENCE.exec(line) ?? [];
+    const [, mark, language] = FENCE.exec(line) ?? [];
     if (!line.trim()) i++;
-    else if (language !== undefined) {
-      const text = take((each) => !FENCE.test(each)).slice(1);
+    else if (mark) {
+      const text = take((each) => !isClosed(each, mark)).slice(1);
       i++;
       const code = text.join("\n");
       made.push({
@@ -53,10 +56,28 @@ function blocks(lines: string[]): Node[] {
       if (inside.length) made.push({ type: "blockquote", content: inside.flatMap(plainBlock) });
     } else if (ITEM.test(line)) {
       const isIn = (each: string) => /^\s+\S/.test(each);
-      made.push(...lists(take((each, next) => ITEM.test(each) || isIn(each) || (!each.trim() && isIn(next)))));
+      const isCode = codeIn();
+      isCode(line);
+      const goesOn = (each: string, next: string) => {
+        // Any number of blank lines, in code.
+        const inCode = isCode(each);
+        return ITEM.test(each) || isIn(each) || (!each.trim() && (inCode || isIn(next)));
+      };
+      made.push(...lists(take(goesOn)));
     } else made.push(paragraph(take((each) => isText(each)).join("\n")));
   }
   return made;
+}
+
+/** Says of each line of a list, given in turn, whether a block of code in it is open there. */
+function codeIn(): (line: string) => boolean {
+  let open: string | undefined;
+  return (line) => {
+    const was = open;
+    if (!was) open = FENCE.exec(ITEM.exec(line)?.[3] ?? line)?.[1];
+    else if (isClosed(line, was)) open = undefined;
+    return was !== undefined;
+  };
 }
 
 const isText = (line: string) =>
@@ -80,12 +101,13 @@ function lists(lines: string[]): Node[] {
     while (i < lines.length && setIn(lines[i]) > indent) i++;
     const deeper = Math.min(...lines.slice(from, i).map(setIn));
     const inside = lines.slice(from, i).map((line) => line.slice(deeper));
-    // Its text goes on until a blank line, or another block.
+    // It may open with code. Else its text goes on until a blank line, or another block.
+    if (FENCE.test(text)) inside.unshift(text);
     const end = inside.findIndex((line) => !isText(line));
     const more = inside.splice(0, end < 0 ? inside.length : end);
     const nested = blocks(inside).flatMap(plainBlock);
     // A box to tick shows as bare brackets there.
-    const own = paragraph([text.replace(/^\[ \]\s+/, ""), ...more].join("\n"));
+    const own = FENCE.test(text) ? [] : [paragraph([text.replace(/^\[ \]\s+/, ""), ...more].join("\n"))];
     const type = number === undefined ? "bulletList" : "orderedList";
     const last = made.at(-1);
     const list: Node = last?.type === type ? last : { type, content: [] };
@@ -93,7 +115,7 @@ function lists(lines: string[]): Node[] {
       if (number !== undefined && number !== "1") list.attrs = { order: Number(number) };
       made.push(list);
     }
-    list.content?.push({ type: "listItem", content: [own, ...nested] });
+    list.content?.push({ type: "listItem", content: [...own, ...nested] });
   }
   return made;
 }
@@ -177,8 +199,13 @@ function shown(node: Node): string {
         .join("\n");
     case "taskList":
       return content.map((item) => `- [${attr(item, "state") === "DONE" ? "x" : " "}] ${shown(item)}`).join("\n");
-    case "codeBlock":
-      return `\`\`\`${attr(node, "language")}\n${inside()}\n\`\`\``;
+    case "codeBlock": {
+      // Longer than any line of its own that would close it.
+      const text = inside();
+      const marks = [...text.matchAll(/^\s*(`{3,})/gm)].map(([, mark = ""]) => mark.length + 1);
+      const fence = "`".repeat(Math.max(3, ...marks));
+      return `${fence}${attr(node, "language")}\n${text}\n${fence}`;
+    }
     case "blockquote":
       return under().replaceAll(/^/gm, "> ");
     case "rule":

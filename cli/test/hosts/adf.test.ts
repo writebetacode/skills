@@ -57,6 +57,54 @@ test("what it makes is what Jira takes: no empty text, no list with no item, cod
   assert.deepEqual(toAdf("**`x`**").content[0]?.content, [{ type: "text", text: "x", marks: [{ type: "code" }] }]);
 });
 
+const code = (text: string, language?: string): Node => ({
+  type: "codeBlock",
+  ...(language ? { attrs: { language } } : {}),
+  content: [{ type: "text", text }],
+});
+
+test("a block of code stays one, whichever marks fence it", () => {
+  for (const [markdown, ...blocks] of [
+    ["```sh\nls\n```", code("ls", "sh")],
+    ["````md\n```sh\nls\n```\n````", code("```sh\nls\n```", "md")],
+    ["~~~\n# Total\n```\n~~~", code("# Total\n```")],
+    ["~~~~ js\na\n~~~\n~~~~~", code("a\n~~~", "js")],
+    ["```\na\n``` b\nc\n```", code("a\n``` b\nc")],
+    ["```\nnever closed\n\n~~~", code("never closed\n\n~~~")],
+    ["Run it:\n~~~\nls\n~~~\nThen", toAdf("Run it:").content[0], code("ls"), toAdf("Then").content[0]],
+  ] as [string, ...Node[]][])
+    assert.deepEqual(toAdf(markdown).content, blocks, markdown);
+  // Code in a line opens none.
+  assert.deepEqual(
+    toAdf("```ls``` lists\nthem").content.map(({ type }) => type),
+    ["paragraph"],
+  );
+});
+
+test("a block of code comes back from a ticket as it was, whatever lines it holds and wherever it is", () => {
+  const item = (...content: Node[]): Node => ({ type: "bulletList", content: [{ type: "listItem", content }] });
+  const step: Node = { type: "paragraph", content: [{ type: "text", text: "Run it" }] };
+  for (const text of [
+    "ls",
+    "```sh\nls\n```",
+    "  ````\n```",
+    "~~~\nls\n~~~",
+    "one\n\n\n\ntwo",
+    "- a\n\n\n- b\n# c\n> d\n---",
+    "  two = 2\n\n\n    four = 4",
+  ])
+    for (const block of [
+      code(text, "md"),
+      item(step, code(text), step),
+      item(code(text)),
+      item(step, item(step, code(text))),
+      { type: "blockquote", content: [code(text), step] },
+    ]) {
+      const doc: Node = { type: "doc", content: [step, block, step] };
+      assert.deepEqual(beyondMarkdown(doc), [], fromAdf(doc));
+    }
+});
+
 test("a box to tick, which Jira shows as brackets, is a bullet", () => {
   assert.equal(fromAdf(toAdf("- [ ] An empty cart costs nothing")), "- An empty cart costs nothing");
 });
