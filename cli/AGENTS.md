@@ -34,7 +34,7 @@ One folder per job. Only what every job shares sits loose.
 
 ## test
 
-The same folders, each test beside the others for the code it covers. A `.ts` file with no `.test` in its name is a helper: `test/world.ts` makes up a home, repo, plan and vault for any test, `test/hosts/hosts.ts` stands in for `gh` and `glab`, answering from `test/hosts/answers/`. `outside/` tests what isn't in `src`: `bin/wbc`, `scripts/check.py`, the evals' graders, stand-ins and `suite.sh`, the commands the skills name, this repo's own hook and skill script, and this map.
+The same folders, each test beside the others for the code it covers. A `.ts` file with no `.test` in its name is a helper: `test/world.ts` makes up a home, repo, plan and vault for any test, its git set as awkwardly as a user's may be (`AWKWARD`: a setting that once changed an answer goes there), `test/hosts/hosts.ts` stands in for `gh` and `glab`, answering from `test/hosts/answers/`. `outside/` tests what isn't in `src`: `bin/wbc`, `scripts/check.py`, the evals' graders, stand-ins and `suite.sh`, the commands the skills name, this repo's own hook and skill script, and this map.
 
 From `cli/`: `node --test 'test/pulls/*.test.ts'` runs one folder's, `npm run fix` formats, `npm run types` checks types. All of it: `python3 scripts/check.py --cli` from the repo's root.
 

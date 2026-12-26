@@ -29,6 +29,8 @@ const QUIET = {
   GLAB_CHECK_UPDATE: "false",
   NO_PROMPT: "1",
   NO_COLOR: "1",
+  // gh colors its JSON for this one, whatever NO_COLOR says.
+  CLICOLOR_FORCE: "0",
 };
 
 const NO_NETWORK = /dial tcp|no such host|error connecting|timeout|timed out|x509|certificate|can't reach the host/i;

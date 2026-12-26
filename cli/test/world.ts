@@ -62,6 +62,27 @@ export const cart = (more: Partial<PrSpec> = {}): PrSpec => ({
   ...more,
 });
 
+/**
+ * git settings a user may have that change what it prints or does, each with git's own way after it. Every made-up home
+ * has them, so a command that trips over one fails here and not first in someone's work.
+ */
+export const AWKWARD: Record<string, [theirs: string, plain: string]> = {
+  "color.ui": ["always", "never"],
+  "color.diff": ["always", "never"],
+  "color.grep": ["always", "never"],
+  "column.ui": ["always", "never"],
+  "column.tag": ["always", "never"],
+  "diff.context": ["0", "3"],
+  "diff.mnemonicPrefix": ["true", "false"],
+  "diff.noprefix": ["true", "false"],
+  "grep.column": ["true", "false"],
+  "log.decorate": ["short", "false"],
+  "log.showSignature": ["true", "false"],
+  "rebase.updateRefs": ["true", "false"],
+  "status.showUntrackedFiles": ["no", "normal"],
+};
+const PLAINLY = Object.entries(AWKWARD).flatMap(([name, [, plain]]) => ["-c", `${name}=${plain}`]);
+
 let made = "";
 /** The repo every world starts from, made once and copied, since git is most of a test's time. */
 function template(): string {
@@ -106,9 +127,13 @@ export function world(options: { origin?: boolean; vault?: boolean; running?: Ru
   for (const dir of [join(home, ".claude"), vault, repo, dirname(bin)]) mkdirSync(dir, { recursive: true });
   symlinkSync(join(root, "bin/wbc"), bin);
   if (options.vault !== false) writeFileSync(join(home, ".claude/CLAUDE.md"), "## Vault\n- Knowledge: ~/my vault\n");
+  const theirs = Object.entries(AWKWARD).map(([name, [value]]) => {
+    const [section, key] = name.split(".");
+    return `[${section}]\n\t${key} = ${value}\n`;
+  });
   writeFileSync(
     join(home, ".gitconfig"),
-    "[user]\n\tname = Eval User\n\temail = eval@example.com\n[init]\n\tdefaultBranch = main\n[maintenance]\n\tauto = false\n",
+    `[user]\n\tname = Eval User\n\temail = eval@example.com\n[init]\n\tdefaultBranch = main\n[maintenance]\n\tauto = false\n${theirs.join("")}`,
   );
   // markdownlint comes through npx, from the network: a stand-in takes out each FIXABLE, reports each line saying BAD,
   // and keeps the folder it ran in with the names it was given.
@@ -131,6 +156,8 @@ exit $bad
     // One cache for every made-up home, or each would start wbc cold.
     XDG_CACHE_HOME: join(TEMP, "wbc-tests-cache"),
     ...Object.assign({}, ...(options.running ?? ["claude"]).map((tool) => SET[tool])),
+    // As awkward as the git settings: gh colors even its JSON for it.
+    CLICOLOR_FORCE: "1",
     // Where the repo's check has each call to a host's tool kept.
     ...(process.env.WBC_CALLS ? { WBC_CALLS: process.env.WBC_CALLS } : {}),
   };
@@ -139,8 +166,9 @@ exit $bad
     const { status, stdout, stderr } = spawnSync("sh", ["-c", command], { cwd, env, encoding: "utf8" });
     return { status, stdout, stderr };
   };
+  /** A test's own git, which none of the awkward settings reach. */
   const git = (args: string[], cwd = repo) => {
-    const { status, stdout, stderr } = spawnSync("git", args, { cwd, env, encoding: "utf8" });
+    const { status, stdout, stderr } = spawnSync("git", [...PLAINLY, ...args], { cwd, env, encoding: "utf8" });
     if (status) throw new Error(`git ${args.join(" ")}: ${stderr}`);
     return stdout.trimEnd();
   };

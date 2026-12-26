@@ -242,3 +242,11 @@ test("a session that went on past midnight in a temp folder is shown", () => {
   w.claude("overnight", [w.typed("2026-11-02", "start"), w.typed("2026-11-03", "go on", temp)]);
   assert.match(w.said("sessions", "2026-11-03"), /> go on/);
 });
+
+test("your commits are yours in a repo that lists you under another address", () => {
+  const w = working();
+  w.claude("one", [w.typed(DAY, "save carts")]);
+  writeFileSync(join(w.repo, ".mailmap"), "Eval User <eval@work.example> <eval@example.com>\n");
+  w.commit(DAY, "feat: Save a cart");
+  assert.match(w.said("sessions", DAY), /^\w+ feat: Save a cart$/m);
+});

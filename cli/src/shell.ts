@@ -53,8 +53,16 @@ function spawn(what: string, args: string[], cwd: string, input?: string, env?: 
   return { code: status ?? 1, out: stdout, err: signal ? `${stderr}\nstopped by ${signal}` : stderr };
 }
 
-/** Settings of the user's own that would change what git prints, or have a rebase move other branches. */
-const PLAIN = ["color.ui=false", "color.diff=false", "log.showSignature=false", "rebase.updateRefs=false"];
+/**
+ * Settings of the user's own that would change what git prints or takes for clean, or have a rebase move other branches.
+ * The tests' git has each the other way.
+ */
+const PLAIN = [
+  ...["color.ui=false", "color.diff=false", "color.grep=false", "column.ui=never"],
+  ...["diff.context=3", "diff.mnemonicPrefix=false", "diff.noprefix=false", "grep.column=false"],
+  ...["log.decorate=false", "log.mailmap=false", "log.showSignature=false"],
+  ...["rebase.updateRefs=false", "status.showUntrackedFiles=normal"],
+];
 /** git, in English, and never taking the lock a mere look would take to refresh its index. */
 export const git = (args: string[], cwd: string): Ran =>
   run("git", ["--no-optional-locks", ...PLAIN.flatMap((each) => ["-c", each]), ...args], cwd, undefined, {
