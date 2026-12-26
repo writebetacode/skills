@@ -107,7 +107,9 @@ const isFree = (note: string, hubs: string): boolean =>
 
 const RECORDS = { plan: "plans", research: "research", reviews: "reviews" } as const;
 export type Records = keyof typeof RECORDS;
-export const isRecords = (area: string): area is Records => Object.hasOwn(RECORDS, area);
+/** The area a name is of, its own or its folder's. */
+export const recordsNamed = (given: string): Records | undefined =>
+  (Object.keys(RECORDS) as Records[]).find((area) => area === given || RECORDS[area] === given);
 
 /**
  * What a repo's reviews go by: its name, its owner's before it when another repo's hub has that name. Those it had under

@@ -66,7 +66,8 @@ export function withListed(lines: string[], name: string, value: string): string
   const { values = [], at = 0, end = 0 } = propertiesIn(lines).find((each) => each.name === name) ?? {};
   if (values.includes(value)) return lines;
   // One with a line per item gets its own, the others left as they are, an item's second line and a comment included.
-  const [, mark] = (/:\s*$/.test(lines[at] ?? "") && /^([ \t]*- )/.exec(lines[at + 1] ?? "")) || [];
+  const [, mark] =
+    (/:\s*(?:#.*)?$/.test(lines[at] ?? "") && /^([ \t]*- )/m.exec(lines.slice(at + 1, end).join("\n"))) || [];
   if (mark) return [...lines.slice(0, end), mark + quoted(value), ...lines.slice(end)];
   return putProperty(lines, name, [...new Set([...values, value])], true);
 }
@@ -79,7 +80,8 @@ function putProperty(lines: string[], name: string, values: string[], isList: bo
       ? [`${key}:`, ...values.map((v) => `  - ${quoted(v)}`)]
       : [`${key}: ${quoted(values[0] ?? "")}`];
   const close = frontEnd(lines);
-  const { at: start, end } = propertiesIn(lines).find((each) => each.name === name) ?? { at: close, end: close };
+  const { at: start = close, end = close, comment = "" } = propertiesIn(lines).find((each) => each.name === name) ?? {};
+  entry[0] += comment;
   if (!close) return ["---", ...entry, "---", ...(lines.length ? ["", ...lines] : [])];
   return [...lines.slice(0, start), ...entry, ...lines.slice(end)];
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { parseNote } from "../../src/vault/text.ts";
 import { errors } from "../world.ts";
 import { today, vaultWorld } from "./vault.ts";
 
@@ -34,6 +35,76 @@ test("pushing adds a value to a list once", () => {
   const w = changing("type: topic\ntags: [a]\n");
   for (const tag of ["b", "a", "b"]) w.vault(["push", "till", "tags", tag]);
   assert.equal(w.till(), hub("type: topic\ntags:\n  - a\n  - b\n", "One.\n"));
+});
+
+test("a comment after a property is no part of it, and stays when it's changed", () => {
+  const own = `status: open # till Friday
+aliases: [Cash, "Desk # 1"]  # two
+tags: # mine
+  - a # first
+  - "b # c" # second
+  - d
+seen:
+  # Dana's
+  - e
+type: topic
+`;
+  const w = changing(own);
+  assert.deepEqual(parseNote(w.till()).properties, {
+    ...{ status: ["open"], aliases: ["Cash", "Desk # 1"], tags: ["a", "b # c", "d"], seen: ["e"], type: ["topic"] },
+  });
+  w.vault(["set", "till", "status", "done"]);
+  for (const name of ["aliases", "tags", "seen"]) w.vault(["push", "till", name, "new"]);
+  assert.equal(
+    w.till(),
+    hub(
+      `status: done # till Friday
+aliases:  # two
+  - Cash
+  - "Desk # 1"
+  - new
+tags: # mine
+  - a # first
+  - "b # c" # second
+  - d
+  - new
+seen:
+  # Dana's
+  - e
+  - new
+type: topic
+`,
+      "One.\n",
+    ),
+  );
+  w.vault(["set", "till", "tags", "f"]);
+  assert.match(w.till(), /^tags: # mine\n {2}- f\nseen:$/m);
+});
+
+test("a mark that starts no comment is part of a property", () => {
+  const values = {
+    gist: "C# notes",
+    about: "[[shop#Now]]",
+    title: '"Desk # 1" # one',
+    name: "'It''s # 1' # one",
+    said: "Dana's # till Friday",
+    more: '"never closed # here',
+    link: "https://e.co/#top",
+    list: "[a#b, 'c # d', # one",
+  };
+  const note = `---\n${Object.entries(values)
+    .map(([name, value]) => `${name}: ${value}\n`)
+    .join("")}  e]\n---\n`;
+  assert.deepEqual(parseNote(note).properties, {
+    gist: ["C# notes"],
+    about: ["[[shop#Now]]"],
+    title: ["Desk # 1"],
+    name: ["It''s # 1"],
+    said: ["Dana's"],
+    more: ['"never closed # here'],
+    link: ["https://e.co/#top"],
+    list: ["a#b", "c # d", "e"],
+  });
 });
 
 test("a line goes at the end of its heading's section, or under a new heading above the user's own", () => {

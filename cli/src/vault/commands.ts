@@ -4,7 +4,7 @@ import { isFolder, Refused } from "../shell.ts";
 import { type Command, command, flag, many, text, UsageError } from "../usage.ts";
 import { checkNote, checkVault } from "./check.ts";
 import { findNotes } from "./find.ts";
-import { isRecords, recordsFolder, repoHub, reviewsName } from "./hub.ts";
+import { recordsFolder, recordsNamed, repoHub, reviewsName } from "./hub.ts";
 import { joinHubs } from "./join.ts";
 import { keep } from "./keep.ts";
 import { longSaid, plansIn } from "./long.ts";
@@ -164,8 +164,9 @@ export const VAULT: Record<string, Command> = {
     options: { write: flag },
     least: 1,
     most: 2,
-    run: ({ cwd }, { words: [area = "", repo], flags: { write } }) => {
-      if (!isRecords(area)) throw new UsageError(`no records called ${area}`);
+    run: ({ cwd }, { words: [given = "", repo], flags: { write } }) => {
+      const area = recordsNamed(given);
+      if (!area) throw new UsageError(`no records called ${given}`);
       return recordsFolder(cwd, area, write, repo);
     },
   }),
