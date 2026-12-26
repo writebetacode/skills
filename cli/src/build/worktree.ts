@@ -4,7 +4,7 @@ import { branchStart, forgetGone, startOf, switched, wayBack, worktrees } from "
 import { copyAsIs } from "../branches/copy.ts";
 import { isPlanFolder, keepRecord, PLAN_FOLDER, recordOf } from "../branches/made.ts";
 import { hasBranch, mainCheckout } from "../repo/repo.ts";
-import { ask, type Caller, git, Refused, run, runCheck, same } from "../shell.ts";
+import { ask, type Caller, checkoutTop, git, Refused, run, runCheck, same } from "../shell.ts";
 import { activePlans, isWritten, type Plan, type Pr, readPlan, type Work, workOf } from "./plan.ts";
 import { cutAt } from "./spec-commits.ts";
 import { checkOut } from "./steps.ts";
@@ -19,12 +19,6 @@ export function repoOf(work: Work): string {
   if (!main) throw new Refused(`the PR's repo isn't at ${work.repo}`);
   return main;
 }
-
-/** The checkout a folder is in. */
-export const topOf = (cwd: string): string | undefined => {
-  const { code, out } = git(["rev-parse", "--show-toplevel"], cwd);
-  return code ? undefined : out.trimEnd();
-};
 
 /** A repo's worktrees that are there: git goes on listing one deleted by hand. */
 const standing = (main: string) => worktrees(main).filter(({ path }) => existsSync(path));
@@ -55,7 +49,7 @@ function plansBranches(main: string, but?: Plan): string[] {
  */
 function freeCheckout(cwd: string, plan: Plan, work: Work, fresh?: string): string | undefined {
   const main = repoOf(work);
-  const top = topOf(cwd);
+  const top = checkoutTop(cwd);
   const [, ...linked] = standing(main);
   const here = linked.find(({ path }) => top !== undefined && same(path, top));
   if (!here || isPlanFolder(main, here.path)) return undefined;
@@ -72,7 +66,7 @@ function freeCheckout(cwd: string, plan: Plan, work: Work, fresh?: string): stri
 export const startsFrom = (cwd: string, plan: Plan, work: Work): string =>
   freeCheckout(cwd, plan, work) ?? repoOf(work);
 
-export type Checkout = {
+type Checkout = {
   top: string;
   /** Takes back a checkout, or a branch, made just now. */
   undo: () => void;

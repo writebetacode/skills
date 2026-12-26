@@ -24,7 +24,7 @@ Your own words still name them. You ask for a Jira ticket or a GitLab merge requ
 
 `wbc` calls `gh`, `glab` and `acli`, and doesn't use the hosts' own code libraries. Those tools already hold your logins, work accounts included, while a library needs a token that something would have to fetch, keep and renew. Only GitHub's library is official as well: the ones for GitLab and Jira are kept by volunteers, and any of them would be a package to install with a plugin that needs none. Where a tool's own commands fall short, its plain call to the host's web service does what a library would, with the login already there.
 
-A tool that isn't logged in, or isn't installed, is said as that, with the command that fixes it, since each tool words it differently and a model once took one for the network being down.
+A tool that isn't logged in, or isn't installed, is said as that, with the command that fixes it, since each tool words it differently and a model once took one for the network being down. What a tool answers is read the same whatever you've set for it or your shell: a setting that forces colors once broke every read from GitHub.
 
 ## What it holds to
 

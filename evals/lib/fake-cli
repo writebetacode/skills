@@ -1,8 +1,8 @@
 #!/bin/sh
 # Stands in for gh, glab, acli or a chat command, in an eval case (home.sh's eval_fake) and in wbc's tests, named by how
 # it's called. It logs the call, then prints the first canned answer (eval_answer) whose glob matches the arguments,
-# through `jq -r` when they hold --jq or -q. No answer → fails as a CLI with no network would, naming the call, so a
-# case's trace shows what a skill tried.
+# through `jq -r` when they hold --jq or -q; as gh, in color where CLICOLOR_FORCE says so, as gh does with JSON. No answer
+# → fails as a CLI with no network would, naming the call, so a case's trace shows what a skill tried.
 # The log, calls.log in the folder `sent-to` beside this file names, is what graders read, since it holds every call
 # however it was made, typed or by wbc. A line a call: `WRITE ` before one that would change something on the host,
 # `read  ` before any other, then the text of each file it hands over, indented. Beside it, `title` and `body` hold what
@@ -141,7 +141,11 @@ for rule in "$dir/$me.answers"/*; do
       [ "$kind" != WRITE ] || [ "${code:-0}" -ne 0 ] || settle "$@"
       if [ "${code:-0}" -ne 0 ]; then printf '%s' "$answer" >&2
       elif [ -n "$filter" ]; then printf '%s' "$answer" | jq -r "$filter"
-      else printf '%s' "$answer"; fi
+      else
+        dye='' plain=''
+        case $me${CLICOLOR_FORCE:-0} in gh0) ;; gh*) case $answer in [[{]*) dye='\033[1;37m' plain='\033[m' ;; esac ;; esac
+        printf "$dye%s$plain" "$answer"
+      fi
       exit "${code:-0}" ;;
   esac
 done

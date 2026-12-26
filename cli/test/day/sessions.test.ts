@@ -242,3 +242,28 @@ test("a session that went on past midnight in a temp folder is shown", () => {
   w.claude("overnight", [w.typed("2026-11-02", "start"), w.typed("2026-11-03", "go on", temp)]);
   assert.match(w.said("sessions", "2026-11-03"), /> go on/);
 });
+
+test("your commits are yours in a repo that lists you under another address", () => {
+  const w = working();
+  w.claude("one", [w.typed(DAY, "save carts")]);
+  writeFileSync(join(w.repo, ".mailmap"), "Eval User <eval@work.example> <eval@example.com>\n");
+  w.commit(DAY, "feat: Save a cart");
+  assert.match(w.said("sessions", DAY), /^\w+ feat: Save a cart$/m);
+});
+
+test("so are those under another address that it lists as yours, and nobody else's", () => {
+  const w = working();
+  w.claude("one", [w.typed(DAY, "save carts")]);
+  writeFileSync(join(w.repo, ".mailmap"), "Eval User <eval@example.com> <12+eval@users.noreply.example>\n");
+  for (const [email, message] of [
+    ["12+eval@users.noreply.example", "feat: Save a cart"],
+    ["12+evil@users.noreply.example", "feat: Save another"],
+  ] as const) {
+    w.git(["config", "user.email", email]);
+    w.commit(DAY, message);
+  }
+  w.git(["config", "--unset", "user.email"]);
+  const said = w.said("sessions", DAY);
+  assert.match(said, /^\w+ feat: Save a cart$/m);
+  assert.doesNotMatch(said, /another/);
+});

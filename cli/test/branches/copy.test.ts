@@ -129,3 +129,12 @@ test("a checkout hook that fails leaves the copy made, and no stray folder", () 
   assert.ok(existsSync(join(stdout.trim(), "shop.py")));
   assert.equal(w.wbc(["copy", "remove", stdout.trim()]).status, 0);
 });
+
+test("a copy carries a change made in the middle of a file", () => {
+  const w = world();
+  w.write("cart.py", "a = 1\nb = 1\nc = 1\nd = 1\ne = 1\n");
+  w.commit("feat: Save a cart");
+  w.write("cart.py", "a = 1\nb = 1\nc = 2\nd = 1\ne = 1\n");
+  const made = copy(w, ["add", "--changes"]);
+  assert.equal(readFileSync(join(made, "cart.py"), "utf8"), w.read(join(w.repo, "cart.py")));
+});

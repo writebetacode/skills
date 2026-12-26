@@ -8,11 +8,13 @@ import {
   askEach,
   type Caller,
   changes,
+  checkoutTop,
   git,
   quote,
   Refused,
   runCheck,
   same,
+  topOf,
   uncommitted,
   writeWhole,
 } from "../shell.ts";
@@ -35,10 +37,9 @@ import {
   repoOf,
   setUp,
   takeCheckout,
-  topOf,
 } from "./worktree.ts";
 
-export type Start = { what: string; checks: string[]; setup: string[]; criteria: string[] };
+type Start = { what: string; checks: string[]; setup: string[]; criteria: string[] };
 
 const BRANCH = /^[a-z]+\/[\w.-]+(?:\/[\w.-]+)*$/;
 
@@ -74,7 +75,7 @@ function startPr(caller: Caller, plan: Plan, pr: Pr, checks: string[], given: st
   const work = workOf(plan, pr);
   const isStarted = pr.state === "building";
   const main = repoOf(work);
-  const from = topOf(caller.cwd);
+  const from = checkoutTop(caller.cwd);
   refuseOld(plan, work);
   const base = baseOf(plan, pr);
   // Its branch was cut when it was planned, if it has specs.
@@ -149,7 +150,7 @@ function startRequest(caller: Caller, branch: string, criteria: string[], checks
   const { cwd } = caller;
   const main = mainCheckout(cwd);
   if (!main) throw new Refused(`not in a repo: ${cwd}`);
-  const top = ask(["rev-parse", "--show-toplevel"], cwd);
+  const top = topOf(cwd);
   clearGone(main);
   const already = requestOn(main, branch);
   // One that's been reviewed is over, so follow-up work on its branch takes its place.

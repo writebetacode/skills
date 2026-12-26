@@ -21,26 +21,53 @@ export function parseNote(text: string): { properties: Properties; body: string[
 
 // A name ends at the first colon with a space or nothing after it, so one can hold a colon of its own.
 const KEY = /^("[^"]*"|'[^']*'|[^\s#-](?:[^:]|:(?=\S))*):(?=\s|$)(.*)$/;
-type Property = { name: string; at: number; end: number; values: string[]; isList: boolean };
+const ITEM = /^[ \t]*- (.*)$/;
+/**
+ * A line's value, and the comment after it with the space before that: from a # after a space, outside quotes, which open
+ * only where a value or an item in brackets starts. One left open runs to the line's end.
+ */
+const VALUE = /^((?:(?:^|[[,])\s*(?:"(?:\\.|[^"\\])*(?:"|$)|'(?:''|[^'])*(?:'|$))|(?!\s+#).)*)(.*)$/;
+const valueIn = (line: string): string => VALUE.exec(line)?.[1] ?? line;
+
+/** `comment`: the one on its own line. `others`: those further down its list. */
+type Property = {
+  name: string;
+  at: number;
+  end: number;
+  values: string[];
+  isList: boolean;
+  comment: string;
+  others: string[];
+};
 
 /** Each property a note has: its name, the lines it takes, and what it holds, a list in brackets or a line each. */
 export function propertiesIn(lines: string[]): Property[] {
   const close = frontEnd(lines);
   const keys = lines.slice(0, close).flatMap((line, at) => {
-    const [, name = "", own = ""] = KEY.exec(line) ?? [];
-    return at && name ? [{ name: unquote(name), at, own }] : [];
+    const [, name = "", rest = ""] = KEY.exec(line) ?? [];
+    const [, own = "", comment = ""] = VALUE.exec(rest) ?? [];
+    return at && name ? [{ name: unquote(name), at, own, comment }] : [];
   });
-  return keys.map(({ name, at, own }, i) => {
+  return keys.map(({ name, at, own, comment }, i) => {
     let end = keys[i + 1]?.at ?? close;
     // A blank line or a comment before the next one isn't this one's.
     while (end > at + 1 && /^\s*(?:#.*)?$/.test(lines[end - 1] ?? "")) end--;
     const inside = lines.slice(at + 1, end);
-    const whole = [own, ...inside].join(" ").trim();
+    const whole = [own, ...inside.map(valueIn)].join(" ").trim();
     const isBracketed = /^\[(?!\[).*\]$/.test(whole);
-    const items = inside.flatMap((line) => /^[ \t]*- (.*)$/.exec(line)?.[1] ?? []);
+    const items = inside.flatMap((line) => ITEM.exec(line)?.[1] ?? []).map(valueIn);
     const values = isBracketed ? itemsIn(whole) : [own, ...items];
-    const isList = isBracketed || (!own.trim() && /^[ \t]*- /.test(inside[0] ?? ""));
-    return { name, at, end, values: values.map(unquote).filter(Boolean), isList };
+    const isList = isBracketed || (!own.trim() && inside.some((line) => ITEM.test(line)));
+    const others = inside.flatMap((line) => VALUE.exec(ITEM.exec(line)?.[1] ?? line)?.[2]?.trim() || []);
+    return {
+      name,
+      at,
+      end,
+      values: values.map(unquote).filter(Boolean),
+      isList,
+      comment,
+      others: isList ? others : [],
+    };
   });
 }
 

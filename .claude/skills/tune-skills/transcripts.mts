@@ -9,6 +9,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { clip } from "../../../cli/src/ai/log.ts";
 import { type Logged, leftOutSaid, sessionsSince } from "../../../cli/src/day/session-log.ts";
+import { timeOf } from "../../../cli/src/day/sessions.ts";
 import { Refused } from "../../../cli/src/shell.ts";
 import { localDay } from "../../../cli/src/vault/check.ts";
 import { recordsFolder } from "../../../cli/src/vault/hub.ts";
@@ -42,9 +43,8 @@ function told({ start, label, log, turns }: Logged): string[] {
     ...(tools.length ? [`  TOOLS: ${tools.join(" | ")}`] : []),
   ]);
   if (!lines.some((each) => each.startsWith("USER: "))) return [];
-  const on = new Date(start);
-  const time = [on.getHours(), on.getMinutes()].map((part) => `${part}`.padStart(2, "0")).join(":");
-  return [[`## ${start ? `${localDay(0, on)} ${time}` : "?"} ${label} ${log}`, ...lines].join("\n")];
+  const at = start ? `${localDay(0, new Date(start))} ${timeOf(start)}` : "?";
+  return [[`## ${at} ${label} ${log}`, ...lines].join("\n")];
 }
 
 const [asked, ...more] = process.argv.slice(2);

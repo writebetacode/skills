@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { defaultBranch, hasBranch, mainCheckout, originOf } from "../repo/repo.ts";
-import { ask, askEach, git, isFolder, quote, type Ran, Refused, runCheck, same, uncommitted } from "../shell.ts";
+import { asNamed, defaultBranch, hasBranch, knownDefault, mainCheckout, originOf } from "../repo/repo.ts";
+import { ask, askEach, git, isFolder, quote, type Ran, Refused, runCheck, same, topOf, uncommitted } from "../shell.ts";
 import { isOurs } from "./made.ts";
 import { mayHave, namesSince, only, wasTakenOut } from "./taken-out.ts";
 
@@ -125,15 +125,16 @@ function fromOrigin(cwd: string, name: string, given?: string, commit?: string):
  * Cleans up after a merge, in the main checkout wherever it's run: Claude Code stops a session in a worktree from going
  * there itself, and that worktree may be one that goes. Fetches, leaves the branch checked out there for the default
  * one if it's to go, then deletes each branch whose work is all in origin's default branch (the local one with no
- * origin), squashed or not, as `alreadyIn` tells. A checkout wbc made for a plan's PR goes with its
- * branch, never one with uncommitted work, nor any other checkout. One on a branch that isn't to go is never switched:
- * another session may be at work there; nor is the default branch moved up under uncommitted changes. Says what it did
- * with each, and why it kept one.
+ * origin), squashed or not, as `alreadyIn` tells: never the default one itself, nor the one it's checked against, whose
+ * work is always in it. A checkout wbc made for a plan's PR goes with its branch, never one with uncommitted work, nor any
+ * other checkout. One on a branch that isn't to go is never switched: another session may be at work there; nor is the
+ * default branch moved up under uncommitted changes. Says what it did with each, and why it kept one.
  */
-export function pruneBranches(from: string, names: string[], base = defaultBranch(from)): string {
-  const branches = [...new Set(names)];
+export function pruneBranches(from: string, names: string[], given = defaultBranch(from)): string {
   // A bare repo has no main checkout, so there it's the one this runs in.
   const cwd = mainCheckout(from) ?? from;
+  const branches = [...new Set(names.map((name) => asNamed(name, cwd)))];
+  const base = asNamed(given, cwd);
   const hasOrigin = originOf(cwd) !== undefined;
   const current = () => ask(["branch", "--show-current"], cwd);
   const onto = hasOrigin ? `origin/${base}` : headOf(base);
@@ -146,9 +147,12 @@ export function pruneBranches(from: string, names: string[], base = defaultBranc
   // Never the one this runs in, which may go.
   const main = worktrees(cwd)[0]?.path ?? cwd;
   const isIn = alreadyIn(main, onto);
+  const trunk = knownDefault(cwd);
   /** Why a branch isn't to go, whatever has it checked out. */
   const staying = (name: string): string | undefined => {
     if (!hasBranch(name, main)) return `${name}: no local branch`;
+    if (name === trunk) return `kept ${name}: it's the default branch`;
+    if (name === base) return `kept ${name}: it's the branch work is merged into`;
     // Exit 1 is only a conflict; above 1, git couldn't run it.
     if (git(["merge-tree", "--write-tree", onto, headOf(name)], main).code > 1)
       return `kept ${name}: git merge-tree --write-tree failed: it needs git 2.38 or later`;
@@ -173,7 +177,7 @@ export function pruneBranches(from: string, names: string[], base = defaultBranc
     // What it has committed since is on no branch yet.
     if (isRebasing) return `kept ${name}: ${at} is halfway through rebasing it`;
     if (at && !isOurs(main, at, name))
-      return stay && same(at, ask(["rev-parse", "--show-toplevel"], cwd))
+      return stay && same(at, topOf(cwd))
         ? `kept ${name}: still checked out in ${at} (${stay})`
         : `kept ${name}: checked out in a worktree`;
     if (at) {

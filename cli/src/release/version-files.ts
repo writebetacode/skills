@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
-import { ask, askEach, git, Refused, writeWhole } from "../shell.ts";
+import { askEach, git, Refused, topOf, writeWhole } from "../shell.ts";
 import { lastTag, versionIn } from "./release.ts";
 import { type Held, stringsIn, withStrings } from "./strings.ts";
 
@@ -238,7 +238,7 @@ function crates(files: Files): Package[] {
  */
 export function setVersion(cwd: string, given: string): string {
   const to = versionIn(given);
-  const top = ask(["rev-parse", "--show-toplevel"], cwd);
+  const top = topOf(cwd);
   const files = new Files(top);
   const tag = lastTag(top, "HEAD");
   const last = tag && versionIn(tag);

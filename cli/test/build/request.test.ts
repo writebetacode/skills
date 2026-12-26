@@ -48,6 +48,23 @@ test("two clones keep their own places, and a start clears those whose branch is
   assert.match(w.wbc(["next"], clone).stdout, /- \[ \] fix\/one/);
 });
 
+test("requests on branches named alike each keep a place", () => {
+  const w = world();
+  const names = ["feat/a/b", "feat/a-b", "feat/a-b-2"];
+  for (const name of names) {
+    w.git(["switch", "-q", "main"]);
+    const { status, stderr } = w.wbc(["start", name, "--criterion", `It's ${name}`, "--check", "true"]);
+    assert.equal(status, 0, stderr);
+  }
+  for (const name of names) {
+    w.git(["switch", "-q", name]);
+    assert.match(w.wbc(["next"]).stdout, new RegExp(`- \\[ \\] It's ${name}\n`));
+  }
+  const places = join(w.home, ".local/state/wbc");
+  const [checkout = ""] = readdirSync(places);
+  assert.deepEqual(readdirSync(join(places, checkout)).sort(), ["feat-a-b", "feat-a-b-2", "feat-a-b-2-2"]);
+});
+
 test("a start cut off halfway can be run again on the branch it left", () => {
   const w = world();
   w.git(["switch", "-qc", "fix/total", "origin/main"]);

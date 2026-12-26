@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, isAbsolute, join, relative } from "node:path";
-import { folderAt, git, isFolder, Refused, run } from "../shell.ts";
+import { checkoutTop, folderAt, git, isFolder, Refused, run } from "../shell.ts";
 import { readNote } from "../vault/files.ts";
 import { vaultFolder } from "../vault/root.ts";
 
@@ -66,7 +66,7 @@ function locate(path: string, given: string): Found {
     (says(["worktree", "list", "--porcelain"], folder) ?? "").split("\n\n")[0]?.split("\n") ?? [];
   const main = rest.includes("bare") ? top : first.replace(/^worktree /, "");
   if (says(["rev-parse", "--is-inside-git-dir"], main) !== "true") return { main };
-  return { main: says(["rev-parse", "--show-toplevel"], main) || top };
+  return { main: checkoutTop(main) || top };
 }
 
 const located = new Map<string, Found>();
@@ -99,27 +99,39 @@ function rootOf(cwd: string, path?: string): string {
 export const hasBranch = (branch: string, cwd: string) =>
   git(["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], cwd).code === 0;
 
+/** A branch by the name git has it under: on a disk that ignores case, `Main` finds `main`. */
+export function asNamed(branch: string, cwd: string): string {
+  const all = git(["for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads"], cwd).out.split("\n");
+  if (all.includes(branch) || !hasBranch(branch, cwd)) return branch;
+  return all.find((each) => each.toLowerCase() === branch.toLowerCase()) ?? branch;
+}
+
 /** The URL of a repo's origin, or nothing when it has none. */
 export const originOf = (cwd: string): string | undefined => says(["remote", "get-url", "origin"], cwd) || undefined;
 
 /**
- * Origin's default branch, asked afresh: `main`, not `origin/main`; out of reach, as git last saw it. With no origin, the first there is of git's
- * init.defaultBranch, main and master, else the branch checked out, which covers a name of its own.
+ * The default branch, where git can tell which it is. Origin's, asked afresh: `main`, not `origin/main`; out of reach, as
+ * git last saw it. With no origin, the first there is of git's init.defaultBranch, main and master.
  */
-export function defaultBranch(cwd: string): string {
+export function knownDefault(cwd: string): string | undefined {
   if (originOf(cwd)) {
     const asked = says(["ls-remote", "--symref", "origin", "HEAD"], cwd) ?? "";
     const [, now] = /^ref: refs\/heads\/(.+)\tHEAD$/m.exec(asked) ?? [];
     const head = says(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], cwd);
     // Kept where git keeps it, for when origin is out of reach.
     if (now && head !== `origin/${now}`) git(["remote", "set-head", "origin", now], cwd);
-    if (now) return now;
-    if (!head) throw new Refused("origin has no default branch");
-    return head.replace(/^origin\//, "");
+    return now ?? head?.replace(/^origin\//, "");
   }
   const usual = [says(["config", "--get", "init.defaultBranch"], cwd), "main", "master"];
-  const local = usual.find((branch) => branch && hasBranch(branch, cwd));
-  const here = local ?? says(["symbolic-ref", "--short", "HEAD"], cwd);
+  return usual.find((branch) => branch && hasBranch(branch, cwd));
+}
+
+/** The same, else with no origin the branch checked out, which covers a name of its own. */
+export function defaultBranch(cwd: string): string {
+  const known = knownDefault(cwd);
+  if (known) return known;
+  if (originOf(cwd)) throw new Refused("origin has no default branch");
+  const here = says(["symbolic-ref", "--short", "HEAD"], cwd);
   if (!here) throw new Refused("no local default branch");
   return here;
 }
@@ -241,7 +253,7 @@ export function checkoutFor(url: string, cwd: string, path?: string): { name: st
  * Markdown git tracks, wherever it sits (docs/specs, openspec/specs, .kiro/specs).
  */
 export function specFolders(cwd: string, path?: string): string[] {
-  const top = isFolder(at(cwd, path)) ? says(["rev-parse", "--show-toplevel"], at(cwd, path)) : undefined;
+  const top = isFolder(at(cwd, path)) ? checkoutTop(at(cwd, path)) : undefined;
   if (!top) throw new Refused(`not in a git repo: ${path ?? cwd}`);
   const count = new Map<string, number>();
   for (const file of git(["ls-files", "-z", "--", "*.md"], top).out.split("\0")) {

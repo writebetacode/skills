@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { attempt, having, type Ran, Refused } from "../shell.ts";
 import { beyondMarkdown, type Doc, fromAdf, type Node, paragraph, toAdf } from "./adf.ts";
 import { once } from "./feeds.ts";
-import { atLast, options, REST, tool, upTo } from "./tool.ts";
+import { atLast, commas, options, REST, tool, upTo } from "./tool.ts";
 import type { Kin, Link, Note, Ticket, Tracker } from "./types.ts";
 
 type Named = { name: string };
@@ -200,7 +200,7 @@ export function jira(project: string | undefined, cwd: string): Tracker {
       const own = typeIn(project, type);
       const made = send(
         ...["workitem", "create", "--project", project, "--type", own, "--summary", title, ...describe(toAdf(body))],
-        ...options({ "--assignee": "@me", "--label": labels.join(",") || undefined, "--parent": parent?.key }),
+        ...options({ "--assignee": "@me", "--label": commas(labels), "--parent": parent?.key }),
       );
       const [key] = new RegExp(`\\b${project}-\\d+\\b`).exec(made) ?? [];
       if (!key) throw new Refused(`acli didn't say what it filed, so look before filing it again: ${made.trim()}`);
@@ -219,8 +219,8 @@ export function jira(project: string | undefined, cwd: string): Tracker {
       const args = [
         ...options({ "--summary": title }),
         ...(body === undefined ? [] : describe(toAdf(body))),
-        ...options({ "--type": own, "--labels": labels.join(",") || undefined }),
-        ...options({ "--remove-labels": unlabels.join(",") || undefined }),
+        ...options({ "--type": own, "--labels": commas(labels) }),
+        ...options({ "--remove-labels": commas(unlabels) }),
       ];
       if (assign.length > 1) throw new Refused("Jira assigns a ticket to one person");
       const [name] = assign;

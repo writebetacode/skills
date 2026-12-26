@@ -2,14 +2,14 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { runningIn } from "../ai/pick.ts";
 import { mainCheckout, originOf } from "../repo/repo.ts";
-import { Asks, type Caller, changes, git, same, uncommitted } from "../shell.ts";
+import { Asks, type Caller, changes, checkoutTop, git, same, uncommitted } from "../shell.ts";
 import { canStart, proveNeeds, rootOf, stackedOn, under, waiting } from "./needs.ts";
 import { choices, findPlan } from "./place.ts";
 import { baseOf, below, isOld, type Plan, type Pr, readPlan, specsOf, workOf } from "./plan.ts";
 import { lacked } from "./spec-commits.ts";
 import * as steps from "./steps.ts";
 import { elsewhere, othersOf, oursIn } from "./tools.ts";
-import { checkoutWith, isRebasing, repoOf, startsFrom, topOf } from "./worktree.ts";
+import { checkoutWith, isRebasing, repoOf, startsFrom } from "./worktree.ts";
 
 /** The one step that comes next, worked out from the plan's files, the branch and its uncommitted work. */
 export function next(caller: Caller, named?: string): string {
@@ -117,7 +117,7 @@ const leftover = ({ plan, work, top }: steps.Where): string[] => {
 function whereIs(caller: Caller, plan: Plan, pr: Pr): steps.Where {
   const work = workOf(plan, pr);
   const checkout = checkoutWith(work);
-  const from = topOf(caller.cwd);
+  const from = checkoutTop(caller.cwd);
   // A request is built where its user is, so its branch is only ever switched to.
   const start = () =>
     plan.request && from && same(mainCheckout(from) ?? from, work.repo) ? from : startsFrom(caller.cwd, plan, work);

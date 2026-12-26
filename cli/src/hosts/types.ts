@@ -149,7 +149,7 @@ export type Edit = { title?: string; body?: string; base?: string; draft?: boole
 /** Who and what to put on a pull request and take off it, by login and name. */
 export type Tags = Record<"reviewers" | "labels" | "assignees", { on: string[]; off: string[] }>;
 /** What else tagging did, to be told, and who the host won't show on a pull request whether they're on it or not. */
-export type Tagged = { also: string[]; unseen: string[] };
+type Tagged = { also: string[]; unseen: string[] };
 
 /** What changes something there, each a call or two that nothing else in wbc makes. */
 export interface CodeWrites {
@@ -227,7 +227,7 @@ export type Wanted = {
   type?: string;
   status?: string;
 };
-export type Filing = { title: string; body: string; labels: string[]; type?: string; parent?: Ticket };
+type Filing = { title: string; body: string; labels: string[]; type?: string; parent?: Ticket };
 /** `assign` and `unassign` hold logins, or `me`. */
 export type TicketEdit = {
   title?: string;

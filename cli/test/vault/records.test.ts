@@ -51,6 +51,7 @@ test("hubs go in the folder given while setup is still building the vault", () =
 test("each area's records have their folder, made only when asked, a repo's own for reviews", () => {
   const w = hosted();
   assert.equal(w.vault(["records", "plan"]), "plans");
+  assert.equal(w.vault(["records", "plans"]), "plans");
   assert.equal(w.vault(["records", "research"]), "research");
   assert.equal(w.has("plans"), false);
   assert.equal(w.vault(["records", "--write", "reviews"]), "reviews/shop");

@@ -9,6 +9,7 @@ import {
   type Caller,
   type Change,
   changes,
+  filePlace,
   git,
   quote,
   Refused,
@@ -145,7 +146,7 @@ export function approvePlan(caller: Caller, given: string, { files, ...credit }:
     return top ? [{ ...home, top, changed: [], paths: [] }] : [];
   });
   for (const file of files) {
-    const path = placeOf(resolve(caller.cwd, file));
+    const path = filePlace(resolve(caller.cwd, file));
     const batch = batches.find(({ top }) => path.startsWith(`${realpathSync(top)}/`));
     if (!batch) {
       const tops = batches.map(({ top }) => top).join(", ");
@@ -243,10 +244,6 @@ function messageFor(paths: string[], credit: { model: string; effort?: string },
   const what = list.length > 45 ? `${areas.length} areas` : list;
   return format({ message: `docs: Specify ${what}`, why: [], ...credit }, top);
 }
-
-/** A file's place with its folder's links followed, like macOS's /tmp, whether or not it's there. */
-const placeOf = (path: string) =>
-  existsSync(dirname(path)) ? join(realpathSync(dirname(path)), basename(path)) : path;
 
 const blob = (top: string, commit: string, path: string) =>
   git(["rev-parse", "-q", "--verify", `${commit}:${path}`], top).out.trim();

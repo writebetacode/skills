@@ -29,6 +29,8 @@ const QUIET = {
   GLAB_CHECK_UPDATE: "false",
   NO_PROMPT: "1",
   NO_COLOR: "1",
+  // gh colors its JSON for this one, whatever NO_COLOR says.
+  CLICOLOR_FORCE: "0",
 };
 
 const NO_NETWORK = /dial tcp|no such host|error connecting|timeout|timed out|x509|certificate|can't reach the host/i;
@@ -58,6 +60,9 @@ export const options = (given: Record<string, string | string[] | boolean | unde
     if (typeof value === "boolean" || value === undefined) return value ? [name] : [];
     return [value].flat().flatMap((each) => [name, each]);
   });
+
+/** A list as one value, and nothing for an empty one. */
+export const commas = (list: string[]): string | undefined => list.join(",") || undefined;
 
 /** The first of a list asked for one longer than what's shown, and whether there are more. */
 export const upTo = <T, U>(most: number, found: T[], as: (json: T) => U): Listed<U> => ({

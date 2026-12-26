@@ -3,12 +3,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Line, Place } from "../hosts/types.ts";
 import { defaultBranch, originOf } from "../repo/repo.ts";
-import { ask, askEach, changes, git, Refused } from "../shell.ts";
+import { ask, askEach, changes, git, PLAIN_DIFF, Refused, topOf } from "../shell.ts";
 
 /** git's diff as every machine writes it, whatever the user's own settings say. */
 const PLAIN = ["-c", "core.quotePath=false"];
 const DIFF = [
-  ...["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-relative", "--src-prefix=a/", "--dst-prefix=b/"],
+  ...["diff", ...PLAIN_DIFF, "--no-relative"],
   ...[
     "--unified=3",
     "--inter-hunk-context=0",
@@ -76,7 +76,7 @@ export function placeOf(hunks: Hunk[], path: string, from: number, to: number): 
  * that work alone, else from where it left the default branch.
  */
 export function localDiff(cwd: string, base?: string): string {
-  const top = ask(["rev-parse", "--show-toplevel"], cwd);
+  const top = topOf(cwd);
   const has = (ref: string) => git(["rev-parse", "-q", "--verify", `${ref}^{commit}`], top).code === 0;
   const parted = (ref: string) => {
     const { code, out } = git(["merge-base", "HEAD", ref], top);
