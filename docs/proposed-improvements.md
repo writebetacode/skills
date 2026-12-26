@@ -42,6 +42,7 @@ Each idea has one status:
 | Drop setup's debug-tool suggestions | Rejected | `setup` proposing `## Debug tools` lines for a repo that `research` reads. Cheap, and it runs only during setup. |
 | Drop Obsidian's command-line tool | Rejected | `wbc vault` writing plain files instead of going through Obsidian, whose freezes took two fixes. It hasn't been a problem since those fixes. |
 | Drop setup's Obsidian settings checks | Rejected | `setup` warning when Bases is off (a new Obsidian vault) or Daily notes' date format differs (a rerun). Short, and it catches quiet breakage. |
+| Drop the `wbc` commands no skill names | Rejected | `repo host`, `repo url`, `repo name`, `thread resolve`, `day repos`, `vault move`, `vault archive`, `vault touch`, `vault files`, `vault path` and `vault days`. The maintainer kept them on 2026-12-22 and again on 2026-12-25, taking them to be of use outside the skills. |
 | Say where things stand after a merge | Rejected | `pr`, `build` and `release` ending each merge reply with the branch you're on, uncommitted files and unpushed commits. The maintainer asked for it once, as a one-off. |
 | Drop dated and per-change spec handling | Rejected | `plan` assuming one spec per area. In a repo that dates its specs, it would add an undated file beside them instead of updating the one that holds the area. |
 | Claude Code hooks that hold the skills to their promises | Rejected | Hooks that block things like a push before your go. They work only in Claude Code, and the skills have to work under any agent. |
