@@ -6,7 +6,7 @@ import { fetchBranch, reach } from "../branches/branch.ts";
 import { hostFor, isSame, linked, placeOf, repoOf } from "../hosts/pick.ts";
 import { UNANSWERED } from "../hosts/tool.ts";
 import type { Checks, CodeHost, Edit, Names, Pull, Sought, Stacked, Tags } from "../hosts/types.ts";
-import { branchTicket, defaultBranch, hasBranch } from "../repo/repo.ts";
+import { branchTicket, defaultBranch, hasBranch, knownDefault } from "../repo/repo.ts";
 import { ask, askEach, attempt, type Caller, changed, git, quote, Refused, run, textIn, triedTo } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { bulletsOf, rangeOf, squashOf } from "./squash.ts";
@@ -379,10 +379,10 @@ type Moved = {
  * Moves what's stacked on a pull request onto its base, all of it or none: a host closes one whose base is deleted, and
  * may delete the branch itself the moment it merges, so this comes before. A branch it won't delete keeps its own.
  */
-function moveStacked({ code, pull: { name, branch, base, fork } }: Found, cwd: string): Moved {
+function moveStacked({ code, pull: { name, branch, base, fork } }: Found, isDefault: boolean): Moved {
   // A fork's branch isn't one here, though one here may have its name.
   const stacked = fork ? [] : code.stacked(branch);
-  if (stacked.length && (branch === defaultBranch(cwd) || code.keeps(branch)))
+  if (stacked.length && (isDefault || code.keeps(branch)))
     return { said: [], putBack: () => "", staying: stacked.length };
   const tried: Stacked[] = [];
   const putBack = () =>
@@ -421,7 +421,7 @@ export function mergePull(
     throw new Refused(`${name} is ${pull.state} already${pull.mergedAs ? `, as ${pull.mergedAs}` : ""}: ${url}`);
   if (pull.draft) throw new Refused(`${name} is a draft: mark it ready first (\`wbc pr edit ${pull.number} --ready\`)`);
   fetchPull(cwd, found);
-  // Merging deletes the branch there, and pruning the one here.
+  // Merging deletes the branch there, but for the default one, and pruning the one here.
   const isHere = !pull.fork && hasBranch(branch, cwd);
   const ahead = isHere ? unpushed(cwd, branch, head) : [];
   if (ahead.length)
@@ -434,10 +434,11 @@ export function mergePull(
     throw new Refused(`${name} not merged, its checks haven't passed\n${said(checks)}${wait}`);
   }
   const squash = keepsCommits ? undefined : squashOf(cwd, code, pull, whysOf(bulletsOf(cwd, rangeOf(pull)), why));
-  const { said: moved, putBack, staying } = moveStacked(found, cwd);
+  const isDefault = !pull.fork && branch === knownDefault(cwd);
+  const { said: moved, putBack, staying } = moveStacked(found, isDefault);
   const ending = moved.map((line) => `\n${line}`).join("");
   // One refused may have gone in all the same, as when deleting its branch is what failed.
-  const refused = triedTo(() => code.merge(pull, squash, !staying));
+  const refused = triedTo(() => code.merge(pull, squash, !staying && !isDefault));
   const isUnanswered = !!refused && UNANSWERED.test(refused.message);
   const { got: after, refused: unread } = attempt(() => {
     let now = code.pull(pull.number);
@@ -464,6 +465,7 @@ export function mergePull(
     ...(refused ? [`but ${refused.message.replaceAll("\n", " ")}`] : []),
     ...moved,
     ...(staying ? [`kept there, since it can't be deleted, with ${staying} stacked on it: ${branch}`] : []),
-    ...(pull.fork ? [] : [`next, its branch here: ${quote(wbc)} branch prune ${quote(branch)}`]),
+    ...(isDefault ? [`kept, since it's the default branch: ${branch}`] : []),
+    ...(pull.fork || isDefault ? [] : [`next, its branch here: ${quote(wbc)} branch prune ${quote(branch)}`]),
   ].join("\n");
 }

@@ -685,6 +685,21 @@ ${mark}5 feat: Carts (merged, sam) ${at(5)}`,
     assert.deepEqual(went(w), ["merge"]);
   });
 
+  test(`${host}: the default branch merged into another goes neither there nor here`, () => {
+    const w = hosted(host);
+    merges(w);
+    w.git(["push", "-q", "origin", "main:next"]);
+    w.answer(w.cli, host === "github" ? "pr list *--base main *" : "api *merge_requests[?]*target_branch=main*", []);
+    const upward = { branch: "main", base: "next", head: w.git(["rev-parse", "main"]) };
+    w.pull({ ...upward, state: "merged", mergedAs: "abc123" });
+    w.pull(upward, true);
+    const said = says(w, ["pr", "merge", "7", "--merge-commit"]);
+    assert.match(said, /^merged \S+ into next as abc123\nkept, since it's the default branch: main$/);
+    const [merge = ""] = w.writes();
+    if (host === "github") assert.doesNotMatch(merge, /--delete-branch/);
+    else assert.equal((handed(merge) as { should_remove_source_branch: boolean }).should_remove_source_branch, false);
+  });
+
   test(`${host}: one that can't be put back is named, with what does it`, () => {
     const w = hosted(host);
     w.stacked(8);

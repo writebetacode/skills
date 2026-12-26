@@ -772,3 +772,30 @@ test("the main checkout stays when the default branch can't move up", () => {
   assert.match(w.wbc(["branch", "prune", "feat/a"]).stderr, /^kept feat\/a/);
   assert.equal(w.git(["branch", "--show-current"]), "feat/a");
 });
+
+test("a clean-up keeps the branch work is merged into, and the repo's default one", () => {
+  const w = world();
+  w.git(["switch", "-qc", "feat/a"]);
+  assert.equal(branch(w, ["prune", "main"]), "kept main: it's the default branch");
+  assert.equal(branch(w, ["prune", "main", "feat/a"]), "kept main: it's the default branch\ndeleted feat/a");
+  // Behind another one it was merged into, as where `next` is released from.
+  w.git(["push", "-q", "origin", "main:next"]);
+  w.git(["switch", "-qc", "next"]);
+  assert.equal(branch(w, ["prune", "--base", "next", "main"]), "kept main: it's the default branch");
+  w.git(["switch", "-q", "main"]);
+  assert.equal(branch(w, ["prune", "--base", "next", "next"]), "kept next: it's the branch work is merged into");
+  assert.ok(has(w, "main") && has(w, "next"));
+});
+
+test("with no origin a clean-up keeps the default branch where git can tell which it is, and the base anywhere", () => {
+  const w = world({ origin: false });
+  w.git(["branch", "feat/a"]);
+  w.write("a.py", "");
+  w.commit("feat: Add a");
+  w.git(["switch", "-q", "feat/a"]);
+  assert.equal(branch(w, ["prune", "main"]), "kept main: it's the default branch");
+  assert.equal(branch(w, ["merge", "main", "feat/a"]).split("\n").at(-1), "kept main: it's the default branch");
+  w.git(["switch", "-q", "main"]);
+  assert.equal(branch(w, ["prune", "--base", "feat/a", "feat/a"]), "kept feat/a: it's the branch work is merged into");
+  assert.ok(has(w, "main") && has(w, "feat/a"));
+});

@@ -103,23 +103,28 @@ export const hasBranch = (branch: string, cwd: string) =>
 export const originOf = (cwd: string): string | undefined => says(["remote", "get-url", "origin"], cwd) || undefined;
 
 /**
- * Origin's default branch, asked afresh: `main`, not `origin/main`; out of reach, as git last saw it. With no origin, the first there is of git's
- * init.defaultBranch, main and master, else the branch checked out, which covers a name of its own.
+ * The default branch, where git can tell which it is. Origin's, asked afresh: `main`, not `origin/main`; out of reach, as
+ * git last saw it. With no origin, the first there is of git's init.defaultBranch, main and master.
  */
-export function defaultBranch(cwd: string): string {
+export function knownDefault(cwd: string): string | undefined {
   if (originOf(cwd)) {
     const asked = says(["ls-remote", "--symref", "origin", "HEAD"], cwd) ?? "";
     const [, now] = /^ref: refs\/heads\/(.+)\tHEAD$/m.exec(asked) ?? [];
     const head = says(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], cwd);
     // Kept where git keeps it, for when origin is out of reach.
     if (now && head !== `origin/${now}`) git(["remote", "set-head", "origin", now], cwd);
-    if (now) return now;
-    if (!head) throw new Refused("origin has no default branch");
-    return head.replace(/^origin\//, "");
+    return now ?? head?.replace(/^origin\//, "");
   }
   const usual = [says(["config", "--get", "init.defaultBranch"], cwd), "main", "master"];
-  const local = usual.find((branch) => branch && hasBranch(branch, cwd));
-  const here = local ?? says(["symbolic-ref", "--short", "HEAD"], cwd);
+  return usual.find((branch) => branch && hasBranch(branch, cwd));
+}
+
+/** The same, else with no origin the branch checked out, which covers a name of its own. */
+export function defaultBranch(cwd: string): string {
+  const known = knownDefault(cwd);
+  if (known) return known;
+  if (originOf(cwd)) throw new Refused("origin has no default branch");
+  const here = says(["symbolic-ref", "--short", "HEAD"], cwd);
   if (!here) throw new Refused("no local default branch");
   return here;
 }
