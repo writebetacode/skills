@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.25.2 — 2026-12-25
+
+**wbc holds up under anyone's settings**
+[v0.25.1...v0.25.2](https://github.com/writebetacode/skills/compare/v0.25.1...v0.25.2)
+
+### Fixes
+
+- fix: Keep wbc right under anyone's settings, and main safe ([8fa6b3d](https://github.com/writebetacode/skills/commit/8fa6b3da5e20524b8d7fc421f5f261634f4476c2))
+
 ## 0.25.1 — 2026-12-25
 
 **Your work stays safe, and tunes hunt bugs**
