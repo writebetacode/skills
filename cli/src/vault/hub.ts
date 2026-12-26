@@ -35,6 +35,14 @@ function whoStayed(path: string): string {
   return (vault && readNote(path).properties.status?.[0] === "replaced" && hubNamed(vault, nameOf(path))) || path;
 }
 
+/** A repo's main checkout, else the folder itself. */
+const rootAt = (cwd: string, path = "."): string => mainCheckout(resolve(cwd, path)) ?? resolve(cwd, path);
+/** What tells a repo from any other: its origin's address, else its folder. */
+const addressAt = (root: string): string => {
+  const origin = originOf(root);
+  return origin ? address(origin) : root;
+};
+
 /**
  * A repo's hub, made when missing: the one whose origin is the repo's, else one by the repo's name, or the name given,
  * with its origin set. A hub of that name with no origin is claimed. Two repos never share one: a name another repo's
@@ -45,8 +53,7 @@ export function repoHub(cwd: string, path = ".", name?: string, folder?: string)
   const own = repoName(cwd, path, hubs);
   if (own.hub) return whoStayed(join(hubs, `${own.name}.md`));
   const wanted = name ?? own.name;
-  const checkout = mainCheckout(resolve(cwd, path)) ?? resolve(cwd, path);
-  const origin = originOf(checkout);
+  const origin = originOf(rootAt(cwd, path));
   const hub = claim(cwd, wanted, hubs);
   return origin ? setProperty(cwd, hub, "origin", [origin]) : hub;
 }
@@ -77,9 +84,7 @@ export function refuseTwins(cwd: string, hubs: (RepoHub & { repo: string })[]): 
   const news = new Map<string, string>();
   for (const { name, isOwn, repo } of hubs) {
     if (isOwn) continue;
-    const root = mainCheckout(resolve(cwd, repo)) ?? resolve(cwd, repo);
-    const origin = originOf(root);
-    const own = origin ? address(origin) : root;
+    const own = addressAt(rootAt(cwd, repo));
     const other = news.get(keyOf(name)) ?? own;
     if (other !== own)
       throw new Refused(
@@ -122,9 +127,7 @@ export function reviewsName(cwd: string, path?: string): string {
   const vault = vaultIfSet();
   const there = hub || !vault ? undefined : findName(vault, name);
   if (!vault || !there || dirname(there) !== join(vault, "repos") || isFree(there, dirname(there))) return name;
-  const root = mainCheckout(resolve(cwd, path ?? ".")) ?? resolve(cwd, path ?? ".");
-  const origin = originOf(root);
-  const own = origin ? address(origin) : root;
+  const own = addressAt(rootAt(cwd, path));
   const isOwn = (review: string) => address(titleLink(linesOf(review)) ?? "").startsWith(`${own}/`);
   if (notesIn(vault).some((path) => path.startsWith(`${join(vault, RECORDS.reviews, name)}/`) && isOwn(path)))
     return name;

@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, isAbsolute, join, relative } from "node:path";
-import { folderAt, git, isFolder, Refused, run } from "../shell.ts";
+import { checkoutTop, folderAt, git, isFolder, Refused, run } from "../shell.ts";
 import { readNote } from "../vault/files.ts";
 import { vaultFolder } from "../vault/root.ts";
 
@@ -66,7 +66,7 @@ function locate(path: string, given: string): Found {
     (says(["worktree", "list", "--porcelain"], folder) ?? "").split("\n\n")[0]?.split("\n") ?? [];
   const main = rest.includes("bare") ? top : first.replace(/^worktree /, "");
   if (says(["rev-parse", "--is-inside-git-dir"], main) !== "true") return { main };
-  return { main: says(["rev-parse", "--show-toplevel"], main) || top };
+  return { main: checkoutTop(main) || top };
 }
 
 const located = new Map<string, Found>();
@@ -246,7 +246,7 @@ export function checkoutFor(url: string, cwd: string, path?: string): { name: st
  * Markdown git tracks, wherever it sits (docs/specs, openspec/specs, .kiro/specs).
  */
 export function specFolders(cwd: string, path?: string): string[] {
-  const top = isFolder(at(cwd, path)) ? says(["rev-parse", "--show-toplevel"], at(cwd, path)) : undefined;
+  const top = isFolder(at(cwd, path)) ? checkoutTop(at(cwd, path)) : undefined;
   if (!top) throw new Refused(`not in a git repo: ${path ?? cwd}`);
   const count = new Map<string, number>();
   for (const file of git(["ls-files", "-z", "--", "*.md"], top).out.split("\0")) {

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { defaultBranch, hasBranch, knownDefault, mainCheckout, originOf } from "../repo/repo.ts";
-import { ask, askEach, git, isFolder, quote, type Ran, Refused, runCheck, same, uncommitted } from "../shell.ts";
+import { ask, askEach, git, isFolder, quote, type Ran, Refused, runCheck, same, topOf, uncommitted } from "../shell.ts";
 import { isOurs } from "./made.ts";
 import { mayHave, namesSince, only, wasTakenOut } from "./taken-out.ts";
 
@@ -176,7 +176,7 @@ export function pruneBranches(from: string, names: string[], base = defaultBranc
     // What it has committed since is on no branch yet.
     if (isRebasing) return `kept ${name}: ${at} is halfway through rebasing it`;
     if (at && !isOurs(main, at, name))
-      return stay && same(at, ask(["rev-parse", "--show-toplevel"], cwd))
+      return stay && same(at, topOf(cwd))
         ? `kept ${name}: still checked out in ${at} (${stay})`
         : `kept ${name}: checked out in a worktree`;
     if (at) {

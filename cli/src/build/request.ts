@@ -56,7 +56,7 @@ export const checkLines = (checks: string[], setup: string[] = []) =>
     ...(checks.length ? checks : [NO_CHECKS]).map((check) => `check: ${check}\n`),
   ].join("");
 
-export type Request = { branch: string; base: string; criteria: string[]; checks: string[] };
+type Request = { branch: string; base: string; criteria: string[]; checks: string[] };
 
 export function writeRequest(main: string, { branch, base, criteria, checks }: Request): string {
   const folder = requestOn(main, branch) ?? freePlace(main, branch);

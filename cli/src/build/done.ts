@@ -1,9 +1,22 @@
-import { accessSync, constants, existsSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { accessSync, constants, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { isPlanFolder } from "../branches/made.ts";
 import { mainCheckout } from "../repo/repo.ts";
-import { ask, type Caller, type Change, changes, git, quote, Refused, runCheck, same, uncommitted } from "../shell.ts";
+import {
+  ask,
+  type Caller,
+  type Change,
+  changes,
+  filePlace,
+  git,
+  quote,
+  Refused,
+  runCheck,
+  same,
+  topOf,
+  uncommitted,
+} from "../shell.ts";
 import { commit } from "./commit.ts";
 import { format, type Message } from "./message.ts";
 import { stepOf } from "./next.ts";
@@ -58,7 +71,7 @@ export function done(caller: Caller, request: Done): string {
     );
   if (request.task !== undefined && request.task !== task?.number) throw isOver(`task ${request.task}`);
 
-  const top = ask(["rev-parse", "--show-toplevel"], cwd);
+  const top = topOf(cwd);
   if (!task && pr.state === "building" && lacked(plan, pr, top).length)
     throw new Refused(`${nothing} it's reviewed once it has every spec agreed since.\n\n${after()}`);
   // The proof takes a while, and another session may have finished the same step meanwhile.
@@ -140,9 +153,7 @@ function named(files: string[], cwd: string, top: string, specs: string[]): Chan
 
 function fromTop(path: string, top: string): string {
   const direct = relative(top, path);
-  if (!direct.startsWith("..") || !existsSync(dirname(path))) return direct;
-  // The same folder by a linked path, like macOS's /tmp.
-  return relative(top, join(realpathSync(dirname(path)), basename(path)));
+  return direct.startsWith("..") ? relative(top, filePlace(path)) : direct;
 }
 
 /** The repo's checks, over the whole PR: the first run of them since it was started. */

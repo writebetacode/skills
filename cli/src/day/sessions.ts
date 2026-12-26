@@ -14,7 +14,8 @@ import { type Logged, leftOutSaid, sessionsSince } from "./session-log.ts";
 
 const PROMPTS = 40;
 const unique = (list: string[]) => [...new Set(list)].sort();
-const timeOf = (at: string) => {
+/** A moment's time where the user is, as HH:MM. */
+export const timeOf = (at: string): string => {
   const moment = new Date(at);
   return [moment.getHours(), moment.getMinutes()].map((part) => `${part}`.padStart(2, "0")).join(":");
 };

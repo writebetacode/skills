@@ -1,7 +1,7 @@
 import { having, Refused } from "../shell.ts";
 import { withLine } from "./body.ts";
 import { gitlabCalls, NOT_THERE, queryOf } from "./gitlab.ts";
-import { upTo } from "./tool.ts";
+import { commas, upTo } from "./tool.ts";
 import type { Kin, Link, Note, Repo, Ticket, Tracker } from "./types.ts";
 
 type Person = { id: number; username: string };
@@ -119,7 +119,7 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
         title,
         description: body,
         assignee_ids: [me().id],
-        labels: labels.join(",") || undefined,
+        labels: commas(labels),
       });
       const { iid, web_url } = glab.read<IssueJson>(made);
       return { key: `#${iid}`, url: web_url };
@@ -130,7 +130,7 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
       const ids = () => idsOf(find<IssueJson>(issue(ticket))?.assignees ?? [], assign, unassign);
       put(ticket, {
         ...{ title, description: body },
-        ...{ add_labels: labels.join(",") || undefined, remove_labels: unlabels.join(",") || undefined },
+        ...{ add_labels: commas(labels), remove_labels: commas(unlabels) },
         assignee_ids: assign.length || unassign.length ? ids() : undefined,
       });
     },

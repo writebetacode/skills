@@ -1,4 +1,4 @@
-import { ask, askEach } from "../shell.ts";
+import { ask, askEach, PLAIN_DIFF } from "../shell.ts";
 
 // Whether a base took a branch's work out again once it had it. Merging the branch can't tell where the same lines
 // changed too, so this follows the work's lines, by where they are, through each commit that touched its files since.
@@ -14,9 +14,7 @@ export const only = (paths: string[]): string[] => ["--", ...(isLong(paths) ? []
 type Block = { old: number; now: number; removed: string[]; added: string[] };
 type FileDiff = { was: string; path: string; blocks: Block[] };
 
-/** How a diff is asked for, so that it reads the same whatever the user's git is set to. */
-const PLAIN = ["--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/"];
-const PATCH = [...PLAIN, "--patch", "--unified=0", "--inter-hunk-context=0"];
+const PATCH = [...PLAIN_DIFF, "--patch", "--unified=0", "--inter-hunk-context=0"];
 
 function diffOf(cwd: string, from: string, to: string, paths: string[]): FileDiff[] {
   return filesIn(ask(["diff", ...PATCH, "-M", "-z", from, to, ...only(paths)], cwd));

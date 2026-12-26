@@ -4,7 +4,7 @@ import { reach } from "../branches/branch.ts";
 import { hostFor, pageOf, repoOf } from "../hosts/pick.ts";
 import type { CodeHost } from "../hosts/types.ts";
 import { defaultBranch, originOf } from "../repo/repo.ts";
-import { ask, askEach, git, Refused, writeWhole } from "../shell.ts";
+import { ask, askEach, git, Refused, topOf, writeWhole } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { localDay } from "../vault/check.ts";
 
@@ -171,7 +171,7 @@ export function nextSaid(cwd: string, asked?: string): string {
 export function writeChangelog(cwd: string, given: string, theme: string): string {
   const own = versionIn(given);
   if (!theme.trim() || theme.includes("\n")) throw new UsageError("a release's theme is one line, and not empty");
-  const top = ask(["rev-parse", "--show-toplevel"], cwd);
+  const top = topOf(cwd);
   const file = join(top, FILE);
   const now = existsSync(file) ? readFileSync(file, "utf8") : "# Changelog\n";
   const isSection = (line: string, version: string) => line.split(" ", 2).join(" ") === `## ${version}`;

@@ -82,6 +82,18 @@ export const askEach = (args: string[], cwd: string): string[] =>
     .split(args.includes("-z") ? "\0" : "\n")
     .filter(Boolean);
 
+const TOP = ["rev-parse", "--show-toplevel"];
+/** The top of the checkout a folder is in, or nothing outside one. */
+export const checkoutTop = (cwd: string): string | undefined => {
+  const { code, out } = git(TOP, cwd);
+  return code ? undefined : out.trimEnd();
+};
+/** The same, refused outside one, in git's words. */
+export const topOf = (cwd: string): string => ask(TOP, cwd);
+
+/** The options that have git write a diff one way, whatever the user's own settings say. */
+export const PLAIN_DIFF = ["--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/"];
+
 /** A word a shell reads back as it is. */
 export const quote = (word: string): string =>
   /^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`;
@@ -201,6 +213,10 @@ export const folderAt = (cwd: string, given: string): string =>
 /** Where a path is, or will be once it's made: its nearest folder that's there, links seen through, and the rest. */
 export const placeOf = (path: string): string =>
   existsSync(path) ? realpathSync(path) : join(placeOf(dirname(path)), basename(path));
+
+/** A file's place, links to its folder followed, like macOS's /tmp, and one it is itself kept. */
+export const filePlace = (path: string): string =>
+  existsSync(dirname(path)) ? join(realpathSync(dirname(path)), basename(path)) : path;
 
 /** `gone`: the index has it as deleted already. */
 export type Change = { path: string; staged: boolean; gone: boolean };

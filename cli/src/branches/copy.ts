@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { ask, askEach, git, Refused } from "../shell.ts";
+import { ask, askEach, git, PLAIN_DIFF, Refused, topOf } from "../shell.ts";
 import { worktrees } from "./branch.ts";
 
 // A throwaway copy of a repo to try things in (a test, a repro, a proof) without touching the checkout.
@@ -25,7 +25,7 @@ const NAME = "scratch.";
  * read.
  */
 export function addCopy(cwd: string, changes: boolean): string {
-  const top = ask(["rev-parse", "--show-toplevel"], cwd);
+  const top = topOf(cwd);
   const copy = realpathSync(mkdtempSync(join(tmpdir(), NAME)));
   const made = git(["worktree", "add", "-q", "--detach", copy, "HEAD"], top);
   // With its files there, it's only a hook of the repo's that failed.
@@ -36,8 +36,7 @@ export function addCopy(cwd: string, changes: boolean): string {
   if (!changes) return copy;
   // Through a file, since a changed file's text needn't be UTF-8, and in one form whatever the user's settings say.
   const patch = `${copy}.patch`;
-  const plain = ["--binary", "--no-ext-diff", "--no-textconv", "--no-color", "--src-prefix=a/", "--dst-prefix=b/"];
-  ask(["diff", ...plain, `--output=${patch}`, "HEAD"], top);
+  ask(["diff", ...PLAIN_DIFF, "--binary", `--output=${patch}`, "HEAD"], top);
   const applied = statSync(patch).size ? git(["apply", "--whitespace=nowarn", patch], copy) : undefined;
   rmSync(patch);
   if (applied?.code) {

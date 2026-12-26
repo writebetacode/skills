@@ -1,16 +1,7 @@
-import {
-  copyFileSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, relative, resolve } from "node:path";
-import { git, PLUGIN, run } from "../shell.ts";
+import { dirname, join, relative, resolve } from "node:path";
+import { checkoutTop, filePlace, git, PLUGIN, run } from "../shell.ts";
 import { kindOf } from "../vault/files.ts";
 import { vaultFolder } from "../vault/root.ts";
 
@@ -38,7 +29,7 @@ export function lintFiles(cwd: string, files: string[]): string[] {
       left.push(`no such file: ${given}`);
       continue;
     }
-    const file = join(realpathSync(dirname(path)), basename(path));
+    const file = filePlace(path);
     const kind = vault && kindOf(vault, file)?.kind;
     if (kind === "note" || kind === "template" || kind === "doc") continue;
     const top = kind ? undefined : ownRules(file);
@@ -53,9 +44,8 @@ export function lintFiles(cwd: string, files: string[]): string[] {
 /** The top of a file's repo when it lints by its own rules: it has a setup for this file and git doesn't ignore it. */
 function ownRules(file: string): string | undefined {
   const folder = dirname(file);
-  const { code, out } = git(["rev-parse", "--show-toplevel"], folder);
-  const top = out.trimEnd();
-  if (code || git(["check-ignore", "-q", "--", file], top).code === 0) return undefined;
+  const top = checkoutTop(folder);
+  if (!top || git(["check-ignore", "-q", "--", file], top).code === 0) return undefined;
   for (let at = folder; ; at = dirname(at)) {
     if (readdirSync(at).some((name) => /^\.markdownlint(-cli2)?\.(jsonc?|ya?ml|[cm]js)$/.test(name))) return top;
     if (at === top || at === dirname(at)) break;

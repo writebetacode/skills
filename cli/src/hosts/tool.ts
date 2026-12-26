@@ -61,6 +61,9 @@ export const options = (given: Record<string, string | string[] | boolean | unde
     return [value].flat().flatMap((each) => [name, each]);
   });
 
+/** A list as one value, and nothing for an empty one. */
+export const commas = (list: string[]): string | undefined => list.join(",") || undefined;
+
 /** The first of a list asked for one longer than what's shown, and whether there are more. */
 export const upTo = <T, U>(most: number, found: T[], as: (json: T) => U): Listed<U> => ({
   items: found.slice(0, most).map(as),
