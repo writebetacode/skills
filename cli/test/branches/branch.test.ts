@@ -799,3 +799,15 @@ test("with no origin a clean-up keeps the default branch where git can tell whic
   assert.equal(branch(w, ["prune", "--base", "feat/a", "feat/a"]), "kept feat/a: it's the branch work is merged into");
   assert.ok(has(w, "main") && has(w, "feat/a"));
 });
+
+test("a clean-up keeps them however their names are typed, on a disk that ignores case", () => {
+  const w = world({ origin: false });
+  w.git(["branch", "feat/a"]);
+  w.git(["switch", "-qc", "feat/b"]);
+  branch(w, ["prune", "Main"]);
+  assert.ok(has(w, "main"));
+  branch(w, ["prune", "--base", "Feat/A", "feat/a"]);
+  assert.ok(has(w, "feat/a"));
+  branch(w, ["prune", "--base", "feat/a", "Feat/A"]);
+  assert.ok(has(w, "feat/a"));
+});

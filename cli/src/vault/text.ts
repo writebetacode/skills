@@ -29,12 +29,18 @@ const ITEM = /^[ \t]*- (.*)$/;
 const VALUE = /^((?:(?:^|[[,])\s*(?:"(?:\\.|[^"\\])*(?:"|$)|'(?:''|[^'])*(?:'|$))|(?!\s+#).)*)(.*)$/;
 const valueIn = (line: string): string => VALUE.exec(line)?.[1] ?? line;
 
-type Property = { name: string; at: number; end: number; values: string[]; isList: boolean; comment: string };
+/** `comment`: the one on its own line. `others`: those further down its list. */
+type Property = {
+  name: string;
+  at: number;
+  end: number;
+  values: string[];
+  isList: boolean;
+  comment: string;
+  others: string[];
+};
 
-/**
- * Each property a note has: its name, the lines it takes, what it holds, a list in brackets or a line each, and the
- * comment on its own line.
- */
+/** Each property a note has: its name, the lines it takes, and what it holds, a list in brackets or a line each. */
 export function propertiesIn(lines: string[]): Property[] {
   const close = frontEnd(lines);
   const keys = lines.slice(0, close).flatMap((line, at) => {
@@ -52,7 +58,16 @@ export function propertiesIn(lines: string[]): Property[] {
     const items = inside.flatMap((line) => ITEM.exec(line)?.[1] ?? []).map(valueIn);
     const values = isBracketed ? itemsIn(whole) : [own, ...items];
     const isList = isBracketed || (!own.trim() && inside.some((line) => ITEM.test(line)));
-    return { name, at, end, values: values.map(unquote).filter(Boolean), isList, comment };
+    const others = inside.flatMap((line) => VALUE.exec(ITEM.exec(line)?.[1] ?? line)?.[2]?.trim() || []);
+    return {
+      name,
+      at,
+      end,
+      values: values.map(unquote).filter(Boolean),
+      isList,
+      comment,
+      others: isList ? others : [],
+    };
   });
 }
 

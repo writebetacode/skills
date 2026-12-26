@@ -61,15 +61,16 @@ function commitsOn(day: string, folders: string[]): { repo: string; commits: str
   return repos.flatMap((repo) => {
     const email = git(["config", "user.email"], repo).out.trim();
     if (!email) return [];
-    // The whole address, as it's written: part of it, or a dot in it read as any letter, would take in someone else's.
-    const own = ["--exclude=refs/stash", "--all", "--fixed-strings", `--author=<${email}>`];
-    const format = ["--date=format-local:%F", "--format=%ad %h %s"];
-    const said = git(["log", ...own, `--since=${day} 00:00:00`, ...format], repo).out;
+    const all = ["--exclude=refs/stash", "--all", `--since=${day} 00:00:00`];
+    // Each author's address as they wrote it, and as the repo's .mailmap has it.
+    const format = ["--date=format-local:%F", "--format=%ad%x00%h%x00%ae%x00%aE%x00%s"];
+    const said = git(["log", ...all, ...format], repo).out;
     const commits = new Map<string, string>();
     for (const line of said.split("\n")) {
-      const [, on, hash, subject = ""] = /^(\S+) (\S+) (.*)$/.exec(line) ?? [];
+      const [on, hash, written, mapped, subject = ""] = line.split("\0");
+      if (on !== day || !hash || (written !== email && mapped !== email)) continue;
       // Newest first, so the one a rebase left is the one kept.
-      if (on === day && hash && !commits.has(subject)) commits.set(subject, hash);
+      if (!commits.has(subject)) commits.set(subject, hash);
     }
     const lines = [...commits].sort(([a], [b]) => (a < b ? -1 : 1)).map(([subject, hash]) => `${hash} ${subject}`);
     return lines.length ? [{ repo, commits: lines }] : [];

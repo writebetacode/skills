@@ -86,7 +86,7 @@ GitHub, GitLab and Jira are read through one command, which hands back what's wa
 
 Your active repos are the ones your sessions ran in over the past week, temp folders aside, plus the repos those list as related: where you work and what your work touches, rather than every repo on disk. Sessions count from each AI tool you've run `setup` in, since reading only Claude Code's dropped a week's work. With none set up, it's each with sessions; one with sessions that isn't set up is named, so nothing's missed quietly.
 
-Commits count even on days with no sessions, since terminal and IDE work belongs in the EOD too, on the day you wrote them, not when a rebase recommitted them, and by the address you commit with.
+Commits count even with no sessions, since terminal and IDE work belongs in the EOD too, on the day you wrote them, not when a rebase recommitted them, and by your address, as written or in `.mailmap`.
 
 A repo with no remote is skipped quietly for update PRs: it can't have any, and naming it daily was noise.
 

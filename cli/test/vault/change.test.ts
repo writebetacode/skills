@@ -78,7 +78,16 @@ type: topic
     ),
   );
   w.vault(["set", "till", "tags", "f"]);
-  assert.match(w.till(), /^tags: # mine\n {2}- f\nseen:$/m);
+  assert.match(w.till(), /^tags: # mine\n {2}# first\n {2}# second\n {2}- f\nseen:$/m);
+});
+
+test("each comment in a list in brackets over several lines stays when it's changed", () => {
+  const w = changing("type: topic\ntags: [a, # first\n  # Dana's\n  b, # second\n  c] # last\n");
+  w.vault(["push", "till", "tags", "new"]);
+  const comments = "tags: # first\n  # Dana's\n  # second\n  # last\n";
+  assert.equal(w.till(), hub(`type: topic\n${comments}  - a\n  - b\n  - c\n  - new\n`, "One.\n"));
+  w.vault(["set", "till", "tags", "d"]);
+  assert.equal(w.till(), hub(`type: topic\n${comments}  - d\n`, "One.\n"));
 });
 
 test("a mark that starts no comment is part of a property", () => {

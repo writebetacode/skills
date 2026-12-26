@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { defaultBranch, hasBranch, knownDefault, mainCheckout, originOf } from "../repo/repo.ts";
+import { asNamed, defaultBranch, hasBranch, knownDefault, mainCheckout, originOf } from "../repo/repo.ts";
 import { ask, askEach, git, isFolder, quote, type Ran, Refused, runCheck, same, topOf, uncommitted } from "../shell.ts";
 import { isOurs } from "./made.ts";
 import { mayHave, namesSince, only, wasTakenOut } from "./taken-out.ts";
@@ -130,10 +130,11 @@ function fromOrigin(cwd: string, name: string, given?: string, commit?: string):
  * other checkout. One on a branch that isn't to go is never switched: another session may be at work there; nor is the
  * default branch moved up under uncommitted changes. Says what it did with each, and why it kept one.
  */
-export function pruneBranches(from: string, names: string[], base = defaultBranch(from)): string {
-  const branches = [...new Set(names)];
+export function pruneBranches(from: string, names: string[], given = defaultBranch(from)): string {
   // A bare repo has no main checkout, so there it's the one this runs in.
   const cwd = mainCheckout(from) ?? from;
+  const branches = [...new Set(names.map((name) => asNamed(name, cwd)))];
+  const base = asNamed(given, cwd);
   const hasOrigin = originOf(cwd) !== undefined;
   const current = () => ask(["branch", "--show-current"], cwd);
   const onto = hasOrigin ? `origin/${base}` : headOf(base);

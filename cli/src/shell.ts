@@ -60,7 +60,7 @@ function spawn(what: string, args: string[], cwd: string, input?: string, env?: 
 const PLAIN = [
   ...["color.ui=false", "color.diff=false", "color.grep=false", "column.ui=never"],
   ...["diff.context=3", "diff.mnemonicPrefix=false", "diff.noprefix=false", "grep.column=false"],
-  ...["log.decorate=false", "log.mailmap=false", "log.showSignature=false"],
+  ...["log.decorate=false", "log.showSignature=false"],
   ...["rebase.updateRefs=false", "status.showUntrackedFiles=normal"],
 ];
 /** git, in English, and never taking the lock a mere look would take to refresh its index. */

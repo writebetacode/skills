@@ -80,8 +80,14 @@ function putProperty(lines: string[], name: string, values: string[], isList: bo
       ? [`${key}:`, ...values.map((v) => `  - ${quoted(v)}`)]
       : [`${key}: ${quoted(values[0] ?? "")}`];
   const close = frontEnd(lines);
-  const { at: start = close, end = close, comment = "" } = propertiesIn(lines).find((each) => each.name === name) ?? {};
-  entry[0] += comment;
+  const {
+    at: start = close,
+    end = close,
+    comment = "",
+    others = [],
+  } = propertiesIn(lines).find((each) => each.name === name) ?? {};
+  // The user's own words, wherever in the property they were.
+  entry.splice(0, 1, `${entry[0]}${comment}`, ...others.map((each) => `  ${each}`));
   if (!close) return ["---", ...entry, "---", ...(lines.length ? ["", ...lines] : [])];
   return [...lines.slice(0, start), ...entry, ...lines.slice(end)];
 }

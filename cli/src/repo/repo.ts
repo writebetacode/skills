@@ -99,6 +99,13 @@ function rootOf(cwd: string, path?: string): string {
 export const hasBranch = (branch: string, cwd: string) =>
   git(["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], cwd).code === 0;
 
+/** A branch by the name git has it under: on a disk that ignores case, `Main` finds `main`. */
+export function asNamed(branch: string, cwd: string): string {
+  const all = git(["for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads"], cwd).out.split("\n");
+  if (all.includes(branch) || !hasBranch(branch, cwd)) return branch;
+  return all.find((each) => each.toLowerCase() === branch.toLowerCase()) ?? branch;
+}
+
 /** The URL of a repo's origin, or nothing when it has none. */
 export const originOf = (cwd: string): string | undefined => says(["remote", "get-url", "origin"], cwd) || undefined;
 
