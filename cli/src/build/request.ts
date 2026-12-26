@@ -5,7 +5,8 @@ import { basename, join } from "node:path";
 import { git, Refused, writeWhole } from "../shell.ts";
 
 // A request with no plan keeps its place in a plan's file shapes, outside the repo and the vault: a folder per
-// checkout, by its path and not its name alone, so two clones never share one, then one per branch.
+// checkout, by its path and not its name alone, so two clones never share one, then one per branch, which its status.md
+// names, since two branches' names can make one folder's.
 
 /** Where wbc keeps what it has to remember of a repo, by its main checkout. */
 export function stateFolder(main: string): string {
@@ -14,26 +15,33 @@ export function stateFolder(main: string): string {
   return join(state, "wbc", `${basename(main)}-${hash}`);
 }
 
-const requestFolder = (main: string, branch: string) => join(stateFolder(main), branch.replaceAll("/", "-"));
-
 const branchOf = (folder: string) => {
   const file = join(folder, "status.md");
   return existsSync(file) ? /^request: (.+)$/m.exec(readFileSync(file, "utf8"))?.[1] : undefined;
 };
 
+/** A checkout's places, each with the branch it's for. */
+function placesOf(main: string): { folder: string; branch: string | undefined }[] {
+  const state = stateFolder(main);
+  const folders = existsSync(state) ? readdirSync(state).map((name) => join(state, name)) : [];
+  return folders.map((folder) => ({ folder, branch: branchOf(folder) }));
+}
+
 /** The request started on a branch of a checkout, if one was. */
-export function requestOn(main: string, branch: string): string | undefined {
-  const folder = requestFolder(main, branch);
-  return branchOf(folder) === branch ? folder : undefined;
+export const requestOn = (main: string, branch: string): string | undefined =>
+  placesOf(main).find((place) => place.branch === branch)?.folder;
+
+/** Where a new one goes: by its branch's name, numbered while a branch named alike has that. */
+function freePlace(main: string, branch: string): string {
+  const named = join(stateFolder(main), branch.replaceAll("/", "-"));
+  let folder = named;
+  for (let i = 2; branchOf(folder); i++) folder = `${named}-${i}`;
+  return folder;
 }
 
 /** Clears a checkout's places whose branch is gone: nothing else says that a request is over. */
 export function clearGone(main: string): void {
-  const places = stateFolder(main);
-  if (!existsSync(places)) return;
-  for (const name of readdirSync(places)) {
-    const folder = join(places, name);
-    const branch = branchOf(folder);
+  for (const { folder, branch } of placesOf(main)) {
     if (branch && git(["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], main).code === 1) {
       rmSync(folder, { recursive: true, force: true });
     }
@@ -51,7 +59,7 @@ export const checkLines = (checks: string[], setup: string[] = []) =>
 export type Request = { branch: string; base: string; criteria: string[]; checks: string[] };
 
 export function writeRequest(main: string, { branch, base, criteria, checks }: Request): string {
-  const folder = requestFolder(main, branch);
+  const folder = requestOn(main, branch) ?? freePlace(main, branch);
   const name = nameOf(branch);
   const tasks = `# 01: ${name}
 
