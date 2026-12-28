@@ -17,8 +17,6 @@ Aim: each file at its leanest for the current model. A line earns its place only
 - A drop no case covers → write its intent case first, in the same task; one no local case can show → the user's call, with your recommendation.
 - Never cut what something else parses (formats, headings, names a skill or script reads: grep for readers first), a line `scripts/check.py` requires, or anything `docs/proposed-improvements.md` marks Rejected.
 
-No word target: the evals decide how far a file goes.
-
 Writing: agent text by `skills/prompt-writer/SKILL.md`, for frontier models generally, Claude Code's paths and substitutions still working; docs by `skills/voice/SKILL.md`, specs also by `skills/plan/spec-file.md`; code simpler, with the same output, exit code and effects for every input, an agreed fix aside (run old and new on the same inputs). Read these from this branch, not the installed plugin.
 
 Each `.md` file you write or edit → `bin/wbc lint <file>…`, fixed until clean.
