@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
-import { fetchBranch, reach } from "../branches/branch.ts";
+import { fetchBranch, headOf, originsOf, reach } from "../branches/branch.ts";
 import { hostFor, isSame, linked, placeOf, repoOf } from "../hosts/pick.ts";
 import { UNANSWERED } from "../hosts/tool.ts";
 import type { Checks, CodeHost, Edit, Names, Pull, Sought, Stacked, Tags } from "../hosts/types.ts";
@@ -180,8 +180,8 @@ export function openPull(cwd: string, { title, file, base = defaultBranch(cwd), 
   if (branch === base) throw new Refused(`you're on ${base}: a pull request needs a branch of its own`);
   const section = sectionIn(cwd, file);
   const push = `push it first: git push -u origin ${quote(branch)}`;
-  if (reach(["fetch", "-q", "origin", branch], cwd).code) throw new Refused(`${branch} isn't on origin: ${push}`);
-  const ahead = unpushed(cwd, branch, "FETCH_HEAD");
+  if (fetchBranch(cwd, branch).code) throw new Refused(`${branch} isn't on origin: ${push}`);
+  const ahead = unpushed(cwd, branch, originsOf(branch));
   if (ahead.length) throw new Refused(`${ahead.length} commits here aren't on origin: ${push}\n${ahead.join("\n")}`);
   const there = code.pull(branch);
   if (there?.state === "open")
@@ -334,7 +334,8 @@ export function fetchPull(cwd: string, { code, pull }: Found): { base: string } 
   const { code: failed, err } = fetchBranch(cwd, pull.base);
   if (failed) throw new Refused(`couldn't fetch ${pull.base} from origin: ${err.trim()}`);
   const isHere = () => git(["cat-file", "-e", `${pull.head}^{commit}`], cwd).code === 0;
-  for (const ref of [pull.branch, code.ref(pull.number)]) if (!isHere()) reach(["fetch", "-q", "origin", ref], cwd);
+  for (const ref of [headOf(pull.branch), code.ref(pull.number)])
+    if (!isHere()) reach(["fetch", "-q", "origin", ref], cwd);
   if (!isHere()) throw new Refused(`couldn't fetch ${pull.name}'s commit ${pull.head} from origin`);
   const { state, onto } = pull;
   const isThere = state === "merged" && onto && git(["cat-file", "-e", `${onto}^{commit}`], cwd).code === 0;

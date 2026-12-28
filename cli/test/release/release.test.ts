@@ -129,6 +129,20 @@ test("a tag moved on the remote doesn't stop a release, and what does is said in
   assert.match(w.release("next"), /^1: couldn't fetch main from origin: .*does not appear to be a git repository/);
 });
 
+test("a release goes by the default branch and its own, whatever tag or stray branch has their name", () => {
+  const w = shop();
+  w.lands("feat: Save a cart");
+  // Only the remote's main has the new commit: the tag, the stray branch and what git last fetched are all behind.
+  w.git(["push", "-q", "origin", "v1.2.0^{}:refs/tags/main"]);
+  w.git(["update-ref", "refs/remotes/origin/main", "v1.2.0^{}"]);
+  assert.equal(next(w), "1.3.0");
+  w.git(["branch", "origin/main", "v1.2.0^{}"]);
+  assert.equal(next(w), "1.3.0");
+  w.git(["tag", "chore/release-v1.3.0"]);
+  w.branch("1.3.0");
+  assert.doesNotMatch(w.release("changelog", "1.3.0", "Carts"), /^\d: /);
+});
+
 test("a changelog that's a link is written, read and published where it leads", () => {
   const w = shop();
   w.write("docs/CHANGELOG.md", "# Changelog\n");

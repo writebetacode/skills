@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { baseRef } from "../branches/branch.ts";
+import { baseRef, headOf, originsOf, readable } from "../branches/branch.ts";
 import { lintFiles } from "../repo/lint.ts";
 import { specFolders } from "../repo/repo.ts";
 import {
@@ -85,7 +85,7 @@ export function openPlan(caller: Caller, given: string): string {
       const where = `${basename(main)}: ${top}, on ${work.branch}; its specs in ${folders.join(", ") || "docs/specs"}`;
       if (pr.state === "todo" && isFirst(plan, work)) {
         const at = standing(plan, pr, work, top, base);
-        return at.isBehind && at.isOwn ? `${where}\n${at.onto} has moved on, so first ${rebasing(at)} there.` : where;
+        return at.isBehind && at.isOwn ? `${where}\n${at.said} has moved on, so first ${rebasing(at)} there.` : where;
       }
       const other = pr.state === "building" ? othersOf(caller, pr) : undefined;
       const stop = `${other} is building ${pr.id} there, so before anything else have the user have it stop, through \`same-page\`.`;
@@ -108,13 +108,23 @@ function standing(plan: Plan, pr: Pr, work: Work, top: string, base: string) {
   const specs = specsOf(plan, work);
   const past = isBehind ? carried(plan, pr, top, onto) : undefined;
   const changed = askEach(["diff", "--name-only", "-z", past ?? point, "HEAD"], top);
-  return { onto, point, past, isBehind, isOwn: changed.every((path) => specs.includes(path)) };
+  return {
+    onto,
+    said: readable(top, onto),
+    point,
+    past,
+    isBehind,
+    isOwn: changed.every((path) => specs.includes(path)),
+  };
 }
 
-type Standing = { onto: string; past: string | undefined };
-const upstream = ({ onto, past }: Standing) => (past ? ["--onto", onto, past] : [onto]);
+/** `said`: what it goes on, as people read it. */
+type Standing = { onto: string; said: string; past: string | undefined };
+const upstream = ({ onto, past }: Omit<Standing, "said">) => (past ? ["--onto", onto, past] : [onto]);
 const rebasing = (at: Standing) =>
-  `\`git rebase --autostash ${upstream(at).map(quote).join(" ")}\`, both sides' intent kept,`;
+  `\`git rebase --autostash ${upstream({ ...at, onto: at.said })
+    .map(quote)
+    .join(" ")}\`, both sides' intent kept,`;
 
 function refuseApproved({ wbc }: Caller, plan: Plan): void {
   if (plan.request) throw new Refused(`${plan.name} is a request with no plan, so it has no specs`);
@@ -299,7 +309,7 @@ function holderOf(plan: Plan, { repo, branch }: Work): string | undefined {
   const begun = plan.prs.findLast(
     ({ work, state }) => work && same(work.repo, repo) && work.branch !== branch && /^(committed|open)$/.test(state),
   )?.work?.branch;
-  const refs = begun ? [begun, `origin/${begun}`] : [];
+  const refs = begun ? [headOf(begun), originsOf(begun)] : [];
   return refs.find((ref) => git(["rev-parse", "-q", "--verify", `${ref}^{commit}`], repo).code === 0);
 }
 
@@ -372,6 +382,6 @@ export function bringUpToDate(plan: Plan, pr: Pr, top: string, base: string): vo
   if (!code) return;
   git(["rebase", "--abort"], top);
   throw new Refused(
-    `Not started: ${work.branch} can't be rebased onto ${onto}, and is as it was. \`plan\` skill on ${plan.folder}, to revise it: first ${rebasing(at)} in ${top}. Then stop.\n\n${`${out}${err}`.trim()}`,
+    `Not started: ${work.branch} can't be rebased onto ${at.said}, and is as it was. \`plan\` skill on ${plan.folder}, to revise it: first ${rebasing(at)} in ${top}. Then stop.\n\n${`${out}${err}`.trim()}`,
   );
 }

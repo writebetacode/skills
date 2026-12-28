@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { alreadyIn, baseRef } from "../branches/branch.ts";
+import { alreadyIn, baseRef, headOf, originsOf } from "../branches/branch.ts";
 import { specFolders } from "../repo/repo.ts";
 import { ask, askEach, changes, git, Refused, run, same } from "../shell.ts";
 import { rootOf, stackedOn, under } from "./needs.ts";
@@ -13,8 +13,7 @@ import { below, isOld, type Plan, type Pr, specsOf, workOf } from "./plan.ts";
 
 const has = (cwd: string, ref: string) => git(["rev-parse", "-q", "--verify", ref], cwd).code === 0;
 /** A branch by what git has of it: the local one, else origin's. */
-const refOf = (cwd: string, branch: string) =>
-  [`refs/heads/${branch}`, `refs/remotes/origin/${branch}`].find((ref) => has(cwd, ref));
+const refOf = (cwd: string, branch: string) => [headOf(branch), originsOf(branch)].find((ref) => has(cwd, ref));
 
 /** `key`: what stays the same as it's cherry-picked or rebased, its author date and subject. */
 type Commit = { id: string; date: number; key: string; paths: string[] };
@@ -99,7 +98,7 @@ export function lacked(plan: Plan, pr: Pr, top: string): string[] {
 /** What a PR's branch goes off in the end, here and on origin. Not baseRef, which asks origin, and a look changes nothing. */
 const rootsOf = (plan: Plan, pr: Pr, top: string) => {
   const base = rootOf(plan, pr);
-  return [base, `origin/${base}`].filter((ref) => has(top, ref));
+  return [headOf(base), originsOf(base)].filter((ref) => has(top, ref));
 };
 
 /**

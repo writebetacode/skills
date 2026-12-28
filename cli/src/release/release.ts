@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join, normalize, relative } from "node:path";
-import { reach } from "../branches/branch.ts";
+import { fetchBranch, originsOf } from "../branches/branch.ts";
 import { hostFor, pageOf, repoOf } from "../hosts/pick.ts";
 import type { CodeHost } from "../hosts/types.ts";
 import { defaultBranch, originOf } from "../repo/repo.ts";
@@ -38,9 +38,9 @@ function releaseHost(cwd: string): CodeHost {
 /** Origin's default branch as it is there now, its tags along, one moved there since moved here too. */
 function fetched(cwd: string): { main: string; head: string } {
   const main = defaultBranch(cwd);
-  const { code, err } = reach(["fetch", "--quiet", "--force", "--tags", "origin", main], cwd);
+  const { code, err } = fetchBranch(cwd, main, "--force", "--tags");
   if (code) throw new Refused(`couldn't fetch ${main} from origin: ${err.trim()}`);
-  return { main, head: `origin/${main}` };
+  return { main, head: originsOf(main) };
 }
 
 /**
@@ -153,7 +153,7 @@ function nextRelease(cwd: string, asked?: string): Next {
   if (!version) throw new Refused(`${nothing}: no feat, fix, perf or breaking commit since it`);
   // The one that lets by is this release's own, checked out, as when its changelog is written.
   const here = git(["branch", "--show-current"], cwd).out.trim();
-  const branches = askEach(["for-each-ref", "--format=%(refname:short)", `refs/heads/${BRANCH}*`], cwd);
+  const branches = askEach(["for-each-ref", "--format=%(refname:lstrip=2)", `refs/heads/${BRANCH}*`], cwd);
   const other = branches.find((branch) => !(branch === here && branch === `${BRANCH}${version}`));
   if (other) throw new Refused(`a release is under way: branch ${other} is still here`);
   refuseTagged(cwd, version);

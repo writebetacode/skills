@@ -117,10 +117,10 @@ export function knownDefault(cwd: string): string | undefined {
   if (originOf(cwd)) {
     const asked = says(["ls-remote", "--symref", "origin", "HEAD"], cwd) ?? "";
     const [, now] = /^ref: refs\/heads\/(.+)\tHEAD$/m.exec(asked) ?? [];
-    const head = says(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], cwd);
+    const head = says(["symbolic-ref", "refs/remotes/origin/HEAD"], cwd)?.replace("refs/remotes/origin/", "");
     // Kept where git keeps it, for when origin is out of reach.
-    if (now && head !== `origin/${now}`) git(["remote", "set-head", "origin", now], cwd);
-    return now ?? head?.replace(/^origin\//, "");
+    if (now && head !== now) git(["remote", "set-head", "origin", now], cwd);
+    return now ?? head;
   }
   const usual = [says(["config", "--get", "init.defaultBranch"], cwd), "main", "master"];
   return usual.find((branch) => branch && hasBranch(branch, cwd));
@@ -131,7 +131,7 @@ export function defaultBranch(cwd: string): string {
   const known = knownDefault(cwd);
   if (known) return known;
   if (originOf(cwd)) throw new Refused("origin has no default branch");
-  const here = says(["symbolic-ref", "--short", "HEAD"], cwd);
+  const here = says(["branch", "--show-current"], cwd);
   if (!here) throw new Refused("no local default branch");
   return here;
 }

@@ -636,6 +636,20 @@ test("a tag or a file named like a branch changes nothing about what's merged, k
   assert.equal(branch(other, ["prune", "feat/a"]), "deleted feat/a");
 });
 
+for (const kind of ["tag", "branch"])
+  test(`a ${kind} here called origin/main is never taken for origin's own`, () => {
+    const w = world();
+    w.git([kind, "origin/main"]);
+    elsewhere(w, "theirs.py");
+    assert.equal(branch(w, ["new", "feat/a"]), "feat/a from origin/main");
+    assert.ok(existsSync(join(w.repo, "theirs.py")));
+    w.write("a.py", "");
+    w.commit("feat: Add a");
+    w.git(["push", "-q", "origin", "feat/a:main"]);
+    assert.match(branch(w, ["rebase", "main"]), /^no rebase needed: .* into origin\/main$/);
+    assert.equal(branch(w, ["prune", "feat/a"]), "deleted feat/a");
+  });
+
 test("a worktree deleted by hand holds up neither a merge nor a clean-up", () => {
   const w = world({ origin: false });
   const gone = join(w.top, "gone");

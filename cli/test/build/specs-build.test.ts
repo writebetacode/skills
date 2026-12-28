@@ -147,6 +147,26 @@ test("a later PR whose base hasn't the plan's specs takes them in, with none of 
   }
 });
 
+for (const [name, mark] of [
+  ["a tag main", ["tag", "main"]],
+  ["a tag origin/main", ["tag", "origin/main"]],
+  ["a branch origin/main", ["branch", "origin/main"]],
+] as const)
+  test(`a later PR takes the specs in, and nothing else, with ${name} where the first one is`, () => {
+    const w = world();
+    const { approve, folder, tree } = drafted(w, [cart(), cart({ id: "02-more", branch: "feat/more" })]);
+    assert.equal(approve().status, 0);
+    w.write("shop.py", "total = 2\n", tree);
+    w.commit("feat: Ship it", tree);
+    w.sh(`sed -i.bak 's/01-cart-extras: todo/01-cart-extras: committed/' '${folder}/status.md'`);
+    w.git([...mark, "feat/cart-extras"]);
+    const { status, stderr } = w.wbc(start());
+    assert.equal(status, 0, stderr);
+    const more = w.tree("cart-extras", "02-more");
+    assert.equal(w.read(join(more, "docs/specs/cart.md")), CART);
+    assert.equal(w.git(["log", "--format=%s", "refs/remotes/origin/main..HEAD"], more), "docs: Specify cart");
+  });
+
 test("a later PR is never built without the specs its plan agreed, where git has them nowhere", () => {
   const w = world();
   const { approve, folder, tree } = drafted(w, [cart(), cart({ id: "02-more", branch: "feat/more" })]);
@@ -204,6 +224,22 @@ test("a begun plan from before stops when someone else changed its spec since", 
   assert.equal(status, 1);
   assert.match(stderr, /main changed docs\/specs\/cart\.md.*`plan` skill/s);
   assert.equal(w.git(["branch", "--list", "feat/more"]), "");
+});
+
+test("a begun plan from before finds its specs on its first PR's branch, not at a tag of its name", () => {
+  const w = world();
+  const prs = [cart({ state: "committed", checks: ["true"] }), cart({ id: "02-more", branch: "feat/more" })];
+  w.plan({ name: "cart-extras", prs, specs: { cart: CART }, old: true });
+  w.git(["tag", "feat/cart-extras"]);
+  w.git(["branch", "feat/cart-extras", "main"]);
+  const tree = w.tree("cart-extras");
+  w.git(["worktree", "add", "-q", tree, "feat/cart-extras"]);
+  w.git(["switch", "-q", "feat/cart-extras"], tree);
+  w.write("docs/specs/cart.md", CART, tree);
+  w.commit("feat: Ship it", tree);
+  const { status, stderr } = w.wbc(start());
+  assert.equal(status, 0, stderr);
+  assert.equal(w.read(join(w.tree("cart-extras", "02-more"), "docs/specs/cart.md")), CART);
 });
 
 test("a plan from before specs lived on its branch carries on once begun, and else has them moved first", () => {

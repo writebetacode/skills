@@ -1,6 +1,7 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { headOf, originsOf } from "../branches/branch.ts";
 import type { Line, Place } from "../hosts/types.ts";
 import { defaultBranch, originOf } from "../repo/repo.ts";
 import { ask, askEach, changes, git, PLAIN_DIFF, Refused, topOf } from "../shell.ts";
@@ -80,18 +81,18 @@ export function localDiff(cwd: string, base?: string): string {
   const has = (ref: string) => git(["rev-parse", "-q", "--verify", `${ref}^{commit}`], top).code === 0;
   const parted = (ref: string) => {
     const { code, out } = git(["merge-base", "HEAD", ref], top);
-    if (code) throw new Refused(`HEAD and ${ref} share no history`);
+    if (code) throw new Refused(`HEAD and ${ref.replace("refs/heads/", "")} share no history`);
     return out.trim();
   };
   const start = () => {
     if (base) {
-      const ref = [`refs/remotes/origin/${base}`, base].find(has);
+      const ref = [originsOf(base), headOf(base), base].find(has);
       if (!ref) throw new Refused(`no base ${base} here, neither origin's nor a local one`);
       return parted(ref);
     }
     if (changes(top).length) return ask(["rev-parse", "HEAD"], top);
     const main = defaultBranch(top);
-    return parted(originOf(top) ? `refs/remotes/origin/${main}` : main);
+    return parted((originOf(top) ? originsOf : headOf)(main));
   };
   const from = start();
   const said = (args: string[]) => {

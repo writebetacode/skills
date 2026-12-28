@@ -123,6 +123,16 @@ Saves a cart, for #142.`;
     assert.equal(w.writes().length, 2);
   });
 
+  test(`${host}: a pull request is opened for its branch, not for a tag of its name on origin`, () => {
+    const w = hosted(host);
+    w.none();
+    w.git(["push", "-q", "origin", "main:refs/tags/feat/saved-carts"]);
+    if (host === "github") w.answer("gh", "pr create *", `${w.url}\n`);
+    else w.answer("glab", "api --method POST */merge_requests *", { iid: 7, web_url: w.url });
+    const body = w.file("body.md", "Keeps carts.\n");
+    assert.equal(says(w, ["pr", "open", "--title", "feat: Keep carts", "--body-file", body]), w.url);
+  });
+
   test(`${host}: an update changes what it's given and only the marked part of a description`, () => {
     const w = hosted(host);
     const around = `Dana's own line\r\n\r\n${START}\r\nOld\r\n${END}\r\n\r\nA bot's table`;

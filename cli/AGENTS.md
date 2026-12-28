@@ -42,4 +42,5 @@ From `cli/`: `node --test 'test/pulls/*.test.ts'` runs one folder's, `npm run fi
 
 - A command: a row in its folder's `commands.ts`, its work in another file there, its test in the same folder of `test`.
 - Anything one host does its own way: in that host's files, never in the folder that asks for it. The same for an AI tool, in its file in `src/ai/`.
+- A branch handed to git: by its whole name, `headOf` or `originsOf` in `src/branches/branch.ts`, and fetched by `fetchBranch` there. Git takes `main` for a tag of that name first, and `origin/main` for a branch here called that. Read back with `lstrip=2`, never `--short`, which spells such a name another way.
 - A folder, or a file loose in `src`: a row above. `test/outside/layout.test.ts` holds this map to what's there.

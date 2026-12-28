@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { hosted } from "../hosts/hosts.ts";
-import { errors } from "../world.ts";
+import { errors, world } from "../world.ts";
 import { reviewed, reviewTests } from "./reviews.ts";
 
 const handed = (call = "") => JSON.parse(call.slice(call.indexOf("\n")).trim());
@@ -154,6 +154,19 @@ test("the diff of local work starts where it should, new files included, and tou
   assert.match(diff(["main"]).patch, /SAVED[\s\S]*\+x = 1/);
   assert.match(diff(["nope"]).stderr, /no base nope here/);
   assert.equal(w.git(["status", "--porcelain"]), status);
+});
+
+test("with no origin, the diff of local work starts from the branch named, not from a tag of its name", () => {
+  const w = world({ origin: false });
+  w.git(["tag", "main"]);
+  w.write("base.py", "");
+  w.commit("feat: Base");
+  const base = w.git(["rev-parse", "HEAD"]);
+  w.git(["switch", "-qc", "feat/a"]);
+  w.write("a.py", "");
+  w.commit("feat: A");
+  for (const named of [[], ["main"], [base]])
+    assert.equal(w.wbc(["review", "diff", ...named]).stdout.split(" ")[0], base, named[0] ?? "none named");
 });
 
 test("how to see a finding posts with it: the test, what came of it, and nothing cut short", () => {

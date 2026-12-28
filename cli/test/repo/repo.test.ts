@@ -253,3 +253,15 @@ test("offline, the default branch is the one wbc last heard of", () => {
   w.git(["remote", "set-url", "origin", join(w.top, "gone.git")]);
   assert.equal(w.wbc(["repo", "default-branch"]).stdout, "trunk\n");
 });
+
+test("the default branch goes by its own name, whatever tag or branch here has the same", () => {
+  const w = asking();
+  w.git(["branch", "origin/main"]);
+  w.git(["remote", "set-url", "origin", join(w.top, "gone.git")]);
+  assert.equal(w.ask(["repo", "default-branch"]), "main");
+
+  const alone = asking({ origin: false });
+  alone.git(["branch", "-qm", "main", "work"]);
+  alone.git(["tag", "work"]);
+  assert.equal(alone.ask(["repo", "default-branch"]), "work");
+});
