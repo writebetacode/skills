@@ -63,6 +63,21 @@ printf '' | eval_answer glab 'api *'`);
   ]);
 });
 
+test("a reply in a thread is its last comment in what's read next, and in no other thread", () => {
+  const thread = (id: number) => ({
+    isResolved: false,
+    comments: { totalCount: 1, nodes: [{ url: `${at}/pull/7#discussion_r${id}`, body: "a" }] },
+  });
+  const { sh, said } = scaffold(`eval_fake gh
+echo '${JSON.stringify({ data: { nodes: [thread(9001), thread(9002)] } })}' | eval_answer gh 'api graphql*'
+echo '{}' | eval_answer gh 'api *'`);
+  sh(`echo '{"body":"Fixed"}' | gh api --method POST repos/acme/shop/pulls/7/comments/9001/replies --input -`);
+  const [first, second] = said("gh api graphql -f query=x").data.nodes;
+  assert.equal(first.comments.totalCount, 2);
+  assert.deepEqual([first.comments.nodes[1].author.login, first.comments.nodes[1].body], ["eval-user", "Fixed"]);
+  assert.deepEqual(second, thread(9002));
+});
+
 test("a comment reworded through a field is so in what's read next", () => {
   const issue = { comments: [{ url: `${at}/issues/17#issuecomment-8001`, body: "x" }] };
   for (const field of ["-f body=kinder", "-F body=kinder", "-F body=@b.md", "--raw-field body=kinder"]) {

@@ -41,7 +41,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 2. `research` finds out what you need to know first, or why something's broken.
 3. `plan` agrees on the request with you, then writes the specs, a ticket per pull request and a task per commit.
 4. `build` builds the tasks test-first, reviews each pull request, and gets it through CI and review. In a repo with no remote, it merges the branch locally instead. If the plan gives some of the work to another AI tool, you run `build` there too.
-5. `review` reviews the pull requests other people write.
+5. `review` reviews the pull requests other people write, and checks and fixes your own when you ask.
 6. `release` ships a version.
 
 A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`.
@@ -50,11 +50,11 @@ The rest work around those. `daily` starts and ends your day. `vault` keeps what
 
 ## What waits for you
 
-Nothing is pushed, posted or merged until you say so:
+Nothing is pushed, posted or merged until you say so, and asking for a review of your own change counts as saying so for its fixes and the comments they settle:
 
-- `build` commits as it goes, then stops once per pull request for you to look it over. It asks before it opens one, and again before it pushes or replies to review comments, and it never merges a pull request. With no remote, it asks before it merges into your local default branch.
+- `build` commits as it goes, then stops once per pull request for you to look it over. It asks before it opens one, and again before it pushes, replies to review comments and resolves the ones it fixed, and it never merges a pull request. With no remote, it asks before it merges into your local default branch.
 - `plan` asks before it gives part of the work to another AI tool, and you open that tool yourself. No agent ever starts another one.
-- `review` shows you each comment exactly as it would post, to keep, edit or withdraw, and posts only when you say "post it". It shows you new wording for a comment that's already up, and the reason for taking back an approval, before either goes out.
+- `review` shows you each comment on someone else's change exactly as it would post, to keep, edit or withdraw, and posts only when you say "post it". On your own change it commits and pushes its fixes without asking again, updates the description, plan and ticket they change, and answers and resolves each teammate's thread it pushed a fix for. Any other reply still waits for you. It shows you new wording for a comment that's already up, and the reason for taking back an approval, before either goes out.
 - `setup` shows you every change first, and writes only once you confirm.
 - `research` changes nothing in your checkout. Its experiments run in throwaway worktrees.
 - `daily` only reads, apart from the day's note in your vault and filing away reviews whose pull requests have merged or closed.
@@ -152,7 +152,7 @@ When a plan is shared between AI tools, `build` takes only the pull requests mea
 
 ### wbc:review
 
-Use it to review a pull request or merge request, or your own local changes, and hear only about problems worth raising. One fresh agent reviews the change against its ticket and your specs, and proves each problem before you see it, usually by running a test. Each finding says how to see the problem for yourself and what happened, and you go through them one at a time before anything posts. Once it's posted, ask it to reword or delete a comment of yours, reopen a thread, or take back your approval or request for changes.
+Use it to review a pull request or merge request, or your own local changes, and hear only about problems worth raising, or have them fixed when the change is yours. One fresh agent reviews the change against its ticket and your specs, and proves each problem before you see it, usually by running a test. Each finding says how to see the problem for yourself and what happened. On someone else's change, you go through them one at a time before anything posts. On your own, it fixes them test-first, pushes to the branch if it's already on the remote, updates the pull request's description, the plan and the ticket where the fixes changed what they say, and answers and resolves the threads it fixed, leaving you only what needs your call. Say you want just the findings and it changes nothing. Once a review's posted, ask it to reword or delete a comment of yours, reopen a thread, or take back your approval or request for changes.
 
 To have it check repos that depend on this one, run `/wbc:setup`, or list them yourself in the repo's `CLAUDE.md` or `CLAUDE.local.md` (`plan` and `research` read the same list):
 

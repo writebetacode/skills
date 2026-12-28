@@ -28,6 +28,6 @@ Head = `reviewed_at` → steps 3–5 only, for thread changes the file lacks; no
    Into an existing file: a draft making a finding's point is that finding, keeping its number, wording, note lines and `posted:`, updated only for what the head changed; one matching `## Withdrawn` → dropped. A finding no draft repeats, fixed at the head → `## Resolved`, with `resolve: <thread url>` while our thread on it is open and no later reply awaits an answer; else kept.
 3. Threads: each unresolved one a finding, per post.md's Threads.
 4. Write the file, findings blocking first; a re-review numbers on from the file's highest: posted comments carry their number. Reply: Goal, Fit and Status, the file's path and the PR's URL, then step 5.
-5. Walk: post.md's `## Walk`, its first entry in this reply. Only when posting, given `no walk`, or run by another skill: end with `/wbc:review <url>` to go through it instead.
+5. The user's own to fix, per SKILL.md's What follows → [fix.md](fix.md), its reply in place of step 4's. Else walk: post.md's `## Walk`, its first entry in this reply. Only when posting, given `no walk`, or run by another skill: end with `/wbc:review <url>` to go through it instead.
 
 "Post it" → post.md.

@@ -55,9 +55,19 @@ export function replyTo(cwd: string, url: string, file: string): string {
   return code.reply(pull, thread, body);
 }
 
+/**
+ * Resolves a thread you opened, or anyone's on your own pull request once you've had the last word there: its author
+ * settles what they fixed, but never without saying so to whoever asked.
+ */
 export function resolveThread(cwd: string, url: string): string {
   const { code, pull, thread } = threadOf(cwd, url);
-  return resolveOwn(code, pull, thread);
+  const [first] = thread.notes;
+  if (!pull.mine || first?.mine) return resolveOwn(code, pull, thread);
+  if (!thread.general && !thread.resolved && !thread.notes.at(-1)?.mine)
+    throw new Refused(
+      `${thread.url} was opened by ${first?.author ?? "someone else"}, who's still waiting for your reply there: \`wbc thread reply\` first`,
+    );
+  return settle(code, pull, thread);
 }
 
 /** Says something on a pull request as a whole, not twice in a row: a run tried again finds its own words last there. */
@@ -84,11 +94,15 @@ export function reopenThread(cwd: string, url: string): string {
   return `reopened ${thread.url}`;
 }
 
-/** Resolves a thread, only one you opened: whoever asked a question says when it's answered. */
+/** Resolves a thread, only one you opened: on someone else's pull request, whoever asked says when it's answered. */
 export function resolveOwn(code: CodeHost, pull: Pull, thread: Thread): string {
   const [first] = thread.notes;
   if (!first?.mine)
     throw new Refused(`${thread.url} was opened by ${first?.author ?? "someone else"}: theirs to resolve`);
+  return settle(code, pull, thread);
+}
+
+function settle(code: CodeHost, pull: Pull, thread: Thread): string {
   if (thread.general) throw new Refused(`${thread.url} is a general comment, with nothing to resolve`);
   if (thread.resolved) return `resolved already: ${thread.url}`;
   code.resolve(pull, thread);

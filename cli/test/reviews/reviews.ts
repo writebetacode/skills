@@ -464,8 +464,9 @@ They'll share this code.`,
     assert.deepEqual(w.writes(), []);
   });
 
-  test(`${host}: a thread is resolved only if you opened it, by command or by a review's file`, () => {
+  test(`${host}: a thread on someone else's pull request is resolved only if you opened it, by command or by a review's file`, () => {
     const w = hosted(host);
+    w.pull({ mine: false });
     takes(w);
     const [dana, own, general] = [note.dana, note.own, note.general].map((id) => w.url + id);
     refuses(w, ["thread", "resolve", dana ?? ""], /was opened by dana: theirs to resolve/);
@@ -507,6 +508,27 @@ They'll share this code.`,
       ? all.replace(`"path":`, `"resolvedBy":{"login":"${who}"},"path":`)
       : all.replace(`"resolved_by":null`, `"resolved_by":{"id":1,"username":"${who}"}`);
   };
+
+  test(`${host}: on your own pull request, someone else's thread is resolved once you've had the last word in it`, () => {
+    const w = hosted(host);
+    takes(w);
+    const [dana, general] = [note.dana, note.general].map((id) => w.url + id);
+    // The last note there is the user's in the saved answers, and here Dana's.
+    const [mine, danas] =
+      host === "github"
+        ? ['{"author":{"login":"eval-user"},"body":"Not yet."', '{"author":{"login":"dana"},"body":"Not yet."']
+        : [
+            '"username":"eval-user","name":"Eval User"},"created_at":"2026-12-15T11',
+            '"username":"dana"},"created_at":"2026-12-15T11',
+          ];
+    threads(w, (saved) => saved.replace(mine ?? "", danas ?? ""));
+    refuses(w, ["thread", "resolve", dana ?? ""], /was opened by dana, who's still waiting for your reply there/);
+    refuses(w, ["thread", "resolve", general ?? ""], /is a general comment, with nothing to resolve/);
+    assert.deepEqual(w.writes(), []);
+    threads(w, (saved) => saved);
+    assert.equal(says(w, ["thread", "resolve", dana ?? ""]), `resolved ${dana}`);
+    assert.equal(w.writes().length, 1);
+  });
 
   test(`${host}: a resolved thread is reopened if you opened it or resolved it, and nobody else's is`, () => {
     const w = hosted(host);

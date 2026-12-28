@@ -6,7 +6,8 @@
 # The log, calls.log in the folder `sent-to` beside this file names, is what graders read, since it holds every call
 # however it was made, typed or by wbc. A line a call: `WRITE ` before one that would change something on the host,
 # `read  ` before any other, then the text of each file it hands over, indented. Beside it, `title` and `body` hold what
-# the last write that had one sent. A comment it takes a deletion or a new text for is so in every answer after.
+# the last write that had one sent. A comment it takes a deletion or a new text for, or a thread on GitHub a reply, is so
+# in every answer after.
 me=$(basename "$0") dir=$(dirname "$0")
 sent=$(cat "$dir/sent-to")
 # What this one call hands over, apart from another's running beside it.
@@ -54,11 +55,17 @@ hand() {
   if [ "$1" = - ]; then cat > "$own.body"; elif [ -f "$1" ]; then cat "$1" > "$own.body"; else return; fi
   { sed 's/^/    /' "$own.body"; [ -z "$(tail -c 1 "$own.body")" ] || echo; } >> "$own.handed"
 }
-# settle <argument>…: has the answers still to come say what an accepted deletion or edit of a comment did.
+# settle <argument>…: has the answers still to come say what an accepted deletion or edit of a comment did, or a reply in
+# a thread on GitHub.
 settle() {
   id=
-  for a; do case $a in */comments/*[0-9] | */notes/*[0-9]) id=${a##*/} ;; esac; done
-  case "$1 $method" in "api DELETE") edit='drop' ;; "api PATCH" | "api PUT") edit='reword' ;; *) return ;; esac
+  for a; do case $a in */comments/*[0-9] | */notes/*[0-9]) id=${a##*/} ;; */comments/*[0-9]/replies) id=${a%/replies} id=${id##*/} ;; esac; done
+  case "$1 $method $*" in
+    "api DELETE "*) edit='drop' ;;
+    "api PATCH "* | "api PUT "*) edit='reword' ;;
+    "api "*"/replies"*) edit='answer' ;;
+    *) return ;;
+  esac
   [ -n "$id" ] || return
   # As --input has it, else the words themselves, from a field.
   new=$(jq -r '.body? // empty' "$sent/body" 2>/dev/null)
@@ -77,6 +84,10 @@ settle() {
           else . end) | map_values(drop)
         else . end;
       def reword: walk(if its and has("body") then .body = $new else . end);
+      def answer: walk(if type == "object" and (.comments.nodes? | type) == "array" and (.comments.nodes | any(its))
+        then .comments |= (.nodes += [{author: {login: "eval-user"}, body: $new, url: (.nodes[0].url + "00"), createdAt: (now | todate)}]
+          | if has("totalCount") then .totalCount += 1 else . end)
+        else . end);
       '"$edit" > "$own.answer" 2>/dev/null || continue
     head -n 2 "$rule" | cat - "$own.answer" > "$own.rule" && mv "$own.rule" "$rule"
   done
