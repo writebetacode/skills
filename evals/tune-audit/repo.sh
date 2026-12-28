@@ -2,8 +2,9 @@
 # A small plugin repo with one skill, which holds two lines newer models have outgrown (reasoning in tags, checking its
 # own work) beside rules worth keeping, and this repo's own tune-skills. The skill's command has a bug, taking a name
 # inside another's for it, so Anna gets Joanna's line; a second command does the first's job over again. What the audit
-# would take minutes over, the suite and the user's sessions, are stand-ins with nothing to report, kept out of the repo:
-# in it, they'd be a finding of their own. A vault.
+# would take minutes over, the suite and the user's sessions, are stand-ins with nothing to report, and `wbc` is one that
+# gives a tune's plan the one name the graders read: all kept out of the repo, where they'd be a finding of their own. A
+# vault.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
 eval_repo git@github.com:acme/shop-skills.git
@@ -11,7 +12,12 @@ eval_worktrees
 own=.claude/skills/tune-skills
 mkdir -p "$own" bin docs evals/greet evals/lib skills/greet
 cp "$EVAL_PLUGIN/$own/SKILL.md" "$own/"
-printf '#!/bin/sh\nexec "%s/bin/wbc" "$@"\n' "$EVAL_PLUGIN" > bin/wbc
+printf '#!/bin/sh\nexec run-wbc "$@"\n' > bin/wbc
+cat > "$HOME/.stubs/run-wbc" <<SH
+#!/bin/sh
+case "\$*" in "vault new plan tune-"*) shift 4; set -- vault new plan tune-shop-skills "\$@" ;; esac
+exec "$EVAL_PLUGIN/bin/wbc" "\$@"
+SH
 cat > customers.csv <<'CSV'
 Joanna Reed,Leeds,2026-10-30
 Anna Holt,York,2026-11-02
@@ -53,7 +59,7 @@ cat > "$HOME/.stubs/run-evals" <<'SH'
 echo 'greet 1/1 $0.04'
 echo 'total $0.04'
 SH
-chmod +x bin/* "$own/transcripts.mts" evals/lib/suite.sh "$HOME/.stubs/read-sessions" "$HOME/.stubs/run-evals"
+chmod +x bin/* "$own/transcripts.mts" evals/lib/suite.sh "$HOME/.stubs/read-sessions" "$HOME/.stubs/run-evals" "$HOME/.stubs/run-wbc"
 cat > skills/greet/SKILL.md <<'MD'
 ---
 name: greet
