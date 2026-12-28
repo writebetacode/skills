@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { hosted } from "../hosts/hosts.ts";
@@ -154,6 +154,19 @@ test("the diff of local work starts where it should, new files included, and tou
   assert.match(diff(["main"]).patch, /SAVED[\s\S]*\+x = 1/);
   assert.match(diff(["nope"]).stderr, /no base nope here/);
   assert.equal(w.git(["status", "--porcelain"]), status);
+});
+
+test("the diff of local work holds a new link, wherever it leads, as git would once it's added", () => {
+  const w = world();
+  mkdirSync(join(w.repo, "docs"));
+  const links = { "to-file": "shop.py", "to-folder": "docs", "to-nothing": "gone", "to a folder": "docs" };
+  for (const [name, target] of Object.entries(links)) symlinkSync(target, join(w.repo, name));
+  const patch = () => readFileSync(w.wbc(["review", "diff"]).stdout.trim().split(" ").slice(1).join(" "), "utf8");
+  const sorted = (text: string) => text.split(/^(?=diff --git )/m).sort();
+  const fresh = patch();
+  w.git(["add", "."]);
+  assert.deepEqual(sorted(fresh), sorted(patch()));
+  assert.equal(sorted(fresh).length, 4);
 });
 
 test("with no origin, the diff of local work starts from the branch named, not from a tag of its name", () => {

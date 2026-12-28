@@ -64,9 +64,10 @@ const PLAIN = [
   ...["rebase.updateRefs=false", "status.showUntrackedFiles=normal"],
 ];
 /** git, in English, and never taking the lock a mere look would take to refresh its index. */
-export const git = (args: string[], cwd: string): Ran =>
+export const git = (args: string[], cwd: string, env?: Record<string, string>): Ran =>
   run("git", ["--no-optional-locks", ...PLAIN.flatMap((each) => ["-c", each]), ...args], cwd, undefined, {
     LANGUAGE: "en",
+    ...env,
   });
 
 /** git's answer, its last line break off; throws what git said when it fails. */

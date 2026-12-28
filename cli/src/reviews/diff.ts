@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { headOf, originsOf } from "../branches/branch.ts";
@@ -95,14 +95,32 @@ export function localDiff(cwd: string, base?: string): string {
     return parted((originOf(top) ? originsOf : headOf)(main));
   };
   const from = start();
-  const said = (args: string[]) => {
-    const { code, out, err } = git([...PLAIN, ...DIFF, ...args], top);
+  const said = (args: string[], env?: Record<string, string>) => {
+    const { code, out, err } = git([...PLAIN, ...DIFF, ...args], top, env);
     // --no-index exits 1 whenever two files differ, which a new one always does.
     if (code > 1) throw new Refused(`git diff: ${err.trim()}`);
     return out;
   };
   const fresh = askEach(["ls-files", "-z", "--others", "--exclude-standard"], top);
-  const patch = said([from]) + fresh.map((file) => said(["--no-index", "--", "/dev/null", file])).join("");
+  const isLink = (file: string) => lstatSync(join(top, file)).isSymbolicLink();
+  /** New links, by an index and objects of their own: --no-index follows one to a folder, and shows nothing of it. */
+  const linked = (links: string[]) => {
+    if (!links.length) return "";
+    const own = mkdtempSync(join(tmpdir(), "review-links-"));
+    const env = { GIT_INDEX_FILE: join(own, "index"), GIT_OBJECT_DIRECTORY: own };
+    try {
+      const { code, err } = git(["--literal-pathspecs", "add", "--intent-to-add", "--", ...links], top, env);
+      if (code) throw new Refused(`git add: ${err.trim()}`);
+      return said([], env);
+    } finally {
+      rmSync(own, { recursive: true, force: true });
+    }
+  };
+  const files = fresh.filter((file) => !isLink(file));
+  const patch =
+    said([from]) +
+    files.map((file) => said(["--no-index", "--", "/dev/null", file])).join("") +
+    linked(fresh.filter(isLink));
   const file = join(mkdtempSync(join(tmpdir(), "review-diff-")), "changes.patch");
   writeFileSync(file, patch);
   return `${from} ${file}`;
