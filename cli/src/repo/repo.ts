@@ -3,6 +3,7 @@ import { basename, isAbsolute, join, relative } from "node:path";
 import { checkoutTop, folderAt, git, isFolder, Refused, run } from "../shell.ts";
 import { readNote } from "../vault/files.ts";
 import { vaultFolder } from "../vault/root.ts";
+import { linesIn } from "../vault/text.ts";
 
 // What a skill asks about a repo. Each answer comes from here alone, so no two skills work it out differently.
 
@@ -223,15 +224,13 @@ function related(cwd: string, path?: string): { root: string; entries: Related[]
   const entries = ["CLAUDE.md", "CLAUDE.local.md"].flatMap((file) => {
     if (!existsSync(join(root, file))) return [];
     let inside = false;
-    return readFileSync(join(root, file), "utf8")
-      .split("\n")
-      .flatMap((line) => {
-        if (line.startsWith("## ")) inside = /^## Related repos\s*$/.test(line);
-        const [, name, where, how = ""] = (inside && /^- ([^ :]+)(?: *\(([^)]*)\))?(.*)$/.exec(line)) || [];
-        if (!name) return [];
-        const beside = `../${name.split("/").at(-1)}`;
-        return [{ name, path: where?.trim() || beside, how: how.replace(/^\s*:?\s*/, "") }];
-      });
+    return linesIn(readFileSync(join(root, file), "utf8")).lines.flatMap((line) => {
+      if (line.startsWith("## ")) inside = /^## Related repos\s*$/.test(line);
+      const [, name, where, how = ""] = (inside && /^- ([^ :]+)(?: *\(([^)]*)\))?(.*)$/.exec(line)) || [];
+      if (!name) return [];
+      const beside = `../${name.split("/").at(-1)}`;
+      return [{ name, path: where?.trim() || beside, how: how.replace(/^\s*:?\s*/, "") }];
+    });
   });
   return { root, entries };
 }

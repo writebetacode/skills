@@ -7,6 +7,7 @@ import { defaultBranch, originOf } from "../repo/repo.ts";
 import { ask, askEach, git, Refused, topOf, writeWhole } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { localDay } from "../vault/check.ts";
+import { linesIn } from "../vault/text.ts";
 
 // A release, worked out from the conventional commits on origin's default branch. What's asked of git is asked of
 // origin too, since a release or a tag made from another clone is only there.
@@ -175,8 +176,8 @@ export function writeChangelog(cwd: string, given: string, theme: string): strin
   const file = join(top, FILE);
   const now = existsSync(file) ? readFileSync(file, "utf8") : "# Changelog\n";
   const isSection = (line: string, version: string) => line.split(" ", 2).join(" ") === `## ${version}`;
-  if (now.split("\n").some((line) => isSection(line, own)))
-    throw new Refused(`${FILE} has a section for ${own} already`);
+  const { lines: there, brk } = linesIn(now);
+  if (there.some((line) => isSection(line, own))) throw new Refused(`${FILE} has a section for ${own} already`);
 
   const { last, commits } = nextRelease(cwd, own);
   const page = pageOf(repoOf(cwd));
@@ -191,7 +192,9 @@ export function writeChangelog(cwd: string, given: string, theme: string): strin
   });
   const section = [`## ${own} — ${localDay()}`, `**${theme.trim()}**\n${link}`, ...groups].join("\n\n");
   const at = now.search(/^## /m);
-  const whole = at < 0 ? `${now.trimEnd()}\n\n${section}\n` : `${now.slice(0, at)}${section}\n\n${now.slice(at)}`;
+  const ours = (text: string) => text.replaceAll("\n", brk);
+  const whole =
+    at < 0 ? now.trimEnd() + ours(`\n\n${section}\n`) : now.slice(0, at) + ours(`${section}\n\n`) + now.slice(at);
   writeWhole(file, whole);
   return relative(realpathSync(top), realpathSync(file));
 }

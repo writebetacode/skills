@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { attemptAt, writeInPlace } from "../shell.ts";
 import { inCode } from "../vault/edit.ts";
+import { linesIn } from "../vault/text.ts";
 
 /**
  * What a new file starts with: a CLAUDE.local.md beside an AGENTS.md and no CLAUDE.md imports it, or Claude Code would
@@ -26,8 +27,7 @@ export function addLines(cwd: string, given: string, heading: string, lines: str
   attemptAt(file, () => {
     text = existsSync(file) ? readFileSync(file, "utf8") : opening(file);
   });
-  const now = text.replace(/\n$/, "").split("\n");
-  if (!text) now.pop();
+  const { lines: now, brk } = linesIn(text);
   const code = inCode(now, now.length);
   const at = now.findIndex((line, i) => !code[i] && line === `## ${heading}`);
   const next = now.findIndex((line, i) => i > at && !code[i] && /^##? /.test(line));
@@ -44,6 +44,6 @@ export function addLines(cwd: string, given: string, heading: string, lines: str
     while (last > at && !now[last]?.trim()) last--;
     now.splice(last + 1, 0, ...gap(last === at), ...added, ...gap(last === end - 1 && end < now.length));
   }
-  writeInPlace(file, `${now.join("\n")}\n`);
+  writeInPlace(file, now.map((line) => line + brk).join(""));
   return added.join("\n");
 }

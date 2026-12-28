@@ -161,6 +161,12 @@ test("related repos come from both files of the main checkout, a sibling folder 
   assert.match(w.ask(["repo", "related", join(w.repo, ".git")]), /^1: no checkout to read Related repos from/);
 });
 
+test("related repos are read from a file with Windows line endings", () => {
+  const w = asking();
+  w.write("CLAUDE.md", "# Shop\r\n\r\n## Related repos\r\n\r\n- acme/web (../web): shows the shop\r\n\r\n## Other\r\n");
+  assert.equal(w.ask(["repo", "related"]), `acme/web\t${w.repo}/../web\tshows the shop`);
+});
+
 test("a pull request's link finds the checkout whose origin it's in, never one that only starts alike", () => {
   const w = asking();
   w.git(["remote", "set-url", "origin", "git@github.com:acme/shop.git"]);
