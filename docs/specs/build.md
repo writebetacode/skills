@@ -72,15 +72,15 @@ New local work often has no remote yet, so there's no PR to open and nowhere to 
 
 When a plan's last PR is built, whichever tool built it, or the rest wait for these to merge, `build` lists the built ones in the plan's order, says which ship together, and asks before opening them. It opens them through `pr` in that order, each on its base, then gives you their links in it, since the PRs don't show it. Once they merge, it carries on with the rest.
 
-Landing makes each open PR mergeable, and never merges it. A PR someone else wrote goes to `review` instead, since landing is for your own work. A PR in another repo is landed in that repo's checkout, which `build` finds among your related repos or asks you for.
+Landing makes each open PR mergeable, and never merges it. A PR someone else wrote goes to `review` instead, since landing is for your own work. A PR in another repo is landed in that repo's checkout, found among your related repos or asked for.
 
 For your own PR, `build` first takes in anything pushed to the branch from elsewhere, like a reviewer's applied suggestion, so its own push can't wipe it out. It rebases only when the branch needs it: when it still carries work its base already has (a PR it was stacked on that merged, squashed or not), or when it conflicts with the base. A PR whose base has moved is pointed at the right one on the host too. It resolves a conflict only where both sides' intent is clear, and otherwise stops and tells you.
 
-A CI failure in the code is fixed test-first, with the failing test as its test. An infrastructure failure, a job with no log, or a test that fails in CI but passes locally is reported with its log and left alone: proving a flaky test took dozens of runs, and fixing one mid-landing mixes unrelated work into the PR. Each unresolved review thread whose last word isn't yours gets the change it asks for, when that's right and in scope, or else a drafted reply with the answer or why not.
+A CI failure in the code is fixed test-first, with the failing test as its test. An infrastructure failure, a job with no log, or a test that fails in CI but passes locally is reported with its log and left alone: proving a flaky test took dozens of runs, and fixing one mid-landing mixes unrelated work into the PR. Each unresolved review thread whose last word isn't yours gets the change it asks for, when that's right and in scope, and a drafted reply saying what changed, or else the answer or why not.
 
 Then it stops again, showing for each PR what it rebased onto, what it fixed, each reply draft word for word, and what's left, or saying it's ready to merge when there was nothing to do. Nothing is pushed or posted until you say go. On go it commits, pushes, posts the replies and checks CI again. A failure starts another round, with its own stop for your go, and after three rounds it stops with what's left. Landing fixes get no review of their own: the tests and CI cover them. They're committed through `commit`, since a PR being landed may have no plan and no place kept.
 
-It never resolves a thread, even a bot's. The person who opened it, or you, decides when it's settled, and a resolved thread collapses before they can check the fix.
+Once pushed, a thread whose whole point it fixed is answered and resolved, whoever opened it. Any other stays open after its reply, since whoever asked says when it's answered.
 
 ## Closing a plan
 

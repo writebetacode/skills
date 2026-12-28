@@ -52,7 +52,7 @@ The rest work around those. `daily` starts and ends your day. `vault` keeps what
 
 Nothing is pushed, posted or merged until you say so, and asking for a review of your own change counts as saying so for its fixes and the comments they settle:
 
-- `build` commits as it goes, then stops once per pull request for you to look it over. It asks before it opens one, and again before it pushes or replies to review comments, and it never merges a pull request. With no remote, it asks before it merges into your local default branch.
+- `build` commits as it goes, then stops once per pull request for you to look it over. It asks before it opens one, and again before it pushes, replies to review comments and resolves the ones it fixed, and it never merges a pull request. With no remote, it asks before it merges into your local default branch.
 - `plan` asks before it gives part of the work to another AI tool, and you open that tool yourself. No agent ever starts another one.
 - `review` shows you each comment on someone else's change exactly as it would post, to keep, edit or withdraw, and posts only when you say "post it". On your own change it commits and pushes its fixes without asking again, updates the description, plan and ticket they change, and answers and resolves each teammate's thread it pushed a fix for. Any other reply still waits for you. It shows you new wording for a comment that's already up, and the reason for taking back an approval, before either goes out.
 - `setup` shows you every change first, and writes only once you confirm.
