@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.25.3 — 2026-12-28
+
+**Reviews that fix your own PR**
+[v0.25.2...v0.25.3](https://github.com/writebetacode/skills/compare/v0.25.2...v0.25.3)
+
+### Features
+
+- feat: Review fixes your own PR, and resolves the threads it fixed ([4ebb161](https://github.com/writebetacode/skills/commit/4ebb1614c85915cce88dd03db873615b272904ef))
+
 ## 0.25.2 — 2026-12-25
 
 **wbc holds up under anyone's settings**
