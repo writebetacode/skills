@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { cart, type PrSpec, world } from "../world.ts";
+import { cart, world } from "../world.ts";
 
-const _gifts = (more: Partial<PrSpec> = {}) => cart({ id: "01-gifts", branch: "feat/gifts", ...more });
 const start = (name: string, ...more: string[]) => ["start", name, "--check", "true", ...more];
 
 /** A plan of stacked PRs, each with what it's at. */

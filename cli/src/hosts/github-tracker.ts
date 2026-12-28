@@ -1,6 +1,6 @@
 import { Refused } from "../shell.ts";
 import { withLine } from "./body.ts";
-import { githubCalls } from "./github.ts";
+import { githubCalls, urlIn } from "./github.ts";
 import { options, upTo } from "./tool.ts";
 import type { Kin, Link, Note, Repo, Ticket, Tracker } from "./types.ts";
 
@@ -135,8 +135,7 @@ export function githubTracker(repo: Repo, cwd: string): Tracker {
       editing(ticket, ["--body-file", "-"], withLine(ticket.body, line));
     },
     comment: (ticket, body) =>
-      /https:\/\/\S+/.exec(gh.asks(["issue", "comment", numberOf(ticket), ...here, "--body-file", "-"], body))?.[0] ??
-      ticket.url,
+      urlIn(gh.asks(["issue", "comment", numberOf(ticket), ...here, "--body-file", "-"], body)) ?? ticket.url,
     editComment: (_, note, body) => {
       send("PATCH", commentAt(note), { body });
     },

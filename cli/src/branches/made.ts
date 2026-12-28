@@ -1,9 +1,8 @@
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { isWritten, readPlan } from "../build/plan.ts";
 import { stateFolder } from "../build/request.ts";
-import { attemptAt, same } from "../shell.ts";
+import { attemptAt, hashOf, same } from "../shell.ts";
 import { findNotes } from "../vault/find.ts";
 import { vaultIfSet } from "../vault/root.ts";
 
@@ -15,10 +14,7 @@ import { vaultIfSet } from "../vault/root.ts";
 export const PLAN_FOLDER = ".worktrees";
 export const isPlanFolder = (main: string, top: string): boolean => same(dirname(top), join(main, PLAN_FOLDER));
 
-const fileFor = (main: string, top: string): string => {
-  const hash = createHash("sha256").update(realpathSync(top)).digest("hex").slice(0, 8);
-  return join(stateFolder(main), `setup-${hash}`);
-};
+const fileFor = (main: string, top: string): string => join(stateFolder(main), `setup-${hashOf(top)}`);
 const madeAt = (top: string) => statSync(join(top, ".git")).mtimeMs;
 
 /** What wbc keeps of a checkout: whether it made it, or the user did, and what has set it up. */

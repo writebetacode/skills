@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -111,6 +112,10 @@ export const changed = <T extends object>(asked: T, now: { [K in keyof T]?: unkn
   ) as Some<T>;
 
 export const isFolder = (path: string): boolean => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
+
+/** A short hash of a folder's real path, which tells apart two of one name: folders of wbc's own are named by it. */
+export const hashOf = (folder: string): string =>
+  createHash("sha256").update(realpathSync(folder)).digest("hex").slice(0, 8);
 
 /** Whether two paths are one folder, links seen through. */
 export function same(a: string, b: string): boolean {
