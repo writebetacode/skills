@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { hosted } from "../hosts/hosts.ts";
+import { hosted, NOTE } from "../hosts/hosts.ts";
 import { errors, world } from "../world.ts";
 import { reviewed, reviewTests } from "./reviews.ts";
 
@@ -254,4 +254,20 @@ test("a low rename limit moves no comment", () => {
   const entry = "## 1. question (blocking): a-new.txt:30\n\nThe ask: Why?\n";
   w.write(file, `---\nreviewed_at: ${w.head()}\n---\n\n# [PR #7](${w.url}): Carts\n\n${entry}`, w.vault);
   assert.match(w.wbc(["review", "list", join(w.vault, file)]).stdout, /a general comment/);
+});
+
+test("someone else's thread that GitHub hands over in part is left to resolve there, since its last word isn't seen", () => {
+  const w = hosted("github");
+  const saved = JSON.parse(readFileSync(join(import.meta.dirname, "../hosts/answers/github/threads.json"), "utf8"));
+  const threads = saved[0].data.repository.pullRequest.reviewThreads.nodes;
+  for (const { comments } of threads) comments.totalCount = 101;
+  w.answer("gh", "api graphql *reviewThreads*", saved);
+  w.answer("gh", "api graphql *resolveReviewThread*", { data: {} });
+  const resolve = (note: string) => w.wbc(["thread", "resolve", w.url + note]);
+  const { status, stderr } = resolve(NOTE.github.dana);
+  assert.equal(status, 1);
+  assert.match(stderr, /was opened by dana, and is too long to read whole here: .* on the host/);
+  assert.deepEqual(w.writes(), []);
+  assert.match(resolve(NOTE.github.general).stderr, /is a general comment, with nothing to resolve/);
+  assert.match(resolve(NOTE.github.own).stdout, /^resolved /);
 });

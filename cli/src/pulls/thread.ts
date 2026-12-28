@@ -63,10 +63,13 @@ export function resolveThread(cwd: string, url: string): string {
   const { code, pull, thread } = threadOf(cwd, url);
   const [first] = thread.notes;
   if (!pull.mine || first?.mine) return resolveOwn(code, pull, thread);
-  if (!thread.general && !thread.resolved && !thread.notes.at(-1)?.mine)
-    throw new Refused(
-      `${thread.url} was opened by ${first?.author ?? "someone else"}, who's still waiting for your reply there: \`wbc thread reply\` first`,
-    );
+  if (thread.general || thread.resolved) return settle(code, pull, thread);
+  const opened = `${thread.url} was opened by ${first?.author ?? "someone else"}`;
+  // The last note here isn't the last one there.
+  if (thread.more)
+    throw new Refused(`${opened}, and is too long to read whole here: read its end, then resolve it, on the host`);
+  if (!thread.notes.at(-1)?.mine)
+    throw new Refused(`${opened}, who's still waiting for your reply there: \`wbc thread reply\` first`);
   return settle(code, pull, thread);
 }
 
