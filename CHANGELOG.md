@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.25.4 — 2026-12-28
+
+**wbc stays on the right branch**
+[v0.25.3...v0.25.4](https://github.com/writebetacode/skills/compare/v0.25.3...v0.25.4)
+
+### Fixes
+
+- fix: Keep wbc on the right branch, whatever else has its name ([c80adda](https://github.com/writebetacode/skills/commit/c80adda3d219715fb9f79328e99e12bf47bbec9e))
+
 ## 0.25.3 — 2026-12-28
 
 **Reviews that fix your own PR**
