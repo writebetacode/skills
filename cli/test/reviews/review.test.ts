@@ -169,6 +169,19 @@ test("the diff of local work holds a new link, wherever it leads, as git would o
   assert.equal(sorted(fresh).length, 4);
 });
 
+test("the diff of local work holds a new link outside a sparse checkout's folders", () => {
+  const w = world();
+  w.write("in/x", "");
+  w.write("out/y", "");
+  w.commit("feat: Folders");
+  w.git(["sparse-checkout", "set", "in"]);
+  mkdirSync(join(w.repo, "out"), { recursive: true });
+  symlinkSync("../in", join(w.repo, "out/link"));
+  const { status, stdout, stderr } = w.wbc(["review", "diff"]);
+  assert.equal(status, 0, stderr);
+  assert.match(readFileSync(stdout.trim().split(" ").slice(1).join(" "), "utf8"), /^\+\+\+ b\/out\/link$/m);
+});
+
 test("with no origin, the diff of local work starts from the branch named, not from a tag of its name", () => {
   const w = world({ origin: false });
   w.git(["tag", "main"]);

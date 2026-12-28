@@ -60,6 +60,21 @@ test("a conflict or a failing check stops the merge with what it said, the branc
   }
 });
 
+test("the rebase a stopped merge suggests works as it's written, beside a tag of the base's name", () => {
+  for (const [check, texts] of [
+    ["true", ["total = 2", "total = 3"]],
+    ["test $(ls *.py | wc -l) -lt 3", ["a = 1", "b = 1"]],
+  ] as const) {
+    const w = bothBuilt(check, [...texts]);
+    w.git(["tag", "main"]);
+    assert.equal(w.merge("cart-extras", "feat/cart-extras").status, 0);
+    const [, suggested = ""] = /`(git rebase [^`]+)`/.exec(w.merge("gift-cards", "feat/gifts").stderr) ?? [];
+    const resolve = "git checkout --theirs . && git add . && GIT_EDITOR=true git rebase --continue";
+    w.sh(`${suggested} || { ${resolve}; }`, w.tree("gift-cards"));
+    assert.equal(w.git(["rev-parse", "feat/gifts~"]), w.git(["rev-parse", "refs/heads/main"]), suggested);
+  }
+});
+
 test("a merged plan's checkout goes with its branch, and stays, with why, when something in it is uncommitted", () => {
   const w = world();
   w.plan({ name: "cart-extras", prs: [cart()] });

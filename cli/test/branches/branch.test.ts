@@ -156,6 +156,20 @@ test("pruning sees what has merged in a clone made to fetch another branch alone
   assert.ok(existsSync(join(w.repo, "a.py")));
 });
 
+test("pruning works in a clone of the merged branch alone, once origin has deleted it", () => {
+  const w = world();
+  work(w, "feat/a", "a.py");
+  w.git(["push", "-q", "origin", "feat/a", "feat/a:main"]);
+  const clone = join(w.top, "clone");
+  w.git(["clone", "-q", "--single-branch", "-b", "feat/a", join(w.top, "origin.git"), clone], w.top);
+  w.git(["push", "-q", "origin", "--delete", "feat/a"]);
+  assert.equal(branch(w, ["prune", "feat/a"], clone), "deleted feat/a");
+  w.git(["push", "-q", "origin", "main:feat/b"]);
+  w.git(["switch", "-qc", "feat/b"], clone);
+  w.git(["remote", "set-url", "origin", join(w.top, "gone.git")], clone);
+  assert.match(branch(w, ["prune", "feat/b"], clone), /^1: kept feat\/b: fetch failed: /);
+});
+
 test("pruning deletes a squash-merged branch though its lines have changed since, more than once", () => {
   const w = world();
   work(w, "feat/a", "a.py");

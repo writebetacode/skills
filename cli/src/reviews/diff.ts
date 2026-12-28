@@ -108,8 +108,10 @@ export function localDiff(cwd: string, base?: string): string {
     if (!links.length) return "";
     const own = mkdtempSync(join(tmpdir(), "review-links-"));
     const env = { GIT_INDEX_FILE: join(own, "index"), GIT_OBJECT_DIRECTORY: own };
+    // Whatever their names hold, and in a sparse checkout, wherever they are.
+    const add = ["--literal-pathspecs", "-c", "core.sparseCheckout=false", "add", "--intent-to-add"];
     try {
-      const { code, err } = git(["--literal-pathspecs", "add", "--intent-to-add", "--", ...links], top, env);
+      const { code, err } = git([...add, "--", ...links], top, env);
       if (code) throw new Refused(`git add: ${err.trim()}`);
       return said([], env);
     } finally {

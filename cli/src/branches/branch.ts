@@ -29,6 +29,8 @@ const refspecOf = (name: string) => `+${headOf(name)}:${originsOf(name)}`;
 /** Fetches a branch of origin's into its own place here, whichever ones this clone was made to fetch. */
 export const fetchBranch = (cwd: string, name: string, ...options: string[]): Ran =>
   reach(["fetch", "-q", ...options, "origin", refspecOf(name)], cwd);
+/** Whether a fetch failed since origin has no such branch. */
+const isMissing = ({ err }: Pick<Ran, "err">) => /couldn't find remote ref/i.test(err);
 
 /** Takes a checkout back to where it is now, and says whether it did. */
 export function wayBack(top: string): () => boolean {
@@ -150,7 +152,9 @@ export function pruneBranches(from: string, names: string[], given = defaultBran
   if (hasOrigin) {
     // The base along with whatever this clone was made to fetch, which can leave it out.
     const also = ["-c", `remote.origin.fetch=${refspecOf(base)}`];
-    const { code, err } = reach([...also, "fetch", "-q", "--prune", "origin"], cwd);
+    const whole = reach([...also, "fetch", "-q", "--prune", "origin"], cwd);
+    // A clone of one branch alone asks for that one too, which goes from origin when it's merged.
+    const { code, err } = isMissing(whole) ? fetchBranch(cwd, base) : whole;
     if (code) throw new Refused(`${all}: fetch failed: ${err.trim()}`);
   }
   forgetGone(cwd, branches);
@@ -210,7 +214,10 @@ function switchTo(cwd: string, branch: string): string | undefined {
   const [own, shared] = ask(["rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir"], cwd).split("\n");
   if (own !== shared) return "a linked worktree keeps its branch";
   if (hasEdits(cwd)) return "uncommitted changes";
-  const { code, err } = switched(cwd, branch);
+  const plain = switched(cwd, branch);
+  // Not here yet, and git looks for it only among what this clone was made to fetch.
+  const isUnfound = plain.code && !hasBranch(branch, cwd);
+  const { code, err } = isUnfound ? switched(cwd, branch, "-c", branch, originsOf(branch)) : plain;
   return code ? `couldn't switch to ${branch}: ${err.split("\n")[0]}` : undefined;
 }
 
@@ -253,7 +260,7 @@ export function baseRef(cwd: string, base: string, fresh = false): string {
   const { code, err } = fetchBranch(cwd, base);
   if (!code) return onOrigin;
   if (isHere && !fresh) return headOf(base);
-  throw /couldn't find remote ref/i.test(err) ? none : new Refused(`can't fetch origin/${base}`);
+  throw isMissing({ err }) ? none : new Refused(`can't fetch origin/${base}`);
 }
 
 /** Rebases a branch onto its base where it's checked out and runs its checks, or leaves it as it was, saying why. */
@@ -267,11 +274,13 @@ function catchUp(cwd: string, name: string, base: string, checks: string[] | und
   if (waiting.length)
     throw new Refused(`${base} has commits ${name} lacks, and ${top} has uncommitted changes: ${waiting.join(", ")}`);
   const was = ask(["rev-parse", "HEAD"], top);
+  // Its short name, or as much of the whole one as a tag called the same leaves clear.
+  const rebasing = `\`git rebase ${quote(ask(["rev-parse", "--abbrev-ref", headOf(base)], top))}\` in ${top}`;
   const { code, out, err } = git(["rebase", "-q", headOf(base)], top);
   if (code) {
     git(["rebase", "--abort"], top);
     throw new Refused(
-      `${base} has commits ${name} lacks, and they conflict, so ${name} is as it was. Where both sides' intent is clear: \`git rebase ${quote(base)}\` in ${top}, the tests again, then the same command; else stop.\n${`${out}${err}`.trim()}`,
+      `${base} has commits ${name} lacks, and they conflict, so ${name} is as it was. Where both sides' intent is clear: ${rebasing}, the tests again, then the same command; else stop.\n${`${out}${err}`.trim()}`,
     );
   }
   const failed = checks.map((check) => ({ check, ...runCheck(check, top) })).filter((ran) => ran.code);
@@ -279,7 +288,7 @@ function catchUp(cwd: string, name: string, base: string, checks: string[] | und
   ask(["reset", "-q", "--hard", was], top);
   const said = failed.map(({ check, code: exit, out: text }) => `${check}\nexit ${exit}\n${text}`).join("\n\n");
   throw new Refused(
-    `${base} has commits ${name} lacks, and with them a check fails, so ${name} is as it was: the two need fitting together. \`git rebase ${quote(base)}\` in ${top}, fix what fails, commit it, then the same command.\n\n${said}`,
+    `${base} has commits ${name} lacks, and with them a check fails, so ${name} is as it was: the two need fitting together. ${rebasing}, fix what fails, commit it, then the same command.\n\n${said}`,
   );
 }
 

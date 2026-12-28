@@ -15,7 +15,7 @@ These were shell scripts once, and a step only one skill needed was a script in 
 ## What every command keeps to
 
 - It gives the same answer on macOS and Linux, since the skills run on both, and whatever settings of your own git, the hosts' tools or your shell go by. One that only changes how things look to you, like colors, columns or leaving new files out of a status, changes no answer: with new files left out, a clean-up could delete one. One that says what you want done, like signing your commits, still holds.
-- A branch's name means that branch, never a tag of the same name or a stray local branch called `origin/main`, and a fetch brings the remote's even in a clone set up to fetch another one. Each once hid new commits from a release. Files with Windows line endings read like any other.
+- A branch's name means that branch, never a tag of the same name or a stray local branch called `origin/main`, and a fetch brings the remote's even in a clone set up to fetch another one. Each once hid new commits from a release. Your own files with Windows line endings read like any other.
 - It gives one answer or does one job. What it won't do, it says why and what to do about it, in words that can be passed on to you as they stand.
 - Where you'd act differently on them, it tells apart nothing being set from something set but broken: no vault from a vault it can't reach, or no remote from a host it can't recognize.
 - A skill can only name a command that exists, with options it takes. This repo's tests read every skill for that.
