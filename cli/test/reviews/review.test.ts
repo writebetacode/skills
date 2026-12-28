@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { hosted } from "../hosts/hosts.ts";
-import { errors } from "../world.ts";
+import { hosted, NOTE } from "../hosts/hosts.ts";
+import { errors, world } from "../world.ts";
 import { reviewed, reviewTests } from "./reviews.ts";
 
 const handed = (call = "") => JSON.parse(call.slice(call.indexOf("\n")).trim());
@@ -156,6 +156,45 @@ test("the diff of local work starts where it should, new files included, and tou
   assert.equal(w.git(["status", "--porcelain"]), status);
 });
 
+test("the diff of local work holds a new link, wherever it leads, as git would once it's added", () => {
+  const w = world();
+  mkdirSync(join(w.repo, "docs"));
+  const links = { "to-file": "shop.py", "to-folder": "docs", "to-nothing": "gone", "to a folder": "docs" };
+  for (const [name, target] of Object.entries(links)) symlinkSync(target, join(w.repo, name));
+  const patch = () => readFileSync(w.wbc(["review", "diff"]).stdout.trim().split(" ").slice(1).join(" "), "utf8");
+  const sorted = (text: string) => text.split(/^(?=diff --git )/m).sort();
+  const fresh = patch();
+  w.git(["add", "."]);
+  assert.deepEqual(sorted(fresh), sorted(patch()));
+  assert.equal(sorted(fresh).length, 4);
+});
+
+test("the diff of local work holds a new link outside a sparse checkout's folders", () => {
+  const w = world();
+  w.write("in/x", "");
+  w.write("out/y", "");
+  w.commit("feat: Folders");
+  w.git(["sparse-checkout", "set", "in"]);
+  mkdirSync(join(w.repo, "out"), { recursive: true });
+  symlinkSync("../in", join(w.repo, "out/link"));
+  const { status, stdout, stderr } = w.wbc(["review", "diff"]);
+  assert.equal(status, 0, stderr);
+  assert.match(readFileSync(stdout.trim().split(" ").slice(1).join(" "), "utf8"), /^\+\+\+ b\/out\/link$/m);
+});
+
+test("with no origin, the diff of local work starts from the branch named, not from a tag of its name", () => {
+  const w = world({ origin: false });
+  w.git(["tag", "main"]);
+  w.write("base.py", "");
+  w.commit("feat: Base");
+  const base = w.git(["rev-parse", "HEAD"]);
+  w.git(["switch", "-qc", "feat/a"]);
+  w.write("a.py", "");
+  w.commit("feat: A");
+  for (const named of [[], ["main"], [base]])
+    assert.equal(w.wbc(["review", "diff", ...named]).stdout.split(" ")[0], base, named[0] ?? "none named");
+});
+
 test("how to see a finding posts with it: the test, what came of it, and nothing cut short", () => {
   const w = hosted("github");
   const shown = `Two carts saved with no user share one key.
@@ -228,4 +267,20 @@ test("a low rename limit moves no comment", () => {
   const entry = "## 1. question (blocking): a-new.txt:30\n\nThe ask: Why?\n";
   w.write(file, `---\nreviewed_at: ${w.head()}\n---\n\n# [PR #7](${w.url}): Carts\n\n${entry}`, w.vault);
   assert.match(w.wbc(["review", "list", join(w.vault, file)]).stdout, /a general comment/);
+});
+
+test("someone else's thread that GitHub hands over in part is left to resolve there, since its last word isn't seen", () => {
+  const w = hosted("github");
+  const saved = JSON.parse(readFileSync(join(import.meta.dirname, "../hosts/answers/github/threads.json"), "utf8"));
+  const threads = saved[0].data.repository.pullRequest.reviewThreads.nodes;
+  for (const { comments } of threads) comments.totalCount = 101;
+  w.answer("gh", "api graphql *reviewThreads*", saved);
+  w.answer("gh", "api graphql *resolveReviewThread*", { data: {} });
+  const resolve = (note: string) => w.wbc(["thread", "resolve", w.url + note]);
+  const { status, stderr } = resolve(NOTE.github.dana);
+  assert.equal(status, 1);
+  assert.match(stderr, /was opened by dana, and is too long to read whole here: .* on the host/);
+  assert.deepEqual(w.writes(), []);
+  assert.match(resolve(NOTE.github.general).stderr, /is a general comment, with nothing to resolve/);
+  assert.match(resolve(NOTE.github.own).stdout, /^resolved /);
 });

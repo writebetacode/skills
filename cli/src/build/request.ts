@@ -1,8 +1,7 @@
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
-import { git, Refused, writeWhole } from "../shell.ts";
+import { git, hashOf, Refused, writeWhole } from "../shell.ts";
 
 // A request with no plan keeps its place in a plan's file shapes, outside the repo and the vault: a folder per
 // checkout, by its path and not its name alone, so two clones never share one, then one per branch, which its status.md
@@ -11,8 +10,7 @@ import { git, Refused, writeWhole } from "../shell.ts";
 /** Where wbc keeps what it has to remember of a repo, by its main checkout. */
 export function stateFolder(main: string): string {
   const state = process.env.XDG_STATE_HOME || join(homedir(), ".local/state");
-  const hash = createHash("sha256").update(realpathSync(main)).digest("hex").slice(0, 8);
-  return join(state, "wbc", `${basename(main)}-${hash}`);
+  return join(state, "wbc", `${basename(main)}-${hashOf(main)}`);
 }
 
 const branchOf = (folder: string) => {

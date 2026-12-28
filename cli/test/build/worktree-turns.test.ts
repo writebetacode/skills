@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { cart, type PrSpec, world } from "../world.ts";
+import { cart, world } from "../world.ts";
 
-const _gifts = (more: Partial<PrSpec> = {}) => cart({ id: "01-gifts", branch: "feat/gifts", ...more });
 const start = (name: string, ...more: string[]) => ["start", name, "--check", "true", ...more];
 
 /** A plan of stacked PRs, each with what it's at. */
@@ -131,6 +130,18 @@ test("a PR's branch that's only on origin is fetched for its checkout, and one t
   const none = w.wbc(["branch", "checkout", "cart-extras", "02-part"]);
   assert.equal(none.status, 1);
   assert.match(none.stderr, /no branch feat\/part-2 here or on origin/);
+});
+
+test("a PR's branch that's only on origin is checked out as it is there, not at a tag of its name", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", prs: stack("open https://example.com/1", "todo") });
+  w.git(["switch", "-q", "--detach"]);
+  w.write("part.py", "");
+  w.commit("feat: Part 1");
+  w.git(["push", "-q", "origin", "HEAD:refs/heads/feat/part-1", "main:refs/tags/feat/part-1"]);
+  const { status, stderr } = w.wbc(["branch", "checkout", "cart-extras", "01-part"]);
+  assert.equal(status, 0, stderr);
+  assert.ok(existsSync(join(w.tree("cart-extras", "01-part"), "part.py")));
 });
 
 test("a branch there before its plan started is given a checkout by the command the refusal names, then started", () => {

@@ -188,3 +188,16 @@ test("a tag named like the base doesn't leave a branch behind it", () => {
   assert.equal(w.wbc(["start", folder, "--check", "true"]).status, 0);
   assert.ok(existsSync(join(w.tree("cart-extras"), "two.py")));
 });
+
+for (const kind of ["tag", "branch"])
+  test(`a plan's checkout starts from origin's branch, not from a ${kind} here called origin/main`, () => {
+    const w = world();
+    w.git([kind, "origin/main"]);
+    w.write("two.py", "");
+    w.commit("feat: Two");
+    w.git(["push", "-q", "origin", "main"]);
+    w.plan({ name: "cart-extras", prs: [cart()] });
+    const { status, stderr } = w.wbc(["start", "cart-extras", "--check", "true"]);
+    assert.equal(status, 0, stderr);
+    assert.ok(existsSync(join(w.tree("cart-extras"), "two.py")));
+  });

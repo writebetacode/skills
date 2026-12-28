@@ -4,13 +4,15 @@
 old_text() {
   ot_repo=$1 ot_dir=${TMPDIR:-/tmp}/$(basename "$1")-old-text
   ot_base=$("$ot_repo/bin/wbc" repo default-branch "$ot_repo") || return 1
-  git -C "$ot_repo" fetch -q origin "$ot_base" || return 1
+  # Whole names: a tag, or a branch here, can be called main or origin/main.
+  ot_ref=refs/remotes/origin/$ot_base
+  git -C "$ot_repo" fetch -q origin "+refs/heads/$ot_base:$ot_ref" || return 1
   if [ -d "$ot_dir" ]; then
     # Forced: its evals/ is this branch's copy, which the checkout would otherwise refuse to overwrite.
-    git -C "$ot_dir" checkout -q -f --detach "origin/$ot_base" || return 1
+    git -C "$ot_dir" checkout -q -f --detach "$ot_ref" || return 1
   else
     # Forced: git still lists one whose folder was cleared from the temp folder.
-    git -C "$ot_repo" worktree add -q -f --detach "$ot_dir" "origin/$ot_base" || return 1
+    git -C "$ot_repo" worktree add -q -f --detach "$ot_dir" "$ot_ref" || return 1
   fi
   # Results aside: gitignored, large, some of their folders sealed.
   rm -r "$ot_dir/evals" && (cd "$ot_repo" && tar cf - --exclude evals/results evals) | (cd "$ot_dir" && tar xf -) || return 1

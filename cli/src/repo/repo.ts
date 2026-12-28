@@ -3,6 +3,7 @@ import { basename, isAbsolute, join, relative } from "node:path";
 import { checkoutTop, folderAt, git, isFolder, Refused, run } from "../shell.ts";
 import { readNote } from "../vault/files.ts";
 import { vaultFolder } from "../vault/root.ts";
+import { linesIn } from "../vault/text.ts";
 
 // What a skill asks about a repo. Each answer comes from here alone, so no two skills work it out differently.
 
@@ -117,10 +118,10 @@ export function knownDefault(cwd: string): string | undefined {
   if (originOf(cwd)) {
     const asked = says(["ls-remote", "--symref", "origin", "HEAD"], cwd) ?? "";
     const [, now] = /^ref: refs\/heads\/(.+)\tHEAD$/m.exec(asked) ?? [];
-    const head = says(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], cwd);
+    const head = says(["symbolic-ref", "refs/remotes/origin/HEAD"], cwd)?.replace("refs/remotes/origin/", "");
     // Kept where git keeps it, for when origin is out of reach.
-    if (now && head !== `origin/${now}`) git(["remote", "set-head", "origin", now], cwd);
-    return now ?? head?.replace(/^origin\//, "");
+    if (now && head !== now) git(["remote", "set-head", "origin", now], cwd);
+    return now ?? head;
   }
   const usual = [says(["config", "--get", "init.defaultBranch"], cwd), "main", "master"];
   return usual.find((branch) => branch && hasBranch(branch, cwd));
@@ -131,7 +132,7 @@ export function defaultBranch(cwd: string): string {
   const known = knownDefault(cwd);
   if (known) return known;
   if (originOf(cwd)) throw new Refused("origin has no default branch");
-  const here = says(["symbolic-ref", "--short", "HEAD"], cwd);
+  const here = says(["branch", "--show-current"], cwd);
   if (!here) throw new Refused("no local default branch");
   return here;
 }
@@ -223,15 +224,13 @@ function related(cwd: string, path?: string): { root: string; entries: Related[]
   const entries = ["CLAUDE.md", "CLAUDE.local.md"].flatMap((file) => {
     if (!existsSync(join(root, file))) return [];
     let inside = false;
-    return readFileSync(join(root, file), "utf8")
-      .split("\n")
-      .flatMap((line) => {
-        if (line.startsWith("## ")) inside = /^## Related repos\s*$/.test(line);
-        const [, name, where, how = ""] = (inside && /^- ([^ :]+)(?: *\(([^)]*)\))?(.*)$/.exec(line)) || [];
-        if (!name) return [];
-        const beside = `../${name.split("/").at(-1)}`;
-        return [{ name, path: where?.trim() || beside, how: how.replace(/^\s*:?\s*/, "") }];
-      });
+    return linesIn(readFileSync(join(root, file), "utf8")).lines.flatMap((line) => {
+      if (line.startsWith("## ")) inside = /^## Related repos\s*$/.test(line);
+      const [, name, where, how = ""] = (inside && /^- ([^ :]+)(?: *\(([^)]*)\))?(.*)$/.exec(line)) || [];
+      if (!name) return [];
+      const beside = `../${name.split("/").at(-1)}`;
+      return [{ name, path: where?.trim() || beside, how: how.replace(/^\s*:?\s*/, "") }];
+    });
   });
   return { root, entries };
 }

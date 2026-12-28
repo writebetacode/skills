@@ -67,6 +67,14 @@ test("a heading that isn't there goes at the end, and an empty section is filled
   assert.equal(empty.now(), "## Daily\n\n- GitHub\n\n## Vault\n- Knowledge: ~/vault\n");
 });
 
+test("a file with Windows line endings gets only what it lacks, under the heading it has, and keeps them", () => {
+  const { add, now } = filed("## Daily\r\n\r\n- GitHub\r\n\r\n## Vault\r\n\r\n- Mine\r\n");
+  assert.equal(add("Daily", "- GitHub", "- Jira"), "- Jira");
+  assert.equal(now(), "## Daily\r\n\r\n- GitHub\r\n- Jira\r\n\r\n## Vault\r\n\r\n- Mine\r\n");
+  assert.equal(add("Tools", "- gh"), "- gh");
+  assert.match(now(), /- Mine\r\n\r\n## Tools\r\n\r\n- gh\r\n$/);
+});
+
 test("a comment in a code block doesn't end the section", () => {
   const { add, now } = filed("## Debug tools\n\n```sh\n# the logs\nlogs tail\n```\n\n## Daily\n- GitHub\n");
   add("Debug tools", "- Traces: y");

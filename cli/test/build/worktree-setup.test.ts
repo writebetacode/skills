@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync, lstatSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { cart, type PrSpec, world } from "../world.ts";
+import { cart, world } from "../world.ts";
 
-const _gifts = (more: Partial<PrSpec> = {}) => cart({ id: "01-gifts", branch: "feat/gifts", ...more });
 const start = (name: string, ...more: string[]) => ["start", name, "--check", "true", ...more];
 
 test("a fresh checkout gets the ignored files the repo says it needs as copies, and is set up once, before the checks", () => {

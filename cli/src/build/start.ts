@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { newBranch, reach, wayBack } from "../branches/branch.ts";
+import { headOf, newBranch, reach, wayBack } from "../branches/branch.ts";
 import { isPlanFolder } from "../branches/made.ts";
 import { defaultBranch, hasBranch, mainCheckout } from "../repo/repo.ts";
 import {
@@ -126,7 +126,7 @@ export function checkOut(caller: Caller, named: string, id: string): string {
   const work = workOf(plan, pr);
   const { branch } = work;
   const main = repoOf(work);
-  if (!hasBranch(branch, main) && reach(["fetch", "-q", "origin", `${branch}:${branch}`], main).code)
+  if (!hasBranch(branch, main) && reach(["fetch", "-q", "origin", `${headOf(branch)}:${headOf(branch)}`], main).code)
     throw new Refused(`no branch ${branch} here or on origin`);
   const { top } = takeCheckout(caller.cwd, plan, pr, baseOf(plan, pr));
   fill(main, top, setupOf(plan, work));

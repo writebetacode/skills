@@ -434,7 +434,7 @@ function routeOf({ number }: Pull, { url }: Note): { route: string; isReview: bo
 /** What an answer to a general comment ends with, hidden where it's posted: the comment's link. */
 const ANSWERS = /\s*<!-- answers (\S+) -->\s*$/;
 
-const urlIn = (text: string) => /https:\/\/\S+/.exec(text)?.[0];
+export const urlIn = (text: string) => /https:\/\/\S+/.exec(text)?.[0];
 
 function standingOf(checks?: Check[]): Standing {
   if (!checks) return "unknown";

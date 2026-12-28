@@ -145,6 +145,31 @@ test("pruning goes back to the default branch and deletes what's merged, squashe
   assert.ok(existsSync(join(w.repo, "a.py")));
 });
 
+test("pruning sees what has merged in a clone made to fetch another branch alone", () => {
+  const w = world();
+  w.git(["push", "-q", "origin", "main:develop"]);
+  w.git(["config", "remote.origin.fetch", "+refs/heads/develop:refs/remotes/origin/develop"]);
+  work(w, "feat/a", "a.py");
+  land(w, "feat/a", "--squash");
+  w.git(["update-ref", "refs/remotes/origin/main", "main"]);
+  assert.equal(branch(w, ["prune", "feat/a"]), "deleted feat/a");
+  assert.ok(existsSync(join(w.repo, "a.py")));
+});
+
+test("pruning works in a clone of the merged branch alone, once origin has deleted it", () => {
+  const w = world();
+  work(w, "feat/a", "a.py");
+  w.git(["push", "-q", "origin", "feat/a", "feat/a:main"]);
+  const clone = join(w.top, "clone");
+  w.git(["clone", "-q", "--single-branch", "-b", "feat/a", join(w.top, "origin.git"), clone], w.top);
+  w.git(["push", "-q", "origin", "--delete", "feat/a"]);
+  assert.equal(branch(w, ["prune", "feat/a"], clone), "deleted feat/a");
+  w.git(["push", "-q", "origin", "main:feat/b"]);
+  w.git(["switch", "-qc", "feat/b"], clone);
+  w.git(["remote", "set-url", "origin", join(w.top, "gone.git")], clone);
+  assert.match(branch(w, ["prune", "feat/b"], clone), /^1: kept feat\/b: fetch failed: /);
+});
+
 test("pruning deletes a squash-merged branch though its lines have changed since, more than once", () => {
   const w = world();
   work(w, "feat/a", "a.py");
@@ -635,6 +660,20 @@ test("a tag or a file named like a branch changes nothing about what's merged, k
   later(other, "feat/a", edit(other, "a.py", "one = 1\ntwo = 3\n"));
   assert.equal(branch(other, ["prune", "feat/a"]), "deleted feat/a");
 });
+
+for (const kind of ["tag", "branch"])
+  test(`a ${kind} here called origin/main is never taken for origin's own`, () => {
+    const w = world();
+    w.git([kind, "origin/main"]);
+    elsewhere(w, "theirs.py");
+    assert.equal(branch(w, ["new", "feat/a"]), "feat/a from origin/main");
+    assert.ok(existsSync(join(w.repo, "theirs.py")));
+    w.write("a.py", "");
+    w.commit("feat: Add a");
+    w.git(["push", "-q", "origin", "feat/a:main"]);
+    assert.match(branch(w, ["rebase", "main"]), /^no rebase needed: .* into origin\/main$/);
+    assert.equal(branch(w, ["prune", "feat/a"]), "deleted feat/a");
+  });
 
 test("a worktree deleted by hand holds up neither a merge nor a clean-up", () => {
   const w = world({ origin: false });

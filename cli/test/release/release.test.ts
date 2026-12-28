@@ -129,6 +129,28 @@ test("a tag moved on the remote doesn't stop a release, and what does is said in
   assert.match(w.release("next"), /^1: couldn't fetch main from origin: .*does not appear to be a git repository/);
 });
 
+test("a release goes by the default branch and its own, whatever tag or stray branch has their name", () => {
+  const w = shop();
+  w.lands("feat: Save a cart");
+  // Only the remote's main has the new commit: the tag, the stray branch and what git last fetched are all behind.
+  w.git(["push", "-q", "origin", "v1.2.0^{}:refs/tags/main"]);
+  w.git(["update-ref", "refs/remotes/origin/main", "v1.2.0^{}"]);
+  assert.equal(next(w), "1.3.0");
+  w.git(["branch", "origin/main", "v1.2.0^{}"]);
+  assert.equal(next(w), "1.3.0");
+  w.git(["tag", "chore/release-v1.3.0"]);
+  w.branch("1.3.0");
+  assert.doesNotMatch(w.release("changelog", "1.3.0", "Carts"), /^\d: /);
+});
+
+test("a clone made to fetch another branch alone still sees what's new to release", () => {
+  const w = shop();
+  w.lands("feat: Save a cart");
+  w.git(["config", "remote.origin.fetch", "+refs/heads/develop:refs/remotes/origin/develop"]);
+  w.git(["update-ref", "refs/remotes/origin/main", "v1.2.0^{}"]);
+  assert.equal(next(w), "1.3.0");
+});
+
 test("a changelog that's a link is written, read and published where it leads", () => {
   const w = shop();
   w.write("docs/CHANGELOG.md", "# Changelog\n");
@@ -147,6 +169,25 @@ test("a changelog that's a link is written, read and published where it leads", 
   w.release("tag", "1.3.0", w.git(["rev-parse", "origin/main"]));
   answers(w, "1.3.0", "https://x.co\n");
   assert.equal(w.release("publish", "1.3.0"), "published v1.3.0: https://x.co");
+});
+
+test("a changelog with Windows line endings keeps them, its new section's too", () => {
+  for (const [before, after] of [
+    ["# Changelog\r\n\r\n", "\r\n## 1.2.0 — 2026-12-01\r\n\r\nCarts.\r\n"],
+    ["# Changelog\r\n", ""],
+  ] as const) {
+    const w = shop();
+    w.write("CHANGELOG.md", `${before}${after.trimStart()}`);
+    w.lands("feat: Save a cart");
+    w.branch("1.3.0");
+    assert.equal(w.release("changelog", "1.3.0", "Carts"), "CHANGELOG.md");
+    const text = w.read(join(w.repo, "CHANGELOG.md"));
+    assert.match(text, /^# Changelog\r\n\r\n## 1\.3\.0 .*\r\n\r\n\*\*Carts\*\*\r\n/);
+    assert.ok(text.endsWith(after || "\r\n"));
+    assert.doesNotMatch(text, /[^\r]\n/);
+    w.write("CHANGELOG.md", "# Changelog\r\n\r\n## 1.3.0\r\n");
+    assert.equal(w.release("changelog", "1.3.0", "Carts"), "1: CHANGELOG.md has a section for 1.3.0 already");
+  }
 });
 
 test("a version or bump you name wins, saying what the commits called for", () => {

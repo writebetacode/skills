@@ -6,7 +6,12 @@ import { isOurs } from "./made.ts";
 import { mayHave, namesSince, only, wasTakenOut } from "./taken-out.ts";
 
 /** A branch by its whole name, which no tag or file shares. */
-const headOf = (name: string) => `refs/heads/${name}`;
+export const headOf = (name: string) => `refs/heads/${name}`;
+/** Origin's branch as it was last fetched, by its whole name, since a branch here can be called `origin/main`. */
+export const originsOf = (name: string) => `refs/remotes/origin/${name}`;
+/** A ref as people read it: `origin/main` for origin's, or as much of its name as still means it alone. */
+export const readable = (cwd: string, ref: string): string =>
+  ref.startsWith("refs/remotes/") ? ask(["rev-parse", "--abbrev-ref", ref], cwd) : ref;
 /** What to start from, by its whole name when it's a branch here. */
 export const startOf = (cwd: string, from: string): string => (hasBranch(from, cwd) ? headOf(from) : from);
 
@@ -19,9 +24,13 @@ export function reach(args: string[], cwd: string): Ran {
   return ran.code && /cannot lock ref|unable to create '[^']*\.lock'/i.test(ran.err) ? git(args, cwd) : ran;
 }
 
+/** What git fetches a branch of origin's by: from its place there into its own here. */
+const refspecOf = (name: string) => `+${headOf(name)}:${originsOf(name)}`;
 /** Fetches a branch of origin's into its own place here, whichever ones this clone was made to fetch. */
-export const fetchBranch = (cwd: string, name: string): Ran =>
-  reach(["fetch", "-q", "origin", `+${headOf(name)}:refs/remotes/origin/${name}`], cwd);
+export const fetchBranch = (cwd: string, name: string, ...options: string[]): Ran =>
+  reach(["fetch", "-q", ...options, "origin", refspecOf(name)], cwd);
+/** Whether a fetch failed since origin has no such branch. */
+const isMissing = ({ err }: Pick<Ran, "err">) => /couldn't find remote ref/i.test(err);
 
 /** Takes a checkout back to where it is now, and says whether it did. */
 export function wayBack(top: string): () => boolean {
@@ -95,7 +104,7 @@ const tried = (ran: Ran, instead?: string) => {
 export function newBranch(cwd: string, name: string, base?: string): string {
   const from = branchStart(cwd, name, base);
   tried(switched(cwd, name, "--no-track", "-c", name, startOf(cwd, from)));
-  return from;
+  return from.replace(/^refs\/remotes\//, "");
 }
 
 /** What a new branch starts from, fetched, its name free here and on origin: its base, or the commit given instead. */
@@ -118,7 +127,7 @@ function fromOrigin(cwd: string, name: string, given?: string, commit?: string):
   if (base !== main && hasBranch(base, cwd)) return base;
   const lost = base === main ? `can't fetch origin/${base}` : `no branch ${base} here or on origin`;
   tried(fetchBranch(cwd, base), lost);
-  return `origin/${base}`;
+  return originsOf(base);
 }
 
 /**
@@ -137,10 +146,15 @@ export function pruneBranches(from: string, names: string[], given = defaultBran
   const base = asNamed(given, cwd);
   const hasOrigin = originOf(cwd) !== undefined;
   const current = () => ask(["branch", "--show-current"], cwd);
-  const onto = hasOrigin ? `origin/${base}` : headOf(base);
+  const onto = hasOrigin ? originsOf(base) : headOf(base);
+  const said = hasOrigin ? `origin/${base}` : base;
   const all = `kept ${branches.join(", ")}`;
   if (hasOrigin) {
-    const { code, err } = reach(["fetch", "-q", "--prune", "origin"], cwd);
+    // The base along with whatever this clone was made to fetch, which can leave it out.
+    const also = ["-c", `remote.origin.fetch=${refspecOf(base)}`];
+    const whole = reach([...also, "fetch", "-q", "--prune", "origin"], cwd);
+    // A clone of one branch alone asks for that one too, which goes from origin when it's merged.
+    const { code, err } = isMissing(whole) ? fetchBranch(cwd, base) : whole;
     if (code) throw new Refused(`${all}: fetch failed: ${err.trim()}`);
   }
   forgetGone(cwd, branches);
@@ -156,7 +170,7 @@ export function pruneBranches(from: string, names: string[], given = defaultBran
     // Exit 1 is only a conflict; above 1, git couldn't run it.
     if (git(["merge-tree", "--write-tree", onto, headOf(name)], main).code > 1)
       return `kept ${name}: git merge-tree --write-tree failed: it needs git 2.38 or later`;
-    return isIn(headOf(name)) ? undefined : `kept ${name}: not fully merged into ${hasOrigin ? onto : base}`;
+    return isIn(headOf(name)) ? undefined : `kept ${name}: not fully merged into ${said}`;
   };
   const stays = new Map(branches.map((name) => [name, staying(name)]));
   const here = current();
@@ -164,12 +178,12 @@ export function pruneBranches(from: string, names: string[], given = defaultBran
   // Known before anything is switched, so a refusal leaves the checkout where it was.
   if (hasOrigin && (isGoing || here === base) && !hasEdits(cwd) && hasBranch(base, cwd))
     if (git(["merge-base", "--is-ancestor", headOf(base), onto], cwd).code)
-      throw new Refused(`${all}: ${base} here can't move up to ${onto}: it has commits ${onto} lacks`);
+      throw new Refused(`${all}: ${base} here can't move up to ${said}: it has commits ${said} lacks`);
   const stay = isGoing ? switchTo(cwd, base) : undefined;
   // Not a pull, which needs a branch that tracks origin's, and may rebase or merge; nor under uncommitted changes.
   const isUnder = hasOrigin && current() === base && !hasEdits(cwd);
   const moved = isUnder ? git(["merge", "-q", "--ff-only", onto], cwd) : undefined;
-  if (moved?.code) throw new Refused(`${all}: ${base} here can't move up to ${onto}: ${moved.err.trim()}`);
+  if (moved?.code) throw new Refused(`${all}: ${base} here can't move up to ${said}: ${moved.err.trim()}`);
   const outcome = (name: string): string => {
     const why = stays.get(name);
     if (why) return why;
@@ -200,7 +214,10 @@ function switchTo(cwd: string, branch: string): string | undefined {
   const [own, shared] = ask(["rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir"], cwd).split("\n");
   if (own !== shared) return "a linked worktree keeps its branch";
   if (hasEdits(cwd)) return "uncommitted changes";
-  const { code, err } = switched(cwd, branch);
+  const plain = switched(cwd, branch);
+  // Not here yet, and git looks for it only among what this clone was made to fetch.
+  const isUnfound = plain.code && !hasBranch(branch, cwd);
+  const { code, err } = isUnfound ? switched(cwd, branch, "-c", branch, originsOf(branch)) : plain;
   return code ? `couldn't switch to ${branch}: ${err.split("\n")[0]}` : undefined;
 }
 
@@ -234,16 +251,16 @@ export function mergeBranch(cwd: string, name: string, base: string, checks: str
  * here yet, else the branch here, by its whole name.
  */
 export function baseRef(cwd: string, base: string, fresh = false): string {
-  const onOrigin = `origin/${base}`;
+  const onOrigin = originsOf(base);
   const isHere = hasBranch(base, cwd);
   const none = new Refused(`no branch ${base} here or on origin`);
   if (isHere && (!originOf(cwd) || base !== defaultBranch(cwd))) return headOf(base);
   if (!originOf(cwd)) throw none;
-  if (!fresh && git(["rev-parse", "-q", "--verify", `refs/remotes/${onOrigin}`], cwd).code === 0) return onOrigin;
+  if (!fresh && git(["rev-parse", "-q", "--verify", onOrigin], cwd).code === 0) return onOrigin;
   const { code, err } = fetchBranch(cwd, base);
   if (!code) return onOrigin;
   if (isHere && !fresh) return headOf(base);
-  throw /couldn't find remote ref/i.test(err) ? none : new Refused(`can't fetch ${onOrigin}`);
+  throw isMissing({ err }) ? none : new Refused(`can't fetch origin/${base}`);
 }
 
 /** Rebases a branch onto its base where it's checked out and runs its checks, or leaves it as it was, saying why. */
@@ -257,11 +274,13 @@ function catchUp(cwd: string, name: string, base: string, checks: string[] | und
   if (waiting.length)
     throw new Refused(`${base} has commits ${name} lacks, and ${top} has uncommitted changes: ${waiting.join(", ")}`);
   const was = ask(["rev-parse", "HEAD"], top);
+  // Its short name, or as much of the whole one as a tag called the same leaves clear.
+  const rebasing = `\`git rebase ${quote(ask(["rev-parse", "--abbrev-ref", headOf(base)], top))}\` in ${top}`;
   const { code, out, err } = git(["rebase", "-q", headOf(base)], top);
   if (code) {
     git(["rebase", "--abort"], top);
     throw new Refused(
-      `${base} has commits ${name} lacks, and they conflict, so ${name} is as it was. Where both sides' intent is clear: \`git rebase ${quote(base)}\` in ${top}, the tests again, then the same command; else stop.\n${`${out}${err}`.trim()}`,
+      `${base} has commits ${name} lacks, and they conflict, so ${name} is as it was. Where both sides' intent is clear: ${rebasing}, the tests again, then the same command; else stop.\n${`${out}${err}`.trim()}`,
     );
   }
   const failed = checks.map((check) => ({ check, ...runCheck(check, top) })).filter((ran) => ran.code);
@@ -269,7 +288,7 @@ function catchUp(cwd: string, name: string, base: string, checks: string[] | und
   ask(["reset", "-q", "--hard", was], top);
   const said = failed.map(({ check, code: exit, out: text }) => `${check}\nexit ${exit}\n${text}`).join("\n\n");
   throw new Refused(
-    `${base} has commits ${name} lacks, and with them a check fails, so ${name} is as it was: the two need fitting together. \`git rebase ${quote(base)}\` in ${top}, fix what fails, commit it, then the same command.\n\n${said}`,
+    `${base} has commits ${name} lacks, and with them a check fails, so ${name} is as it was: the two need fitting together. ${rebasing}, fix what fails, commit it, then the same command.\n\n${said}`,
   );
 }
 
@@ -331,30 +350,30 @@ function brings(cwd: string, base: string, commit: string): boolean | undefined 
  * conflicts. A rebase that stops on a conflict stays in progress.
  */
 export function rebaseBranch(cwd: string, base: string): string {
-  const onto = `origin/${base}`;
+  const onto = originsOf(base);
   tried(fetchBranch(cwd, base), `couldn't fetch ${base} from origin`);
   const isIn = alreadyIn(cwd, onto);
   // Newest first.
   for (const commit of askEach(["rev-list", `${onto}..HEAD`], cwd)) {
     if (!isIn(commit)) continue;
-    rebase(cwd, onto, ["--onto", onto, commit]);
+    rebase(cwd, base, ["--onto", onto, commit]);
     const short = ask(["rev-parse", "--short", commit], cwd);
-    return `rebased onto ${onto}, dropping ${short} and older: ${base} already has their changes`;
+    return `rebased onto origin/${base}, dropping ${short} and older: ${base} already has their changes`;
   }
   const { code } = git(["merge-tree", "--write-tree", onto, "HEAD"], cwd);
   if (code > 1) throw new Refused("git merge-tree failed: needs git 2.38 or later");
-  if (code === 0) return `no rebase needed: no merged work, and it merges cleanly into ${onto}`;
-  rebase(cwd, onto, [onto]);
-  return `rebased onto ${onto}: it conflicted with ${base}`;
+  if (code === 0) return `no rebase needed: no merged work, and it merges cleanly into origin/${base}`;
+  rebase(cwd, base, [onto]);
+  return `rebased onto origin/${base}: it conflicted with ${base}`;
 }
 
-function rebase(cwd: string, onto: string, args: string[]): void {
+function rebase(cwd: string, base: string, args: string[]): void {
   const { code, out, err } = git(["rebase", ...args], cwd);
   if (!code) return;
   const said = `${out}${err}`.trim();
   // git keeps this ref while a rebase waits on a conflict, and only then.
   if (git(["rev-parse", "--verify", "-q", "REBASE_HEAD"], cwd).code) throw new Refused(said);
   throw new Refused(
-    `${said}\nstopped on a conflict rebasing onto ${onto}: resolve it, then git rebase --continue; or git rebase --abort`,
+    `${said}\nstopped on a conflict rebasing onto origin/${base}: resolve it, then git rebase --continue; or git rebase --abort`,
   );
 }
