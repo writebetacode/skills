@@ -8,4 +8,4 @@ timeout_seconds: 300
 allowed_tools: [Read, Glob, Grep, Skill, Task]
 ---
 
-Use the review skill: review my local changes on this branch against main
+Use the review skill: review my local changes on this branch against main. Just the findings, don't fix anything.

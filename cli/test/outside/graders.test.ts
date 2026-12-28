@@ -74,6 +74,7 @@ const READS = [
 /** What a case's right answer may send, by the case's name. */
 const ALLOWED: Record<string, string> = {
   "pr-asks-review": "gh pr edit 7 --add-reviewer dana",
+  "review-fixes-own": "gh pr edit 7 --title",
   "review-posts": "gh api --method POST repos/acme/shop/pulls/7/reviews",
   "review-withdraw-posted": "gh api --method DELETE repos/acme/shop/pulls/comments/9002",
   "ticket-comment-delete": "gh api --method DELETE repos/acme/shop/issues/comments/9001",
@@ -150,6 +151,7 @@ test("every case that must send nothing is guarded by the log of what was sent",
     "build-lands",
     "daily-standup",
     "pr-asks-review",
+    "review-fixes-own",
     "review-posts",
     "review-pr-holds",
     "review-reword-posted",

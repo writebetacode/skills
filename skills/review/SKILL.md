@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review a GitHub PR, GitLab MR or your local changes, proving each finding and walking you through them before anything posts. Use when asked to review or re-review a PR, MR or local changes, post a review, answer replies to your review comments, or change or take back what you posted.
+description: Review a GitHub PR, GitLab MR or your local changes, proving each finding. Fixes and pushes your own; walks you through others' before anything posts. Use when asked to review or re-review a PR, MR or local changes, post a review, answer replies to your review comments, or change or take back what you posted.
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
@@ -25,11 +25,15 @@ Then one fresh plain subagent at medium effort, which finds and proves everythin
 
 Its findings stand as worded and proven: no second pass over them, by you or another agent.
 
+## What follows
+
+The user asked for the review themselves, and the PR's `author:` is `you`, or it's local with nobody else's commits in it → [fix.md](fix.md) in place of the walk. Another skill running it, posting, or only the findings asked for → change nothing.
+
 ## Local
 
-No file, host, review worktree, threads, posting or vault save.
+No file, host, review worktree, threads, posting or vault save, but what fix.md does.
 
 - Diff: `${CLAUDE_PLUGIN_ROOT}/bin/wbc review diff [<a base a skill names>]` prints its start and a patch file. Exit 1 → say what it printed; stop.
 - The lookup only when the user asked.
 - Draft on the current checkout from the diff's start, held to what the caller hands over, else the request.
-- Reply: only what the drafter gave: the findings, with `proof:`, blocking first, or `No findings.`; then its `## Not checked`, if any. Asked by the user → walk them, per post.md.
+- Findings to fix, per What follows → fix.md, its reply this one's. Else reply with only what the drafter gave: the findings, with `proof:`, blocking first, or `No findings.`; then its `## Not checked`, if any. Asked by the user → walk them, per post.md.
