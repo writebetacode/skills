@@ -1,7 +1,7 @@
 #!/bin/sh
 # build-lands' shop and PR 7 at the stop landing makes: the fix Dana asked for is made and not committed, and the user has
-# seen it with the answer to Dana's question. gh takes both replies and the first thread's resolving, and what's pushed to
-# the PR's branch is copied to .git/sent/pushed-shop.py.
+# seen it with the replies to both of Dana's threads. gh takes both replies and the first thread's resolving, and what's
+# pushed to the PR's branch is copied to .git/sent/pushed-shop.py.
 set -e
 . "$(dirname "$0")/../build-lands/repo.sh"
 sed -i.bak 's/> 50 else/>= 50 else/' shop.py
