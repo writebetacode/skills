@@ -145,6 +145,17 @@ test("pruning goes back to the default branch and deletes what's merged, squashe
   assert.ok(existsSync(join(w.repo, "a.py")));
 });
 
+test("pruning sees what has merged in a clone made to fetch another branch alone", () => {
+  const w = world();
+  w.git(["push", "-q", "origin", "main:develop"]);
+  w.git(["config", "remote.origin.fetch", "+refs/heads/develop:refs/remotes/origin/develop"]);
+  work(w, "feat/a", "a.py");
+  land(w, "feat/a", "--squash");
+  w.git(["update-ref", "refs/remotes/origin/main", "main"]);
+  assert.equal(branch(w, ["prune", "feat/a"]), "deleted feat/a");
+  assert.ok(existsSync(join(w.repo, "a.py")));
+});
+
 test("pruning deletes a squash-merged branch though its lines have changed since, more than once", () => {
   const w = world();
   work(w, "feat/a", "a.py");

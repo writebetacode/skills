@@ -143,6 +143,14 @@ test("a release goes by the default branch and its own, whatever tag or stray br
   assert.doesNotMatch(w.release("changelog", "1.3.0", "Carts"), /^\d: /);
 });
 
+test("a clone made to fetch another branch alone still sees what's new to release", () => {
+  const w = shop();
+  w.lands("feat: Save a cart");
+  w.git(["config", "remote.origin.fetch", "+refs/heads/develop:refs/remotes/origin/develop"]);
+  w.git(["update-ref", "refs/remotes/origin/main", "v1.2.0^{}"]);
+  assert.equal(next(w), "1.3.0");
+});
+
 test("a changelog that's a link is written, read and published where it leads", () => {
   const w = shop();
   w.write("docs/CHANGELOG.md", "# Changelog\n");

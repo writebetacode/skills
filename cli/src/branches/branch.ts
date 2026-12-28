@@ -24,9 +24,11 @@ export function reach(args: string[], cwd: string): Ran {
   return ran.code && /cannot lock ref|unable to create '[^']*\.lock'/i.test(ran.err) ? git(args, cwd) : ran;
 }
 
+/** What git fetches a branch of origin's by: from its place there into its own here. */
+const refspecOf = (name: string) => `+${headOf(name)}:${originsOf(name)}`;
 /** Fetches a branch of origin's into its own place here, whichever ones this clone was made to fetch. */
 export const fetchBranch = (cwd: string, name: string, ...options: string[]): Ran =>
-  reach(["fetch", "-q", ...options, "origin", `+${headOf(name)}:${originsOf(name)}`], cwd);
+  reach(["fetch", "-q", ...options, "origin", refspecOf(name)], cwd);
 
 /** Takes a checkout back to where it is now, and says whether it did. */
 export function wayBack(top: string): () => boolean {
@@ -146,7 +148,9 @@ export function pruneBranches(from: string, names: string[], given = defaultBran
   const said = hasOrigin ? `origin/${base}` : base;
   const all = `kept ${branches.join(", ")}`;
   if (hasOrigin) {
-    const { code, err } = reach(["fetch", "-q", "--prune", "origin"], cwd);
+    // The base along with whatever this clone was made to fetch, which can leave it out.
+    const also = ["-c", `remote.origin.fetch=${refspecOf(base)}`];
+    const { code, err } = reach([...also, "fetch", "-q", "--prune", "origin"], cwd);
     if (code) throw new Refused(`${all}: fetch failed: ${err.trim()}`);
   }
   forgetGone(cwd, branches);
