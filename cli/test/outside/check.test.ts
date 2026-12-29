@@ -163,11 +163,12 @@ test("the repo's check says how to install the tools when they're missing", () =
 });
 
 /** What an expression makes of the repo's check, loaded without running it. */
-function asked(expression: string, input: unknown = null) {
+function asked(expression: string, input: unknown = null, env = process.env) {
   const code = `import json, sys\nsys.path.insert(0, sys.argv[1])\nimport check\ngiven = json.load(sys.stdin)\nprint(json.dumps(${expression}))`;
   const { status, stdout, stderr } = spawnSync("python3", ["-B", "-c", code, join(root, "scripts")], {
     encoding: "utf8",
     input: JSON.stringify(input),
+    env,
   });
   assert.equal(status, 0, stderr);
   return JSON.parse(stdout);
@@ -277,4 +278,19 @@ test("a skill file linked only from its own headings is said to never load", () 
 
 test("an eval case is tagged with a skill, this repo's own included", () => {
   assert.deepEqual(asked("check.check_evals() or check.errors"), []);
+});
+
+test("an eval case the eval tool can't read fails, and so does a tool that doesn't say", () => {
+  const says = (name: string, words: string) => {
+    const tools = join(temp, name);
+    mkdirSync(tools);
+    writeFileSync(join(tools, "claude"), `#!/bin/sh\ncat >&2 <<'EOF'\n${words}\nEOF\nexit 1\n`, { mode: 0o755 });
+    return asked("check.check_cases() or check.errors", null, { ...process.env, PATH: `${tools}:${process.env.PATH}` });
+  };
+  assert.deepEqual(says("reads-all", 'No eval cases found matching --case "none" under /shop.'), []);
+  assert.deepEqual(
+    says("one-bad", `✗ ${root}/evals/voice: prompt.md: invalid YAML: Unexpected token\nCouldn't load 1 case file`),
+    ["evals/voice: prompt.md: invalid YAML: Unexpected token"],
+  );
+  assert.match(says("no-word", "Not logged in")[0], /^evals: can't tell whether .*: Not logged in$/);
 });

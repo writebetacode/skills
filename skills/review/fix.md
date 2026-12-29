@@ -3,7 +3,7 @@ The user's own change: asking for the review was the go to fix what it found, co
 Fix every finding, and every thread's point that holds, but these, left for the reply:
 
 - `possibly withdraw:`, or one you think wrong
-- one only the user can settle: which behaviour they want, a fact only they have
+- one only the user can settle: which behaviour they want, a fact only they have, or what the ticket and the PR's description disagree on: either can be wrong, so the question gives what each says
 - one outgrowing this PR, `plan`'s to take on
 
 1. Where: the checkout that has the branch out, never switching one to it. None has → the `code:` folder, `git switch <branch>` there, and `git switch --detach` once pushed, so the branch isn't held by a copy. A PR's: `git pull --ff-only` first; it can't → say so; stop.

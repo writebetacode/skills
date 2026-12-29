@@ -76,11 +76,11 @@ Each line is checked against the diff first: GitHub refuses a whole review over 
 
 ## Your own change gets fixed
 
-Reviewing your own PR, or local changes nobody else has commits in, `review` fixes what it finds, rather than walk you through comments to yourself. Asking is the go to commit and push. Ask for just the findings and nothing changes. A skill running the review gets only those: `build` does its own fixing.
+Reviewing your own PR, or local changes nobody else has commits in, `review` fixes what it finds instead of walking you through it. Asking is the go to commit and push. Ask for just the findings and nothing changes. A skill running the review gets only those: `build` does its own fixing.
 
-Every finding, and every thread's point that holds, is fixed test-first, in one commit; where no test can fail for it, like wording, the suite passes before and after. A fix is new code too, so it's checked against the repo's conventions before it's committed. Left for you, with why: one that might be worth withdrawing, one it thinks is wrong, one only you can settle, and one that outgrows the PR, which is `plan`'s.
+Every finding, and every thread's point that holds, is fixed test-first, in one commit; where none can fail for it, like wording, the suite passes before and after. A fix is new code too, so it's held to the repo's conventions. Left for you, with why: one maybe worth withdrawing, one it thinks wrong, one only you can settle, and one that outgrows the PR, which is `plan`'s. Where the ticket and your description disagree, it asks: tickets, often AI-written, can be wrong.
 
-What the fixes make untrue changes with them: docs and specs in that commit, then the PR's title and description, the plan's ticket file and unbuilt tasks, and the ticket in your tracker. You agreed those, so only the part that's wrong changes, and the reply names it. The plan is edited directly, since a revision through `plan` would unapprove it.
+What the fixes make untrue changes with them: docs and specs in that commit, then the PR's title and description, the plan's ticket file and unbuilt tasks, and the tracker's ticket. You agreed those, so only the part that's wrong changes, and the reply names it. The plan is edited directly, since `plan` would unapprove it.
 
 It pushes only to a branch already on the remote, never by force, with a check failing, or along with commits the PR didn't have. It opens no PR. Fixes a commit would mix with your unfinished work stay uncommitted.
 

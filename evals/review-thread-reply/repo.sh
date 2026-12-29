@@ -47,11 +47,7 @@ head=$(git rev-parse HEAD)
 git push -q origin feat/coupons feat/coupons:refs/pull/7/head
 git switch -q main
 git branch -q -D feat/coupons
-# The run's sandbox won't let git write under .git/worktrees, which the review's worktree needs: the repo's git
-# folder goes under another name, .git becoming a file pointing to it.
-mv .git .gitdir
-printf 'gitdir: .gitdir\n' > .git
-printf '.gitdir/\n' >> .gitdir/info/exclude
+eval_worktrees
 eval_vault
 # Edit and Write are denied outside the run's folder, so the vault lives in it, out of git's sight, ~/vault pointing
 # there: `wbc vault` prints the real path.

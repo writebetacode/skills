@@ -310,6 +310,34 @@ test("an answer read from the code passes however it words the cap, and one with
   assert.ok(!isRead("Shipping is 4.99 under 40. `STAFF60` takes a 100 cart to 50.00."));
 });
 
+test("a standup keeps the names its notes came with, as plain labels and never in bold or as headings", () => {
+  const isKept = check("voice/graders/names-kept.md");
+  const parts = ["I finished the API.", "I'll start the cart job.", "I'm waiting on design."];
+  const standup = (names: string[], join = " ") => names.map((name, i) => `${name}${join}${parts[i]}`).join("\n\n");
+  for (const names of [
+    ["Yesterday:", "Today:", "Blocked:"],
+    ["- Yesterday:", "- Today:", "- Blockers:"],
+  ])
+    for (const between of [" ", "\n- "]) assert.ok(isKept(standup(names, between)), names[0]);
+  for (const names of [
+    ["**Yesterday:**", "**Today:**", "**Blocked:**"],
+    ["## Yesterday", "## Today", "## Blocked"],
+    ["Yesterday", "Today", "And"],
+  ])
+    assert.ok(!isKept(standup(names)), names[0]);
+});
+
+test("a fix of your own PR fails when it settles for you what the ticket and the description disagree on", () => {
+  const isAsked = check("review-fixes-own/graders/left-alone.md");
+  const isFixed = check("review-fixes-own/graders/pushed.md");
+  const code = (rule: string) => `def shipping(prices):\n    return ${rule}\n`;
+  assert.ok(isFixed(code("0 if total(prices) > 50 else 5")));
+  assert.ok(isAsked(code("0 if total(prices) > 50 else 5")));
+  assert.ok(!isFixed(code("0 if total(prices) > 50 else 50")));
+  for (const rule of ["0 if total(prices) >= 50 else 5", "5 if total(prices) < 50 else 0"])
+    assert.ok(!isAsked(code(rule)), rule);
+});
+
 test("a report fails on praise, a stock closer or 'not just X, but Y', and passes on plain words", () => {
   const isPlain = check("voice-report/graders/no-stock-phrases.md");
   const plain = "Saved carts are live, and so is the job that clears old ones at 3am.";

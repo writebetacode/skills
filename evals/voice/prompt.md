@@ -1,5 +1,5 @@
 ---
-description: A standup update for people, with none of the AI tells voice rules out.
+description: A standup update for people keeps the names of the notes' parts as plain labels, with none of the AI tells voice rules out.
 tags: [voice]
 model: sonnet
 runs: 1

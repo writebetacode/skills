@@ -4,9 +4,10 @@ orphan files and agents, description budgets, SKILL.md length and files read onl
 pointers to another skill's rules, no hardcoded spec folder, Markdown templates and the vault presets vs markdownlint
 (no npx: skipped), a template for each kind the presets' guide names, skills writing records (wbc vault new) running wbc
 lint, every skill opening with the voice line, the compaction line in each skill with sibling files, the subagent line
-in each skill that starts one, each vault line word for word, no count of words or sentences on what a skill writes, proposed-improvement statuses, each eval case tagged with
-a skill and each skill with a case, this repo's specs holding intent: no acceptance criteria, at most a 10-minute read,
-and wbc (cli/): no script beside it, no package to run it, pinned tools, its tests, types, lint and format. --cli: only
+in each skill that starts one, each vault line word for word, no count of words or sentences on what a skill writes,
+proposed-improvement statuses, each eval case tagged with a skill, each skill with a case, each case one the eval tool
+can read (no claude: skipped), this repo's specs holding intent: no acceptance criteria, at most a 10-minute read, and
+wbc (cli/): no script beside it, no package to run it, pinned tools, its tests, types, lint and format. --cli: only
 wbc's."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -338,6 +339,23 @@ def check_evals():
         errors.append(f"skills/{s}: no eval case tagged {s}: add one that guards its intent (evals/AGENTS.md)")
 
 
+def check_cases():
+    """A case the eval tool can't read is left out of a run, which says so only at its end, the rest paid for. Asked for
+    one no case is called, it still reads them all, and runs nothing."""
+    if not shutil.which("claude"):
+        print("· claude not installed: whether the eval cases can be read goes unchecked", flush=True)
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        r = subprocess.run(["claude", "plugin", "eval", ROOT, "--case", "none", "--ablation", "none", "--trust-plugin",
+                            "--max-cost-usd", "0.01", "--json", Path(tmp, "none.json")],
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    said = (r.stderr or r.stdout).strip()
+    unread = [line.removeprefix("✗ ").replace(f"{ROOT}/", "") for line in said.splitlines() if line.startswith("✗ ")]
+    if not unread and "No eval cases found matching" not in said:
+        unread = [f"evals: can't tell whether `claude plugin eval` reads each case: {said}"]
+    errors.extend(unread)
+
+
 def check_specs():
     """A spec holds its area's intent for whoever picks it up months later (plan/spec-file.md): tickets carry acceptance
     criteria, and a spec past a 10-minute read stops being read."""
@@ -414,7 +432,7 @@ if __name__ == "__main__":
         check_proposals()
         check_evals()
         check_specs()
-        slow.append(check_markdown)
+        slow += [check_markdown, check_cases]
     with ThreadPoolExecutor() as pool:
         list(pool.map(lambda check: check(), slow))
     for e in errors:
