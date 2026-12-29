@@ -53,7 +53,10 @@ from orders import orders_for
 
 
 def order_history(conn, query_string):
-    """The orders of the customer a request's query string names; none when it names no one."""
+    """The orders of the customer a request's query string names; none when it names no one.
+
+    The sign-in in front of this has checked that whoever asks may see that customer's orders.
+    """
     customer = parse_qs(query_string).get("customer", [""])[0]
     if not customer:
         return []
