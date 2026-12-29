@@ -3,7 +3,7 @@ import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { parseNote } from "../../src/vault/text.ts";
-import { whileHeld } from "../held.ts";
+import { onceRead, whileHeld } from "../held.ts";
 import { errors } from "../world.ts";
 import { today, vaultWorld } from "./vault.ts";
 
@@ -194,14 +194,17 @@ test("two sessions changing one note at the same moment both land, and leave not
   assert.equal(w.sh(`ls -A "${w.root}/topics"`).stdout, "till.md\n");
 });
 
+/** Where today's note goes. */
+const DAYS = `daily/${today.slice(0, 4)}/${today.slice(5, 7)}`;
+
 test("a day note another session makes meanwhile is the one given, and keeps what's on it", () => {
   const w = changing();
-  const note = `${w.root}/daily/2026/11/2026-11-03.md`;
+  const note = `${w.root}/${DAYS}/${today}.md`;
   const template = `${w.root}/templates/day.md`;
   // The call waits on its template, a pipe, until the other session has made the note and written in it.
-  const { stdout, stderr } = w.sh(`mkdir -p "${w.root}/templates" "${w.root}/daily/2026/11"
+  const { stdout, stderr } = w.sh(`mkdir -p "${w.root}/templates" "${w.root}/${DAYS}"
 rm -f "${template}" && mkfifo "${template}"
-"${w.bin}" vault new day 2026-11-03 &
+"${w.bin}" vault new day ${today} &
 exec 3> "${template}"
 echo "- theirs" > "${note}"
 printf '## Standup\\n' >&3
@@ -210,7 +213,20 @@ wait`);
   assert.equal(stderr, "");
   assert.equal(stdout, `${note}\n`);
   assert.equal(readFileSync(note, "utf8"), "- theirs\n");
-  assert.equal(w.sh(`ls -A "${w.root}/daily/2026/11"`).stdout, "2026-11-03.md\n");
+  assert.equal(w.sh(`ls -A "${w.root}/${DAYS}"`).stdout, `${today}.md\n`);
+});
+
+test("a day note another session makes just after this one looked for it is the one given", () => {
+  const w = vaultWorld();
+  const note = `${DAYS}/${today}.md`;
+  w.put(`${DAYS}/kept.md`, "Kept.\n");
+  const said = onceRead(
+    join(w.root, DAYS),
+    () => w.put(note, "- theirs\n"),
+    () => w.vault(["new", "day", today]),
+  );
+  assert.equal(said, note);
+  assert.equal(w.text(note), "- theirs\n");
 });
 
 test("a change half written by one session is never taken for a note by another", () => {
