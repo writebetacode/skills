@@ -8,7 +8,7 @@
   "scripts": {
     "test": "node --test",
     "types": "tsc",
-    "lint": "biome ci .",
+    "lint": "biome ci --error-on-warnings .",
     "fix": "biome check --write ."
   },
   "devDependencies": {

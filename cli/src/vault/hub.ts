@@ -1,8 +1,9 @@
 import { mkdirSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { address, mainCheckout, originOf, repoName } from "../repo/repo.ts";
+import { address } from "../repo/address.ts";
+import { mainCheckout, originOf, repoName } from "../repo/repo.ts";
 import { titleLink } from "../reviews/entries.ts";
-import { Refused, same } from "../shell.ts";
+import { keysOf, Refused, same } from "../shell.ts";
 import { notesIn, readNote } from "./files.ts";
 import { nameOf } from "./find.ts";
 import { cleanName, findName, isHub, keyOf, linesOf, newNote, setProperty, Taken } from "./note.ts";
@@ -114,7 +115,7 @@ const RECORDS = { plan: "plans", research: "research", reviews: "reviews" } as c
 export type Records = keyof typeof RECORDS;
 /** The area a name is of, its own or its folder's. */
 export const recordsNamed = (given: string): Records | undefined =>
-  (Object.keys(RECORDS) as Records[]).find((area) => area === given || RECORDS[area] === given);
+  keysOf(RECORDS).find((area) => area === given || RECORDS[area] === given);
 
 /**
  * What a repo's reviews go by: its name, its owner's before it when another repo's hub has that name. Those it had under

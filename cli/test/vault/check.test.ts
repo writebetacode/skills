@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
-import { localDay } from "../../src/vault/check.ts";
 import { vaultFiles } from "../../src/vault/files.ts";
+import { localDay } from "../../src/when.ts";
 import { today, vaultWorld } from "./vault.ts";
 
 const linked = 'repos:\n  - "[[shop]]"\nabout:\n  - "[[farm]]"\n';

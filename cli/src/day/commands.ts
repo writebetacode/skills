@@ -1,5 +1,5 @@
 import { type Command, command, text, UsageError } from "../usage.ts";
-import { localDay } from "../vault/check.ts";
+import { localDay } from "../when.ts";
 import { activity, inbox } from "./day.ts";
 import { owedSince } from "./owed.ts";
 import { activeRepos } from "./repos.ts";

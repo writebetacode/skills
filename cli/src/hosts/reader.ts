@@ -17,6 +17,7 @@ export function githubReader(site: string, cwd: string) {
       const pages = gh.json<unknown[]>([
         ...["api", "--method", "GET", "--hostname", site, "--paginate", "--slurp", route],
       ]);
+      // biome-ignore lint/nursery/noUnsafeTypeAssertion: a list asked for by the page is as long as its pages, whatever each holds.
       return pages.flat() as T;
     },
     /** An answer with parts missing still counts: a repo the user can't see says nothing about the others. */

@@ -72,7 +72,7 @@ It's written in TypeScript that Node runs as it is, with nothing to build and no
 
 Reading its own code is most of what a short command spends its time on, so Node keeps what it made of that code in your cache folder, under `~/.cache/wbc/node`, and the next command starts in about two thirds of the time. It's only a copy: delete it whenever you like. Where it can't be written, only the speed is lost, a cache folder you've set for Node yourself is used instead, and the checks and tools `wbc` starts aren't given it.
 
-It has its own tests, since a bug in it could stop work that a model would have found its way around when the steps were prose. They run as someone with awkward settings of their own would, since on a machine with none, a command that trips over one passes every test and fails only in your work. The tools used to test and check it are held at exact versions, so they change only when someone means them to.
+It has its own tests, since a bug in it could stop work that a model would have found its way around when the steps were prose. They run as someone with awkward settings of their own would, since on a machine with none, a command that trips over one passes every test and fails only in your work. Its bugs often came from working something out a second time, slightly differently. So each thing it asks or reads has one place in the code, which the checks hold where they can. The tools used to test and check it are held at exact versions, so they change only when someone means them to.
 
 ## What it leaves out
 

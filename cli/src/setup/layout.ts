@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { attemptAt, folderAt, isFolder, PLUGIN, writeInPlace } from "../shell.ts";
+import { linesIn, textOf } from "../vault/text.ts";
 
 // A knowledge vault's folder, held to the plugin's layout and its presets.
 
@@ -52,8 +53,6 @@ function kindsIn(lines: string[]): { rows: Row[]; end: number | undefined } {
   return { rows, end: inTable ? (end ?? lines.length) : end };
 }
 
-const linesIn = (file: string) => readFileSync(file, "utf8").split("\n");
-
 /**
  * What a vault lacks, a line each: `add` a folder, or a preset it has no file for; `row` a kind the plugin gained since
  * the vault was built, told from one the user took out of their guide by its template, which they'd still have;
@@ -64,9 +63,9 @@ const linesIn = (file: string) => readFileSync(file, "utf8").split("\n");
 export function layOut(cwd: string, given: string, { write, obsidian }: { write: boolean; obsidian: boolean }): string {
   const vault = folderAt(cwd, given);
   const has = (path: string) => existsSync(join(vault, path));
-  const preset = kindsIn(linesIn(join(PRESETS, GUIDE))).rows;
-  const guide = has(GUIDE) ? linesIn(join(vault, GUIDE)) : undefined;
-  const { rows: mine, end } = guide ? kindsIn(guide) : { rows: preset, end: undefined };
+  const preset = kindsIn(linesIn(readFileSync(join(PRESETS, GUIDE), "utf8")).lines).rows;
+  const guide = has(GUIDE) ? linesIn(readFileSync(join(vault, GUIDE), "utf8")) : undefined;
+  const { rows: mine, end } = guide ? kindsIn(guide.lines) : { rows: preset, end: undefined };
   const lacks = ({ kind }: Row) => !has(`templates/${kind}.md`);
   // A guide with no table of kinds has nowhere for a row.
   const gained = end === undefined ? [] : preset.filter((row) => lacks(row) && !mine.some((r) => r.kind === row.kind));
@@ -84,7 +83,10 @@ export function layOut(cwd: string, given: string, { write, obsidian }: { write:
   if (write) {
     for (const path of adds) make(vault, path);
     if (guide && end !== undefined && gained.length)
-      writeInPlace(join(vault, GUIDE), guide.toSpliced(end, 0, ...gained.map(({ line }) => line)).join("\n"));
+      writeInPlace(
+        join(vault, GUIDE),
+        textOf({ ...guide, lines: guide.lines.toSpliced(end, 0, ...gained.map(({ line }) => line)) }),
+      );
   }
 
   const daily = has(DAILY_NOTES) ? readFileSync(join(vault, DAILY_NOTES), "utf8") : undefined;

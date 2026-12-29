@@ -1,6 +1,7 @@
 import { basename, isAbsolute, resolve } from "node:path";
+import { branchHere } from "../git.ts";
 import { mainCheckout } from "../repo/repo.ts";
-import { type Caller, git, quote, Refused, same } from "../shell.ts";
+import { type Caller, quote, Refused, same } from "../shell.ts";
 import { activePlans, isWritten, type Plan, type Pr, readPlan } from "./plan.ts";
 import { requestOn } from "./request.ts";
 
@@ -49,8 +50,6 @@ export function choices(caller: Caller): Choice {
 export function isPlan({ cwd }: Caller, named: string): boolean {
   return isWritten(resolve(cwd, named)) || activePlans().some((folder) => basename(folder) === named);
 }
-
-const branchHere = (cwd: string) => git(["branch", "--show-current"], cwd).out.trim();
 
 function requestHere({ cwd }: Caller): Plan | undefined {
   const branch = branchHere(cwd);

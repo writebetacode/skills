@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { lastLine, snapshot, world } from "../world.ts";
@@ -262,4 +263,18 @@ test("two tasks with a criterion in the same words are each ticked when their ow
   assert.equal(status, 0, stderr);
   assert.match(stdout, /task 2 of 2/);
   assert.deepEqual(w.tasks().match(/^- \[.\]/gm), ["- [x]", "- [ ]"]);
+});
+
+test("a file whose folder is gone is named by a path through a link like any other", () => {
+  const w = world();
+  w.write("lib/a.py", "a = 1\n");
+  w.commit("feat: Add a library");
+  w.plan({ name: "cart-extras", prs: [cart({ state: "building", checks: ["true"] })] });
+  w.git(["switch", "-qc", "feat/cart-extras"]);
+  w.git(["rm", "-q", "lib/a.py"]);
+  symlinkSync(w.repo, join(w.top, "linked"));
+  const gone = join(w.top, "linked/lib/a.py");
+  const said = w.wbc(["done", "refactor: Drop the library", "--model", "Opus", "--no-test", "--", gone]);
+  assert.equal(said.status, 0, said.stderr);
+  assert.equal(w.git(["show", "--format=", "--name-only", "HEAD"]), "lib/a.py");
 });

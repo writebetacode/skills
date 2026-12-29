@@ -1,4 +1,4 @@
-import { ask, type Change, git, run } from "../shell.ts";
+import { ask, type Change, git } from "../git.ts";
 
 /**
  * Commits the files named and nothing else. Files a hook rewrites are taken in and tried once more; refused again, they're
@@ -11,8 +11,9 @@ export function commit(files: Change[], text: string, top: string): string | und
     if (paths.length) ask(["--literal-pathspecs", "add", "-A", "--", ...paths], top);
   };
   // The text is UTF-8, which git would mark as whatever encoding the user has set.
-  const attempt = () => run("git", ["-c", "i18n.commitEncoding=UTF-8", "commit", "-q", "-F", "-"], top, text);
-  const rewritten = () => ask(["--literal-pathspecs", "diff", "--name-only", "--", ...paths], top);
+  const attempt = () => git(["-c", "i18n.commitEncoding=UTF-8", "commit", "-q", "-F", "-"], top, { input: text });
+  const rewritten = () =>
+    git(["--literal-pathspecs", "diff", "--quiet", "--no-ext-diff", "--", ...paths], top).code === 1;
   stage();
   let tried = attempt();
   if (tried.code && paths.length && rewritten()) {

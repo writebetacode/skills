@@ -1,5 +1,6 @@
 import { ticketsOf } from "../pulls/pull.ts";
-import { lastWords, once, onDay, tally } from "./feeds.ts";
+import { dayStart, onDay } from "../when.ts";
+import { lastWords, once, tally } from "./feeds.ts";
 import { conflictsOf, reviewOf } from "./github.ts";
 import { githubReader } from "./reader.ts";
 import type { Did, Feed, Listed, Own, Standing } from "./types.ts";
@@ -191,7 +192,7 @@ export function githubFeed(site: string, cwd: string): Feed {
         else if (type === "IssueCommentEvent") add(place, "commented");
         else if (/^(?:opened|closed|merged|reopened)$/.test(action)) add(place, action);
       }
-      return { items: titled(all()), more: events.length >= 300 && !!oldest && new Date(oldest) >= startOf(day) };
+      return { items: titled(all()), more: events.length >= 300 && !!oldest && new Date(oldest) >= dayStart(day) };
     },
   };
 
@@ -223,8 +224,6 @@ const ticketsIn = (json: Named): string[] =>
   ticketsOf({ ...json, branch: json.headRefName, closes: json.closingIssuesReferences.nodes.map(({ url }) => url) });
 
 export const isUpdate = (branch: string) => /^(?:dependabot|renovate)\//.test(branch);
-
-const startOf = (day: string) => new Date(`${day}T00:00:00`);
 
 /** The page of what an address in the web service names. */
 function pageOf(url: string | null, web: string): string | undefined {

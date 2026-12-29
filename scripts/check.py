@@ -368,7 +368,7 @@ def check_cli():
     if not all((tools / t).exists() for t in ("tsc", "biome")):
         errors.append("cli: the tools that check wbc aren't installed: npm ci --prefix cli")
         return
-    biome = [tools / "biome", "ci", "--colors=off"]
+    biome = [tools / "biome", "ci", "--error-on-warnings", "--colors=off"]
     # biome takes only what's under the folder it runs in, so the TypeScript in .claude/ gets a run of its own.
     checks = {"node --test": (cli, ["node", "--test"]), "tsc": (cli, [tools / "tsc"]), "biome": (cli, [*biome, "."])}
     # Its worktrees/ is Claude Code's: whole copies of this repo, each with a biome.json of its own.

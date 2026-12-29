@@ -1,5 +1,5 @@
 import { Refused } from "../shell.ts";
-import { localDay } from "./check.ts";
+import { localDay } from "../when.ts";
 import { withClaim, withOpening, withProperty } from "./edit.ts";
 import { readNote } from "./files.ts";
 import { nameOf } from "./find.ts";

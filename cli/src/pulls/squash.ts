@@ -1,6 +1,6 @@
-import { originsOf } from "../branches/branch.ts";
+import { ask, git, originsOf } from "../git.ts";
 import type { CodeHost, Pull, Squash } from "../hosts/types.ts";
-import { ask, git, Refused } from "../shell.ts";
+import { Refused } from "../shell.ts";
 
 /** What a pull request adds to its base, both fetched. */
 export const rangeOf = ({ base, head }: Pull): string => `${originsOf(base)}..${head}`;

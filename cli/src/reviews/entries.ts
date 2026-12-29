@@ -18,22 +18,12 @@ export type Entry = {
 /** The line a comment opens with that ties it to its finding, hidden where it's posted. */
 export const MARK = /^<!-- review:\d+ -->\r?\n/;
 
-const KEYS =
-  /^(proof|possibly withdraw|walked|reply to|linked|posted|resolve|Thread|The ask|Example|Reply draft|Nothing to add):(?: (.*)|\s*)$/;
-type Key =
-  | "proof"
-  | "possibly withdraw"
-  | "walked"
-  | "reply to"
-  | "linked"
-  | "posted"
-  | "resolve"
-  | "Thread"
-  | "The ask"
-  | "Example"
-  | "Reply draft"
-  | "Nothing to add"
-  | "context";
+const KEYS = [
+  ...(["proof", "possibly withdraw", "walked", "reply to", "linked", "posted", "resolve"] as const),
+  ...(["Thread", "The ask", "Example", "Reply draft", "Nothing to add"] as const),
+];
+const KEYED = new RegExp(`^(${KEYS.join("|")}):(?: (.*)|\\s*)$`);
+type Key = (typeof KEYS)[number] | "context";
 
 /** The link to its pull request on a review's title line. */
 export function titleLink(lines: string[]): string | undefined {
@@ -104,17 +94,17 @@ function partsOf(lines: string[], code: boolean[]): Partial<Record<Key, string>>
   const parts: Partial<Record<Key, string[]>> = {};
   let key: Key | undefined;
   lines.forEach((line, i) => {
-    const [, named, rest = ""] = (!code[i] && KEYS.exec(line)) || [];
+    const [, word, rest = ""] = (!code[i] && KEYED.exec(line)) || [];
+    const named = KEYS.find((each) => each === word);
     if (named && !(named === "Example" && rest)) {
-      parts[named as Key] = [rest];
-      key = /^[A-Z]/.test(named) ? (named as Key) : undefined;
+      parts[named] = [rest];
+      key = /^[A-Z]/.test(named) ? named : undefined;
       return;
     }
     const isBlank = !line.trim();
     if (key === "The ask" && (isBlank || code[i])) key = "context";
     // An example is one code block, and what comes after it is nobody's.
-    else if (key === "Example" && !code[i] && !isBlank) key = undefined;
-    else if (key === "Thread" && isBlank) key = undefined;
+    else if (key === "Example" ? !code[i] && !isBlank : key === "Thread" && isBlank) key = undefined;
     if (key) parts[key] = [...(parts[key] ?? []), line];
   });
   return Object.fromEntries(Object.entries(parts).map(([name, text]) => [name, text.join("\n").trim()]));

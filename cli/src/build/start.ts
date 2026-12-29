@@ -1,23 +1,22 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { headOf, newBranch, reach, wayBack } from "../branches/branch.ts";
+import { newBranch, reach, wayBack } from "../branches/branch.ts";
 import { isPlanFolder } from "../branches/made.ts";
-import { defaultBranch, hasBranch, mainCheckout } from "../repo/repo.ts";
 import {
   ask,
-  askEach,
-  type Caller,
+  branchesHere,
+  branchHere,
   changes,
   checkoutTop,
   git,
-  quote,
-  Refused,
-  runCheck,
-  same,
+  hasBranch,
+  headOf,
   topOf,
   uncommitted,
-  writeWhole,
-} from "../shell.ts";
+} from "../git.ts";
+import { PLAIN_DIFF } from "../patch.ts";
+import { defaultBranch, mainCheckout } from "../repo/repo.ts";
+import { type Caller, quote, Refused, runCheck, same, writeWhole } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { canStart, proveNeeds } from "./needs.ts";
 import { stepOf } from "./next.ts";
@@ -134,7 +133,7 @@ export function checkOut(caller: Caller, named: string, id: string): string {
 }
 
 function leftAlone(top: string): string {
-  const branch = ask(["branch", "--show-current"], top);
+  const branch = branchHere(top);
   const waiting = uncommitted(top);
   const work = waiting.length ? `, its uncommitted work too: ${waiting.join(", ")}` : "";
   return `${top} stays as it was, on ${branch || "no branch"}${work}.`;
@@ -156,7 +155,7 @@ function startRequest(caller: Caller, branch: string, criteria: string[], checks
   // One that's been reviewed is over, so follow-up work on its branch takes its place.
   if (already && readPlan(already).prs.some(({ state }) => state === "building"))
     throw new Refused(`${branch} was started already: ${quote(caller.wbc)} next ${quote(already)}`);
-  const on = ask(["branch", "--show-current"], top);
+  const on = branchHere(top);
   if (on !== branch && !same(top, main) && (isPlanFolder(main, top) || isPlansBranch(main, on)))
     throw new Refused(
       `${top} is a plan's own checkout, and a request with no plan would take it over. Same command from the main one: \`cd ${quote(main)}\` first.`,
@@ -173,7 +172,7 @@ function startRequest(caller: Caller, branch: string, criteria: string[], checks
  * branch checked out already is meant as it is: follow-up work stays on its session's, and so does a start cut off.
  */
 function onBranch<T>(top: string, branch: string, before: string | undefined, work: (from: string) => T): T {
-  if (ask(["branch", "--show-current"], top) === branch) return work(cutFrom(top, branch, before));
+  if (branchHere(top) === branch) return work(cutFrom(top, branch, before));
   if (hasBranch(branch, top)) {
     const go = `git switch ${quote(branch)}`;
     throw new Refused(`branch ${branch} already exists here. Meant for this work → \`${go}\`, same command again.`);
@@ -201,21 +200,23 @@ function cutFrom(top: string, branch: string, before: string | undefined): strin
   if (had && had !== branch && hasBranch(had, top)) return had;
   const [, made] =
     /^branch: Created from (?:refs\/heads\/)?(.+)$/m.exec(
-      git(["reflog", "show", "--format=%gs", `refs/heads/${branch}`], top).out,
+      git(["reflog", "show", "--format=%gs", headOf(branch)], top).out,
     ) ?? [];
   if (made && made !== branch && hasBranch(made, top)) return made;
-  const all = askEach(["for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads"], top);
-  const over = (name: string) => Number(ask(["rev-list", "--count", `refs/heads/${name}..refs/heads/${branch}`], top));
+  const all = branchesHere(top);
+  const over = (name: string) => Number(ask(["rev-list", "--count", `${headOf(name)}..${headOf(branch)}`], top));
   const [nearest] = all.filter((name) => name !== branch).sort((a, b) => over(a) - over(b));
   return nearest ?? branch;
 }
 
 /** Runs each check, refusing any that changes a file: what it changed at the PR's end would be in no commit. */
 function tryChecks(top: string, checks: string[]): { check: string; code: number; out: string }[] {
-  const before = ask(["diff", "HEAD"], top);
+  // git's own diff, as the user's tool can leave out what a formatter does.
+  const changesNow = () => ask(["diff", ...PLAIN_DIFF, "--binary", "HEAD"], top);
+  const before = changesNow();
   const waiting = uncommitted(top);
   const tried = checks.map((check) => ({ check, ...runCheck(check, top) }));
-  if (ask(["diff", "HEAD"], top) !== before) {
+  if (changesNow() !== before) {
     const now = changes(top).flatMap(({ path }) => (waiting.includes(path) ? [] : path));
     throw new Refused(
       `A check changed ${now.join(", ") || "files already changed"}: give the form that only checks, and look over what it changed, which is still there.`,

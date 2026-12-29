@@ -1,0 +1,11 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// Without -z, git puts an odd name in quotes, escaped, and a line of a list can be half a name.
+JsArrayExpression() as $args where {
+  $args <: contains JsStringLiteralExpression() as $lists where {
+    $lists <: r"[\"'](?:--name-only|--name-status|--porcelain(?:=v\d)?|ls-files|ls-tree|check-attr|--stdin)[\"']"
+  },
+  not $args <: contains JsStringLiteralExpression() as $z where { $z <: r"[\"']-z[\"']" },
+  register_diagnostic(span=$args, message="A list of files from git is asked for with -z: a name can hold a quote, a space or a line break.", severity="error")
+}

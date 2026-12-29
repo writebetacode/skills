@@ -3,8 +3,9 @@ import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { branchStart, forgetGone, startOf, switched, wayBack, worktrees } from "../branches/branch.ts";
 import { copyAsIs } from "../branches/copy.ts";
 import { isPlanFolder, keepRecord, PLAN_FOLDER, recordOf } from "../branches/made.ts";
-import { hasBranch, mainCheckout } from "../repo/repo.ts";
-import { ask, type Caller, checkoutTop, git, Refused, run, runCheck, same } from "../shell.ts";
+import { ask, changes, checkoutTop, git, hasBranch, isWithin } from "../git.ts";
+import { mainCheckout } from "../repo/repo.ts";
+import { type Caller, Refused, runCheck, same } from "../shell.ts";
 import { activePlans, isWritten, type Plan, type Pr, readPlan, type Work, workOf } from "./plan.ts";
 import { cutAt } from "./spec-commits.ts";
 import { checkOut } from "./steps.ts";
@@ -57,8 +58,8 @@ function freeCheckout(cwd: string, plan: Plan, work: Work, fresh?: string): stri
     pr.state === "building" && pr.work && same(pr.work.repo, work.repo) ? pr.work.branch : [],
   );
   const isTaken = here.branch !== undefined && [...building, ...plansBranches(main, plan)].includes(here.branch);
-  if (isTaken || ask(["status", "--porcelain"], here.path)) return undefined;
-  if (fresh && git(["merge-base", "--is-ancestor", "HEAD", fresh], here.path).code) return undefined;
+  if (isTaken || changes(here.path).length) return undefined;
+  if (fresh && !isWithin("HEAD", fresh, here.path)) return undefined;
   return here.path;
 }
 
@@ -143,7 +144,7 @@ export function copyIncluded(main: string, top: string): void {
   if (same(main, top) || !existsSync(join(main, ".worktreeinclude"))) return;
   const wanted = ask(["ls-files", "-z", "-o", "-i", "-X", ".worktreeinclude"], main);
   // Only what git ignores: a new file not added yet is the other checkout's own work.
-  const ignored = run("git", ["check-ignore", "-z", "--stdin"], main, wanted).out.split("\0");
+  const ignored = git(["check-ignore", "-z", "--stdin"], main, { input: wanted }).out.split("\0");
   for (const file of ignored) {
     // A folder is a repo or a checkout of its own, another session's say.
     if (!file || file.endsWith("/") || file.startsWith(`${PLAN_FOLDER}/`)) continue;

@@ -1,5 +1,7 @@
+import { branchHere } from "../git.ts";
 import { branchTicket } from "../repo/repo.ts";
-import { ask, Refused } from "../shell.ts";
+import { Refused } from "../shell.ts";
+import { localDay } from "../when.ts";
 
 // The `commit` skill's format (skills/commit/SKILL.md), which every commit wbc makes follows.
 
@@ -13,7 +15,7 @@ export type Message = { message: string; why: string[]; model: string; effort?: 
 export function format({ message, why, model, effort }: Message, top: string): { subject: string; text: string } {
   const wrong: string[] = [];
   const [, type = "", scope, breaking = "", summary = ""] = /^([\w-]+)(?:\(([^)]*)\))?(!)?: (.+)$/.exec(message) ?? [];
-  const ticket = branchTicket(ask(["branch", "--show-current"], top)) ?? "";
+  const ticket = branchTicket(branchHere(top)) ?? "";
   const subject = `${type}${ticket && `(${ticket})`}${breaking}: ${summary}`;
   if (!type) wrong.push(`write the subject as '<type>: <Summary>', not '${message}'`);
   else {
@@ -38,8 +40,6 @@ export function format({ message, why, model, effort }: Message, top: string): {
   if (effort && !/^\w+$/.test(effort)) wrong.push(`--effort is your session's level, or left out, not '${effort}'`);
   if (wrong.length)
     throw new Refused(`Nothing committed. Fix the message:\n${wrong.map((line) => `- ${line}`).join("\n")}`);
-  const now = new Date();
-  const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
-  const trailer = `Co-Authored-By: ${model} (${effort ? `${effort} effort, ` : ""}${date})`;
+  const trailer = `Co-Authored-By: ${model} (${effort ? `${effort} effort, ` : ""}${localDay()})`;
   return { subject, text: [subject, whys.map((line) => `- ${line}`).join("\n"), trailer].filter(Boolean).join("\n\n") };
 }

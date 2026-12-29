@@ -1,7 +1,6 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { attempt, having, type Ran, Refused } from "../shell.ts";
+import { attempt, having, inTemp, type Ran, Refused } from "../shell.ts";
 import { beyondMarkdown, type Doc, fromAdf, type Node, paragraph, toAdf } from "./adf.ts";
 import { once } from "./feeds.ts";
 import { atLast, commas, options, REST, tool, upTo } from "./tool.ts";
@@ -241,9 +240,9 @@ export function jira(project: string | undefined, cwd: string): Tracker {
     addLine: ({ key }, line) => {
       // Onto what's there as it stands, since Jira's format holds more than Markdown.
       const now = view(key, "description")?.fields.description;
-      const doc = now && typeof now !== "string" ? (now as Doc) : toAdf(now ?? "");
+      const doc = now && typeof now !== "string" ? now : toAdf(now ?? "");
       const content = [...(doc.content ?? []), paragraph(line)];
-      send("workitem", "edit", "--key", key, ...describe({ ...doc, content }), "--yes");
+      send("workitem", "edit", "--key", key, ...describe({ ...doc, type: "doc", version: 1, content }), "--yes");
     },
     comment: (ticket, body) => {
       const doc = toAdf(body);
@@ -263,14 +262,11 @@ export function jira(project: string | undefined, cwd: string): Tracker {
           ? `has what new text would lose (${words(beyond)})`
           : undefined;
       if (why) throw new Refused(`that comment ${why}: change it in Jira, ${note.url}`);
-      const folder = mkdtempSync(join(tmpdir(), "wbc-comment-"));
-      try {
+      inTemp((folder) => {
         const file = join(folder, "body.json");
         writeFileSync(file, JSON.stringify(toAdf(body)));
         send("workitem", "comment", "update", "--key", key, "--id", id, "--body-adf", file);
-      } finally {
-        rmSync(folder, { recursive: true });
-      }
+      });
     },
     deleteComment: ({ key }, note) => {
       const id = idOf(note);

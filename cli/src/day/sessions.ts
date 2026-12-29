@@ -1,12 +1,13 @@
 import { clip } from "../ai/log.ts";
-import { once, onDay } from "../hosts/feeds.ts";
+import { git } from "../git.ts";
+import { once } from "../hosts/feeds.ts";
 import { mainCheckout } from "../repo/repo.ts";
-import { attempt, git } from "../shell.ts";
-import { localDay } from "../vault/check.ts";
+import { attempt, inOrder } from "../shell.ts";
 import { sectionAt } from "../vault/edit.ts";
 import { findNotes, nameOf } from "../vault/find.ts";
 import { linesOf } from "../vault/note.ts";
 import { vaultOrRefuse } from "../vault/root.ts";
+import { dayFrom, dayStart, onDay, timeOf } from "../when.ts";
 import { activeRepos } from "./repos.ts";
 import { type Logged, leftOutSaid, sessionsSince } from "./session-log.ts";
 
@@ -14,11 +15,6 @@ import { type Logged, leftOutSaid, sessionsSince } from "./session-log.ts";
 
 const PROMPTS = 40;
 const unique = (list: string[]) => [...new Set(list)].sort();
-/** A moment's time where the user is, as HH:MM. */
-export const timeOf = (at: string): string => {
-  const moment = new Date(at);
-  return [moment.getHours(), moment.getMinutes()].map((part) => `${part}`.padStart(2, "0")).join(":");
-};
 /** Whether the skills a session ran are daily and the two it calls itself, which is no work of the user's. */
 const isDailys = ({ skills, typed }: Logged) => {
   const names = [...skills, ...typed].map((skill) => skill.replace(/^.*:/, ""));
@@ -44,11 +40,11 @@ function shown({ start, label, title, prs, skills, turns }: Logged): string {
 
 /** A day's sessions of any tool, in order, those no one typed in, in temp folders or of daily's own left out. */
 function sessionsOn(day: string): { sessions: { folders: string[]; text: string }[]; unread: string[] } {
-  const { found, unread } = sessionsSince(new Date(`${day}T00:00:00`), (moment) => onDay(moment, day));
+  const { found, unread } = sessionsSince(dayStart(day), (moment) => onDay(moment, day));
   const sessions = found
     .filter((session) => !isDailys(session))
     .map((session) => ({ folders: session.folders, text: shown(session) }))
-    .sort((a, b) => (a.text < b.text ? -1 : 1));
+    .sort((a, b) => inOrder(a.text, b.text));
   return { sessions, unread };
 }
 
@@ -72,7 +68,7 @@ function commitsOn(day: string, folders: string[]): { repo: string; commits: str
       // Newest first, so the one a rebase left is the one kept.
       if (!commits.has(subject)) commits.set(subject, hash);
     }
-    const lines = [...commits].sort(([a], [b]) => (a < b ? -1 : 1)).map(([subject, hash]) => `${hash} ${subject}`);
+    const lines = [...commits].sort(([a], [b]) => inOrder(a, b)).map(([subject, hash]) => `${hash} ${subject}`);
     return lines.length ? [{ repo, commits: lines }] : [];
   });
 }
@@ -96,8 +92,7 @@ export function lastDay(cwd: string, before: string): string {
   const notes = findNotes(vaultOrRefuse(), { names: [], type: "day" });
   const repos = around(cwd);
   for (let back = 1; back <= 7; back++) {
-    // Noon, so a day that's an hour short or long is still one day.
-    const day = localDay(-back, new Date(`${before}T12:00:00`));
+    const day = dayFrom(before, -back);
     const note = notes.find(({ path }) => nameOf(path) === day)?.path;
     const lines = note ? linesOf(note) : [];
     const eod = sectionAt(lines, "EOD");

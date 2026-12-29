@@ -9,11 +9,10 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { clip } from "../../../cli/src/ai/log.ts";
 import { type Logged, leftOutSaid, sessionsSince } from "../../../cli/src/day/session-log.ts";
-import { timeOf } from "../../../cli/src/day/sessions.ts";
 import { Refused } from "../../../cli/src/shell.ts";
-import { localDay } from "../../../cli/src/vault/check.ts";
 import { recordsFolder } from "../../../cli/src/vault/hub.ts";
 import { vaultFolder } from "../../../cli/src/vault/root.ts";
+import { localDay, timeOf } from "../../../cli/src/when.ts";
 
 const DAY = 86_400_000;
 

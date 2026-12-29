@@ -1,9 +1,9 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { alreadyIn, baseRef, headOf, originsOf } from "../branches/branch.ts";
+import { alreadyIn, baseRef } from "../branches/branch.ts";
+import { ask, askEach, changes, git, has, hasRef, headOf, originsOf } from "../git.ts";
 import { specFolders } from "../repo/repo.ts";
-import { ask, askEach, changes, git, Refused, run, same } from "../shell.ts";
+import { inTemp, Refused, same } from "../shell.ts";
 import { rootOf, stackedOn, under } from "./needs.ts";
 import { below, isOld, type Plan, type Pr, specsOf, workOf } from "./plan.ts";
 
@@ -11,9 +11,8 @@ import { below, isOld, type Plan, type Pr, specsOf, workOf } from "./plan.ts";
 // Approving them makes these commits, and so does a task or fix that changes nothing else, so each branch can be told
 // which it lacks. A spec changed along with code stays with that code, on its own PR.
 
-const has = (cwd: string, ref: string) => git(["rev-parse", "-q", "--verify", ref], cwd).code === 0;
 /** A branch by what git has of it: the local one, else origin's. */
-const refOf = (cwd: string, branch: string) => [headOf(branch), originsOf(branch)].find((ref) => has(cwd, ref));
+const refOf = (cwd: string, branch: string) => [headOf(branch), originsOf(branch)].find((ref) => hasRef(ref, cwd));
 
 /** `key`: what stays the same as it's cherry-picked or rebased, its author date and subject. */
 type Commit = { id: string; date: number; key: string; paths: string[] };
@@ -39,7 +38,7 @@ const isSpecs = (cwd: string, refs: string[], specs: string[]) => {
   const isKept = (path: string) => path.endsWith(".md") && folders.some((folder) => path.startsWith(`${folder}/`));
   const gone = new Map<string, boolean>();
   const isGone = (path: string) => {
-    const known = gone.get(path) ?? !refs.some((ref) => has(cwd, `${ref}:${path}`));
+    const known = gone.get(path) ?? !refs.some((ref) => has(`${ref}:${path}`, cwd));
     gone.set(path, known);
     return known;
   };
@@ -88,8 +87,8 @@ export function lacked(plan: Plan, pr: Pr, top: string): string[] {
   const own = new Set(commitsOver(top, roots, "HEAD").flatMap((c) => (!c.paths.length || isOne(c) ? c.key : [])));
   const newest = [...commits.values()].sort((a, b) => b.date - a.date);
   // One that only drops a spec is in any checkout that never had it, so it says nothing of those before it.
-  const says = ({ paths }: Commit) => paths.some((path) => specs.includes(path));
-  const at = newest.findIndex((commit) => own.has(commit.key) || (says(commit) && isIn(top, commit)));
+  const isTelling = ({ paths }: Commit) => paths.some((path) => specs.includes(path));
+  const at = newest.findIndex((commit) => own.has(commit.key) || (isTelling(commit) && isIn(top, commit)));
   const left = newest.slice(0, at < 0 ? undefined : at).reverse();
   const first = left.findIndex((commit) => !isIn(top, commit));
   return first < 0 ? [] : left.slice(first).map(({ id }) => id);
@@ -98,7 +97,7 @@ export function lacked(plan: Plan, pr: Pr, top: string): string[] {
 /** What a PR's branch goes off in the end, here and on origin. Not baseRef, which asks origin, and a look changes nothing. */
 const rootsOf = (plan: Plan, pr: Pr, top: string) => {
   const base = rootOf(plan, pr);
-  return [headOf(base), originsOf(base)].filter((ref) => has(top, ref));
+  return [headOf(base), originsOf(base)].filter((ref) => hasRef(ref, top));
 };
 
 /**
@@ -137,15 +136,15 @@ function isInAt(top: string, version: string, { id, paths }: Commit): boolean {
   return paths.every((path) => {
     const [was = "", now, ours] = [`${id}^`, id, version].map((ref) => at(ref, path));
     if (now === undefined || ours === undefined || now === ours) return now === ours;
-    const folder = mkdtempSync(join(tmpdir(), "wbc-specs-"));
-    const [mine = "", base = "", theirs = ""] = [ours, was, now].map((text, i) => {
-      const file = join(folder, `${i}`);
-      writeFileSync(file, text);
-      return file;
+    return inTemp((folder) => {
+      const files = [ours, was, now].map((text, i) => {
+        const file = join(folder, `${i}`);
+        writeFileSync(file, text);
+        return file;
+      });
+      const { code, out } = git(["merge-file", "-p", ...files], folder);
+      return code === 0 && out === ours;
     });
-    const { code, out } = run("git", ["merge-file", "-p", mine, base, theirs], folder);
-    rmSync(folder, { recursive: true });
-    return code === 0 && out === ours;
   });
 }
 

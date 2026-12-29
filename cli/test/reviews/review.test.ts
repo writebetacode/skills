@@ -314,3 +314,27 @@ test("someone else's thread that GitHub hands over in part is left to resolve th
   assert.match(resolve(NOTE.github.general).stderr, /is a general comment, with nothing to resolve/);
   assert.match(resolve(NOTE.github.own).stdout, /^resolved /);
 });
+
+test("the diff of local work holds nothing of another checkout that sits in this one", () => {
+  const w = world();
+  const theirs = join(w.repo, ".claude/worktrees/theirs");
+  w.git(["worktree", "add", "-q", "-b", "feat/theirs", theirs]);
+  // The one name git looks for in a folder it's asked to compare with /dev/null.
+  w.write("null", "theirs = 1\n", theirs);
+  w.write("new.py", "ours = 1\n");
+  const { status, stdout, stderr } = w.wbc(["review", "diff"]);
+  assert.equal(status, 0, stderr);
+  const patch = readFileSync(stdout.trim().split(" ").slice(1).join(" "), "utf8");
+  assert.match(patch, /^\+ours = 1$/m);
+  assert.doesNotMatch(patch, /theirs/);
+});
+
+test("a base that shares no history with local work is named as people read it", () => {
+  const w = world();
+  w.git(["switch", "-q", "--orphan", "apart"]);
+  w.write("a.py", "");
+  w.commit("feat: Start apart");
+  w.git(["push", "-q", "origin", "apart"]);
+  w.git(["switch", "-q", "main"]);
+  assert.equal(w.wbc(["review", "diff", "apart"]).stderr, "HEAD and origin/apart share no history\n");
+});

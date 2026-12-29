@@ -291,6 +291,21 @@ test("pruning keeps a squash-merged branch whose work was taken out after its fi
   assert.equal(prunedAfter(total(1), total(5), rename, set(total(9), "store.py")), "deleted feat/a");
 });
 
+test("pruning deletes a squash-merged branch once the folder of a file it added is renamed", () => {
+  const w = world();
+  w.write("lib/one.py", "one = 1\n");
+  w.write("lib/two.py", "two = 2\n");
+  w.commit("feat: Add a library");
+  w.git(["push", "-q", "origin", "main"]);
+  work(w, "feat/a", "lib/a.py");
+  land(w, "feat/a", "--squash");
+  later(w, "feat/a", (host) => {
+    w.git(["mv", "lib", "src"], host);
+    w.commit("refactor: Rename the folder", host);
+  });
+  assert.equal(branch(w, ["prune", "feat/a"]), "deleted feat/a");
+});
+
 /** Names git prints in quotes, each for a reason of its own. */
 const ODD = ["café.py", 'a "b".py', "a\\b.py"];
 

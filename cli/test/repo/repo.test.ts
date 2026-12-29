@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { address, branchTicket, hostName } from "../../src/repo/repo.ts";
+import { address, hostName } from "../../src/repo/address.ts";
+import { branchTicket } from "../../src/repo/repo.ts";
 import { world } from "../world.ts";
 
 /** A world, and what a command answers in it: its words, or why not. */
@@ -246,7 +247,11 @@ test("a branch's ticket is read at its start or right after its type, and nowher
 
 test("one address is one repo, however it's written", () => {
   const same = ["git@h.com:A/b.git", "ssh://git@h.com:22/a/b", "https://u:p@h.com/a/b.git/", "https://h.com/a/b/"];
-  assert.deepEqual([...new Set(same.map(address))], ["h.com/a/b"]);
+  assert.deepEqual([...new Set([...same, "HTTPS://h.com/a/b", "git@h.com:/a/b"].map(address))], ["h.com/a/b"]);
+  // An owner that's all digits is no port.
+  assert.equal(address("git@h.com:1234/b.git"), "h.com/1234/b");
+  assert.equal(address("/some/folder/origin.git"), "/some/folder/origin");
+  assert.equal(hostName("HTTPS://u:p@H.com/a/b"), "h.com");
   assert.equal(hostName("/some/folder/origin.git"), "");
   assert.equal(hostName("https://h.com:8443/a/b"), "h.com");
 });
@@ -276,7 +281,9 @@ test("a repo git won't read is told in git's words, not as no repo", () => {
 
 test("offline, the default branch is the one wbc last heard of", () => {
   const w = world();
-  w.sh("git branch -m main trunk && git symbolic-ref HEAD refs/heads/trunk", join(w.top, "origin.git"));
+  const origin = join(w.top, "origin.git");
+  w.git(["branch", "-m", "main", "trunk"], origin);
+  w.git(["symbolic-ref", "HEAD", "refs/heads/trunk"], origin);
   w.git(["fetch", "-q", "origin"]);
   assert.equal(w.wbc(["repo", "default-branch"]).stdout, "trunk\n");
   w.git(["remote", "set-url", "origin", join(w.top, "gone.git")]);

@@ -1,4 +1,5 @@
-import { ask, askEach, nameOn, PLAIN_DIFF } from "../shell.ts";
+import { ask, askEach } from "../git.ts";
+import { type DiffLine, filesIn, PLAIN_DIFF } from "../patch.ts";
 
 // Whether a base took a branch's work out again once it had it. Merging the branch can't tell where the same lines
 // changed too, so this follows the work's lines, by where they are, through each commit that touched its files since.
@@ -12,41 +13,31 @@ export const only = (paths: string[]): string[] => ["--", ...(isLong(paths) ? []
 
 /** Lines a commit takes out of a file, those it puts in their place, and where: the first's number on each side. */
 type Block = { old: number; now: number; removed: string[]; added: string[] };
-type FileDiff = { was: string; path: string; blocks: Block[] };
+type Changed = { was: string; path: string; blocks: Block[] };
 
-const PATCH = [...PLAIN_DIFF, "--patch", "--unified=0", "--inter-hunk-context=0"];
+/** What changed alone, with none of the lines round it. */
+const PATCH = [...PLAIN_DIFF, "--patch", "--unified=0"];
 
-function diffOf(cwd: string, from: string, to: string, paths: string[]): FileDiff[] {
-  return filesIn(ask(["diff", ...PATCH, "-M", from, to, ...only(paths)], cwd));
+const diffOf = (cwd: string, from: string, to: string, paths: string[]): Changed[] =>
+  blocksIn(ask(["diff", ...PATCH, from, to, ...only(paths)], cwd));
+
+const blocksIn = (patch: string): Changed[] =>
+  filesIn(patch).map(({ was, path, hunks }) => ({ was, path, blocks: hunks.map(blockOf) }));
+
+function blockOf(lines: DiffLine[]): Block {
+  const texts = (kind: DiffLine["kind"]) => lines.flatMap((line) => (line.kind === kind ? [line.text.trim()] : []));
+  const [removed, added] = [texts("removed"), texts("added")];
+  const [first] = lines;
+  // With no lines on a side, git gives the one before.
+  return {
+    old: (first?.old ?? 0) + (removed.length ? 0 : 1),
+    now: (first?.new ?? 0) + (added.length ? 0 : 1),
+    removed,
+    added,
+  };
 }
 
-/** The files of a patch, or of several in a row. */
-function filesIn(patch: string): FileDiff[] {
-  const files: FileDiff[] = [];
-  let left = 0;
-  for (const line of patch.split("\n")) {
-    const file = files.at(-1);
-    const block = file?.blocks.at(-1);
-    if (block && left > 0) {
-      if (line.startsWith("\\")) continue;
-      (line.startsWith("-") ? block.removed : block.added).push(line.slice(1).trim());
-      left--;
-      continue;
-    }
-    if (line.startsWith("diff --git ")) files.push({ was: "", path: "", blocks: [] });
-    if (file && /^(---|rename from) /.test(line)) file.was = nameOn(line);
-    if (file && /^(\+\+\+|rename to) /.test(line)) file.path = nameOn(line);
-    const [head, o, m = "1", n, k = "1"] = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line) ?? [];
-    if (!head || !file) continue;
-    // With no lines on a side, git gives the one before.
-    const first = (at: string | undefined, count: string) => Number(at) + (count === "0" ? 1 : 0);
-    file.blocks.push({ old: first(o, m), now: first(n, k), removed: [], added: [] });
-    left = Number(m) + Number(k);
-  }
-  return files;
-}
-
-const addedIn = (files: FileDiff[]) => files.flatMap(({ blocks }) => blocks.flatMap(({ added }) => added));
+const addedIn = (files: Changed[]) => files.flatMap(({ blocks }) => blocks.flatMap(({ added }) => added));
 
 type Asked = { from: string; first: string; commit: string; names: string[] };
 
@@ -65,9 +56,9 @@ export function mayHave(cwd: string, onto: string): (asked: Asked) => boolean {
     const drivers = ask(["check-attr", "-z", "merge", "--", ...names], cwd).split("\0");
     const files = names.filter((_, i) => ["unspecified", "set"].includes(drivers[i * 3 + 2] ?? ""));
     const nothing = ask(["hash-object", "-t", "tree", "/dev/null"], cwd);
-    const log = ["log", "--first-parent", "--diff-merges=first-parent", "--format=", "--no-renames", ...PATCH];
+    const log = ["log", "--first-parent", "--diff-merges=first-parent", "--format=", ...PATCH, "--no-renames"];
     const since = files.length ? ask([...log, `${first}..${onto}`, ...only(files)], cwd) : "";
-    const lines = new Set(addedIn([...diffOf(cwd, nothing, first, names), ...filesIn(since)]));
+    const lines = new Set(addedIn([...diffOf(cwd, nothing, first, names), ...blocksIn(since)]));
     seen.set(key, { files, lines });
     return { files, lines };
   };
@@ -102,7 +93,7 @@ function heldBy(cwd: string, from: string, commit: string, paths: string[]): Hel
 }
 
 /** Where the work's lines in a file are once a commit has changed it, whether that undid any, and which it dropped. */
-function moved({ lines, gaps }: Held, { path, blocks }: FileDiff) {
+function moved({ lines, gaps }: Held, { path, blocks }: Changed) {
   const held: Held = { path, lines: new Map(), gaps: [] };
   const dropped: Dropped[] = [];
   let isUndone = false;
@@ -145,7 +136,7 @@ function moved({ lines, gaps }: Held, { path, blocks }: FileDiff) {
 }
 
 /** Where dropped lines went in another file: all together, and more than one, since any file can gain a like line. */
-function movedTo(diffs: FileDiff[], dropped: Dropped): Held | undefined {
+function movedTo(diffs: Changed[], dropped: Dropped): Held | undefined {
   if (dropped.length < 2) return undefined;
   for (const { path, blocks } of diffs)
     for (const { now, added } of blocks) {

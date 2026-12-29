@@ -1,5 +1,106 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "files": { "includes": ["**/*.ts", "**/*.mts", "**/*.json", "!**/node_modules", "!**/.claude/*.json"] },
-  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 }
+  "files": {
+    "includes": ["**/*.ts", "**/*.mts", "**/*.json", "!**/node_modules", "!**/.claude/*.json", "!!**/cli/biome.json"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120
+  },
+  "linter": {
+    "rules": {
+      "correctness": {
+        "noStringCaseMismatch": "error",
+        "noUndeclaredDependencies": "error",
+        "noUndeclaredVariables": "error",
+        "noUnresolvedImports": "error",
+        "noUnusedFunctionParameters": "error",
+        "useImportExtensions": "error"
+      },
+      "nursery": {
+        "noBooleanSortComparator": "error",
+        "noDuplicateIfBranches": "error",
+        "noFloatingPromises": "error",
+        "noMissingThrow": "error",
+        "noMisusedPromises": "error",
+        "noReturnInFinally": "error",
+        "noUninvokedArrayCallback": "error",
+        "noUnsafePlusOperands": "error",
+        "noUselessAssignment": "error",
+        "noUselessTypeAssertion": "error",
+        "useExhaustiveSwitchCases": "error",
+        "useGlobalRegexInReplaceAll": "error"
+      },
+      "style": {
+        "noDefaultExport": "error",
+        "noEnum": "error",
+        "noNamespace": "error",
+        "noNonNullAssertion": "error",
+        "noParameterAssign": "error",
+        "useExportType": "error",
+        "useImportType": "error",
+        "useNodejsImportProtocol": "error",
+        "useReadonlyClassProperties": "error",
+        "useThrowNewError": "error",
+        "useThrowOnlyError": "error"
+      },
+      "suspicious": {
+        "noDeprecatedImports": "error",
+        "noEvolvingTypes": "error",
+        "noImportCycles": "error",
+        "noParametersOnlyUsedInRecursion": "error",
+        "noUnassignedVariables": "error",
+        "noUnusedExpressions": "error",
+        "useAwait": "error",
+        "useErrorMessage": "error"
+      }
+    }
+  },
+  "plugins": [
+    {
+      "path": "./lint/refs.grit",
+      "includes": ["**/src/**", "!**/src/git.ts"]
+    },
+    {
+      "path": "./lint/names.grit",
+      "includes": ["**/src/**"]
+    },
+    {
+      "path": "./lint/git.grit",
+      "includes": ["**/src/**", "!**/src/git.ts"]
+    }
+  ],
+  "overrides": [
+    {
+      "includes": ["**/src/**"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noUnsafeTypeAssertion": "error"
+          },
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "node:child_process": "Commands are run by run and runCheck in src/shell.ts."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/src/shell.ts", "**/src/vault/obsidian.ts", "**/src/setup/statusline.mts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
+          }
+        }
+      }
+    }
+  ]
 }

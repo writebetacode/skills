@@ -1,5 +1,4 @@
-import { localDay } from "../vault/check.ts";
-import { minutesSince } from "./feeds.ts";
+import { dayFrom, minutesSince } from "../when.ts";
 import { type IssueJson, jiraCalls, quoted } from "./jira.ts";
 import type { Feed, Listed } from "./types.ts";
 
@@ -33,7 +32,7 @@ export function jiraFeed(cwd: string): Feed {
     did: (day) => {
       // Jira reads a date in the time zone of the user's profile there, but minutes ago are the same everywhere.
       const start = minutesSince(day);
-      const end = minutesSince(localDay(1, new Date(`${day}T12:00:00`)));
+      const end = minutesSince(dayFrom(day, 1));
       const id = account();
       const touched = id
         ? `issuekey in updatedBy(${quoted(id)}, "${day}", "${day}") AND updated >= "-${start}m"`

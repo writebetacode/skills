@@ -1,6 +1,7 @@
 import { ticketsOf } from "../pulls/pull.ts";
 import { attempt, triedTo } from "../shell.ts";
-import { lastWords, once, onDay, tally } from "./feeds.ts";
+import { dayFrom, onDay } from "../when.ts";
+import { lastWords, once, tally } from "./feeds.ts";
 import { isUpdate } from "./github-feed.ts";
 import { gitlab } from "./gitlab.ts";
 import { gitlabReader } from "./reader.ts";
@@ -114,10 +115,8 @@ export function gitlabFeed(site: string, cwd: string): Feed {
         return { path, found: refused?.message ?? whole(items) };
       }),
     did: (day) => {
-      const near = (by: number) =>
-        new Date(Date.parse(`${day}T12:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
       // Its days are its own time zone's, so a day more on each side is asked for, and each event's own time decides.
-      const events = get<EventJson[]>(`events?after=${near(-2)}&before=${near(2)}&per_page=100`);
+      const events = get<EventJson[]>(`events?after=${dayFrom(day, -2)}&before=${dayFrom(day, 2)}&per_page=100`);
       const { add, all } = tally();
       type ProjectJson = { web_url: string; path_with_namespace: string };
       const projects = new Map<number, ProjectJson>();

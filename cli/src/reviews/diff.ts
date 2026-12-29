@@ -1,24 +1,12 @@
-import { lstatSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { lstatSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { headOf, originsOf } from "../branches/branch.ts";
+import { ask, changes, git, hasCommit, headOf, newFiles, originsOf, readable, says, topOf } from "../git.ts";
 import type { Line, Place } from "../hosts/types.ts";
+import { filesIn, PLAIN_DIFF } from "../patch.ts";
 import { defaultBranch, originOf } from "../repo/repo.ts";
-import { ask, askEach, changes, git, nameOn, PLAIN_DIFF, Refused, topOf } from "../shell.ts";
+import { inTemp, Refused, tempFolder } from "../shell.ts";
 
-/** git's diff as every machine writes it, whatever the user's own settings say. */
-const DIFF = [
-  ...["diff", ...PLAIN_DIFF, "--no-relative"],
-  ...[
-    "--unified=3",
-    "--inter-hunk-context=0",
-    "--find-renames",
-    "-l1000",
-    "--diff-algorithm=default",
-    "--indent-heuristic",
-  ],
-  "--submodule=short",
-];
+const DIFF = ["diff", ...PLAIN_DIFF, "--unified=3"];
 
 type Hunk = { path: string; was: string; gone: boolean; lines: Line[] };
 
@@ -26,28 +14,9 @@ type Hunk = { path: string; was: string; gone: boolean; lines: Line[] };
 export function hunksOf(cwd: string, base: string, head: string): Hunk[] {
   const { code, out, err } = git([...DIFF, base, head], cwd);
   if (code) throw new Refused(`git diff ${base} ${head}: ${err.trim()}`);
-  const hunks: Hunk[] = [];
-  let was = "";
-  let path = "";
-  let [old, now, olds, news] = [0, 0, 0, 0];
-  for (const line of out.split("\n")) {
-    const hunk = hunks.at(-1);
-    if (hunk && (olds > 0 || news > 0)) {
-      const kind = line[0] === "+" ? "added" : line[0] === "-" ? "removed" : line[0] === "\\" ? undefined : "same";
-      if (!kind) continue;
-      hunk.lines.push({ kind, old, new: now });
-      if (kind !== "added") [old, olds] = [old + 1, olds - 1];
-      if (kind !== "removed") [now, news] = [now + 1, news - 1];
-      continue;
-    }
-    if (line.startsWith("--- ")) was = nameOn(line);
-    if (line.startsWith("+++ ")) path = nameOn(line);
-    const [, a, m = "1", b, n = "1"] = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line) ?? [];
-    if (a === undefined || b === undefined) continue;
-    [old, now, olds, news] = [Number(a), Number(b), Number(m), Number(n)];
-    hunks.push({ path: path || was, was: was || path, gone: !path, lines: [] });
-  }
-  return hunks;
+  return filesIn(out).flatMap(({ was, path, hunks }) =>
+    hunks.map((lines) => ({ path: path || was, was: was || path, gone: !path, lines })),
+  );
 }
 
 /**
@@ -75,15 +44,14 @@ export function placeOf(hunks: Hunk[], path: string, from: number, to: number): 
  */
 export function localDiff(cwd: string, base?: string): string {
   const top = topOf(cwd);
-  const has = (ref: string) => git(["rev-parse", "-q", "--verify", `${ref}^{commit}`], top).code === 0;
   const parted = (ref: string) => {
-    const { code, out } = git(["merge-base", "HEAD", ref], top);
-    if (code) throw new Refused(`HEAD and ${ref.replace("refs/heads/", "")} share no history`);
-    return out.trim();
+    const point = says(["merge-base", "HEAD", ref], top);
+    if (!point) throw new Refused(`HEAD and ${readable(ref, top)} share no history`);
+    return point;
   };
   const start = () => {
     if (base) {
-      const ref = [originsOf(base), headOf(base), base].find(has);
+      const ref = [originsOf(base), headOf(base), base].find((each) => hasCommit(each, top));
       if (!ref) throw new Refused(`no base ${base} here, neither origin's nor a local one`);
       return parted(ref);
     }
@@ -93,34 +61,30 @@ export function localDiff(cwd: string, base?: string): string {
   };
   const from = start();
   const said = (args: string[], env?: Record<string, string>) => {
-    const { code, out, err } = git([...DIFF, ...args], top, env);
+    const { code, out, err } = git([...DIFF, ...args], top, { env });
     // --no-index exits 1 whenever two files differ, which a new one always does.
     if (code > 1) throw new Refused(`git diff: ${err.trim()}`);
     return out;
   };
-  const fresh = askEach(["ls-files", "-z", "--others", "--exclude-standard"], top);
+  const fresh = newFiles(top);
   const isLink = (file: string) => lstatSync(join(top, file)).isSymbolicLink();
   /** New links, by an index and objects of their own: --no-index follows one to a folder, and shows nothing of it. */
-  const linked = (links: string[]) => {
-    if (!links.length) return "";
-    const own = mkdtempSync(join(tmpdir(), "review-links-"));
-    const env = { GIT_INDEX_FILE: join(own, "index"), GIT_OBJECT_DIRECTORY: own };
-    // Whatever their names hold, and in a sparse checkout, wherever they are.
-    const add = ["--literal-pathspecs", "-c", "core.sparseCheckout=false", "add", "--intent-to-add"];
-    try {
-      const { code, err } = git([...add, "--", ...links], top, env);
+  const linked = (links: string[]) =>
+    inTemp((own) => {
+      const env = { GIT_INDEX_FILE: join(own, "index"), GIT_OBJECT_DIRECTORY: own };
+      // Whatever their names hold, and in a sparse checkout, wherever they are.
+      const add = ["--literal-pathspecs", "-c", "core.sparseCheckout=false", "add", "--intent-to-add"];
+      const { code, err } = git([...add, "--", ...links], top, { env });
       if (code) throw new Refused(`git add: ${err.trim()}`);
       return said([], env);
-    } finally {
-      rmSync(own, { recursive: true, force: true });
-    }
-  };
+    });
+  const links = fresh.filter(isLink);
   const files = fresh.filter((file) => !isLink(file));
   const patch =
     said([from]) +
     files.map((file) => said(["--no-index", "--", "/dev/null", file])).join("") +
-    linked(fresh.filter(isLink));
-  const file = join(mkdtempSync(join(tmpdir(), "review-diff-")), "changes.patch");
+    (links.length ? linked(links) : "");
+  const file = join(tempFolder("review-diff-"), "changes.patch");
   writeFileSync(file, patch);
   return `${from} ${file}`;
 }

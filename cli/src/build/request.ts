@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
-import { git, hashOf, Refused, writeWhole } from "../shell.ts";
+import { git, headOf } from "../git.ts";
+import { hashOf, Refused, wordsOf, writeWhole } from "../shell.ts";
 
 // A request with no plan keeps its place in a plan's file shapes, outside the repo and the vault: a folder per
 // checkout, by its path and not its name alone, so two clones never share one, then one per branch, which its status.md
@@ -40,7 +41,8 @@ function freePlace(main: string, branch: string): string {
 /** Clears a checkout's places whose branch is gone: nothing else says that a request is over. */
 export function clearGone(main: string): void {
   for (const { folder, branch } of placesOf(main)) {
-    if (branch && git(["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], main).code === 1) {
+    // Exit 1 is git saying there's none; at any other it couldn't tell.
+    if (branch && git(["show-ref", "--verify", "--quiet", headOf(branch)], main).code === 1) {
       rmSync(folder, { recursive: true, force: true });
     }
   }
@@ -76,7 +78,7 @@ ${criteria.map((text) => `- [ ] ${text}\n`).join("")}`;
     writeFileSync(join(folder, "tasks", `01-${name}.md`), tasks);
     writeWhole(join(folder, "status.md"), `request: ${branch}\n\n## MRs\n\n- 01-${name}: building\n`);
   } catch (error) {
-    throw new Refused(`can't keep the request's place in ${folder}: ${error instanceof Error ? error.message : error}`);
+    throw new Refused(`can't keep the request's place in ${folder}: ${wordsOf(error)}`);
   }
   return folder;
 }

@@ -7,8 +7,8 @@ import { createHash } from "node:crypto";
 import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { git } from "../../cli/src/git.ts";
 import { lintFiles } from "../../cli/src/repo/lint.ts";
-import { git } from "../../cli/src/shell.ts";
 
 const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 const changedAt = (file: string) => statSync(file, { throwIfNoEntry: false })?.mtimeMs;

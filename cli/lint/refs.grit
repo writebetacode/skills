@@ -1,0 +1,11 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// `main` alone can be a tag, a file or a branch called `origin/main`, so a branch goes by its whole name, from one place.
+or {
+  JsStringLiteralExpression() as $ref where { $ref <: r"[\"'].*refs/(?:heads|remotes)/.*" },
+  JsTemplateChunkElement() as $ref where { $ref <: r"(?s).*refs/(?:heads|remotes)/.*" },
+  JsStringLiteralExpression() as $ref where { $ref <: r"[\"'].*refname:short.*" }
+} where {
+  register_diagnostic(span=$ref, message="A branch's whole name comes from headOf or originsOf, and is read by branchIn or readable, in src/git.ts.", severity="error")
+}

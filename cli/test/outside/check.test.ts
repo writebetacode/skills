@@ -20,6 +20,7 @@ function check(name: string, spoil: (cli: string) => void) {
     "cli/package-lock.json",
     "cli/tsconfig.json",
     "cli/biome.json",
+    "cli/lint",
   ]) {
     cpSync(join(root, part), join(copy, part), { recursive: true });
   }

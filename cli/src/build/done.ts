@@ -1,22 +1,9 @@
-import { accessSync, constants, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { accessSync, constants, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { isPlanFolder } from "../branches/made.ts";
+import { ask, branchHere, type Change, changes, topOf, uncommitted } from "../git.ts";
 import { mainCheckout } from "../repo/repo.ts";
-import {
-  ask,
-  type Caller,
-  type Change,
-  changes,
-  filePlace,
-  git,
-  quote,
-  Refused,
-  runCheck,
-  same,
-  topOf,
-  uncommitted,
-} from "../shell.ts";
+import { type Caller, filePlace, quote, Refused, runCheck, same, tempFolder } from "../shell.ts";
 import { commit } from "./commit.ts";
 import { format, type Message } from "./message.ts";
 import { stepOf } from "./next.ts";
@@ -40,7 +27,7 @@ export type Done = { plan: string | undefined; task: number | undefined } & (
  */
 export function done(caller: Caller, request: Done): string {
   const { cwd } = caller;
-  const branch = git(["branch", "--show-current"], cwd).out.trim();
+  const branch = branchHere(cwd);
   const plan = request.plan === undefined ? placeHere(caller) : findPlan(caller, request.plan);
   const main = mainCheckout(cwd);
   const pr = plan?.prs.find(
@@ -174,7 +161,7 @@ function proveAll(what: string, checks: string[], top: string, then: string): vo
   checks.forEach((check, i) => {
     const { code, out, whole } = runCheck(check, top);
     if (!code) return;
-    logs ||= mkdtempSync(join(tmpdir(), "wbc-checks-"));
+    logs ||= tempFolder("wbc-checks-");
     const log = join(logs, `${i + 1}.log`);
     writeFileSync(log, whole);
     failed.push(`${check}\nexit ${code}, all of it in ${log}\n${out}`);

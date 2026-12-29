@@ -1,20 +1,27 @@
 import { existsSync, readdirSync, realpathSync } from "node:fs";
-import { basename, isAbsolute, join, relative } from "node:path";
-import { checkoutTop, folderAt, git, isFolder, Refused, run } from "../shell.ts";
+import { basename, isAbsolute, join, relative, resolve } from "node:path";
+import {
+  askEach,
+  branchesHere,
+  branchHere,
+  branchIn,
+  checkoutTop,
+  git,
+  hasBranch,
+  isGitFolder,
+  originsOf,
+  says,
+} from "../git.ts";
+import { folderAt, inOrder, isFolder, Refused, run } from "../shell.ts";
 import { inCode } from "../vault/edit.ts";
 import { readNote } from "../vault/files.ts";
 import { sectionIn, vaultFolder } from "../vault/root.ts";
+import { address, hostName, pathOf } from "./address.ts";
 
 // What a skill asks about a repo. Each answer comes from here alone, so no two skills work it out differently.
 
 /** A path as given from a folder, a leading ~ included. */
 export const at = (cwd: string, path = ".") => folderAt(cwd, path);
-
-/** The first thing git says to a question, or nothing when it can't answer. */
-const says = (args: string[], cwd: string): string | undefined => {
-  const { code, out } = git(args, cwd);
-  return code ? undefined : out.trimEnd();
-};
 
 /** `bare`: a git folder, or a bare repo's own folder (like the .bare layout's container), never a place to write. */
 type Found = { main: string } | { main: undefined; bare: boolean; why: string };
@@ -42,8 +49,9 @@ function locate(path: string, given: string): Found {
     folder = inside && isFolder(join(around, inside)) ? join(around, inside) : around;
   if (!isFolder(folder)) return lost(`no such folder: ${given}`);
 
-  const kinds = says(["rev-parse", "--is-inside-git-dir", "--is-bare-repository"], folder);
-  if (kinds?.includes("true"))
+  const kinds = git(["rev-parse", "--is-inside-git-dir", "--is-bare-repository"], folder);
+  // git won't look into a bare one where `safe.bareRepository` says so.
+  if (kinds.out.includes("true") || kinds.err.includes("cannot use bare repository"))
     return lost(`${given} is a git folder or a bare repo's own folder, with no checkout`, true);
   const { code, out, err } = git(["rev-parse", "--show-toplevel"], folder);
   const top = code ? "" : out.trimEnd();
@@ -63,11 +71,12 @@ function locate(path: string, given: string): Found {
 
   // The first of git's list is the main checkout; or a bare repo's git folder; or a git folder kept elsewhere: a
   // submodule's, whose config names its checkout, or a --separate-git-dir one, which names none.
-  const [first = "", ...rest] =
-    (says(["worktree", "list", "--porcelain"], folder) ?? "").split("\n\n")[0]?.split("\n") ?? [];
-  const main = rest.includes("bare") ? top : first.replace(/^worktree /, "");
-  if (says(["rev-parse", "--is-inside-git-dir"], main) !== "true") return { main };
-  return { main: checkoutTop(main) || top };
+  const [first = "", state] = askEach(["worktree", "list", "--porcelain", "-z"], folder);
+  const main = first.replace(/^worktree /, "");
+  if (state === "bare") return { main: top };
+  if (!isGitFolder(main)) return { main };
+  const own = says(["config", "core.worktree"], main);
+  return { main: (own && checkoutTop(resolve(main, own))) || top };
 }
 
 const located = new Map<string, Found>();
@@ -97,12 +106,9 @@ function rootOf(cwd: string, path?: string): string {
   return realpathSync(folder);
 }
 
-export const hasBranch = (branch: string, cwd: string) =>
-  git(["show-ref", "--verify", "--quiet", `refs/heads/${branch}`], cwd).code === 0;
-
 /** A branch by the name git has it under: on a disk that ignores case, `Main` finds `main`. */
 export function asNamed(branch: string, cwd: string): string {
-  const all = git(["for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads"], cwd).out.split("\n");
+  const all = branchesHere(cwd);
   if (all.includes(branch) || !hasBranch(branch, cwd)) return branch;
   return all.find((each) => each.toLowerCase() === branch.toLowerCase()) ?? branch;
 }
@@ -117,8 +123,8 @@ export const originOf = (cwd: string): string | undefined => says(["remote", "ge
 export function knownDefault(cwd: string): string | undefined {
   if (originOf(cwd)) {
     const asked = says(["ls-remote", "--symref", "origin", "HEAD"], cwd) ?? "";
-    const [, now] = /^ref: refs\/heads\/(.+)\tHEAD$/m.exec(asked) ?? [];
-    const head = says(["symbolic-ref", "refs/remotes/origin/HEAD"], cwd)?.replace("refs/remotes/origin/", "");
+    const now = branchIn(/^ref: (.+)\tHEAD$/m.exec(asked)?.[1] ?? "");
+    const head = branchIn(says(["symbolic-ref", originsOf("HEAD")], cwd) ?? "");
     // Kept where git keeps it, for when origin is out of reach.
     if (now && head !== now) git(["remote", "set-head", "origin", now], cwd);
     return now ?? head;
@@ -132,33 +138,9 @@ export function defaultBranch(cwd: string): string {
   const known = knownDefault(cwd);
   if (known) return known;
   if (originOf(cwd)) throw new Refused("origin has no default branch");
-  const here = says(["branch", "--show-current"], cwd);
+  const here = branchHere(cwd);
   if (!here) throw new Refused("no local default branch");
   return here;
-}
-
-/** A remote's address as host/owner/name, however it's written: git@host:a/b.git, ssh://git@host:22/a/b, https://… */
-export const address = (url: string): string =>
-  url
-    .replace(/^[a-z+]+:\/\//, "")
-    .replace(/^[^@/]*@/, "")
-    .replace(/:\d+\//, "/")
-    .replace(":", "/")
-    .replace(/\.git\/?$/, "")
-    .replace(/\/+$/, "")
-    .toLowerCase();
-
-/** The host name in a remote's address, an SSH alias seen through. */
-export function hostName(url: string): string {
-  const [, scheme, rest = ""] = /^(?:([a-z+]+):\/\/)?(.*)$/i.exec(url) ?? [];
-  let host = (rest.split("/")[0] ?? "").replace(/^.*@/, "").replace(/:.*$/, "");
-  const overSsh = scheme ? scheme === "ssh" : /^[^/]+:/.test(rest);
-  if (overSsh && host) {
-    // `ssh -G` prints what an alias in the SSH config stands for.
-    host = /^hostname (.+)$/m.exec(run("ssh", ["-G", host], "/").out)?.[1] ?? host;
-  }
-  // The names GitHub and GitLab give for SSH over port 443.
-  return { "ssh.github.com": "github.com", "altssh.gitlab.com": "gitlab.com" }[host] ?? host;
 }
 
 type Host = "github" | "gitlab";
@@ -237,7 +219,7 @@ function related(cwd: string, path?: string): { root: string; entries: Related[]
 
 /** The checkout, a folder's own or a related repo's, whose origin a URL is or lies in, like a pull request's link. */
 export function checkoutFor(url: string, cwd: string, path?: string): { name: string; path: string } | undefined {
-  const key = (remote: string) => [hostName(remote).toLowerCase(), ...address(remote).split("/").slice(1)].join("/");
+  const key = (remote: string) => `${hostName(remote)}/${pathOf(remote)}`.toLowerCase();
   const want = `${key(url)}/`;
   const root = rootOf(cwd, path);
   const checkouts = [{ name: repoName(root).name, path: root }, ...relatedRepos(cwd, path)];
@@ -255,11 +237,11 @@ export function specFolders(cwd: string, path?: string): string[] {
   const top = isFolder(at(cwd, path)) ? checkoutTop(at(cwd, path)) : undefined;
   if (!top) throw new Refused(`not in a git repo: ${path ?? cwd}`);
   const count = new Map<string, number>();
-  for (const file of git(["ls-files", "-z", "--", "*.md"], top).out.split("\0")) {
+  for (const file of askEach(["ls-files", "-z", "--", "*.md"], top)) {
     const [, folder] = /^((?:.*?\/)?specs)\//.exec(file) ?? [];
     if (folder) count.set(folder, (count.get(folder) ?? 0) + 1);
   }
-  return [...count].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1)).map(([folder]) => folder);
+  return [...count].sort(([a, x], [b, y]) => y - x || inOrder(a, b)).map(([folder]) => folder);
 }
 
 const TYPES = /^(?:feat|fix|chore|docs|refactor|test|tests|perf|build|ci|style|revert)$/i;
