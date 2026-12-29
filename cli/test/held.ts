@@ -27,3 +27,25 @@ export function whileHeld<T>(isHeld: (path: string) => boolean, times: number, w
     syncBuiltinESMExports();
   }
 }
+
+/** Runs something while another session does `theirs` once: right after `folder` is first read, too late to be seen in it. */
+export function onceRead<T>(folder: string, theirs: () => void, work: () => T): T {
+  const { readdirSync } = fs;
+  let isDone = false;
+  const read = (path: unknown, ...rest: unknown[]) => {
+    const entries = Reflect.apply(readdirSync, fs, [path, ...rest]);
+    if (path === folder && !isDone) {
+      isDone = true;
+      theirs();
+    }
+    return entries;
+  };
+  Object.assign(fs, { readdirSync: read });
+  syncBuiltinESMExports();
+  try {
+    return work();
+  } finally {
+    Object.assign(fs, { readdirSync });
+    syncBuiltinESMExports();
+  }
+}

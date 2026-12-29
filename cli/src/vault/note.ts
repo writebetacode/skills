@@ -176,16 +176,15 @@ export function newNote(cwd: string, kind: string, given: string, folder?: strin
       throw new Refused(`${to} is there already, and what's in it is the user's: another name`);
   }
   const isIn = vault && `${to}/`.startsWith(`${vault}/`);
-  if (isIn && kind === "day") {
-    const made = dayNote(vault, name);
-    if (made) return made;
-  }
+  const isDay = isIn && kind === "day";
+  // One look: between two, another session can make the day's note, and the second would take it for one in the way.
   const there =
     vault && isIn
-      ? findName(vault, name)
+      ? (isDay ? dayNote : findName)(vault, name)
       : (isFolder(to) ? readdirSync(to) : [])
           .filter((file) => file.toLowerCase() === `${name}.md`.toLowerCase())
           .map((file) => join(to, file))[0];
+  if (there && isDay) return there;
   if (there) throw new Taken(there);
   if (folder === undefined && /^(plan|research|idea)$/.test(kind) && existsSync(to)) throw new Taken(to);
 

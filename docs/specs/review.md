@@ -58,7 +58,7 @@ Then how to see it: the test that showed the problem, cut to what matters, or th
 
 ## Every finding is proven
 
-The agent that finds a problem proves it, while it still has the code in mind. Where a test, repro or build would settle it, it runs one, in a throwaway copy holding the change's uncommitted work. Where none would, it traces each caller, input and path. A claim that only partly holds is narrowed to that part; one that doesn't hold, or was there before the change, is dropped. One that holds sends it to the code's other states, since gaps like that rarely come alone.
+The agent that finds a problem proves it, while it still has the code in mind. Where a test, repro or build would settle it, it runs one, in a throwaway copy of the change, uncommitted work included. Where none would, it traces each caller, input and path. A claim that only partly holds is narrowed to that part; one that doesn't hold, or was there before the change, is dropped. One that holds sends it to the code's other states, since gaps rarely come alone.
 
 A second agent used to do this, and threw out 2 of 188 findings for the cost of reading the code twice, so one agent does both.
 
