@@ -161,6 +161,29 @@ test("related repos come from both files of the main checkout, a sibling folder 
   assert.match(w.ask(["repo", "related", join(w.repo, ".git")]), /^1: no checkout to read Related repos from/);
 });
 
+test("a related repo's folder can have brackets in its name, and what follows it brackets of its own", () => {
+  const w = asking();
+  const lines = [
+    ["- acme/web (../web (old)): shows the shop (its front)", "acme/web", "../web (old)", "shows the shop (its front)"],
+    ["- api (../api (v2) (new))", "api", "../api (v2) (new)", ""],
+    ["- till (../till) takes payments (cards)", "till", "../till", "takes payments (cards)"],
+    ["- jobs (../jobs): run (nightly): all", "jobs", "../jobs", "run (nightly): all"],
+    ["- open (../open (half): left open", "open", "../open (half", "left open"],
+  ];
+  w.write("CLAUDE.md", `## Related repos\n${lines.map(([line]) => `${line}\n`).join("")}`);
+  const said = lines.map(([, name, path, how]) => `${name}\t${w.repo}/${path}\t${how}`);
+  assert.equal(w.ask(["repo", "related"]), said.join("\n"));
+});
+
+test("an example in a code block isn't a related repo, with a heading of its own or under the real one", () => {
+  const w = asking();
+  const example = (text: string) => `\`\`\`md\n${text}- acme/made-up (../made-up): an example\n\`\`\`\n`;
+  w.write("CLAUDE.md", `# Shop\n\n${example("## Related repos\n\n")}`);
+  assert.equal(w.ask(["repo", "related"]), "");
+  w.write("CLAUDE.md", `## Related repos\n\nAs in:\n\n${example("")}\n- acme/web (../web): shows the shop\n`);
+  assert.equal(w.ask(["repo", "related"]), `acme/web\t${w.repo}/../web\tshows the shop`);
+});
+
 test("related repos are read from a file with Windows line endings", () => {
   const w = asking();
   w.write("CLAUDE.md", "# Shop\r\n\r\n## Related repos\r\n\r\n- acme/web (../web): shows the shop\r\n\r\n## Other\r\n");
