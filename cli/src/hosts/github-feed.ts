@@ -9,7 +9,7 @@ type Who = { login: string; __typename?: string } | null;
 type Said = { author: Who; body: string; url: string; createdAt?: string; submittedAt?: string; state?: string };
 type List<T> = { issueCount: number; nodes: T[] };
 type Nodes<T> = { nodes: T[] };
-type Asked = { url: string; title: string; createdAt: string; author: Who };
+type Asked = { url: string; title: string; createdAt: string; author: Who; headRefName: string };
 type Reviewed = Asked & { headRefOid: string; viewerLatestReview?: { commit: { oid: string } | null } | null };
 type Named = { url: string; title: string; body: string; headRefName: string; closingIssuesReferences: Nodes<Named> };
 type OwnJson = Named & {
@@ -33,13 +33,14 @@ type InboxJson = {
 
 const NAMED = "url title body headRefName closingIssuesReferences(first:10){nodes{url}}";
 const SAID = "author{login __typename} body url";
+const ASKED = "url title createdAt author{login} headRefName";
 const search = (name: string, words: string, fields: string, most: number) =>
   `${name}:search(query:"is:open archived:false ${words}",type:ISSUE,first:${most}){issueCount nodes{${fields}}}`;
 const pulls = (fields: string) => `... on PullRequest{${fields}}`;
 /** Everything but notifications, in one call: a search each, one after another, tripped GitHub's limit. */
 const INBOX = `query{viewer{login}
-${search("asked", "is:pr review-requested:@me", pulls("url title createdAt author{login}"), 100)}
-${search("reviewed", "is:pr reviewed-by:@me -author:@me", pulls("url title createdAt author{login} headRefOid viewerLatestReview{commit{oid}}"), 100)}
+${search("asked", "is:pr review-requested:@me", pulls(ASKED), 100)}
+${search("reviewed", "is:pr reviewed-by:@me -author:@me", pulls(`${ASKED} headRefOid viewerLatestReview{commit{oid}}`), 100)}
 ${search(
   "own",
   "is:pr author:@me",
@@ -118,6 +119,7 @@ export function githubFeed(site: string, cwd: string): Feed {
       const { asked, reviewed } = inbox();
       const as = (why: "asked" | "changed since") => (json: Asked) => ({
         ...{ url: json.url, title: json.title, author: json.author?.login ?? "ghost", opened: json.createdAt, why },
+        update: isUpdate(json.headRefName),
       });
       const again = reviewed.nodes.filter(
         (json) => json?.viewerLatestReview?.commit && json.viewerLatestReview.commit.oid !== json.headRefOid,
@@ -146,34 +148,6 @@ export function githubFeed(site: string, cwd: string): Feed {
       listed(inbox().tickets, ({ number, url, title, labels }) => ({
         ...{ key: `#${number}`, url, title, status: "open", labels: labels.nodes.map(({ name }) => name) },
       })),
-    updates: (paths) => {
-      const made: ReturnType<NonNullable<Feed["updates"]>> = [];
-      for (let from = 0; from < paths.length; from += 25) {
-        const some = paths.slice(from, from + 25);
-        type RepoJson = { pullRequests: { totalCount: number; nodes: (Asked & { headRefName: string })[] } } | null;
-        const answer = query<Record<string, RepoJson>>(
-          `query{${some
-            .map((path, i) => {
-              const [owner = "", name = ""] = path.split("/");
-              const open = "states:OPEN,first:100,orderBy:{field:CREATED_AT,direction:DESC}";
-              return `r${i}:repository(owner:${JSON.stringify(owner)},name:${JSON.stringify(name)}){pullRequests(${open}){totalCount nodes{url title headRefName}}}`;
-            })
-            .join(" ")}}`,
-        );
-        some.forEach((path, i) => {
-          const open = answer[`r${i}`]?.pullRequests;
-          const items = open?.nodes.filter(({ headRefName }) => isUpdate(headRefName));
-          made.push({
-            path,
-            found:
-              open && items
-                ? { items: items.map(({ url, title }) => ({ url, title })), more: open.totalCount > open.nodes.length }
-                : `${web}/${path} isn't there, or your login can't see it`,
-          });
-        });
-      }
-      return made;
-    },
     did: (day) => {
       const { login } = get<{ login: string }[]>("user")[0] ?? { login: "" };
       const events = get<EventJson[]>(`users/${login}/events?per_page=100`);

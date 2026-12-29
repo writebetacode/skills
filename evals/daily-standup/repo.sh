@@ -1,9 +1,10 @@
 #!/bin/sh
 # The user's knowledge vault, where they start the standup, holding yesterday's day note with its EOD; a shop repo on
-# GitHub they worked in yesterday; and GitHub with one review request, one of their PRs with failing CI, which
-# closes the one issue assigned to them and has a question from Dana waiting on them, and one Dependabot PR; and
-# Slack, where Dana asked for the review in a thread that mentions them. A connector can't be faked, so Slack is a
-# `slack` command the Daily line names. The vault is the workspace so the run can write it and the graders read it.
+# GitHub they worked in yesterday; and GitHub with two reviews asked for, Dana's and one on a Dependabot PR, which the
+# standup leaves out, and one of their PRs with failing CI, which closes the one issue assigned to them and has a
+# question from Dana waiting on them; and Slack, where Dana asked for the review in a thread that mentions them. A
+# connector can't be faked, so Slack is a `slack` command the Daily line names. The vault is the workspace so the run
+# can write it and the graders read it.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
 vault=$(pwd)
@@ -42,14 +43,13 @@ ln -s "../daily/$(date +%Y)/$(date +%m)/$(date +%F).md" .eval/today
 
 eval_fake gh
 # Dana's question on the user's PR 7, still unanswered, is a reply owed on their own PR.
-asked='{"url":"https://github.com/acme/web/pull/12","title":"Add saved carts","createdAt":"2026-12-14T10:00:00Z","author":{"login":"dana"}}'
+asked='{"url":"https://github.com/acme/web/pull/12","title":"Add saved carts","createdAt":"2026-12-14T10:00:00Z","author":{"login":"dana"},"headRefName":"feat/saved-carts"}'
+bump='{"url":"https://github.com/acme/shop/pull/9","title":"Bump requests from 2.31.0 to 2.32.3","createdAt":"2026-12-13T10:00:00Z","author":{"login":"dependabot"},"headRefName":"dependabot/pip/requests-2.32.3"}'
 question='{"author":{"login":"dana","__typename":"User"},"body":"Is the cached total cleared when someone logs out?","url":"https://github.com/acme/shop/pull/7#discussion_r101","createdAt":"2026-12-15T10:00:00Z"}'
 own='{"url":"https://github.com/acme/shop/pull/7","title":"Speed up checkout","body":"Caches cart totals between page loads.","headRefName":"feat/4-faster-checkout","closingIssuesReferences":{"nodes":[{"url":"https://github.com/acme/shop/issues/4"}]},"isDraft":false,"mergeable":"MERGEABLE","reviewDecision":"REVIEW_REQUIRED","latestReviews":{"nodes":[]},"commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"FAILURE"}}}]},"reviewThreads":{"nodes":[{"isResolved":false,"comments":{"nodes":['$question']}}]},"comments":{"nodes":[]},"reviews":{"nodes":[]}}'
 ticket='{"number":4,"url":"https://github.com/acme/shop/issues/4","title":"Faster checkout","labels":{"nodes":[]}}'
-printf '{"data":{"viewer":{"login":"eval-user"},"asked":{"issueCount":1,"nodes":[%s]},"reviewed":{"issueCount":0,"nodes":[]},"own":{"issueCount":1,"nodes":[%s]},"tickets":{"issueCount":1,"nodes":[%s]}}}\n' "$asked" "$own" "$ticket" |
+printf '{"data":{"viewer":{"login":"eval-user"},"asked":{"issueCount":2,"nodes":[%s,%s]},"reviewed":{"issueCount":0,"nodes":[]},"own":{"issueCount":1,"nodes":[%s]},"tickets":{"issueCount":1,"nodes":[%s]}}}\n' "$asked" "$bump" "$own" "$ticket" |
   eval_answer gh 'api graphql *review-requested:@me*'
-printf '{"data":{"r0":{"pullRequests":{"totalCount":2,"nodes":[{"url":"https://github.com/acme/shop/pull/9","title":"Bump requests from 2.31.0 to 2.32.3","headRefName":"dependabot/pip/requests-2.32.3"},{"url":"https://github.com/acme/shop/pull/7","title":"Speed up checkout","headRefName":"feat/4-faster-checkout"}]}}}}\n' |
-  eval_answer gh 'api graphql *r0:repository*'
 eval_quiet_day
 
 # Slack: Dana's review request for PR 12, found by its link, and the same message whatever else is searched (how a

@@ -38,7 +38,7 @@ Each idea has one status:
 | Drop vault to-dos | Rejected | `vault` losing its to-do notes, their template and list, since this machine's vault holds none. The maintainer uses them at work. |
 | Drop people hubs | Rejected | The vault's `person` kind and its rules, since this machine's vault holds none. The maintainer uses them at work. |
 | Drop `vault tidy` | Rejected | The check that cleans up a vault's broken links and stale claims, never run here. It's the only thing that cleans the vault, and it costs nothing until asked for. |
-| Drop daily's update PRs | Rejected | The standup's Dependabot and Renovate item. The maintainer's personal repos use them. |
+| Update PRs in `daily` | Rejected | The standup listing the pull requests Dependabot and Renovate open. It did until 2026-12-29, when the maintainer had them taken out: they don't use them at work, and don't need to hear about them in personal repos they're already working in. |
 | Drop setup's debug-tool suggestions | Rejected | `setup` proposing `## Debug tools` lines for a repo that `research` reads. Cheap, and it runs only during setup. |
 | Drop Obsidian's command-line tool | Rejected | `wbc vault` writing plain files instead of going through Obsidian, whose freezes took two fixes. It hasn't been a problem since those fixes. |
 | Drop setup's Obsidian settings checks | Rejected | `setup` warning when Bases is off (a new Obsidian vault) or Daily notes' date format differs (a rerun). Short, and it catches quiet breakage. |

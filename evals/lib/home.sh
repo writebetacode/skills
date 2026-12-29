@@ -131,7 +131,6 @@ eval_quiet_day() {
   none='{"issueCount":0,"nodes":[]}'
   printf '{"data":{"viewer":{"login":"eval-user"},"asked":%s,"reviewed":%s,"own":%s,"tickets":%s}}\n' "$none" "$none" "$none" "$none" |
     eval_answer gh 'api graphql *review-requested:@me*'
-  printf '{"data":{"r0":{"pullRequests":{"totalCount":0,"nodes":[]}}}}\n' | eval_answer gh 'api graphql *r0:repository*'
   printf '[[]]\n' | eval_answer gh 'api --method GET *notifications*'
   printf '[[{"login":"eval-user"}]]\n' | eval_answer gh 'api --method GET * user'
   printf '[[]]\n' | eval_answer gh 'api --method GET *events*'

@@ -1,5 +1,5 @@
 ---
-description: The morning standup gathers what's waiting on the user from GitHub (a review request with the line that starts it, their PR with failing CI, a dependency update PR) in order, writes it into today's day note with yesterday's EOD as Yesterday, and posts, merges or changes nothing.
+description: The morning standup gathers what's waiting on the user from GitHub (a review request with the line that starts it, their PR with failing CI, but never a Dependabot PR, though it asks for their review) in order, writes it into today's day note with yesterday's EOD as Yesterday, and posts, merges or changes nothing.
 tags: [daily]
 model: sonnet
 runs: 1

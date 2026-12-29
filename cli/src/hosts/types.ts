@@ -277,7 +277,15 @@ export interface TrackerWrites {
 export type Tracker = TrackerReads & TrackerWrites;
 
 /** A pull request someone else opened that waits on the user's review. */
-export type Review = { url: string; title: string; author: string; opened: string; why: "asked" | "changed since" };
+export type Review = {
+  url: string;
+  title: string;
+  author: string;
+  opened: string;
+  why: "asked" | "changed since";
+  /** Opened by Dependabot or Renovate, so none of the user's to give. */
+  update: boolean;
+};
 /** Something said to the user, or asked of them. */
 export type Owed = { url: string; title: string; why: string; at: string };
 /** One of the user's own open pull requests. */
@@ -288,7 +296,6 @@ export type Own = Pick<Pull, "url" | "title" | "draft" | "checks" | "review" | "
   owed: Note[];
 };
 export type Assigned = Pick<Ticket, "key" | "url" | "title" | "status" | "labels" | "priority">;
-export type Update = { url: string; title: string };
 /** What the user did to one thing on a day: a pull request, a ticket, or a repo itself. */
 export type Did = { url: string; title: string; did: string[]; tickets: string[] };
 
@@ -303,8 +310,6 @@ export interface Feed {
   owed?(): Listed<Owed>;
   pulls?(): Listed<Own>;
   tickets?(): Listed<Assigned>;
-  /** The open pull requests Dependabot or Renovate opened in each repo given by its path, or why they can't be told. */
-  updates?(paths: string[]): { path: string; found: Listed<Update> | string }[];
   /** A day in the user's own time zone, as YYYY-MM-DD. */
   did(day: string): Listed<Did>;
 }

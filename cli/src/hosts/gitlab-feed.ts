@@ -1,11 +1,11 @@
 import { ticketsOf } from "../pulls/pull.ts";
-import { attempt, triedTo } from "../shell.ts";
+import { triedTo } from "../shell.ts";
 import { dayFrom, onDay } from "../when.ts";
 import { lastWords, once, tally } from "./feeds.ts";
 import { isUpdate } from "./github-feed.ts";
 import { gitlab } from "./gitlab.ts";
 import { gitlabReader } from "./reader.ts";
-import type { CodeReads, Feed, Listed, Update } from "./types.ts";
+import type { CodeReads, Feed, Listed } from "./types.ts";
 
 type Person = { username: string };
 type PullJson = {
@@ -71,8 +71,8 @@ export function gitlabFeed(site: string, cwd: string): Feed {
       ).filter(({ author }) => author.username !== login());
       const listed = mine.flatMap((json) => {
         const why = standsAt(json, asked.find(({ target_url }) => target_url === json.web_url)?.created_at);
-        const { web_url: url, title, author, created_at: opened } = json;
-        return why ? [{ url, title, author: author.username, opened, why }] : [];
+        const { web_url: url, title, author, created_at: opened, source_branch } = json;
+        return why ? [{ url, title, author: author.username, opened, why, update: isUpdate(source_branch) }] : [];
       });
       return whole(listed);
     },
@@ -105,15 +105,6 @@ export function gitlabFeed(site: string, cwd: string): Feed {
           ({ iid, web_url: url, title, labels = [] }) => ({ key: `#${iid}`, url, title, status: "open", labels }),
         ),
       ),
-    updates: (paths) =>
-      paths.map((path) => {
-        const route = `projects/${encodeURIComponent(path)}/merge_requests?state=opened&per_page=100`;
-        const { got: open = [], refused } = attempt(() => get<PullJson[]>(route));
-        const items = open
-          .filter(({ source_branch }) => isUpdate(source_branch))
-          .map(({ web_url: url, title }): Update => ({ url, title }));
-        return { path, found: refused?.message ?? whole(items) };
-      }),
     did: (day) => {
       // Its days are its own time zone's, so a day more on each side is asked for, and each event's own time decides.
       const events = get<EventJson[]>(`events?after=${dayFrom(day, -2)}&before=${dayFrom(day, 2)}&per_page=100`);
