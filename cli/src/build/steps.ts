@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { runningIn } from "../ai/pick.ts";
-import { type Caller, PLUGIN, quote, same } from "../shell.ts";
+import { type Caller, counted, PLUGIN, quote, same } from "../shell.ts";
 import { REPORT } from "../usage.ts";
 import type { Waiting } from "./needs.ts";
 import type { Plan, Pr, Task, Work } from "./plan.ts";
@@ -175,7 +175,7 @@ function ago(minutes: number): string {
       : minutes < 48 * 60
         ? [Math.round(minutes / 60), "hour"]
         : [Math.round(minutes / 1440), "day"];
-  return `${count} ${unit}${count === 1 ? "" : "s"} ago`;
+  return `${counted(count, unit)} ago`;
 }
 
 function summary({
@@ -197,7 +197,7 @@ function summary({
     pr
       ? `PR ${plan.prs.indexOf(pr) + 1} of ${plan.prs.length}`
       : theirs.length
-        ? `nothing for ${tool ?? "this tool"} to build now, ${theirs.length} PR${theirs.length === 1 ? "" : "s"} left for ${toolsOf(theirs)}`
+        ? `nothing for ${tool ?? "this tool"} to build now, ${counted(theirs.length, "PR")} left for ${toolsOf(theirs)}`
         : waiting
           ? `${plan.prs.length - waiting} of ${plan.prs.length} PRs built, the rest waiting for a merge`
           : open

@@ -30,7 +30,7 @@ function nameOn(line: string): string {
  */
 export type DiffLine = { kind: "added" | "removed" | "same"; text: string; old: number; new: number };
 /** A file's changes, a hunk at a time. `was` and `path`: its name on each side, "" on one that has no such file. */
-export type FileDiff = { was: string; path: string; hunks: DiffLine[][] };
+type FileDiff = { was: string; path: string; hunks: DiffLine[][] };
 
 const KINDS: Record<string, DiffLine["kind"]> = { "+": "added", "-": "removed" };
 

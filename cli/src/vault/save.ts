@@ -1,6 +1,6 @@
 import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { attempt, isFolder, Refused } from "../shell.ts";
+import { attempt, counted, isFolder, Refused } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { localDay } from "../when.ts";
 import { checkNotes } from "./check.ts";
@@ -306,18 +306,16 @@ function refuseUnfinishable(note: string): void {
   if (to !== folder && existsSync(to)) throw new Taken(to);
 }
 
-const some = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
-
 /** What a save did to a hub, and what on it may want another look. */
 function reportOf(path: string, edit: HubEdit, facts: Facts): string[] {
   const { news, added, corrected, known, events, left } = edit;
   const lines = linesOf(path);
   const did = [
-    added && `${some(added, "line")} added`,
+    added && `${counted(added, "line")} added`,
     corrected && `${corrected} corrected`,
     known && `${known} there already`,
-    left && `${some(left, "line")} moved`,
-    events && `${some(events, "event")} moved`,
+    left && `${counted(left, "line")} moved`,
+    events && `${counted(events, "event")} moved`,
   ].filter(Boolean);
   const history = corrected || left || events ? historyOf(path) : undefined;
   const where = history ? ` to ${linkTo(history)}${corrected ? ", old wording included" : ""}` : "";

@@ -11,7 +11,18 @@ import {
   statSync,
 } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { besideIt, codeOf, filePlace, isFolder, locked, PLUGIN, quote, Refused, readText, writeWhole } from "../shell.ts";
+import {
+  besideIt,
+  codeOf,
+  filePlace,
+  isFolder,
+  locked,
+  PLUGIN,
+  quote,
+  Refused,
+  readText,
+  writeWhole,
+} from "../shell.ts";
 import { localDay } from "../when.ts";
 import { blocksOf, holdsList, withBlocks, withFiles, withLine, withListed, withProperty } from "./edit.ts";
 import { kindOf, notesIn, readNote, undated, vaultFiles } from "./files.ts";

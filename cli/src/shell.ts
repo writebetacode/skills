@@ -77,6 +77,9 @@ export function changed<T extends object>(asked: T, now: { [K in keyof T]?: unkn
   return Object.fromEntries(others.map((key) => [key, asked[key]])) as Some<T>;
 }
 
+/** How many of something, in words: `1 line`, `2 lines`. */
+export const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? "" : "s"}`;
+
 /** Which of two texts comes first, for a sort; equal ones stay as they are. */
 export const inOrder = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
