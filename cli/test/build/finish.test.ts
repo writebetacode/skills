@@ -39,16 +39,44 @@ test("with no remote, the second of two plans to finish is brought up to date, c
   assert.equal(w.git(["branch", "--list", "feat/*"]), "");
 });
 
-test("with no remote, a merge brings work the base had once and took out again", () => {
-  const w = bothBuilt("true", ["a = 1", "b = 1"]);
+/** The second plan's commit on main too, beside another, and what became of it there. */
+const pickedOnMain = (check: string, then: (w: ReturnType<typeof bothBuilt>) => void) => {
+  const w = bothBuilt(check, ["a = 1", "b = 1"]);
   w.write("other.py", "c = 1\n");
   w.commit("feat: Add another");
   w.git(["cherry-pick", "feat/gifts"]);
-  w.git(["revert", "--no-edit", "HEAD"]);
+  then(w);
+  return w;
+};
+const takenOut = (w: ReturnType<typeof bothBuilt>) => void w.git(["revert", "--no-edit", "HEAD"]);
+
+test("with no remote, a merge brings work the base had once and took out again", () => {
+  const w = pickedOnMain("true", takenOut);
   const { status, stdout, stderr } = w.merge("gift-cards", "feat/gifts");
   assert.equal(status, 0, stderr);
   assert.match(stdout, /^merged feat\/gifts into main/m);
   assert.ok(existsSync(join(w.repo, "gift-cards.py")));
+});
+
+test("the rebase a stopped merge suggests keeps work the base took out", () => {
+  const w = pickedOnMain("test ! -f other.py", takenOut);
+  const tree = w.tree("gift-cards");
+  const [, suggested = ""] =
+    /a check fails.*`(git rebase [^`]+)`/s.exec(w.merge("gift-cards", "feat/gifts").stderr) ?? [];
+  assert.equal(w.sh(suggested, tree).status, 0, suggested);
+  assert.ok(existsSync(join(tree, "gift-cards.py")));
+});
+
+test("a merge skips a commit the base has already, though its lines were changed there since", () => {
+  const w = pickedOnMain("true", (at) => {
+    at.write("gift-cards.py", "b = 2\n");
+    at.commit("fix: Change gifts");
+  });
+  w.write("more.py", "d = 1\n", w.tree("gift-cards"));
+  w.commit("feat: Add more", w.tree("gift-cards"));
+  const { status, stderr } = w.merge("gift-cards", "feat/gifts");
+  assert.equal(status, 0, stderr);
+  assert.deepEqual([w.read(join(w.repo, "gift-cards.py")), existsSync(join(w.repo, "more.py"))], ["b = 2\n", true]);
 });
 
 test("a conflict or a failing check stops the merge with what it said, the branch as it was", () => {

@@ -263,8 +263,25 @@ export function baseRef(cwd: string, base: string, fresh = false): string {
   throw isMissing({ err }) ? none : new Refused(`can't fetch origin/${base}`);
 }
 
-/** Left to itself, git leaves out a commit the base has had word for word, though its work was taken out since. */
-const REBASE = ["rebase", "--reapply-cherry-picks"];
+/**
+ * What a rebase onto a base takes to lose no work. Left to itself, git skips each commit the base has had word for word:
+ * right while the base still has its work, however changed since, and a loss once that was taken out.
+ */
+export function keeping(cwd: string, onto: string): string[] {
+  const top = topOf(cwd);
+  const alike = (side: string, ...range: string[]) =>
+    askEach(["rev-list", "--topo-order", "--cherry-mark", side, ...range], top).flatMap((line) =>
+      line.startsWith("=") ? [line.slice(1)] : [],
+    );
+  const isOut = (commit: string) => {
+    const from = `${commit}^`;
+    const [version] = alike("--left-only", `${onto}...${commit}`, `^${from}`);
+    if (!version) return false;
+    const paths = askEach(["diff", "--name-only", "-z", "--no-renames", from, commit, "--"], top);
+    return wasTakenOut(top, { from, commit, version, onto }, namesSince(top, version, onto, paths));
+  };
+  return alike("--right-only", `${onto}...HEAD`).some(isOut) ? ["--reapply-cherry-picks"] : [];
+}
 
 /** Rebases a branch onto its base where it's checked out and runs its checks, or leaves it as it was, saying why. */
 function catchUp(cwd: string, name: string, base: string, checks: string[] | undefined): string {
@@ -278,8 +295,9 @@ function catchUp(cwd: string, name: string, base: string, checks: string[] | und
     throw new Refused(`${base} has commits ${name} lacks, and ${top} has uncommitted changes: ${waiting.join(", ")}`);
   const was = ask(["rev-parse", "HEAD"], top);
   // Its short name, or as much of the whole one as a tag called the same leaves clear.
-  const rebasing = `\`git rebase ${quote(ask(["rev-parse", "--abbrev-ref", headOf(base)], top))}\` in ${top}`;
-  const { code, out, err } = git([...REBASE, "-q", headOf(base)], top);
+  const keep = keeping(top, headOf(base));
+  const rebasing = `\`git ${["rebase", ...keep, quote(ask(["rev-parse", "--abbrev-ref", headOf(base)], top))].join(" ")}\` in ${top}`;
+  const { code, out, err } = git(["rebase", "-q", ...keep, headOf(base)], top);
   if (code) {
     git(["rebase", "--abort"], top);
     throw new Refused(
@@ -366,12 +384,12 @@ export function rebaseBranch(cwd: string, base: string): string {
   const { code } = git(["merge-tree", "--write-tree", onto, "HEAD"], cwd);
   if (code > 1) throw new Refused("git merge-tree failed: needs git 2.38 or later");
   if (code === 0) return `no rebase needed: no merged work, and it merges cleanly into origin/${base}`;
-  rebase(cwd, base, [onto]);
+  rebase(cwd, base, [...keeping(cwd, onto), onto]);
   return `rebased onto origin/${base}: it conflicted with ${base}`;
 }
 
 function rebase(cwd: string, base: string, args: string[]): void {
-  const { code, out, err } = git([...REBASE, ...args], cwd);
+  const { code, out, err } = git(["rebase", ...args], cwd);
   if (!code) return;
   const said = `${out}${err}`.trim();
   // git keeps this ref while a rebase waits on a conflict, and only then.

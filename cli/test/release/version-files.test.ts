@@ -221,7 +221,9 @@ test("a file that was set isn't pointed out, and any other goes by its own name,
     [`${folder}/package.json`, own],
     [`${folder}/README.md`, "# Shop\n\nNow at 1.2.0: new\n"],
   ]);
-  const said = shop({ ...Object.fromEntries(files), "shot.png": "\0 1.2.0\n" }).set("1.3.0").split("\n");
+  const said = shop({ ...Object.fromEntries(files), "shot.png": "\0 1.2.0\n" })
+    .set("1.3.0")
+    .split("\n");
   const notes = folders.map((folder) => `check: ${folder}/README.md:3:Now at 1.2.0: new`);
   const set = folders.map((folder) => `${folder}/package.json`);
   assert.deepEqual(said.sort(), [...set, ...notes, "check: Binary file shot.png matches"].sort());

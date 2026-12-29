@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { baseRef, headOf, originsOf, readable } from "../branches/branch.ts";
+import { baseRef, headOf, keeping, originsOf, readable } from "../branches/branch.ts";
 import { lintFiles } from "../repo/lint.ts";
 import { specFolders } from "../repo/repo.ts";
 import {
@@ -126,14 +126,15 @@ function standing(plan: Plan, pr: Pr, work: Work, top: string, base: string) {
     said: readable(top, onto),
     point,
     past,
+    keep: isBehind && !past ? keeping(top, onto) : [],
     isBehind,
     isOwn: changed.every((path) => specs.includes(path)),
   };
 }
 
-/** `said`: what it goes on, as people read it. */
-type Standing = { onto: string; said: string; past: string | undefined };
-const upstream = ({ onto, past }: Omit<Standing, "said">) => (past ? ["--onto", onto, past] : [onto]);
+/** `said`: what it goes on, as people read it; `keep`: what a rebase onto it takes to lose no work. */
+type Standing = { onto: string; said: string; past: string | undefined; keep: string[] };
+const upstream = ({ onto, past, keep }: Omit<Standing, "said">) => (past ? ["--onto", onto, past] : [...keep, onto]);
 const rebasing = (at: Standing) =>
   `\`git rebase --autostash ${upstream({ ...at, onto: at.said })
     .map(quote)

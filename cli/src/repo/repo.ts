@@ -226,8 +226,7 @@ function related(cwd: string, path?: string): { root: string; entries: Related[]
     const code = inCode(lines, lines.length);
     return lines.flatMap((line, i) => {
       // The path's brackets may hold a pair of its own: (../web (old)).
-      const [, name, where, how = ""] =
-        /^- ([^ :]+)(?: *\(((?:[^()]|\([^()]*\))*|[^)]*)\))?(.*)$/.exec(line) ?? [];
+      const [, name, where, how = ""] = /^- ([^ :]+)(?: *\(((?:[^()]|\([^()]*\))*|[^)]*)\))?(.*)$/.exec(line) ?? [];
       if (!name || code[i]) return [];
       const beside = `../${name.split("/").at(-1)}`;
       return [{ name, path: where?.trim() || beside, how: how.replace(/^\s*:?\s*/, "") }];

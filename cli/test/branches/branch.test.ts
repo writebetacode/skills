@@ -539,6 +539,27 @@ test("rebasing drops merged work whose lines were folded into fewer since", () =
   assert.match(branch(w, ["rebase", "main"]), /^rebased onto origin\/main, dropping \w+ and older: main already has/);
 });
 
+test("rebasing skips a commit its base picked and changed since, above one the base lacks", () => {
+  const w = world();
+  w.git(["switch", "-qc", "feat/a"]);
+  w.write("shop.py", "total = 5\n");
+  w.commit("feat: Change the total");
+  w.write("a.py", "one = 1\n");
+  w.commit("feat: Add a");
+  const host = join(w.top, "host");
+  w.git(["push", "-q", "origin", "feat/a"]);
+  w.git(["clone", "-q", join(w.top, "origin.git"), host]);
+  edit(w, "shop.py", "total = 1\ntax = 1\n")(host);
+  w.git(["cherry-pick", "origin/feat/a"], host);
+  edit(w, "a.py", "one = 2\n")(host);
+  w.git(["push", "-q", "origin", "main"], host);
+  assert.match(branch(w, ["rebase", "main"]), /^1: .*Merge conflict in shop\.py/s);
+  assert.doesNotMatch(w.git(["status", "--porcelain"]), /a\.py/);
+  w.sh("git checkout --theirs . && git add . && GIT_EDITOR=true git rebase --continue");
+  assert.equal(w.git(["log", "--format=%s", "origin/main..HEAD"]), "feat: Change the total");
+  assert.equal(w.read(join(w.repo, "a.py")), "one = 2\n");
+});
+
 /** Moves some lines out of one file into a new one, leaving the rest. */
 const move = (lines: string, rest: string, file: string) => (w: World) => (host: string) => {
   w.write("moved.py", `import shop\n${lines}`, host);
