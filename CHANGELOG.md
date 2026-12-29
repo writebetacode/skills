@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.26.0 — 2026-12-29
+
+**Reviews hold code to your repo's conventions**
+[v0.25.6...v0.26.0](https://github.com/writebetacode/skills/compare/v0.25.6...v0.26.0)
+
+### Features
+
+- feat: Check conventions in every review, and hold nothing back ([b7796a1](https://github.com/writebetacode/skills/commit/b7796a1209abfac09423bbf06dc8eaa473c243a7))
+- feat: Keep the names of named parts, and ask where ticket and description differ ([0bfee93](https://github.com/writebetacode/skills/commit/0bfee93f77883ee7f4336aa30a3f9b2a9af5b2ae))
+
+### Fixes
+
+- fix: Test a review on the PR's own code, and always clear its copy ([bf52889](https://github.com/writebetacode/skills/commit/bf52889904cf17b58960319e32c1f11c682a8df5))
+
 ## 0.25.6 — 2026-12-29
 
 **wbc holds steady under your own git settings**
