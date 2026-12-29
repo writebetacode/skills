@@ -72,6 +72,7 @@ export const AWKWARD: Record<string, [theirs: string, plain: string]> = {
   "color.grep": ["always", "never"],
   "column.ui": ["always", "never"],
   "column.tag": ["always", "never"],
+  "core.quotePath": ["true", "false"],
   "diff.context": ["0", "3"],
   "diff.mnemonicPrefix": ["true", "false"],
   "diff.noprefix": ["true", "false"],

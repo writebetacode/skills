@@ -263,6 +263,9 @@ export function baseRef(cwd: string, base: string, fresh = false): string {
   throw isMissing({ err }) ? none : new Refused(`can't fetch origin/${base}`);
 }
 
+/** Left to itself, git leaves out a commit the base has had word for word, though its work was taken out since. */
+const REBASE = ["rebase", "--reapply-cherry-picks"];
+
 /** Rebases a branch onto its base where it's checked out and runs its checks, or leaves it as it was, saying why. */
 function catchUp(cwd: string, name: string, base: string, checks: string[] | undefined): string {
   const top = worktrees(cwd).find(({ branch }) => branch === name)?.path;
@@ -276,7 +279,7 @@ function catchUp(cwd: string, name: string, base: string, checks: string[] | und
   const was = ask(["rev-parse", "HEAD"], top);
   // Its short name, or as much of the whole one as a tag called the same leaves clear.
   const rebasing = `\`git rebase ${quote(ask(["rev-parse", "--abbrev-ref", headOf(base)], top))}\` in ${top}`;
-  const { code, out, err } = git(["rebase", "-q", headOf(base)], top);
+  const { code, out, err } = git([...REBASE, "-q", headOf(base)], top);
   if (code) {
     git(["rebase", "--abort"], top);
     throw new Refused(
@@ -368,7 +371,7 @@ export function rebaseBranch(cwd: string, base: string): string {
 }
 
 function rebase(cwd: string, base: string, args: string[]): void {
-  const { code, out, err } = git(["rebase", ...args], cwd);
+  const { code, out, err } = git([...REBASE, ...args], cwd);
   if (!code) return;
   const said = `${out}${err}`.trim();
   // git keeps this ref while a rebase waits on a conflict, and only then.

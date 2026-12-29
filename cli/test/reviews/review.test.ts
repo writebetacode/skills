@@ -90,6 +90,36 @@ test("a comment on an unchanged line names it on both sides, and one in a delete
   assert.equal(far, undefined);
 });
 
+test("a comment goes on its line whatever its file is called, renamed or deleted ones too", () => {
+  const w = hosted("github");
+  const odd = ["café.py", 'a "b".py', "a\\b.py", "a\tb.py", "the shop.py"];
+  const lines = (name: string) => Array.from({ length: 9 }, (_, i) => `${name} ${i + 1}\n`);
+  w.git(["switch", "-q", "main"]);
+  for (const name of odd) for (const at of ["", "was ", "gone "]) w.write(at + name, lines(at + name).join(""));
+  w.commit("feat: Add them");
+  w.git(["push", "-q", "origin", "main"]);
+  w.git(["switch", "-q", "feat/saved-carts"]);
+  w.git(["merge", "-q", "main", "-m", "Merge"]);
+  for (const name of odd) {
+    w.write(name, lines(name).with(4, "changed\n").join(""));
+    w.git(["mv", `was ${name}`, `now ${name}`]);
+    w.write(`now ${name}`, lines(`was ${name}`).with(4, "changed\n").join(""));
+    w.git(["rm", "-q", `gone ${name}`]);
+  }
+  w.commit("feat: Change them");
+  w.git(["push", "-q"]);
+  w.pull();
+  const file = "reviews/shop/active/shop-7.md";
+  const places = odd.flatMap((name) => [`${name}:5`, `now ${name}:5`, `gone ${name}:5`]);
+  const entries = places.map((place, i) => `## ${i + 1}. question (blocking): ${place}\n\nThe ask: Why?\n`);
+  w.write(file, `---\nreviewed_at: ${w.head()}\n---\n\n# [PR #7](${w.url}): Carts\n\n${entries.join("\n")}`, w.vault);
+  const list = w.wbc(["review", "list", join(w.vault, file)]).stdout;
+  assert.deepEqual(
+    [...list.matchAll(/^=== .*\): (.*)\na (comment|general)/gm)].map(([, place, how]) => `${place} ${how}`),
+    places.map((place) => `${place} comment`),
+  );
+});
+
 test("no setting of the user's own moves a comment off the lines the host shows", () => {
   const w = hosted("github");
   const lines = Array.from({ length: 40 }, (_, i) => `line ${i + 1}`);

@@ -39,6 +39,18 @@ test("with no remote, the second of two plans to finish is brought up to date, c
   assert.equal(w.git(["branch", "--list", "feat/*"]), "");
 });
 
+test("with no remote, a merge brings work the base had once and took out again", () => {
+  const w = bothBuilt("true", ["a = 1", "b = 1"]);
+  w.write("other.py", "c = 1\n");
+  w.commit("feat: Add another");
+  w.git(["cherry-pick", "feat/gifts"]);
+  w.git(["revert", "--no-edit", "HEAD"]);
+  const { status, stdout, stderr } = w.merge("gift-cards", "feat/gifts");
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /^merged feat\/gifts into main/m);
+  assert.ok(existsSync(join(w.repo, "gift-cards.py")));
+});
+
 test("a conflict or a failing check stops the merge with what it said, the branch as it was", () => {
   for (const [check, texts, says] of [
     ["true", ["total = 2", "total = 3"], /they conflict.*git rebase main/s],
