@@ -1,8 +1,9 @@
+import { originsOf } from "../branches/branch.ts";
 import type { CodeHost, Pull, Squash } from "../hosts/types.ts";
 import { ask, git, Refused } from "../shell.ts";
 
 /** What a pull request adds to its base, both fetched. */
-export const rangeOf = ({ base, head }: Pull): string => `refs/remotes/origin/${base}..${head}`;
+export const rangeOf = ({ base, head }: Pull): string => `${originsOf(base)}..${head}`;
 
 /** What a format gives of a range's commits, a line each, newest commit first. */
 function said(cwd: string, range: string, format: string): string[] {
@@ -29,7 +30,7 @@ export function bulletsOf(cwd: string, range: string): string[] {
 
 /** The message a pull request is squashed into: its title, the whys picked, then everyone its commits credit, once. */
 export function squashOf(cwd: string, code: CodeHost, pull: Pull, why: string[]): Squash {
-  const onto = `refs/remotes/origin/${pull.base}`;
+  const onto = originsOf(pull.base);
   const credits = creditsOf(cwd, code.me(), pull);
   const bullets = why.filter((line) => line.trim()).map((line) => `- ${line.trim().replace(/^- /, "")}`);
   // The (#12) ending is GitHub's own habit: added where the base's history has it, on half its last 20 or more.
