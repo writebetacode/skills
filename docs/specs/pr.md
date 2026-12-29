@@ -14,17 +14,15 @@ The base is the one a caller gives, which is how `build` stacks PRs. Otherwise a
 
 The title is the caller's if it gives one, else it follows the style of the repo's recent merged titles, so the PR reads like the rest of the team's. When no style is clear, it's a conventional title with the ticket from the branch name, like `fix(#142): Stop double-charging empty carts`. The description fills in the repo's own template if it has one. Otherwise it's a short default: the tickets, a short summary of what changed and why, and a line for each changed file, grouped once there'd be more than ten. An issue is linked only once it's been found on the host, so the description never links a ticket that isn't there.
 
-What `pr` writes in a description sits between two hidden markers. An update replaces only what's between them and keeps the rest byte for byte, since teammates and bots write in descriptions too. A PR that has no markers yet gets `pr`'s part added at the top. The title changes only when it no longer fits the work. A new PR is assigned to you.
+What `pr` writes in a description sits between two hidden markers. An update replaces only what's between them and keeps the rest byte for byte, since teammates and bots write in descriptions too. A PR that has no markers yet gets `pr`'s part added at the top. The markers are found whatever line endings the description was saved with, since a description can come back with Windows ones, depending on where it was last edited, and a missed marker would stack a second copy of the section on every update. Markers that are broken stop the update rather than guess.
 
-Draft and ready change only when you ask.
-
-Updating a PR's description changes only what's between its markers, spliced by `wbc`, so text a teammate or bot added around them stays exactly as it was. The markers are found whatever line endings the description was saved with, since a description can come back with Windows ones, depending on where it was last edited, and a missed marker would stack a second copy of the section on every update. Markers that are broken stop the update rather than guess.
+The title changes only when it no longer fits the work. A new PR is assigned to you. Draft and ready change only when you ask.
 
 ## Everything else you'd do to one
 
 `pr` does the everyday jobs around a PR, not only the ones `build` needs. A missing one costs more than a trip to the browser: a session that can't do something through `pr` reaches for the host's own tool, where nothing below is promised.
 
-- Reviewers, labels and assignees are added and taken off by name, the rest left as they are. Asking someone who has reviewed already asks them again. They're read back after, since a host can take a list and keep only part of it.
+- Reviewers, labels and assignees are added and taken off by name, the rest left as they are. A name you give is tried as it stands, and you're asked only when the host doesn't know it. Asking someone who has reviewed already asks them again. They're read back after, since a host can take a list and keep only part of it.
 - A comment goes on the PR as a whole. Unless the words are yours as given, you see it first. Changing or deleting one afterwards works as `review` does it, only ever for your own.
 - Failed checks can be run again, for the flaky job or the runner that died. Only the failed ones run, and one that isn't the host's own to run is named with its link. `pr` does it when you ask, never by itself: a rerun that passes can hide a test that fails now and then.
 - Closing leaves the branch, here and on the host, so reopening is always possible while the branch is there. A merged PR can't be closed, and it says so.

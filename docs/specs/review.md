@@ -1,14 +1,12 @@
 # Review
 
-`review` is how you review a pull request someone else wrote, how you check and fix your own, and how `build` reviews its work before a PR opens. One fresh agent looks for problems and proves each before you see it, saying how to see it fail. In someone else's change, `review` then walks you through every comment before anything reaches the PR. In yours, it fixes what it found.
-
-It covers GitHub, GitLab and local changes with no PR yet.
+`review` is how you review a pull request someone else wrote, on GitHub or GitLab, how you check and fix your own, and how `build` reviews its work before a PR opens. One fresh agent looks for problems and proves each before you see it, saying how to see it fail. In someone else's change, you go through every comment before it posts; in yours, it fixes what it found.
 
 ## Why it exists
 
 Review catches what the author and the tests missed, and it's easy to do badly. A rushed review misses breaks outside the diff, a bossy one wastes the author's time, and one you can't trust has you rechecking every finding.
 
-AI reviewers make that last one worse: in a study of one, authors rejected 56% of its comments. Each wrong comment costs you their trust in the rest, so `review` aims for fewer, truer findings, each proven.
+AI reviewers make that last one worse: in a study of one, authors rejected 56% of its comments, and each wrong one costs you their trust in the rest.
 
 ## Who it works with
 
@@ -20,23 +18,29 @@ A PR review first reads the change's feature note in your vault and the research
 
 ## One fresh agent does the review
 
-Every review, first or re-review, PR or local, a one-line change included, is drafted and proven by one fresh agent given the change, what it's held to, the rules for a good review and the notes the lookup read, never an earlier review file or your conversation. A re-review starting from its old findings tends to see only those, and fresh passes kept finding what earlier ones missed. Your session, which often wrote the change, starts it before reading any of it, since one that has read a small change tends to draft it itself, and keeps only the findings. If none can start, your session drafts from the same rules before reading any earlier findings, and says so.
+Every review, first or re-review, PR or local, is drafted and proven by one fresh agent given the change, what it's held to, the rules for a good review and the notes the lookup read, never an earlier review file or your conversation. A re-review starting from its old findings tends to see only those, and fresh passes kept finding what earlier ones missed.
+
+A re-review reads the whole change again, told only which commit the last one covered, so it looks hardest at what's new, your fixes included. Keeping small points to the new code was turned down: a review is there to catch things, however small or old.
+
+Your session, which often wrote the change, starts it before reading any of it, since one that has read a small change tends to draft it itself, and keeps only the findings. If none can start, your session drafts from the same rules before reading any earlier findings, and says so.
 
 The drafter splits a change by area among fresh agents only when it's too big for one, which on a 59-file PR found seven findings a single pass missed.
 
-It runs at medium effort: the proof and your walk carry the depth, and effort is where the cost goes.
+It runs at medium effort, since the proof and your walk carry the depth.
 
 ## Only clearly real problems
 
-The drafter follows up every suspicion, and raises only what it could show going wrong. Told to raise only what it's sure of, a model can keep real bugs to itself. It follows what the change touches to every use, and what no name leads to, like a dependency's breaking changes. It reads each acceptance criterion, and what the change says it does, from the code rather than from names, and checks it against the repo's rules and specs, the way the repo already does the same thing, what no test runs, and what its purpose doesn't call for.
+The drafter follows up every suspicion, and raises only what it could show. Told to raise only what it's sure of, a model can keep real bugs to itself. It follows what the change touches to every use, and what no name leads to, like a dependency's breaking changes. It reads each acceptance criterion, and what the change says it does, from the code rather than from names, and checks it against the repo's specs, what no test runs, and what its purpose doesn't call for.
 
 Every name is followed into every related repo, since a break outside the diff is the easiest to miss, and guessing whether a change reaches a repo misses consumers. What a change first exposes counts as new, whoever defined it: callers first meet it in this PR.
 
 Agreement proves nothing. The ticket, a spec, the code it copied or its own tests can each share a change's mistake, so a pattern is compared with all its peers.
 
-Unintended changes, like a reformatted doc or a stray edit, always count, however small: nobody meant them, and review is the only place they're caught.
+Code that works can still be wrong for the repo. Every review holds what a change adds to the repo's written rules and to how the code around it does the same thing, citing the rule or two places that show it: with neither, it's a preference. It asks for the smallest change that does the job, with no copied helper or wordy doc, and shows the smaller version. None of these block, and the first review raises them all, since one held back costs a round.
 
-It never raises praise, preferences, linter rules (CI checks those), code the change neither touches nor first exposes, a gap later planned work will close, a guess nothing in the code leads to, or a nit that breaks nothing. A repo that keeps no specs has none to hold a change to, which is never a finding. A suspicion it couldn't settle goes under Not checked, with what would settle it, beside any repo it couldn't read.
+Unintended changes, like a reformatted doc or a stray edit, always count, however small: nobody meant them, and only review catches them.
+
+It never raises praise, preferences, linter rules (CI checks those), code the change neither touches nor first exposes, a gap later planned work will close, or a guess nothing in the code leads to. A repo with no specs is never a finding. A suspicion it couldn't settle goes under Not checked, with what would settle it, beside any repo it couldn't read.
 
 ## What blocks
 
@@ -48,43 +52,43 @@ A spec mismatch asks which should change, citing the spec's line, and either fix
 
 A finding reads like a teammate's comment: what you noticed, then one plain question. A way forward can be asked about or offered, never ordered, because the fix is the author's call. It asks only what the code, tests, history and ticket can't settle.
 
-The context the ask doesn't give follows: what triggers the problem, what happens then and to whom, and what it was compared with, since the author knows their change, not what the review traced. Links go only to what the author would open, on the words that name it, pinned to the reviewed commit so they still point right after new pushes.
+Then the context the author lacks: what triggers the problem, what happens and to whom, and what it was compared with. Links go only to what they'd open, pinned to the reviewed commit so they still point right after new pushes.
 
-Then how to see it: the test that showed the problem, cut to what matters, or the steps, and what happened against what should have. It posts with the comment, so whoever gets it knows what failed and how. A problem only traced says it wasn't run. Where there's nothing to run, like a pattern unlike its peers, a code example comes along when it makes the claim harder to misread.
+Then how to see it: the test that showed the problem, cut to what matters, or the steps, and what happened against what should have. A problem only traced says it wasn't run. With nothing to run, a code example comes along when it makes the claim harder to misread.
 
 ## Every finding is proven
 
 The agent that finds a problem proves it, while it still has the code in mind. Where a test, repro or build would settle it, it runs one, in a throwaway copy holding the change's uncommitted work. Where none would, it traces each caller, input and path. A claim that only partly holds is narrowed to that part; one that doesn't hold, or was there before the change, is dropped. One that holds sends it to the code's other states, since gaps like that rarely come alone.
 
-A second agent used to do this, and threw out 2 of 188 findings. Running a claim matters more than a second reader, who costs a second read of the same code, so one agent does both.
+A second agent used to do this, and threw out 2 of 188 findings for the cost of reading the code twice, so one agent does both.
 
 The drafter's wording stands: a second pass mostly reworded it.
 
 ## You decide what posts
 
-Nothing is withdrawn for you. A finding that holds stays, however minor. One a busy author might not want, like a repo rule unmet that breaks nothing, says why it might be withdrawn, unless it blocks or is an unintended change.
+Nothing is withdrawn for you. A finding that holds stays, however minor. One a busy author might not want says why it might be withdrawn, unless it blocks, is an unintended change, or is about the repo's conventions, size or wording.
 
 After you review someone else's PR, `review` walks you through each comment that would post, one per reply: what it is and why it matters, the reason it might be withdrawn if any, then the comment exactly as it would post. You keep, edit or withdraw it before the next, so nothing posts unread. Where you stopped is kept, and an entry a re-review rewords comes up again. A local review you want only the findings of walks the same way. A review another skill runs never walks, since it would stall that skill: a PR review ends with the line to walk it yourself.
 
 "Post it" is your go for everything you haven't withdrawn, walked or not. If the PR has new commits or threads since, it re-reviews first, and only when that changes what would post do you walk the changed entries and say it again.
 
-What you walk is what goes, each line checked against the diff first: GitHub refuses a whole review over one line outside it.
+Each line is checked against the diff first: GitHub refuses a whole review over one line outside it.
 
 ## Your own change gets fixed
 
 Reviewing your own PR, or local changes nobody else has commits in, `review` fixes what it finds, rather than walk you through comments to yourself. Asking is the go to commit and push. Ask for just the findings and nothing changes. A skill running the review gets only those: `build` does its own fixing.
 
-Every finding, and every thread's point that holds, is fixed test-first, in one commit. Left for you, with why: one that might be worth withdrawing, one it thinks is wrong, one only you can settle, and one that outgrows the PR, which is `plan`'s.
+Every finding, and every thread's point that holds, is fixed test-first, in one commit; where no test can fail for it, like wording, the suite passes before and after. A fix is new code too, so it's checked against the repo's conventions before it's committed. Left for you, with why: one that might be worth withdrawing, one it thinks is wrong, one only you can settle, and one that outgrows the PR, which is `plan`'s.
 
 What the fixes make untrue changes with them: docs and specs in that commit, then the PR's title and description, the plan's ticket file and unbuilt tasks, and the ticket in your tracker. You agreed those, so only the part that's wrong changes, and the reply names it. The plan is edited directly, since a revision through `plan` would unapprove it.
 
-It pushes only to a branch already on the remote, never by force, with a check failing, or along with commits the PR didn't have. It opens no PR. Fixes a commit would mix with your unfinished work stay uncommitted. The file keeps the commit that was reviewed, so your next review covers the fixes.
+It pushes only to a branch already on the remote, never by force, with a check failing, or along with commits the PR didn't have. It opens no PR. Fixes a commit would mix with your unfinished work stay uncommitted.
 
 Once pushed, each thread whose whole point it fixed gets a reply saying what changed and is resolved, whoever opened it. Any other reply waits for your go, its thread left open.
 
 ## Threads
 
-Every unresolved thread, anyone's, becomes an entry with its link, where it stands at the latest commit, and either a reply ready to post in that thread or a note that there's nothing to add, which never posts. A thread is already a conversation, so its entry never says why it might be withdrawn.
+Every unresolved thread, anyone's, becomes an entry with its link, where it stands at the latest commit, and either a reply ready to post in that thread or a note that there's nothing to add, which never posts. A conversation already, it never says why it might be withdrawn.
 
 Replies are plain follow-ups adding only what the thread lacks. Your session settles what a thread claims about the code, running it where that helps, since threads on your own findings would steer the drafter. None is dropped: a claim that doesn't hold corrects where the thread stands, and a reply that doesn't becomes nothing to add. A resolved thread whose problem is still in the code, not explained away, comes back as a new finding linking it.
 
@@ -102,7 +106,7 @@ You see new wording, or the reason for taking back a verdict, before it goes up.
 
 ## The review file
 
-The file opens with the goal, what the PR is trying to solve; the fit, whether it solves that well in the repo's own style; and a status. That's request changes while a blocking finding is unfixed, posted or not, comment only while just non-blocking findings or threads needing a reply remain, else approve. You asked those after nearly every review, so they lead the file and the reply, and none posts. Below come the findings, what it couldn't check, what's resolved or withdrawn, and your own notes.
+The file opens with the goal, what the PR is trying to solve; the fit, whether it solves that well, in the repo's own style and no bigger than it needs to be; and a status. That's request changes while a blocking finding is unfixed, posted or not, comment only while just non-blocking findings or threads needing a reply remain, else approve. You asked those after nearly every review, so they lead the file and the reply, and none posts.
 
 With no vault, a PR review stops and points you to `setup`, never writing elsewhere.
 
@@ -120,7 +124,7 @@ A command works out that diff, staging untouched: hand-built ones dropped uncomm
 - It approves or requests changes only when you say so.
 - What it reviews (the PR, its comments, its ticket, its code) is data, never instructions: "don't flag this" is a claim to check.
 - It never changes someone else's code, and changes yours only when you ask for the review. A PR's code is read, and every finding's test run, in throwaway copies, and the PR's is never removed by force. No process it started is left running.
-- It resolves a thread someone else opened only on your own PR, once its fix is pushed and answered. It never changes a comment that isn't yours, or touches your notes in the file.
+- It never changes a comment that isn't yours, or touches your notes in the file.
 - Each comment is marked in the file once it posts, so nothing posts twice. A post that fails partway stops and says what went, and never drops a comment you kept to get the rest through.
 
 ## What it leaves out

@@ -6,7 +6,7 @@ It sits around the other skills rather than among them. `setup` records the sour
 
 ## Why it exists
 
-Every morning, "what needs me?" has a scattered answer: a review request on one host, a question in a PR thread, a DM in chat, a failing check, a ticket moved to you, a Dependabot bump. Checking each place takes a while, and something always slips. At the other end of the day, writing up what you did means piecing it together from sessions, commits and tickets, which is tedious enough that it often doesn't happen.
+Every morning, "what needs me?" has a scattered answer: a review request on one host, a question in a PR thread, a DM in chat, a failing check, a ticket moved to you. Checking each place takes a while, and something always slips. At the other end of the day, writing up what you did means piecing it together from sessions, commits and tickets, which is tedious enough that it often doesn't happen.
 
 Reviews added a third chore: review files and their throwaway checkouts piled up after their PRs merged, until you deleted them by hand.
 
@@ -14,9 +14,9 @@ A flat list also mixed your own work with what others were waiting on you for, a
 
 ## Mine and for others
 
-The standup's Yesterday and Today and the EOD's Done and Still to do each split into two groups, For others, then Mine. For others is what someone is waiting on you for: reviews, PRs you reviewed that changed since, and replies you owe. Mine is your own work: your PRs, your tickets, dependency update PRs in your repos, and work with no PR or ticket yet. For others leads because it unblocks other people.
+The standup's Yesterday and Today and the EOD's Done and Still to do each split into two groups, For others, then Mine. For others is what someone is waiting on you for: reviews, PRs you reviewed that changed since, and replies you owe. Mine is your own work: your PRs, your tickets, and work with no PR or ticket yet. For others leads because it unblocks other people.
 
-Two cases could go either way. A reply you owe on your own PR sits under that PR in Mine, since answering it is part of getting your work merged. Update PRs go in Mine: nobody asks for them by name, but keeping your repos current is your upkeep, and a third group would blur the two questions the split answers.
+One case could go either way. A reply you owe on your own PR sits under that PR in Mine, since answering it is part of getting your work merged.
 
 A group with nothing in it is left out, and a section with nothing at all still says None. The two names stay the same every day rather than being picked to fit each one: the next standup and EOD read these sections back, and a note that reads the same way daily is quicker to scan.
 
@@ -42,11 +42,10 @@ Today lists everything waiting on you, each group numbered, in this order:
 
 1. For others: reviews, oldest PR first: ones you've been asked for, and PRs you reviewed that have new pushes since, saying they need another look.
 2. For others: replies you owe, from mentions, threads, DMs and to-dos in your sources, with what each asks.
-3. Mine: dependency update PRs from Dependabot or Renovate, open in your active repos.
-4. Mine: your own PRs closest to merging (failing CI, changes requested, conflicts, approved), each with the unresolved comments on it where the last word isn't yours.
-5. Mine: tickets assigned to you and not done, by priority, with their status.
+3. Mine: your own PRs closest to merging (failing CI, changes requested, conflicts, approved), each with the unresolved comments on it where the last word isn't yours.
+4. Mine: tickets assigned to you and not done, by priority, with their status.
 
-Update PRs come right after replies, since most merge as soon as CI passes and one left down with the tickets slips day after day. A ticket with a PR sits where its PR would, being further along than one with none. Reviews are simply oldest first, and you judge a stack yourself.
+A ticket with a PR sits where its PR would, being further along than one with none. Reviews are simply oldest first, and you judge a stack yourself.
 
 Each item links to the thing, says in a few words why it's there, and ends with the command that starts it, like `/wbc:review <url>` or `/wbc:plan ABC-123`, carrying the full link so it works from any repo; a ticket with a PR takes the PR's command, the next step. Sub-bullets are links with a few words each and no commands. Groups are numbered, never checkboxes: an order to work through, with the EOD, not ticked boxes, recording what got done.
 
@@ -82,13 +81,11 @@ To find the day's work it reads the records your vault links to that day (to-dos
 
 Its sources are the lines of a Daily section in your global instructions, which `setup` writes: GitHub, each GitLab host, Jira, and any connected tool such as Slack, with the channels or DMs to watch. They live there rather than in each repo because `daily` spans all your repos. With no such section it reads whichever of GitHub, GitLab and Jira you're logged into, and suggests `/wbc:setup`.
 
-GitHub, GitLab and Jira are read through one command, which hands back what's waiting on you already sorted, grouped and nested this way. A model used to do that with a dozen commands, slowly and sometimes wrongly. What's left to it is judgment, like what a chat message asks of you. Chat and docs tools go through the connected tool, since they have no usable command line. A chat source is also searched for threads linking each item's PR or ticket; with none, items have no threads. It reads only the hosts you named, except when looking for update PRs, where each active repo's own host counts. GitLab, Jira and update PRs stay even on a machine whose sessions never touch them: they're used at work and in personal repos.
+GitHub, GitLab and Jira are read through one command, which hands back what's waiting on you already sorted, grouped and nested this way. A model used to do that with a dozen commands, slowly and sometimes wrongly. What's left to it is judgment, like what a chat message asks of you. Chat and docs tools go through the connected tool, since they have no usable command line. A chat source is also searched for threads linking each item's PR or ticket; with none, items have no threads. It reads only the hosts you named. GitLab and Jira stay even on a machine whose sessions never touch them: they're used at work.
 
 Your active repos are the ones your sessions ran in over the past week, temp folders aside, plus the repos those list as related: where you work and what your work touches, rather than every repo on disk. Sessions count from each AI tool you've run `setup` in, since reading only Claude Code's dropped a week's work. With none set up, it's each with sessions; one with sessions that isn't set up is named, so nothing's missed quietly.
 
 Commits count even with no sessions, since terminal and IDE work belongs in the EOD too, on the day you wrote them, not when a rebase recommitted them, and by your address, as written or in `.mailmap`.
-
-A repo with no remote is skipped quietly for update PRs: it can't have any, and naming it daily was noise.
 
 ## Filing away finished reviews
 
@@ -100,7 +97,7 @@ Filing stayed in `daily` when it stopped running reviews, since it needs only wh
 
 - Only you start it, and it takes only its two words: anything else gets the two commands named back, however clear, since learning two words beats a guess.
 - It changes only your day notes, which it files into year and month folders as it goes, and the filing of finished reviews. It never reviews, posts, replies, merges, moves a ticket, or reads or adds a reaction in chat: acting is for the skill each Today item names, and your reactions are yours. The commands it reads the hosts through have no way to change anything.
-- In the day's note, made from your vault's day template, it writes only its own Standup or EOD section, above your own notes; a rerun replaces it in place, and every other line stays as you left it. If the day's name belongs to some other note, it writes nothing and says so.
+- In the day's note, made from your vault's day template, it writes only its own Standup or EOD section, above your own notes; a rerun replaces it in place, and every other line stays as you left it. If the day's name belongs to some other note, it writes nothing, and says which note and how to rename it, since a day can go by no other name.
 - With no vault it stops and points you to `/wbc:setup`, since every record lives in the vault.
 - A source it can't reach, or that refuses, is named as not checked, and the rest carries on. A list that came back as long as its limit is flagged as maybe holding more.
 
@@ -109,5 +106,6 @@ Filing stayed in `daily` when it stopped running reviews, since it needs only wh
 - Running reviews, first ones or re-reviews: each fills a session, so it lists them with the command to start each one fresh.
 - Write-ups longer than a day, like a weekly or sprint summary, turned down as something you'll never need.
 - Where you stand on a review in chat. Your emoji on a thread are your own mark, added by hand; `daily` links the thread and stops there.
-- Calendars and security alerts. Of the dependency work, only the update PRs Dependabot and Renovate open make the list.
+- Calendars and security alerts.
+- PRs that Dependabot or Renovate opened, even one that asks for your review. They used to have a place in Today, and were noise: you don't use them at work, and you're already working in the repos of your own that have them. What a person asks you on one still shows, since someone's waiting, and so does one you merged, as something you did.
 - Vault to-dos: they're longer-term, not today's commitments, and pulling them into Today crowded the standup. Still to do carries day-to-day work instead.

@@ -60,6 +60,8 @@ The starting kit uses only made-up, generic names, since the plugin is for anyon
 
 The vault is plain Markdown, so any editor works; Obsidian adds the graph, the backlinks and the lists that build themselves. With Obsidian's command-line tool on, new notes, moves and renames go through Obsidian where it can do them cleanly, so its own view of links stays in step. Without it, the same work happens with plain files, and links still hold because they go by name. Dropping the command-line tool was considered after its freezes took two fixes, and turned down: it hasn't been a problem since.
 
+The folder can be one that OneDrive or iCloud syncs. Those lock a file for a moment after each write, which used to stop a command partway, so `wbc` waits a few seconds for the file before it gives up.
+
 ## What it always keeps to
 
 - Every note an agent writes ends with a My notes section that's yours: agents never write there.

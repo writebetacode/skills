@@ -8,8 +8,6 @@ It's for the developer who wants disciplined work and still decides what goes ou
 
 Testing first, an honest look at your own work, docs that stay true, and walking a PR through CI and comments all take discipline, and each one skipped comes back later as a bug, a stale doc or a stuck PR. `build` makes those steps the default.
 
-It also draws a line: once work reaches `build`, what to build is settled.
-
 ## Keeping its place
 
 `build` doesn't work out for itself which step comes next. It asks `wbc`, does the one step it gets, and says when that's done, until `wbc` says to stop. The order used to be prose the model followed, and in long work a step could drop out unseen, like a review never started.
@@ -32,7 +30,7 @@ From a plan, it builds only from what `plan` wrote and its checker confirmed: th
 
 ## Test first, a commit per task
 
-Each acceptance criterion gets a test that fails for the reason the criterion names, before any code. A task's tests are written together and seen to fail in one run, then comes the least code that passes them: a round each cost more and proved no more. A bug's repro is its first test. A test written after proves only what the code does. `build` never weakens a test to get it passing.
+Each acceptance criterion gets a test that fails for the reason the criterion names, before any code. A task's tests are written together and seen to fail in one run, then comes the least code that passes them, written the way the repo does things: a round each cost more and proved no more. A bug's repro is its first test. A test written after proves only what the code does. `build` never weakens a test to get it passing.
 
 Each task is its own commit, made once the tests written for it pass, and nothing slower. Only the task's own files are staged, by name. Then it goes straight on to the next: stopping for a go before each pulled you back for a look you can take once, at the whole PR.
 
@@ -44,7 +42,7 @@ Docs a change makes untrue (a README, a spec, a docstring, a comment) are fixed 
 
 After a PR's last task, `review` reviews the whole branch once against its base, holding it to the ticket's criteria, its tasks and the plan's specs (or the findings or request, word for word). It's told which later PRs in the plan come next, so it doesn't flag their work as missing. A review after every task mostly re-read work you'd just looked over, and only the whole branch shows what its tasks do together.
 
-`build` fixes each finding and commits the fixes, with three exceptions it lists for you instead. A finding the review marked as possibly worth withdrawing stays your call: fixing it unasked adds churn you'd then have to read. A finding `build` thinks is wrong is listed with why. So is one only you can settle, like changing something you agreed, which waits for the stop without holding it up. There's no second review after the fixes: the tests cover them, and you see them at the stop.
+`build` fixes each finding and commits the fixes, with three exceptions it lists for you instead. A finding the review marked as possibly worth withdrawing stays your call: fixing it unasked adds churn you'd then have to read. A finding `build` thinks is wrong is listed with why. So is one only you can settle, like changing something you agreed, which waits for the stop without holding it up. There's no second review after the fixes: each is checked against the repo's conventions, the tests cover them, and you see them at the stop.
 
 Those fixes made, the slow runs and the full checks go once over the whole PR. What they turn up joins the review's fixes in one commit, and the PR isn't finished until the checks pass. They come after the review because its fixes change code, so checks run first would have to run twice.
 

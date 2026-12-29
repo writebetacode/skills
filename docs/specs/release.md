@@ -40,7 +40,7 @@ The release commit holds only the changelog and the version files, under the sub
 
 Its PR is merged with a merge commit, or squashed where the repo allows only that. Either way the release commit lands under that subject, because the next release skips commits by it, and only by the whole of it, so a breaking `chore(release)!` of your own still counts; under any other subject, the next changelog would list this release under Other.
 
-The tag, annotated, goes on the merged commit, and only once that commit is on the remote's default branch: tagging a commit that wasn't there locally once failed a release. The published release takes the new changelog section as its notes, and a section that's missing or empty stops it: pulling the notes out by hand once published a release with none, after a `sed` that macOS rejects left the file empty. The reply gives the release's link, the version and its theme.
+The tag, annotated, goes on the merged commit, and only once that commit is on the remote's default branch: tagging a commit that wasn't there locally once failed a release. It's pushed alone, even with git set to send your other tags along: those are yours to publish. The published release takes the new changelog section as its notes, and a section that's missing or empty stops it: pulling the notes out by hand once published a release with none, after a `sed` that macOS rejects left the file empty. The reply gives the release's link, the version and its theme.
 
 ## What stops a run
 
