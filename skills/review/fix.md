@@ -7,7 +7,7 @@ Fix every finding, and every thread's point that holds, but these, left for the 
 - one outgrowing this PR, `plan`'s to take on
 
 1. Where: the checkout that has the branch out, never switching one to it. None has → the `code:` folder, `git switch <branch>` there, and `git switch --detach` once pushed, so the branch isn't held by a copy. A PR's: `git pull --ff-only` first; it can't → say so; stop.
-2. A code change here: a test failing for the reason, then the least code that passes, each doc it makes untrue fixed, then the full suite, the formatter on its files and the linter; never weaken a test. A finding's own repro is its test.
+2. A code change here: a test failing for the reason, then the least code that passes, the way the repo already does it (its rules, helpers, names and places), and docs in the fewest words that read easily, each doc it makes untrue fixed, then the full suite, the formatter on its files and the linter; never weaken a test. A finding's own repro is its test; one no test can fail for (a convention, size, wording) → the suite passes before and after. Before committing, read the fix's own diff against the repo's rules and the code around it, and change what's unlike them or more than it needs.
 3. What the fixes make untrue outside the repo, or a finding shows wrong there, changed in that part only:
    - The branch's plan (`wbc vault find --type plan '<branch>'`, the one listing that branch as its own): its ticket file and its unbuilt tasks, by hand. Never through `plan`: its revision unapproves the plan and asks the user again.
    - The ticket as filed: `ticket` skill, edit.

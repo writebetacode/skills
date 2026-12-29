@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { LEAST, NO_TEST, READ_BACK } from "../../src/build/steps.ts";
 import { COMMANDS, find } from "../../src/commands.ts";
 
 const root = join(import.meta.dirname, "../../..");
@@ -52,6 +53,13 @@ test("a command or an option wbc lacks is told from one it has", () => {
   assert.deepEqual(wrongIn(span("repo main --all")), ["--all in wbc repo main --all"]);
   assert.deepEqual(wrongIn("```sh\nx=$(bin/wbc nope)\n```\n"), ["wbc nope"]);
   assert.deepEqual(wrongIn("The `wbc:pr` skill, `wbc` and wbc nope"), []);
+});
+
+test("a fix is asked for in the words a build step asks for code in, wherever a skill has one made", () => {
+  for (const file of ["skills/review/fix.md", "skills/build/land.md"]) {
+    const text = readFileSync(join(root, file), "utf8");
+    for (const words of [LEAST, NO_TEST, READ_BACK]) assert.ok(text.includes(words), `${file}: ${words}`);
+  }
 });
 
 test("no skill or agent names a host's own command", () => {
