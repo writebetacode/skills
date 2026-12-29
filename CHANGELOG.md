@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.25.6 — 2026-12-29
+
+**wbc holds steady under your own git settings**
+[v0.25.5...v0.25.6](https://github.com/writebetacode/skills/compare/v0.25.5...v0.25.6)
+
+### Fixes
+
+- fix: Keep wbc right under more git settings, and do each thing one way ([368ab11](https://github.com/writebetacode/skills/commit/368ab11c928990b0c1cbe4dd19e63fc6b552288a))
+
 ## 0.25.5 — 2026-12-28
 
 **wbc copes with any file name**
