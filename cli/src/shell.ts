@@ -61,7 +61,8 @@ function spawn(what: string, args: string[], cwd: string, input?: string, env?: 
 const PLAIN = [
   ...["color.ui=false", "color.diff=false", "color.grep=false", "column.ui=never", "core.quotePath=false"],
   ...["diff.context=3", "diff.mnemonicPrefix=false", "diff.noprefix=false", "grep.column=false"],
-  ...["log.decorate=false", "log.showSignature=false"],
+  // With no encoding set to show messages in, git takes the one set to write them in.
+  ...["i18n.logOutputEncoding=UTF-8", "log.decorate=false", "log.showSignature=false"],
   ...["rebase.updateRefs=false", "status.showUntrackedFiles=normal"],
 ];
 /** git, in English, and never taking the lock a mere look would take to refresh its index. */

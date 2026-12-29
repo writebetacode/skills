@@ -223,3 +223,12 @@ test("a wrapped line with a colon stays in its bullet", () => {
   assert.equal(first, "1. Carts were lost on Safari: it clears its storage after a week");
   assert.equal(second, "2. Two");
 });
+
+test("a commit's accents are whole in the whys a squash picks from", () => {
+  const w = hosted("github");
+  w.write("shop.py", "total = 3\n");
+  w.commit("fix: Keep it\n\n- The Café lost carts\n");
+  w.git(["push", "-q"]);
+  w.pull();
+  assert.match(w.wbc(["pr", "bullets", "7"]).stdout, /^1\. The Café lost carts$/m);
+});

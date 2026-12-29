@@ -77,6 +77,8 @@ export const AWKWARD: Record<string, [theirs: string, plain: string]> = {
   "diff.mnemonicPrefix": ["true", "false"],
   "diff.noprefix": ["true", "false"],
   "grep.column": ["true", "false"],
+  "i18n.commitEncoding": ["ISO-8859-1", "UTF-8"],
+  "i18n.logOutputEncoding": ["ISO-8859-1", "UTF-8"],
   "log.decorate": ["short", "false"],
   "log.showSignature": ["true", "false"],
   "rebase.updateRefs": ["true", "false"],

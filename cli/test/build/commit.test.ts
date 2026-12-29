@@ -10,6 +10,13 @@ test("the ticket on the branch goes in the subject", () => {
   assert.equal(w.git(["log", "-1", "--format=%s"]), "feat(ABC-12)!: Ship big orders free");
 });
 
+test("a message's accents are kept, whatever encoding git is set to write them in", () => {
+  const w = building();
+  const { status, stderr } = w.done(both, "feat: Ship café orders free");
+  assert.equal(status, 0, stderr);
+  assert.equal(w.git(["log", "-1", "--format=%s"]), "feat: Ship café orders free");
+});
+
 test("a message that breaks the format is refused, and nothing is committed", () => {
   const w = building();
   const before = w.head();

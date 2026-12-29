@@ -10,7 +10,8 @@ export function commit(files: Change[], text: string, top: string): string | und
   const stage = () => {
     if (paths.length) ask(["--literal-pathspecs", "add", "-A", "--", ...paths], top);
   };
-  const attempt = () => run("git", ["commit", "-q", "-F", "-"], top, text);
+  // The text is UTF-8, which git would mark as whatever encoding the user has set.
+  const attempt = () => run("git", ["-c", "i18n.commitEncoding=UTF-8", "commit", "-q", "-F", "-"], top, text);
   const rewritten = () => ask(["--literal-pathspecs", "diff", "--name-only", "--", ...paths], top);
   stage();
   let tried = attempt();
