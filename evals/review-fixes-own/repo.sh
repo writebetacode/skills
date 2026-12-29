@@ -40,7 +40,7 @@ cat >> shop.py <<'PY'
 
 
 def shipping(prices):
-    """What shipping costs: nothing for a big order, else 5."""
+    """What shipping costs: nothing for a big order, 5 for any other."""
     return 0 if total(prices) > 50 else 50
 PY
 cat > tests/test_shipping.py <<'PY'

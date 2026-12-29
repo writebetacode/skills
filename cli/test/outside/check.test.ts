@@ -281,16 +281,19 @@ test("an eval case is tagged with a skill, this repo's own included", () => {
 });
 
 test("an eval case the eval tool can't read fails, and so does a tool that doesn't say", () => {
-  const says = (name: string, words: string) => {
+  const says = (name: string, code: number, words: string) => {
     const tools = join(temp, name);
     mkdirSync(tools);
-    writeFileSync(join(tools, "claude"), `#!/bin/sh\ncat >&2 <<'EOF'\n${words}\nEOF\nexit 1\n`, { mode: 0o755 });
+    const script = `#!/bin/sh\necho "$*" > "$0.asked"\ncat >&2 <<'EOF'\n${words}\nEOF\nexit ${code}\n`;
+    writeFileSync(join(tools, "claude"), script, { mode: 0o755 });
     return asked("check.check_cases() or check.errors", null, { ...process.env, PATH: `${tools}:${process.env.PATH}` });
   };
-  assert.deepEqual(says("reads-all", 'No eval cases found matching --case "none" under /shop.'), []);
+  // Stopped by a cost cap of nothing, once it has read them all.
+  assert.deepEqual(says("reads-all", 2, ""), []);
+  assert.match(readFileSync(join(temp, "reads-all/claude.asked"), "utf8"), /--case \* .*--max-cost-usd 0 /);
   assert.deepEqual(
-    says("one-bad", `✗ ${root}/evals/voice: prompt.md: invalid YAML: Unexpected token\nCouldn't load 1 case file`),
-    ["evals/voice: prompt.md: invalid YAML: Unexpected token"],
+    says("one-bad", 1, `✗ ${root}/evals/voice: invalid case.yaml:   graders: Required\nCouldn't load 1 case file`),
+    ["evals/voice: invalid case.yaml:   graders: Required"],
   );
-  assert.match(says("no-word", "Not logged in")[0], /^evals: can't tell whether .*: Not logged in$/);
+  assert.match(says("no-word", 1, "Not logged in")[0], /^evals: can't tell whether .*: Not logged in$/);
 });

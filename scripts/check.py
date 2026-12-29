@@ -340,18 +340,23 @@ def check_evals():
 
 
 def check_cases():
-    """A case the eval tool can't read is left out of a run, which says so only at its end, the rest paid for. Asked for
-    one no case is called, it still reads them all, and runs nothing."""
+    """A case the eval tool can't read is left out of a run, which says so only at its end, the rest paid for. Capped at
+    no cost at all, it reads every case and starts none, ending with exit 2."""
     if not shutil.which("claude"):
         print("· claude not installed: whether the eval cases can be read goes unchecked", flush=True)
         return
     with tempfile.TemporaryDirectory() as tmp:
-        r = subprocess.run(["claude", "plugin", "eval", ROOT, "--case", "none", "--ablation", "none", "--trust-plugin",
-                            "--max-cost-usd", "0.01", "--json", Path(tmp, "none.json")],
-                           stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        try:
+            r = subprocess.run(["claude", "plugin", "eval", ROOT, "--case", "*", "--ablation", "none", "--trust-plugin",
+                                "--max-cost-usd", "0", "--json", Path(tmp, "none.json")],
+                               stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        except subprocess.TimeoutExpired:  # it takes a second, unless a cap of 0 has come to mean no cap
+            errors.append("evals: stopped `claude plugin eval`, still going after a minute: see that --max-cost-usd 0 "
+                          "still runs no case")
+            return
     said = (r.stderr or r.stdout).strip()
     unread = [line.removeprefix("✗ ").replace(f"{ROOT}/", "") for line in said.splitlines() if line.startswith("✗ ")]
-    if not unread and "No eval cases found matching" not in said:
+    if not unread and r.returncode != 2:
         unread = [f"evals: can't tell whether `claude plugin eval` reads each case: {said}"]
     errors.extend(unread)
 

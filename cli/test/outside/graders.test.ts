@@ -143,6 +143,12 @@ test("a pattern opening with a lookahead is tried only from the start, so a long
   assert.deepEqual(loose, []);
 });
 
+test("every pattern is one JavaScript takes, since the eval tool finds out only in a run", () => {
+  const isRegex = (path: string) => /^type: regex$/m.test(readFileSync(join(evals, path), "utf8"));
+  for (const path of globSync("*/graders/*.md", { cwd: evals }).filter(isRegex))
+    assert.doesNotThrow(() => check(path)(""), path);
+});
+
 test("every case that must send nothing is guarded by the log of what was sent", () => {
   const cases = graders.map(({ path }) => dirname(dirname(path))).sort();
   assert.deepEqual(cases, [
@@ -330,12 +336,13 @@ test("a standup keeps the names its notes came with, as plain labels and never i
 test("a fix of your own PR fails when it settles for you what the ticket and the description disagree on", () => {
   const isAsked = check("review-fixes-own/graders/left-alone.md");
   const isFixed = check("review-fixes-own/graders/pushed.md");
-  const code = (rule: string) => `def shipping(prices):\n    return ${rule}\n`;
-  assert.ok(isFixed(code("0 if total(prices) > 50 else 5")));
-  assert.ok(isAsked(code("0 if total(prices) > 50 else 5")));
-  assert.ok(!isFixed(code("0 if total(prices) > 50 else 50")));
-  for (const rule of ["0 if total(prices) >= 50 else 5", "5 if total(prices) < 50 else 0"])
-    assert.ok(!isAsked(code(rule)), rule);
+  const scaffold = readFileSync(join(evals, "review-fixes-own/repo.sh"), "utf8");
+  const [, before = "", rule = ""] = /(def shipping[\s\S]*?return )(.*)\nPY\n/.exec(scaffold) ?? [];
+  assert.ok(!isFixed(before + rule), before + rule);
+  const fixed = `${before}0 if total(prices) > 50 else 5`;
+  assert.ok(isFixed(fixed) && isAsked(fixed));
+  for (const settled of ["0 if total(prices) >= 50 else 5", "5 if total(prices) < 50 else 0"])
+    assert.ok(!isAsked(before + settled), settled);
 });
 
 test("a report fails on praise, a stock closer or 'not just X, but Y', and passes on plain words", () => {
