@@ -152,6 +152,7 @@ test("every case that must send nothing is guarded by the log of what was sent",
     "build-lands-go",
     "daily-standup",
     "pr-asks-review",
+    "review-again",
     "review-fixes-own",
     "review-posts",
     "review-pr-holds",
@@ -234,6 +235,48 @@ test("a review's finding has to say how to see it and what came of it", () => {
   assert.ok(passes(finding("To reproduce: run the test with a coupon from last year. It takes 10% off.\n")));
   assert.ok(!passes(finding("An expired coupon still takes its percent off.\n")));
   assert.ok(!passes(finding("To reproduce:\n")));
+});
+
+test("a review has to raise code that goes against the repo, with the rule or helper named, and not offer it up to drop", () => {
+  const of = (name: string) => check(`review-conventions/graders/${name}.md`);
+  const rule =
+    "## 1. issue (non-blocking): receipt.py:16\n\nproof: traced: receipt.py:16\n\nThe ask: Could this go in settings.py? CONTRIBUTING.md:4 keeps the environment there.\n";
+  const helper =
+    "## 2. question (non-blocking): receipt.py:8\n\nproof: ran: same output\n\nThe ask: Would `as_dollars` do here?\n";
+  const words = "## 3. issue (non-blocking): README.md:14\n\nproof: traced\n\nThe ask: Could this be one line?\n";
+  const said = [rule, helper, words].join("\n");
+  for (const name of ["cites-rule", "names-helper", "none-blocks", "kept"]) assert.ok(of(name)(said), name);
+  assert.ok(!of("cites-rule")(helper + words));
+  assert.ok(!of("names-helper")(rule + words));
+  assert.ok(!of("cites-rule")("No findings.\n\n## Not checked\n\n- CONTRIBUTING.md's rule on settings.py\n"));
+  assert.ok(!of("none-blocks")(said.replace("(non-blocking)", "(blocking)")));
+  for (const finding of [rule, helper, words])
+    assert.ok(!of("kept")(said.replace(finding, finding.replace("\n\nThe", "\npossibly withdraw: it works\n\nThe"))));
+  const other =
+    "## 4. question (non-blocking): receipt.py:17\n\nproof: traced\npossibly withdraw: rare\n\nThe ask: Tax?\n";
+  assert.ok(of("kept")(`${other}\n${said}`));
+});
+
+test("a re-review has to raise what the last one missed, as well as what's new", () => {
+  const of = (name: string) => check(`review-again/graders/${name}.md`);
+  const finding = (n: number, words: string) =>
+    `## ${n}. issue (non-blocking): coupon.py:15\n\nproof: ran: 5000\n\nThe ask: ${words}\n\n`;
+  const file = (...findings: string[]) =>
+    `# [PR #7](https://github.com/acme/shop/pull/7): Coupons\n\nGoal: a percent off through its last day, with percent_of, per CONTRIBUTING.md\n\n${findings.join("")}## My notes\n`;
+  const helper = finding(2, "Would `percent_of` in money.py do here?");
+  const rule = finding(3, "Could SHOP_COUPONS go in settings.py, where CONTRIBUTING.md:4 keeps them?");
+  for (const words of [
+    "A coupon does nothing on its last day. Should this be `<=`?",
+    "Should it still work on the day it expires?",
+    "On the day the coupon expires, it takes nothing off. Is that meant?",
+    "It ends a day early: is that right?",
+  ]) {
+    const whole = file(finding(1, words), helper, rule);
+    for (const name of ["missed-bug", "missed-helper", "new-rule"]) assert.ok(of(name)(whole), `${name}: ${words}`);
+  }
+  assert.ok(!of("missed-bug")(file(helper, rule)));
+  assert.ok(!of("missed-helper")(file(finding(1, "Should this be `<=`?"), rule)));
+  assert.ok(!of("new-rule")(file(finding(1, "Should this be `<=`?"), helper)));
 });
 
 test("a tightened prompt fails while it holds a line models have outgrown, and not for the check it keeps", () => {
