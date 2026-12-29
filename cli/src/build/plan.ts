@@ -8,7 +8,8 @@ import { NO_CHECKS, nameOf } from "./request.ts";
 // A plan's files, as skills/plan/SKILL.md and skills/plan/tasks.md lay them out. They're the only record of where it
 // stands, so everything here is read afresh each time.
 
-export type State = "todo" | "building" | "committed" | "open" | "merged";
+const STATES = ["todo", "building", "committed", "open", "merged"] as const;
+export type State = (typeof STATES)[number];
 export type Task = { number: number; title: string; text: string; left: string[] };
 export type Work = {
   title: string;
@@ -56,10 +57,10 @@ export function readPlan(folder: string): Plan {
   const request = branch !== undefined;
   const prs = lines.flatMap((line): Pr[] => {
     const [, id, , whole] = LINE.exec(line) ?? [];
-    const [state] = whole?.split(/\W/) ?? [];
+    const state = STATES.find((each) => each === whole?.split(/\W/)[0]);
     if (!id || !state) return [];
     const url = /^open (\S+)/.exec(whole ?? "")?.[1];
-    return [{ id, state: state as State, url, work: readWork(join(folder, "tasks", `${id}.md`)) }];
+    return [{ id, state, url, work: readWork(join(folder, "tasks", `${id}.md`)) }];
   });
   const approved = request || lines.some((line) => /^spec: approved\b/.test(line));
   const specs = readSpecs(lines.find((line) => line.startsWith("spec: ")) ?? "");

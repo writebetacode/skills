@@ -67,22 +67,47 @@ export const cart = (more: Partial<PrSpec> = {}): PrSpec => ({
  * has them, so a command that trips over one fails here and not first in someone's work.
  */
 export const AWKWARD: Record<string, [theirs: string, plain: string]> = {
+  "branch.sort": ["-committerdate", "refname"],
   "color.ui": ["always", "never"],
   "color.diff": ["always", "never"],
   "color.grep": ["always", "never"],
   "column.ui": ["always", "never"],
   "column.tag": ["always", "never"],
   "core.quotePath": ["true", "false"],
+  "core.warnAmbiguousRefs": ["false", "true"],
+  "diff.algorithm": ["histogram", "myers"],
   "diff.context": ["0", "3"],
+  "diff.ignoreSubmodules": ["all", "none"],
+  "diff.interHunkContext": ["9", "0"],
   "diff.mnemonicPrefix": ["true", "false"],
   "diff.noprefix": ["true", "false"],
+  "diff.relative": ["true", "false"],
+  "diff.renameLimit": ["1", "1000"],
+  "diff.renames": ["false", "true"],
+  "diff.submodule": ["diff", "short"],
+  "diff.suppressBlankEmpty": ["true", "false"],
+  "format.pretty": ["oneline", "medium"],
   "grep.column": ["true", "false"],
+  "grep.fullName": ["true", "false"],
+  "grep.patternType": ["perl", "default"],
   "i18n.commitEncoding": ["ISO-8859-1", "UTF-8"],
   "i18n.logOutputEncoding": ["ISO-8859-1", "UTF-8"],
+  "log.abbrevCommit": ["true", "false"],
+  "log.date": ["relative", "default"],
   "log.decorate": ["short", "false"],
+  "log.diffMerges": ["first-parent", "separate"],
+  "log.follow": ["true", "false"],
   "log.showSignature": ["true", "false"],
+  "merge.directoryRenames": ["false", "conflict"],
+  "merge.renameLimit": ["1", "7000"],
+  "merge.renames": ["false", "true"],
   "rebase.updateRefs": ["true", "false"],
+  "safe.bareRepository": ["explicit", "all"],
+  "status.branch": ["true", "false"],
+  "status.renames": ["false", "true"],
+  "status.short": ["true", "false"],
   "status.showUntrackedFiles": ["no", "normal"],
+  "tag.sort": ["-version:refname", "refname"],
 };
 const PLAINLY = Object.entries(AWKWARD).flatMap(([name, [, plain]]) => ["-c", `${name}=${plain}`]);
 
@@ -161,6 +186,8 @@ exit $bad
     ...Object.assign({}, ...(options.running ?? ["claude"]).map((tool) => SET[tool])),
     // As awkward as the git settings: gh colors even its JSON for it.
     CLICOLOR_FORCE: "1",
+    // git takes it over any number of lines it's asked for.
+    GIT_DIFF_OPTS: "--unified=0",
     // Where the repo's check has each call to a host's tool kept.
     ...(process.env.WBC_CALLS ? { WBC_CALLS: process.env.WBC_CALLS } : {}),
   };
@@ -171,7 +198,8 @@ exit $bad
   };
   /** A test's own git, which none of the awkward settings reach. */
   const git = (args: string[], cwd = repo) => {
-    const { status, stdout, stderr } = spawnSync("git", [...PLAINLY, ...args], { cwd, env, encoding: "utf8" });
+    const own = { ...env, GIT_DIFF_OPTS: "" };
+    const { status, stdout, stderr } = spawnSync("git", [...PLAINLY, ...args], { cwd, env: own, encoding: "utf8" });
     if (status) throw new Error(`git ${args.join(" ")}: ${stderr}`);
     return stdout.trimEnd();
   };

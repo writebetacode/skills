@@ -19,6 +19,7 @@ export function stepsIn<T>(file: string): T[] {
     .flatMap((line) => {
       try {
         const step = JSON.parse(line);
+        // biome-ignore lint/nursery/noUnsafeTypeAssertion: each tool's reader marks what a step can lack as optional.
         return typeof step === "object" && step !== null ? [step as T] : [];
       } catch {
         return [];

@@ -1,4 +1,4 @@
-import { attempt, having, Refused, triedTo } from "../shell.ts";
+import { attempt, having, inOrder, Refused, triedTo } from "../shell.ts";
 import { atLast, options, REST, tool, upTo } from "./tool.ts";
 import type { Checks, CodeHost, Comment, Line, Names, Note, Pull, Repo, Seen, Standing, Thread } from "./types.ts";
 
@@ -13,13 +13,14 @@ type Check = {
   status?: string;
   conclusion?: string;
 };
+const STATES = { OPEN: "open", CLOSED: "closed", MERGED: "merged" } as const;
 type PullJson = {
   number: number;
   url: string;
   title: string;
   body?: string;
   author?: Who;
-  state: string;
+  state: keyof typeof STATES;
   isDraft?: boolean;
   baseRefName: string;
   headRefName: string;
@@ -137,7 +138,7 @@ export function github(repo: Repo, cwd: string): CodeHost {
     draft: json.isDraft ?? false,
     author: json.author?.login ?? "ghost",
     mine: isMe(json.author),
-    state: json.state.toLowerCase() as Pull["state"],
+    state: STATES[json.state],
   });
   const checksOf = ({ number }: { number: number }): Checks => {
     const ran = gh.tries(["pr", "checks", `${number}`, ...here, "--json", "name,bucket,link"]);
@@ -301,7 +302,7 @@ export function github(repo: Repo, cwd: string): CodeHost {
             }),
           ),
       );
-      return [...lines, ...general.sort((a, b) => ((a.notes[0]?.at ?? "") < (b.notes[0]?.at ?? "") ? -1 : 1))];
+      return [...lines, ...general.sort((a, b) => inOrder(a.notes[0]?.at ?? "", b.notes[0]?.at ?? ""))];
     },
     blocked: () => undefined,
     verdict: (pull) => {

@@ -1,23 +1,23 @@
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { baseRef, headOf, keeping, originsOf, readable } from "../branches/branch.ts";
-import { lintFiles } from "../repo/lint.ts";
-import { specFolders } from "../repo/repo.ts";
+import { baseRef, keeping } from "../branches/branch.ts";
 import {
   ask,
   askEach,
-  type Caller,
   type Change,
   changes,
-  filePlace,
   git,
-  quote,
-  Refused,
-  run,
-  same,
+  hasRef,
+  headOf,
+  isWithin,
+  originsOf,
+  readable,
   uncommitted,
-} from "../shell.ts";
-import { localDay } from "../vault/check.ts";
+} from "../git.ts";
+import { lintFiles } from "../repo/lint.ts";
+import { specFolders } from "../repo/repo.ts";
+import { type Caller, filePlace, quote, Refused, same } from "../shell.ts";
+import { localDay } from "../when.ts";
 import { commit } from "./commit.ts";
 import { format } from "./message.ts";
 import { proveOrder } from "./needs.ts";
@@ -123,7 +123,7 @@ function standing(plan: Plan, pr: Pr, work: Work, top: string, base: string) {
   const changed = askEach(["diff", "--name-only", "-z", past ?? point, "HEAD"], top);
   return {
     onto,
-    said: readable(top, onto),
+    said: readable(onto, top),
     point,
     past,
     keep: isBehind && !past ? keeping(top, onto) : [],
@@ -314,7 +314,7 @@ export function needSpecs(plan: Plan, work: Work, top: string, base: string): vo
     );
   for (const { path } of missing) {
     mkdirSync(dirname(join(top, path)), { recursive: true });
-    writeFileSync(join(top, path), run("git", ["show", `${holder}:${path}`], top).out);
+    writeFileSync(join(top, path), git(["show", `${holder}:${path}`], top).out);
   }
 }
 
@@ -324,14 +324,14 @@ function holderOf(plan: Plan, { repo, branch }: Work): string | undefined {
     ({ work, state }) => work && same(work.repo, repo) && work.branch !== branch && /^(committed|open)$/.test(state),
   )?.work?.branch;
   const refs = begun ? [headOf(begun), originsOf(begun)] : [];
-  return refs.find((ref) => git(["rev-parse", "-q", "--verify", `${ref}^{commit}`], repo).code === 0);
+  return refs.find((ref) => hasRef(ref, repo));
 }
 
 /** Whether a checkout has a spec as another branch does, or a later version of it. */
 function holds(top: string, branch: string, path: string): boolean {
   if (blob(top, "HEAD", path) === blob(top, branch, path)) return true;
   const last = ask(["rev-list", "-1", branch, "--", path], top);
-  return last !== "" && git(["merge-base", "--is-ancestor", last, "HEAD"], top).code === 0;
+  return last !== "" && isWithin(last, "HEAD", top);
 }
 
 /** Whether none of a plan's PRs in a repo has been started. */

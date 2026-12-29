@@ -1,21 +1,22 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
-import { fetchBranch, headOf, originsOf, reach } from "../branches/branch.ts";
+import { fetchBranch, reach } from "../branches/branch.ts";
+import { askEach, branchHere, git, hasBranch, hasCommit, headOf, originsOf, topOf } from "../git.ts";
 import { hostFor, isSame, linked, placeOf, repoOf } from "../hosts/pick.ts";
 import { UNANSWERED } from "../hosts/tool.ts";
 import type { Checks, CodeHost, Edit, Names, Pull, Sought, Stacked, Tags } from "../hosts/types.ts";
-import { branchTicket, defaultBranch, hasBranch, knownDefault } from "../repo/repo.ts";
-import { ask, askEach, attempt, type Caller, changed, git, quote, Refused, run, textIn, triedTo } from "../shell.ts";
+import { branchTicket, defaultBranch, knownDefault } from "../repo/repo.ts";
+import { attempt, type Caller, changed, keysOf, quote, Refused, run, tempFolder, textIn, triedTo } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { bulletsOf, rangeOf, squashOf } from "./squash.ts";
 
 export type Found = { code: CodeHost; pull: Pull };
 
-/** The branch checked out here. */
-function branchHere(cwd: string): string {
-  const branch = ask(["branch", "--show-current"], cwd);
+/** The branch checked out here, refused with none. */
+function ownBranch(cwd: string): string {
+  topOf(cwd);
+  const branch = branchHere(cwd);
   if (!branch) throw new Refused("no branch is checked out here: name the pull request");
   return branch;
 }
@@ -29,7 +30,7 @@ function whose(cwd: string, given?: string): { code: CodeHost; ref: number | str
   }
   if (given && /^https?:/.test(given)) throw new Refused(`${given} isn't a link to a pull request`);
   const [, number] = /^[#!]?(\d+)$/.exec(given ?? "") ?? [];
-  return { code: hostFor(repoOf(cwd), cwd), ref: number ? Number(number) : (given ?? branchHere(cwd)) };
+  return { code: hostFor(repoOf(cwd), cwd), ref: number ? Number(number) : (given ?? ownBranch(cwd)) };
 }
 
 /** A pull request by number, link or branch, else the current branch's. */
@@ -176,7 +177,7 @@ type Opening = { title: string; file: string; base?: string | undefined; draft: 
 
 export function openPull(cwd: string, { title, file, base = defaultBranch(cwd), draft }: Opening): string {
   const code = hostFor(repoOf(cwd), cwd);
-  const branch = branchHere(cwd);
+  const branch = ownBranch(cwd);
   if (branch === base) throw new Refused(`you're on ${base}: a pull request needs a branch of its own`);
   const section = sectionIn(cwd, file);
   const push = `push it first: git push -u origin ${quote(branch)}`;
@@ -191,7 +192,7 @@ export function openPull(cwd: string, { title, file, base = defaultBranch(cwd), 
 
 /** The commits a branch here has that another commit lacks, a line each. */
 const unpushed = (cwd: string, branch: string, than: string) =>
-  askEach(["log", "--oneline", `${than}..refs/heads/${branch}`], cwd);
+  askEach(["log", "--oneline", `${than}..${headOf(branch)}`], cwd);
 
 export type Editing = {
   title?: string | undefined;
@@ -218,7 +219,7 @@ const TAGS: Record<keyof Tags, { what: string; isnt: (name: string) => string; s
     still: (name) => `${name} still is`,
   },
 };
-const KINDS = Object.keys(TAGS) as (keyof Tags)[];
+const KINDS = keysOf(TAGS);
 
 /** What isn't as asked of who and what is on a pull request, read back: a host can take a list and keep part of it. */
 function notAsAsked(pull: Pull | undefined, tags: Tags, unseen: string[]): string[] {
@@ -243,7 +244,7 @@ export function editPull(cwd: string, given: string | undefined, { title, file, 
     base: `its base, now ${base}`,
     draft: draft ? "back to a draft" : "ready for review",
   };
-  const edited = (Object.keys(edit) as (keyof Edit)[]).map((key) => words[key]);
+  const edited = keysOf(edit).map((key) => words[key]);
   const tagged = KINDS.filter((kind) => tags[kind].on.length || tags[kind].off.length);
   if (!edited.length && !tagged.length) return `${pull.url}\nnothing to change: it says that already`;
   if (edited.length) code.edit(pull, edit);
@@ -320,7 +321,7 @@ export function pullLog(cwd: string, given: string, job: string): string {
   const { code } = whose(cwd, given);
   const whole = stripVTControlCharacters(code.log(job));
   if (!whole.trim()) throw new Refused(`job ${job} left no log`);
-  const file = join(mkdtempSync(join(tmpdir(), "wbc-log-")), `${job.replaceAll(/\W/g, "-")}.txt`);
+  const file = join(tempFolder("wbc-log-"), `${job.replaceAll(/\W/g, "-")}.txt`);
   writeFileSync(file, whole);
   const lines = whole.trimEnd().split("\n");
   return `${lines.slice(-100).join("\n")}\n\nall ${lines.length} lines: ${file}`;
@@ -333,12 +334,12 @@ export function pullLog(cwd: string, given: string, job: string): string {
 export function fetchPull(cwd: string, { code, pull }: Found): { base: string } {
   const { code: failed, err } = fetchBranch(cwd, pull.base);
   if (failed) throw new Refused(`couldn't fetch ${pull.base} from origin: ${err.trim()}`);
-  const isHere = () => git(["cat-file", "-e", `${pull.head}^{commit}`], cwd).code === 0;
+  const isHere = () => hasCommit(pull.head, cwd);
   for (const ref of [headOf(pull.branch), code.ref(pull.number)])
     if (!isHere()) reach(["fetch", "-q", "origin", ref], cwd);
   if (!isHere()) throw new Refused(`couldn't fetch ${pull.name}'s commit ${pull.head} from origin`);
   const { state, onto } = pull;
-  const isThere = state === "merged" && onto && git(["cat-file", "-e", `${onto}^{commit}`], cwd).code === 0;
+  const isThere = state === "merged" && onto && hasCommit(onto, cwd);
   const { code: none, out } = git(["merge-base", pull.head, isThere ? onto : originsOf(pull.base)], cwd);
   if (none) throw new Refused(`${pull.name} and origin/${pull.base} share no history`);
   return { base: out.trim() };

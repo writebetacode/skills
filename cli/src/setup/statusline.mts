@@ -152,5 +152,6 @@ function statusLine(input: Input): string {
 
 try {
   const input: unknown = JSON.parse(readFileSync(0, "utf8"));
+  // biome-ignore lint/nursery/noUnsafeTypeAssertion: each field of it is optional, so one that isn't there is no surprise.
   if (input && typeof input === "object") console.log(statusLine(input as Input));
 } catch {}

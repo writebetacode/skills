@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { localDay } from "../../src/vault/check.ts";
+import { localDay } from "../../src/when.ts";
 import { type Hosted, type HostName, hosted, NOTE } from "../hosts/hosts.ts";
 import { ranIn } from "../world.ts";
 

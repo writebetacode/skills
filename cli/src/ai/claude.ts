@@ -38,7 +38,7 @@ function workedIn(days: number): string[] {
   const said = new Set(run("find", find, "/").out.split("\n").filter(Boolean));
   return [...said].flatMap((field) => {
     try {
-      return [JSON.parse(`{${field}}`).cwd as string];
+      return [`${JSON.parse(`{${field}}`).cwd}`];
     } catch {
       return [];
     }

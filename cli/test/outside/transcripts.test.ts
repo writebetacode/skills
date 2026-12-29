@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { localDay } from "../../src/vault/check.ts";
+import { localDay } from "../../src/when.ts";
 import { vaultWorld } from "../vault/vault.ts";
 import { seen } from "../world.ts";
 

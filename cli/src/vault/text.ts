@@ -11,6 +11,9 @@ export function linesIn(text: string): { lines: string[]; brk: string } {
   return { lines, brk: isWindows ? "\r\n" : "\n" };
 }
 
+/** The text those lines make again. */
+export const textOf = ({ lines, brk }: { lines: string[]; brk: string }): string => `${lines.join(brk)}${brk}`;
+
 export function parseNote(text: string): { properties: Properties; body: string[] } {
   const { lines } = linesIn(text);
   const properties: Properties = {};

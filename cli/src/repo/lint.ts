@@ -1,7 +1,7 @@
-import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { checkoutTop, filePlace, git, PLUGIN, run } from "../shell.ts";
+import { checkoutTop, git } from "../git.ts";
+import { filePlace, inTemp, PLUGIN, run } from "../shell.ts";
 import { kindOf } from "../vault/files.ts";
 import { vaultFolder } from "../vault/root.ts";
 
@@ -57,8 +57,7 @@ function ownRules(file: string): string | undefined {
 
 /** Fixes copies in a folder holding only the plugin's rules, so no setup near a file applies, then the files. */
 function fixByPluginRules(files: string[]): string[] {
-  const folder = mkdtempSync(join(tmpdir(), "wbc."));
-  try {
+  return inTemp((folder) => {
     copyFileSync(join(PLUGIN, RULES), join(folder, RULES));
     const named = files.map((file, i) => ({ file, name: `${i}.md` }));
     for (const { file, name } of named) copyFileSync(file, join(folder, name));
@@ -68,9 +67,7 @@ function fixByPluginRules(files: string[]): string[] {
       if (!fixed.equals(readFileSync(file))) writeFileSync(file, fixed);
     }
     return left;
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
-  }
+  });
 }
 
 function fix(folder: string, named: Named[]): string[] {

@@ -314,3 +314,53 @@ test("someone else's thread that GitHub hands over in part is left to resolve th
   assert.match(resolve(NOTE.github.general).stderr, /is a general comment, with nothing to resolve/);
   assert.match(resolve(NOTE.github.own).stdout, /^resolved /);
 });
+
+test("committed work is in the local diff, whatever only sits in the checkout: another one, or a submodule's new file", () => {
+  const w = world();
+  const add = ["-c", "protocol.file.allow=always", "submodule", "--quiet", "add", join(w.top, "origin.git"), "lib"];
+  w.git(add);
+  w.write("new.py", "ours = 1\n");
+  w.commit("feat: Add ours");
+  const patch = () => {
+    const { stdout, stderr } = w.wbc(["review", "diff"]);
+    assert.equal(stderr, "");
+    return readFileSync(stdout.trim().split(" ").slice(1).join(" "), "utf8");
+  };
+  w.write("lib/left.txt", "left\n");
+  assert.match(patch(), /^\+ours = 1$/m);
+  w.git(["worktree", "add", "-q", "-b", "feat/theirs", join(w.repo, ".claude/worktrees/theirs")]);
+  assert.match(patch(), /^\+ours = 1$/m);
+});
+
+test("a submodule moved on is in the local diff, whatever the user's diffs leave out", () => {
+  const w = world();
+  w.git(["-c", "protocol.file.allow=always", "submodule", "--quiet", "add", join(w.top, "origin.git"), "lib"]);
+  w.commit("feat: Add lib");
+  w.git(["commit", "-q", "--allow-empty", "-m", "feat: Move on"], join(w.repo, "lib"));
+  const { stdout } = w.wbc(["review", "diff"]);
+  assert.match(readFileSync(stdout.trim().split(" ").slice(1).join(" "), "utf8"), /^\+Subproject commit [0-9a-f]+$/m);
+});
+
+test("the diff of local work holds nothing of another checkout that sits in this one", () => {
+  const w = world();
+  const theirs = join(w.repo, ".claude/worktrees/theirs");
+  w.git(["worktree", "add", "-q", "-b", "feat/theirs", theirs]);
+  // The one name git looks for in a folder it's asked to compare with /dev/null.
+  w.write("null", "theirs = 1\n", theirs);
+  w.write("new.py", "ours = 1\n");
+  const { status, stdout, stderr } = w.wbc(["review", "diff"]);
+  assert.equal(status, 0, stderr);
+  const patch = readFileSync(stdout.trim().split(" ").slice(1).join(" "), "utf8");
+  assert.match(patch, /^\+ours = 1$/m);
+  assert.doesNotMatch(patch, /theirs/);
+});
+
+test("a base that shares no history with local work is named as people read it", () => {
+  const w = world();
+  w.git(["switch", "-q", "--orphan", "apart"]);
+  w.write("a.py", "");
+  w.commit("feat: Start apart");
+  w.git(["push", "-q", "origin", "apart"]);
+  w.git(["switch", "-q", "main"]);
+  assert.equal(w.wbc(["review", "diff", "apart"]).stderr, "HEAD and origin/apart share no history\n");
+});

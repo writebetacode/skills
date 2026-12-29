@@ -1,5 +1,6 @@
 import { dirname, relative } from "node:path";
 import { Refused } from "../shell.ts";
+import { localDay } from "../when.ts";
 import { inCode } from "./edit.ts";
 import { type Kind, kindOf, readNote, vaultFiles } from "./files.ts";
 import { HUBS, nameOf } from "./find.ts";
@@ -122,14 +123,6 @@ export function checkVault(vault: string): string[] {
 }
 
 const tidied = (lines: string[]) => [...new Set(lines)].sort();
-
-/** A day as the vault writes it, some days from a moment, by default now, where the user is. */
-export function localDay(offset = 0, from = new Date()): string {
-  const day = new Date(from);
-  day.setDate(day.getDate() + offset);
-  const two = (part: number) => `${part}`.padStart(2, "0");
-  return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`;
-}
 
 function unresolvedByApp(vault: string): { from: string; to: string }[] | undefined {
   const said = usesObsidian() ? obsidian(vault, ["unresolved", "verbose", "format=tsv"]) : undefined;

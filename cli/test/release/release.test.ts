@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { localDay } from "../../src/vault/check.ts";
+import { localDay } from "../../src/when.ts";
 import { type Hosted, hosted } from "../hosts/hosts.ts";
 
 /** A shop on GitHub released as v1.2.0, and `wbc release` to call: what it printed, or `<status>: <why>`. */

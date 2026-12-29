@@ -1,10 +1,8 @@
 import {
-  chmodSync,
   existsSync,
   linkSync,
   lstatSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -12,11 +10,10 @@ import {
   rmdirSync,
   rmSync,
   statSync,
-  writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { isFolder, locked, PLUGIN, Refused } from "../shell.ts";
-import { localDay } from "./check.ts";
+import { besideIt, codeOf, filePlace, isFolder, locked, PLUGIN, Refused, writeWhole } from "../shell.ts";
+import { localDay } from "../when.ts";
 import { blocksOf, holdsList, withBlocks, withFiles, withLine, withListed, withProperty } from "./edit.ts";
 import { kindOf, notesIn, readNote, undated, vaultFiles } from "./files.ts";
 import { HUBS, nameOf } from "./find.ts";
@@ -24,7 +21,7 @@ import { leads, relinked } from "./links.ts";
 import { fillsTemplates, fixesLinks, knowsFolder, obsidian } from "./obsidian.ts";
 import { usesObsidian, vaultIfSet, vaultOrRefuse } from "./root.ts";
 import { filled } from "./template.ts";
-import { linesIn } from "./text.ts";
+import { linesIn, textOf } from "./text.ts";
 
 // The one way skills make, move and change notes. With Obsidian's command-line tool on, a few steps go through it, each
 // checked by what it did; anything else, or a step that didn't work, is done with plain files. With a vault set nothing
@@ -71,10 +68,7 @@ export function nameFor(given: string, kind?: string): string {
 }
 
 /** A path's place on disk, or the one it'll have once made; a note that's a link stays one. */
-function placeOf(path: string): string {
-  if (isFolder(path)) return realpathSync(path);
-  return dirname(path) === path ? path : join(placeOf(dirname(path)), basename(path));
-}
+const noteFile = (path: string): string => (isFolder(path) ? realpathSync(path) : filePlace(path));
 
 /** Refuses a path that climbs: the part of it that isn't there yet could climb out of the vault once it's made. */
 function refuseClimb(given: string, vault: string | undefined): void {
@@ -95,7 +89,7 @@ function refuseLinkOut(path: string, vault: string | undefined): void {
 /** The place of a path given, refused when it's outside the vault. */
 function placeInVault(cwd: string, given: string, vault: string | undefined): string {
   refuseClimb(given, vault);
-  const path = placeOf(resolve(cwd, given));
+  const path = noteFile(resolve(cwd, given));
   if (vault && path !== vault && !path.startsWith(`${vault}/`))
     throw new Refused(
       `${given} isn't in the knowledge vault at ${vault}: with a vault set, only notes there are changed`,
@@ -192,7 +186,7 @@ export function newNote(cwd: string, kind: string, given: string, folder?: strin
   if (size) return path;
   const text = filled(readFileSync(template, "utf8"), name);
   // Obsidian can make one with nothing in it.
-  if (size === 0) write(path, text);
+  if (size === 0) writeWhole(path, text);
   else if (!writeNew(path, text)) return theirs();
   return path;
 }
@@ -424,35 +418,20 @@ function removeEmpty(folder: string, keep: string[]): void {
 
 export const linesOf = (note: string): string[] => linesIn(readFileSync(note, "utf8")).lines;
 /** A note's lines as its text, each ended as they are in it now. */
-export function asText(note: string, lines: string[]): string {
-  const { brk } = linesIn(readFileSync(note, "utf8"));
-  return `${lines.join(brk)}${brk}`;
-}
+export const asText = (note: string, lines: string[]): string =>
+  textOf({ lines, brk: linesIn(readFileSync(note, "utf8")).brk });
 
 export const change = (note: string, edit: (lines: string[]) => string[]): string =>
   locked(note, () => rewrite(note, edit));
 const changeText = (note: string, edit: (text: string) => string): string =>
   locked(note, () => {
-    write(note, edit(readFileSync(note, "utf8")));
+    writeWhole(note, edit(readFileSync(note, "utf8")));
     return note;
   });
 
 function rewrite(note: string, edit: (lines: string[]) => string[]): string {
-  write(note, asText(note, edit(linesOf(note))));
+  writeWhole(note, asText(note, edit(linesOf(note))));
   return note;
-}
-
-/** Writes a note through a file beside it, so a reader never sees half of one, its mode kept, and a link still a link. */
-export function write(note: string, text: string): void {
-  const stat = lstatSync(note, { throwIfNoEntry: false });
-  if (stat?.isSymbolicLink()) {
-    writeFileSync(note, text);
-    return;
-  }
-  besideIt(note, text, (file) => {
-    if (stat) chmodSync(file, stat.mode);
-    renameSync(file, note);
-  });
 }
 
 /** Writes a note only where nothing is, whole too; false when another session put something there first. */
@@ -463,8 +442,7 @@ function writeNew(note: string, text: string): boolean {
       linkSync(file, note);
     } catch (error) {
       if (existsSync(note)) return false;
-      if (!(error instanceof Error && "code" in error && /^(?:EPERM|ENOTSUP|EOPNOTSUPP|ENOSYS)$/.test(`${error.code}`)))
-        throw error;
+      if (!/^(?:EPERM|ENOTSUP|EOPNOTSUPP|ENOSYS)$/.test(codeOf(error) ?? "")) throw error;
       // A disk that has no such links.
       renameSync(file, note);
       return true;
@@ -472,15 +450,4 @@ function writeNew(note: string, text: string): boolean {
     rmSync(file);
     return true;
   });
-}
-
-function besideIt<T>(note: string, text: string, place: (file: string) => T): T {
-  const beside = mkdtempSync(join(dirname(note), ".vault-note."));
-  try {
-    const file = join(beside, basename(note));
-    writeFileSync(file, text);
-    return place(file);
-  } finally {
-    rmSync(beside, { recursive: true });
-  }
 }

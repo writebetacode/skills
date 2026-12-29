@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { COMMANDS } from "../../src/commands.ts";
 import { githubReader } from "../../src/hosts/reader.ts";
-import { localDay } from "../../src/vault/check.ts";
+import { localDay } from "../../src/when.ts";
 import { type Hosted, hosted } from "../hosts/hosts.ts";
 import { ranIn } from "../world.ts";
 

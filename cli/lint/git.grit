@@ -1,0 +1,8 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// Past `git` and what's built on it, a user's own settings change what git says.
+`run($command, $...)` as $call where {
+  $command <: r"[\"']git[\"']",
+  register_diagnostic(span=$call, message="git is asked through git, ask or says in src/git.ts, which put the user's own settings aside.", severity="error")
+}

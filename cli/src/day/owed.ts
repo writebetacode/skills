@@ -1,3 +1,4 @@
+import { inOrder } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { sectionAt } from "../vault/edit.ts";
 import { findNotes, nameOf } from "../vault/find.ts";
@@ -20,7 +21,7 @@ function standups(until: string): { day: string; lines: string[] }[] {
   return findNotes(vault, { names: [], type: "day" })
     .map(({ path }) => ({ day: nameOf(path), path }))
     .filter(({ day }) => DAY.test(day) && day <= until)
-    .sort((a, b) => (a.day < b.day ? -1 : 1))
+    .sort((a, b) => inOrder(a.day, b.day))
     .flatMap(({ day, path }) => {
       const all = linesOf(path);
       const own = sectionAt(all, "Standup");

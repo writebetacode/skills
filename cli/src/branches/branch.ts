@@ -1,17 +1,26 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { asNamed, defaultBranch, hasBranch, knownDefault, mainCheckout, originOf } from "../repo/repo.ts";
-import { ask, askEach, git, isFolder, quote, type Ran, Refused, runCheck, same, topOf, uncommitted } from "../shell.ts";
+import {
+  ask,
+  askEach,
+  branchHere,
+  branchIn,
+  git,
+  hasBranch,
+  hasRef,
+  headOf,
+  isGitFolder,
+  isWithin,
+  originsOf,
+  readable,
+  topOf,
+  uncommitted,
+} from "../git.ts";
+import { asNamed, defaultBranch, knownDefault, mainCheckout, originOf } from "../repo/repo.ts";
+import { isFolder, quote, type Ran, Refused, runCheck, same } from "../shell.ts";
 import { isOurs } from "./made.ts";
 import { mayHave, namesSince, only, wasTakenOut } from "./taken-out.ts";
 
-/** A branch by its whole name, which no tag or file shares. */
-export const headOf = (name: string) => `refs/heads/${name}`;
-/** Origin's branch as it was last fetched, by its whole name, since a branch here can be called `origin/main`. */
-export const originsOf = (name: string) => `refs/remotes/origin/${name}`;
-/** A ref as people read it: `origin/main` for origin's, or as much of its name as still means it alone. */
-export const readable = (cwd: string, ref: string): string =>
-  ref.startsWith("refs/remotes/") ? ask(["rev-parse", "--abbrev-ref", ref], cwd) : ref;
 /** What to start from, by its whole name when it's a branch here. */
 export const startOf = (cwd: string, from: string): string => (hasBranch(from, cwd) ? headOf(from) : from);
 
@@ -34,7 +43,7 @@ const isMissing = ({ err }: Pick<Ran, "err">) => /couldn't find remote ref/i.tes
 
 /** Takes a checkout back to where it is now, and says whether it did. */
 export function wayBack(top: string): () => boolean {
-  const was = ask(["branch", "--show-current"], top);
+  const was = branchHere(top);
   const at = was ? [was] : ["--detach", ask(["rev-parse", "HEAD"], top)];
   return () => switched(top, was, ...at).code === 0;
 }
@@ -42,7 +51,7 @@ export function wayBack(top: string): () => boolean {
 /** Switches a checkout to a branch. A hook of the repo's that fails after it changes nothing of that. */
 export function switched(cwd: string, to: string, ...args: string[]): Ran {
   const ran = git(["switch", "-q", ...(args.length ? args : [to])], cwd);
-  return ran.code && git(["branch", "--show-current"], cwd).out.trim() === to ? { ...ran, code: 0 } : ran;
+  return ran.code && branchHere(cwd) === to ? { ...ran, code: 0 } : ran;
 }
 
 type Tree = { path: string; branch: string | undefined; isRebasing: boolean };
@@ -56,7 +65,7 @@ export function worktrees(cwd: string): Tree[] {
   const halfway = entries.some((entry) => entry.includes("\0detached")) ? rebases(cwd) : undefined;
   const [first, ...linked] = entries.map((entry, i): Tree => {
     const [named = "", ...rest] = entry.split("\0");
-    const on = rest.find((line) => line.startsWith("branch "))?.replace("branch refs/heads/", "");
+    const on = branchIn(rest.find((line) => line.startsWith("branch "))?.slice("branch ".length) ?? "");
     const path = named.replace(/^worktree /, "");
     const rebased = on === undefined ? halfway?.get(i ? path : "") : undefined;
     return { path, branch: on ?? rebased, isRebasing: rebased !== undefined };
@@ -64,6 +73,7 @@ export function worktrees(cwd: string): Tree[] {
   if (!first) return [];
   // Git gives the main one by its git folder when that's kept elsewhere. Asked from a linked one, nothing says where the
   // main one is then, nor is there one in a bare repo: the git folder stands for it, there whatever is removed.
+  isGitFolder(first.path);
   const main = mainCheckout(cwd);
   return [main && !linked.some(({ path }) => same(path, main)) ? { ...first, path: main } : first, ...linked];
 }
@@ -76,7 +86,7 @@ function rebases(cwd: string): Map<string, string> {
   const found = new Map<string, string>();
   for (const folder of [main, ...own]) {
     const file = ["rebase-merge", "rebase-apply"].map((state) => join(folder, state, "head-name")).find(existsSync);
-    const [, branch] = (file && /^refs\/heads\/(.+)$/m.exec(readFileSync(file, "utf8"))) || [];
+    const branch = file && branchIn(readFileSync(file, "utf8").trimEnd());
     const top = () => dirname(resolve(folder, readFileSync(join(folder, "gitdir"), "utf8").trim()));
     if (branch) found.set(folder === main ? "" : top(), branch);
   }
@@ -118,7 +128,7 @@ export function branchStart(cwd: string, name: string, base?: string, commit?: s
 }
 
 function fromOrigin(cwd: string, name: string, given?: string, commit?: string): string {
-  const { code } = git(["ls-remote", "--exit-code", "origin", `refs/heads/${name}`], cwd);
+  const { code } = git(["ls-remote", "--exit-code", "origin", headOf(name)], cwd);
   if (code === 0) throw new Refused(`branch ${name} already exists on origin`);
   if (code !== 2) throw new Refused(`can't reach origin to check whether ${name} is taken`);
   if (commit) return commit;
@@ -145,7 +155,7 @@ export function pruneBranches(from: string, names: string[], given = defaultBran
   const branches = [...new Set(names.map((name) => asNamed(name, cwd)))];
   const base = asNamed(given, cwd);
   const hasOrigin = originOf(cwd) !== undefined;
-  const current = () => ask(["branch", "--show-current"], cwd);
+  const current = () => branchHere(cwd);
   const onto = hasOrigin ? originsOf(base) : headOf(base);
   const said = hasOrigin ? `origin/${base}` : base;
   const all = `kept ${branches.join(", ")}`;
@@ -177,7 +187,7 @@ export function pruneBranches(from: string, names: string[], given = defaultBran
   const isGoing = stays.has(here) && !stays.get(here);
   // Known before anything is switched, so a refusal leaves the checkout where it was.
   if (hasOrigin && (isGoing || here === base) && !hasEdits(cwd) && hasBranch(base, cwd))
-    if (git(["merge-base", "--is-ancestor", headOf(base), onto], cwd).code)
+    if (!isWithin(headOf(base), onto, cwd))
       throw new Refused(`${all}: ${base} here can't move up to ${said}: it has commits ${said} lacks`);
   const stay = isGoing ? switchTo(cwd, base) : undefined;
   // Not a pull, which needs a branch that tracks origin's, and may rebase or merge; nor under uncommitted changes.
@@ -207,7 +217,7 @@ export function pruneBranches(from: string, names: string[], given = defaultBran
 }
 
 /** Whether a file git tracks has changes that aren't committed. */
-const hasEdits = (cwd: string) => ask(["status", "--porcelain", "--untracked-files=no"], cwd) !== "";
+const hasEdits = (cwd: string) => ask(["status", "--porcelain", "-z", "--untracked-files=no"], cwd) !== "";
 
 /** Switches a checkout to a branch, or says why it stays where it is. */
 function switchTo(cwd: string, branch: string): string | undefined {
@@ -238,7 +248,7 @@ export function mergeBranch(cwd: string, name: string, base: string, checks: str
       `${halfway.path} is halfway through rebasing ${halfway.branch}: finish that there (\`git rebase --continue\`), or drop it (\`git rebase --abort\`), then the same command`,
     );
   const [onto, head] = [headOf(base), headOf(name)];
-  const isBehind = git(["merge-base", "--is-ancestor", onto, head], cwd).code !== 0;
+  const isBehind = !isWithin(onto, head, cwd);
   const caught = isBehind ? `${catchUp(cwd, name, base, checks)}\n` : "";
   const at = worktrees(cwd).find(({ branch }) => branch === base);
   tried(at ? git(["merge", "-q", "--ff-only", head], at.path) : git(["fetch", "-q", ".", `${head}:${onto}`], cwd));
@@ -256,7 +266,7 @@ export function baseRef(cwd: string, base: string, fresh = false): string {
   const none = new Refused(`no branch ${base} here or on origin`);
   if (isHere && (!originOf(cwd) || base !== defaultBranch(cwd))) return headOf(base);
   if (!originOf(cwd)) throw none;
-  if (!fresh && git(["rev-parse", "-q", "--verify", onOrigin], cwd).code === 0) return onOrigin;
+  if (!fresh && hasRef(onOrigin, cwd)) return onOrigin;
   const { code, err } = fetchBranch(cwd, base);
   if (!code) return onOrigin;
   if (isHere && !fresh) return headOf(base);
@@ -296,7 +306,7 @@ function catchUp(cwd: string, name: string, base: string, checks: string[] | und
   const was = ask(["rev-parse", "HEAD"], top);
   // Its short name, or as much of the whole one as a tag called the same leaves clear.
   const keep = keeping(top, headOf(base));
-  const rebasing = `\`git ${["rebase", ...keep, quote(ask(["rev-parse", "--abbrev-ref", headOf(base)], top))].join(" ")}\` in ${top}`;
+  const rebasing = `\`git ${["rebase", ...keep, quote(readable(headOf(base), top))].join(" ")}\` in ${top}`;
   const { code, out, err } = git(["rebase", "-q", ...keep, headOf(base)], top);
   if (code) {
     git(["rebase", "--abort"], top);

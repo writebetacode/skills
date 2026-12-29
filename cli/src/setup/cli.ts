@@ -1,6 +1,6 @@
 import { lstatSync, realpathSync } from "node:fs";
 import { CLIS, entriesIn, setUpIn } from "../ai/pick.ts";
-import type { Caller } from "../shell.ts";
+import { type Caller, keysOf } from "../shell.ts";
 import { sectionIn, vaultFolder } from "../vault/root.ts";
 
 /** The sections of a tool's instructions that setup writes, each with what it asks to write one. */
@@ -9,7 +9,7 @@ const SECTIONS = {
   Daily: "what daily reads",
   Tools: "which other tools they use",
 };
-const HEADINGS = Object.keys(SECTIONS) as (keyof typeof SECTIONS)[];
+const HEADINGS = keysOf(SECTIONS);
 
 /** A file, and where it leads when it's a link: two tools may share one that way. */
 function leading(file: string): string {

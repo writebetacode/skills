@@ -1,13 +1,14 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join, normalize, relative } from "node:path";
-import { fetchBranch, originsOf } from "../branches/branch.ts";
+import { fetchBranch } from "../branches/branch.ts";
+import { ask, branchesHere, branchHere, git, hasCommit, hasRef, isWithin, originsOf, topOf } from "../git.ts";
 import { hostFor, pageOf, repoOf } from "../hosts/pick.ts";
 import type { CodeHost } from "../hosts/types.ts";
 import { defaultBranch, originOf } from "../repo/repo.ts";
-import { ask, askEach, git, Refused, topOf, writeWhole } from "../shell.ts";
+import { Refused, writeWhole } from "../shell.ts";
 import { UsageError } from "../usage.ts";
-import { localDay } from "../vault/check.ts";
 import { linesIn } from "../vault/text.ts";
+import { localDay } from "../when.ts";
 
 // A release, worked out from the conventional commits on origin's default branch. What's asked of git is asked of
 // origin too, since a release or a tag made from another clone is only there.
@@ -58,10 +59,10 @@ export function lastTag(cwd: string, head: string): string | undefined {
   const found = last("v[0-9]") || last("[0-9]");
   if (!found) return undefined;
   const there = ask(["tag", "--points-at", `${found}^{commit}`], cwd).split("\n");
-  const inOrder = (a: string, b: string) => versionIn(a).localeCompare(versionIn(b), "en", { numeric: true });
+  const byVersion = (a: string, b: string) => versionIn(a).localeCompare(versionIn(b), "en", { numeric: true });
   return there
     .filter((tag) => VERSION.test(tag) && tag.startsWith("v") === found.startsWith("v"))
-    .sort(inOrder)
+    .sort(byVersion)
     .at(-1);
 }
 
@@ -69,8 +70,7 @@ export function lastTag(cwd: string, head: string): string | undefined {
 const tagsOf = (version: string) => [`v${version}`, version];
 const tagFor = (version: string, last = "v") => `${last.startsWith("v") ? "v" : ""}${version}`;
 
-const tagHere = (cwd: string, version: string) =>
-  tagsOf(version).find((tag) => git(["rev-parse", "-q", "--verify", `refs/tags/${tag}`], cwd).code === 0);
+const tagHere = (cwd: string, version: string) => tagsOf(version).find((tag) => hasRef(`refs/tags/${tag}`, cwd));
 function tagOnOrigin(cwd: string, version: string): string | undefined {
   const { code, out } = git(
     ["ls-remote", "--refs", "origin", ...tagsOf(version).map((tag) => `refs/tags/${tag}`)],
@@ -89,7 +89,7 @@ function refuseTagged(cwd: string, version: string): void {
 /** The changelog as a commit has it, where it leads when it's a link. */
 function changelogAt(cwd: string, commit: string): string {
   const said = (path: string) => git(["show", `${commit}:${path}`], cwd).out;
-  const isLink = git(["ls-tree", "--full-tree", commit, FILE], cwd).out.startsWith("120000 ");
+  const isLink = git(["ls-tree", "-z", "--full-tree", commit, FILE], cwd).out.startsWith("120000 ");
   return said(isLink ? normalize(said(FILE)) : FILE);
 }
 
@@ -153,8 +153,8 @@ function nextRelease(cwd: string, asked?: string): Next {
   const version = wanted ?? (asked && isBump(asked) ? bumped(last ?? "0.0.0", asked) : calls);
   if (!version) throw new Refused(`${nothing}: no feat, fix, perf or breaking commit since it`);
   // The one that lets by is this release's own, checked out, as when its changelog is written.
-  const here = git(["branch", "--show-current"], cwd).out.trim();
-  const branches = askEach(["for-each-ref", "--format=%(refname:lstrip=2)", `refs/heads/${BRANCH}*`], cwd);
+  const here = branchHere(cwd);
+  const branches = branchesHere(cwd, BRANCH);
   const other = branches.find((branch) => !(branch === here && branch === `${BRANCH}${version}`));
   if (other) throw new Refused(`a release is under way: branch ${other} is still here`);
   refuseTagged(cwd, version);
@@ -203,10 +203,8 @@ export function writeChangelog(cwd: string, given: string, theme: string): strin
 export function tagRelease(cwd: string, given: string, commit: string): string {
   const version = versionIn(given);
   const { main, head } = fetched(cwd);
-  if (git(["cat-file", "-e", `${commit}^{commit}`], cwd).code)
-    throw new Refused(`no commit ${commit} here, even after fetching origin's ${main}`);
-  if (git(["merge-base", "--is-ancestor", commit, head], cwd).code)
-    throw new Refused(`${commit} isn't on origin's ${main}, so it isn't tagged`);
+  if (!hasCommit(commit, cwd)) throw new Refused(`no commit ${commit} here, even after fetching origin's ${main}`);
+  if (!isWithin(commit, head, cwd)) throw new Refused(`${commit} isn't on origin's ${main}, so it isn't tagged`);
   refuseTagged(cwd, version);
   const tag = tagFor(version, lastTag(cwd, commit));
   ask(["tag", "-a", tag, "-m", tag, commit], cwd);
@@ -224,7 +222,7 @@ export function publishRelease(cwd: string, given: string): string {
   const url = host.release(tag);
   if (url) return `${tag} is published already: ${url}`;
   if (!here) throw new Refused(`no tag ${tag} here: \`wbc release tag\` makes it`);
-  const lines = changelogAt(cwd, tag).split("\n");
+  const { lines } = linesIn(changelogAt(cwd, tag));
   const at = lines.findIndex((line) => line.startsWith("## ") && line.split(" ")[1] === version);
   const rest = lines.slice(at + 1);
   const end = rest.findIndex((line) => line.startsWith("## "));

@@ -213,10 +213,8 @@ export function dayLines(lines: string[], day: string): string[] {
  * once, any may be the one that's gone, so it's counted how many lines can be kept in their order at most.
  */
 function outOfOrder({ before, after }: Change): string[] {
-  const [olds, news] = [
-    before.filter((line) => after.includes(line)),
-    after.filter((line) => before.includes(line)),
-  ].map((lines) => lines.filter((line) => !isBlank(line))) as [string[], string[]];
+  const inBoth = (lines: string[], others: string[]) => lines.filter((line) => others.includes(line) && !isBlank(line));
+  const [olds, news] = [inBoth(before, after), inBoth(after, before)];
   if (olds.join("\n") === news.join("\n")) return [];
   const least = [...new Set(olds)].reduce((sum, line) => sum + Math.min(count(olds, line), count(news, line)), 0);
   let most = [0, ...news.map(() => 0)];

@@ -1,4 +1,4 @@
-import { localDay } from "./check.ts";
+import { localDay } from "../when.ts";
 import { notesIn, readNote } from "./files.ts";
 import { nameOf } from "./find.ts";
 import { daysIn, nowLines } from "./lines.ts";

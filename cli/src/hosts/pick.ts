@@ -1,5 +1,7 @@
-import { branchTicket, hostName, hostOf, originOf } from "../repo/repo.ts";
-import { Asks, git, Refused, triedTo } from "../shell.ts";
+import { branchHere } from "../git.ts";
+import { hostName, pathOf } from "../repo/address.ts";
+import { branchTicket, hostOf, originOf } from "../repo/repo.ts";
+import { Asks, Refused, triedTo } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { github } from "./github.ts";
 import { githubTracker } from "./github-tracker.ts";
@@ -18,12 +20,7 @@ export function repoOf(cwd: string): Repo {
   const url = originOf(cwd);
   const host = hostOf(cwd);
   if (!url || !host) throw new Refused("this repo has no origin remote, so it's on no host");
-  const path = url
-    .replace(/^[a-z+]+:\/\/[^/]+\//i, "")
-    .replace(/^[^/]*:\/?/, "")
-    .replace(/\/+$/, "")
-    .replace(/\.git$/, "");
-  return { host, site: hostName(url), path };
+  return { host, site: hostName(url), path: pathOf(url) };
 }
 
 export const hostFor = (repo: Repo, cwd: string): CodeHost => HOSTS[repo.host](repo, cwd);
@@ -114,7 +111,7 @@ export function ticketAt(cwd: string, given: string): { place: Place; key: strin
 /** Where to look for tickets or file one: the place named, else where the branch's ticket is, else for the user to say. */
 export function placeOf(cwd: string, given?: string): Place {
   if (given === undefined) {
-    const ticket = branchTicket(git(["branch", "--show-current"], cwd).out.trim());
+    const ticket = branchTicket(branchHere(cwd));
     const [, project] = JIRA_KEY.exec(ticket ?? "") ?? [];
     if (project) return { host: "jira", project };
     if (!originOf(cwd))

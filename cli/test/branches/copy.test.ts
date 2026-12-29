@@ -138,3 +138,28 @@ test("a copy carries a change made in the middle of a file", () => {
   const made = copy(w, ["add", "--changes"]);
   assert.equal(readFileSync(join(made, "cart.py"), "utf8"), w.read(join(w.repo, "cart.py")));
 });
+
+test("a copy with the changes holds no other checkout or repo that sits in the one it's made from", () => {
+  const w = world();
+  const theirs = join(w.repo, ".claude/worktrees/theirs");
+  w.git(["worktree", "add", "-q", "-b", "feat/theirs", theirs]);
+  w.git(["clone", "-q", join(w.top, "origin.git"), join(w.repo, "vendor/shop")]);
+  w.write("vendor/new.py", "new = 1\n");
+  const made = copy(w, ["add", "--changes"]);
+  assert.ok(existsSync(join(made, "vendor/new.py")));
+  // Its .git would lead back to theirs, so a switch in the copy would move the branch they're on.
+  assert.ok(!existsSync(join(made, ".claude")) && !existsSync(join(made, "vendor/shop")));
+});
+
+test("a copy with the changes is made with a submodule moved on, however the user's diffs show one", () => {
+  const w = world();
+  const add = ["-c", "protocol.file.allow=always", "submodule", "--quiet", "add", join(w.top, "origin.git"), "lib"];
+  w.git(add);
+  w.commit("feat: Take in a library");
+  const lib = join(w.repo, "lib");
+  w.write("shop.py", "total = 5\n", lib);
+  w.commit("fix: Change the library", lib);
+  w.write("shop.py", "total = 6\n");
+  const made = copy(w, ["add", "--changes"]);
+  assert.equal(readFileSync(join(made, "shop.py"), "utf8"), "total = 6\n");
+});

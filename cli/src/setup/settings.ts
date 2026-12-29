@@ -1,10 +1,9 @@
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { claude } from "../ai/claude.ts";
 import { setUpIn } from "../ai/pick.ts";
 import type { Cli, Settings } from "../ai/types.ts";
-import { attemptAt, type Caller, folderAt, placeOf, quote, Refused, run } from "../shell.ts";
+import { attemptAt, type Caller, folderAt, placeOf, quote, Refused, run, tempFolder } from "../shell.ts";
 
 // The user's settings of the AI tool this runs in, as they'd become. Nothing here writes them: the tool guards that file,
 // so the change is shown, and the one write is a plain copy it can see. What a rule looks like is in the tool's own file
@@ -120,7 +119,7 @@ export function settingsSaid(caller: Caller, { vault, statusLine, merges }: Want
   if (!merges && withMerges.length > allowed.length) notes.push("merges and releases aren't allowed yet");
   if (JSON.stringify(settings) === before) return [...notes, `nothing to change in ${file}`].join("\n");
 
-  const next = join(mkdtempSync(join(tmpdir(), "wbc.")), "settings.json");
+  const next = join(tempFolder("wbc."), "settings.json");
   writeFileSync(next, written(settings, text));
   const { out } = run("diff", ["-u", "-L", file, "-L", "as it would be", text ? file : "/dev/null", next], cwd);
   return [...notes, `once they've agreed: cp ${quote(next)} ${quote(file)}`, "", out.trimEnd()].join("\n");

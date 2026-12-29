@@ -1,9 +1,9 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { runningIn } from "../ai/pick.ts";
-import { headOf } from "../branches/branch.ts";
+import { changes, checkoutTop, git, headOf, uncommitted } from "../git.ts";
 import { mainCheckout, originOf } from "../repo/repo.ts";
-import { Asks, type Caller, changes, checkoutTop, git, same, uncommitted } from "../shell.ts";
+import { Asks, type Caller, same } from "../shell.ts";
 import { canStart, proveNeeds, rootOf, stackedOn, under, waiting } from "./needs.ts";
 import { choices, findPlan } from "./place.ts";
 import { baseOf, below, isOld, type Plan, type Pr, readPlan, specsOf, workOf } from "./plan.ts";

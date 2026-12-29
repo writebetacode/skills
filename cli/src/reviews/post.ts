@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
+import { ask, hasCommit } from "../git.ts";
 import { linked } from "../hosts/pick.ts";
 import type { Comment, Pull, Thread, Verdict } from "../hosts/types.ts";
 import { type Found, fetchPull, pullHere } from "../pulls/pull.ts";
 import { alreadySaid, resolveOwn, threadAt } from "../pulls/thread.ts";
-import { ask, attempt, git, Refused, writeWhole } from "../shell.ts";
-import { localDay } from "../vault/check.ts";
+import { attempt, Refused, writeWhole } from "../shell.ts";
 import { readNote } from "../vault/files.ts";
+import { localDay } from "../when.ts";
 import { hunksOf, placeOf } from "./diff.ts";
 import { type Entry, entriesIn, MARK, plain, titleLink } from "./entries.ts";
 import { removeCode, reviewAt } from "./file.ts";
@@ -25,7 +26,7 @@ function read(cwd: string, given: string): Review {
   const { code, pull } = found;
   const { base } = fetchPull(cwd, found);
   const at = readNote(file).properties.reviewed_at?.[0] ?? "";
-  const isKnown = at !== "" && git(["cat-file", "-e", `${at}^{commit}`], cwd).code === 0;
+  const isKnown = at !== "" && hasCommit(at, cwd);
   const seen = isKnown ? ask(["rev-parse", `${at}^{commit}`], cwd) : "";
   const hunks = hunksOf(cwd, base, pull.head);
   const comments = new Map<Entry, Comment>();

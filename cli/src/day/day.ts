@@ -5,9 +5,9 @@ import { repoOf, ticketAt, trackerFor } from "../hosts/pick.ts";
 import { loggedIn } from "../hosts/tool.ts";
 import type { Assigned, Feed, Listed, Note, Owed, Own, Repo, Review, TrackerReads, Update } from "../hosts/types.ts";
 import { originOf } from "../repo/repo.ts";
-import { attempt, triedTo } from "../shell.ts";
-import { localDay } from "../vault/check.ts";
+import { attempt, inOrder, triedTo } from "../shell.ts";
 import { globalSection } from "../vault/root.ts";
+import { dayOf, localDay } from "../when.ts";
 import { sinceSaid, waitsOn } from "./owed.ts";
 import { activeRepos } from "./repos.ts";
 import { leftOutSaid } from "./session-log.ts";
@@ -70,10 +70,7 @@ function asking() {
 /** One thing's address however its host writes it: GitLab gives an issue two, and adds a comment's place to either. */
 const sameUrl = (url: string) => url.replace(/#.*$/, "").replace("/-/work_items/", "/-/issues/").toLowerCase();
 /** The user's own day a moment falls on, since hosts give theirs in UTC. */
-const day = (at: string) => {
-  const moment = new Date(at);
-  return Number.isNaN(moment.getTime()) ? at.slice(0, 10) : localDay(0, moment);
-};
+const day = (at: string) => dayOf(at) ?? at.slice(0, 10);
 const link = (title: string, url: string) => `[${title.replaceAll(/([[\]])/g, "\\$1")}](${url})`;
 /** How a ticket is named beside its title: Jira's key says which it is by itself. */
 const called = ({ key, title }: { key: string; title: string }) => `${key} ${title}`;
@@ -180,7 +177,7 @@ export function inbox(cwd: string): string {
     const urls = new Set(list.map(({ url }) => sameUrl(url)));
     return ({ url }: { url: string }) => urls.has(sameUrl(url));
   };
-  const asked = reviews.filter((review) => !isIn(updates)(review)).sort((a, b) => (a.opened < b.opened ? -1 : 1));
+  const asked = reviews.filter((review) => !isIn(updates)(review)).sort((a, b) => inOrder(a.opened, b.opened));
   const couldReview = !failed.some(({ what }) => what === "reviews");
   const replies = owed
     .filter((each) => !isIn(reviews)(each) && !isIn(pulls)(each) && !(couldReview && each.why === "review requested"))

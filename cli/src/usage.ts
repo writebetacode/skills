@@ -1,5 +1,6 @@
+// biome-ignore-all lint/nursery/noUnsafeTypeAssertion: what a command takes is typed from its own table, which only this file sees whole.
 import { type ParseArgsConfig, parseArgs } from "node:util";
-import type { Caller } from "./shell.ts";
+import { type Caller, wordsOf } from "./shell.ts";
 
 export class UsageError extends Error {}
 
@@ -86,6 +87,6 @@ function parsed<T extends Options>(args: string[], options: T) {
   try {
     return parseArgs({ args, options, allowPositionals: true, strict: true });
   } catch (error) {
-    throw new UsageError(error instanceof Error ? error.message : String(error));
+    throw new UsageError(wordsOf(error));
   }
 }

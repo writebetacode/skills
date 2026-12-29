@@ -14,7 +14,9 @@ export function stringsIn(text: string, isToml: boolean): Held[] {
   let section: string[] = [];
   let heading: string[] | undefined;
   /** What each part is inside of, the file itself first: the key it's at, and whether that key's value comes next. */
-  const inside = [{ isList: false, keys: [] as string[], isValue: !isToml }];
+  const inside: { isList: boolean; keys: string[]; isValue: boolean }[] = [
+    { isList: false, keys: [], isValue: !isToml },
+  ];
   for (const { 0: part, index } of text.matchAll(isToml ? TOML_PARTS : JSON_PARTS)) {
     const here = inside.at(-1);
     if (!here || PASSED.test(part)) continue;

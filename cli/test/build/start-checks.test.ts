@@ -164,3 +164,12 @@ test("a plan whose base is nowhere is told so by the base's name", () => {
     assert.match(stderr, /^no branch nowhere here( or on origin)?\n$/);
   }
 });
+
+test("a check that only reformats a file is refused too, though the user's own diff tool shows no change there", () => {
+  const w = world();
+  w.git(["config", "--global", "diff.external", "true"]);
+  w.plan({ name: "cart-extras", prs: [cart()] });
+  const { status, stderr } = w.wbc(["start", "cart-extras", "--check", "echo 'total=1' > shop.py"]);
+  assert.equal(status, 1);
+  assert.match(stderr, /changed shop\.py/);
+});

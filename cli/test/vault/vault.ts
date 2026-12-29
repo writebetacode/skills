@@ -1,6 +1,6 @@
 import { existsSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { localDay } from "../../src/vault/check.ts";
+import { localDay } from "../../src/when.ts";
 import { type Running, world } from "../world.ts";
 
 export const today = localDay();

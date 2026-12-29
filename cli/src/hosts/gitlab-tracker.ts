@@ -1,4 +1,4 @@
-import { having, Refused } from "../shell.ts";
+import { having, inOrder, keysOf, Refused } from "../shell.ts";
 import { withLine } from "./body.ts";
 import { gitlabCalls, NOT_THERE, queryOf } from "./gitlab.ts";
 import { commas, upTo } from "./tool.ts";
@@ -40,7 +40,6 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
   const readIssue = (json: IssueJson, links: LinkJson[] = []): Ticket => {
     const assignees = (json.assignees ?? []).map(({ username }) => username);
     const isOpen = json.state === "opened";
-    const kins = Object.entries(TYPES) as [Kin, string][];
     return {
       key: `#${json.iid}`,
       url: json.web_url,
@@ -56,7 +55,7 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
           ? [{ kin: "parent" as const, key: `&${json.epic.iid}`, url: new URL(json.epic.url, `https://${site}`).href }]
           : []),
         ...links.map((link) => {
-          const [kin = "related"] = kins.find(([, type]) => type === link.link_type) ?? [];
+          const kin = keysOf(TYPES).find((each) => TYPES[each] === link.link_type) ?? "related";
           return linkTo(kin, link.iid, link.web_url, `${link.issue_link_id}`);
         }),
       ],
@@ -96,7 +95,7 @@ export function gitlabTracker(repo: Repo, cwd: string): Tracker {
           at: created_at,
           thread,
         }))
-        .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)),
+        .sort((a, b) => inOrder(a.at, b.at)),
     find: ({ text, state, mine, assignee, label, parent, type, status }, most) => {
       if (type) throw new Refused("GitLab's tickets have their type in the title: search for `fix:`, say");
       if (status) throw new Refused("only Jira's tickets have statuses of their own: --state open, closed or all");

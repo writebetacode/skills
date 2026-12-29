@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
-import { askEach, git, Refused, topOf, writeWhole } from "../shell.ts";
+import { askEach, git, topOf } from "../git.ts";
+import { Refused, writeWhole } from "../shell.ts";
 import { lastTag, versionIn } from "./release.ts";
 import { type Held, stringsIn, withStrings } from "./strings.ts";
 

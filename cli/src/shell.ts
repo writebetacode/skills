@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -8,10 +9,11 @@ import {
   realpathSync,
   renameSync,
   rmdirSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 
@@ -54,65 +56,6 @@ function spawn(what: string, args: string[], cwd: string, input?: string, env?: 
   return { code: status ?? 1, out: stdout, err: signal ? `${stderr}\nstopped by ${signal}` : stderr };
 }
 
-/**
- * Settings of the user's own that would change what git prints or takes for clean, or have a rebase move other branches.
- * The tests' git has each the other way.
- */
-const PLAIN = [
-  ...["color.ui=false", "color.diff=false", "color.grep=false", "column.ui=never", "core.quotePath=false"],
-  ...["diff.context=3", "diff.mnemonicPrefix=false", "diff.noprefix=false", "grep.column=false"],
-  // With no encoding set to show messages in, git takes the one set to write them in.
-  ...["i18n.logOutputEncoding=UTF-8", "log.decorate=false", "log.showSignature=false"],
-  ...["rebase.updateRefs=false", "status.showUntrackedFiles=normal"],
-];
-/** git, in English, and never taking the lock a mere look would take to refresh its index. */
-export const git = (args: string[], cwd: string, env?: Record<string, string>): Ran =>
-  run("git", ["--no-optional-locks", ...PLAIN.flatMap((each) => ["-c", each]), ...args], cwd, undefined, {
-    LANGUAGE: "en",
-    ...env,
-  });
-
-/** git's answer, its last line break off; throws what git said when it fails. */
-export function ask(args: string[], cwd: string): string {
-  const { code, out, err } = git(args, cwd);
-  if (code) throw new Refused(`git ${args[0]}: ${err.trim()}`);
-  return out.replace(/\n$/, "");
-}
-
-/** The same as a list: a line each, or between NULs when it's asked for them. */
-export const askEach = (args: string[], cwd: string): string[] =>
-  ask(args, cwd)
-    .split(args.includes("-z") ? "\0" : "\n")
-    .filter(Boolean);
-
-const TOP = ["rev-parse", "--show-toplevel"];
-/** The top of the checkout a folder is in, or nothing outside one. */
-export const checkoutTop = (cwd: string): string | undefined => {
-  const { code, out } = git(TOP, cwd);
-  return code ? undefined : out.trimEnd();
-};
-/** The same, refused outside one, in git's words. */
-export const topOf = (cwd: string): string => ask(TOP, cwd);
-
-/** The options that have git write a diff one way, whatever the user's own settings say. */
-export const PLAIN_DIFF = ["--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/"];
-
-const ESCAPES: Record<string, string> = { a: "\x07", b: "\b", t: "\t", n: "\n", v: "\v", f: "\f", r: "\r" };
-/**
- * The name a line of such a diff's header gives a file, its a/ or b/ left off; none on a side that has no such file. git
- * ends one holding a space with a tab, and puts one holding a quote, a backslash or a tab in quotes, escaped, even with -z.
- */
-export function nameOn(line: string): string {
-  const [, side, said = ""] = /^(?:(---|\+\+\+)|rename from|rename to) (.*?)\t?$/s.exec(line) ?? [];
-  const [, quoted] = /^"(.*)"$/s.exec(said) ?? [];
-  const name =
-    quoted?.replaceAll(/\\(\d{3}|.)/g, (_, each: string) =>
-      each.length > 1 ? String.fromCharCode(Number.parseInt(each, 8)) : (ESCAPES[each] ?? each),
-    ) ?? said;
-  if (name === "/dev/null") return "";
-  return side ? name.slice(2) : name;
-}
-
 /** A word a shell reads back as it is. */
 export const quote = (word: string): string =>
   /^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`;
@@ -120,13 +63,22 @@ export const quote = (word: string): string =>
 type Some<T> = { [K in keyof T]?: Exclude<T[K], undefined> };
 /** The fields that hold something, for what tells one left out from one that's empty. */
 export const having = <T extends object>(fields: T): Some<T> =>
+  // biome-ignore lint/nursery/noUnsafeTypeAssertion: its own fields, fewer of them.
   Object.fromEntries(Object.entries(fields).filter(([, value]) => (value ?? "") !== "")) as Some<T>;
 
+/** An object's own keys by name, which `Object.keys` gives as any text. */
+// biome-ignore lint/nursery/noUnsafeTypeAssertion: right for an object this code wrote out, the only kind it's for.
+export const keysOf = <T extends object>(of: T): (keyof T)[] => Object.keys(of) as (keyof T)[];
+
 /** What was asked for that isn't so already. */
-export const changed = <T extends object>(asked: T, now: { [K in keyof T]?: unknown }): Some<T> =>
-  Object.fromEntries(
-    Object.entries(asked).filter(([key, value]) => value !== undefined && value !== now[key as keyof T]),
-  ) as Some<T>;
+export function changed<T extends object>(asked: T, now: { [K in keyof T]?: unknown }): Some<T> {
+  const others = keysOf(asked).filter((key) => asked[key] !== undefined && asked[key] !== now[key]);
+  // biome-ignore lint/nursery/noUnsafeTypeAssertion: its own fields, fewer of them.
+  return Object.fromEntries(others.map((key) => [key, asked[key]])) as Some<T>;
+}
+
+/** Which of two texts comes first, for a sort; equal ones stay as they are. */
+export const inOrder = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 export const isFolder = (path: string): boolean => statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
 
@@ -171,14 +123,44 @@ export function attempt<T>(what: () => T): { got: T; refused?: undefined } | { g
 /** Does it, or gives why it was refused. */
 export const triedTo = (what: () => void): Refused | undefined => attempt(what).refused;
 
-/** Writes a file through one beside it, so another session never reads half of it; a link stays one, to what's written. */
+/** What an error says, whatever was thrown. */
+export const wordsOf = (error: unknown): string => (error instanceof Error ? error.message : `${error}`);
+/** The code Node gives an error of the system's, `EEXIST` say. */
+export const codeOf = (error: unknown): string | undefined =>
+  error instanceof Error && "code" in error && typeof error.code === "string" ? error.code : undefined;
+
+/** Writes a text in a folder beside a file, has it put in place from there, and leaves nothing behind. */
+export function besideIt<T>(file: string, text: string, place: (whole: string) => T): T {
+  const beside = mkdtempSync(join(dirname(file), ".wbc-"));
+  try {
+    const whole = join(beside, basename(file));
+    writeFileSync(whole, text);
+    return place(whole);
+  } finally {
+    rmSync(beside, { recursive: true });
+  }
+}
+
+/** Writes a file through one beside it, so no reader sees half of it: its mode kept, and a link still one to it. */
 export function writeWhole(path: string, text: string): void {
   const file = existsSync(path) ? realpathSync(path) : path;
-  const beside = mkdtempSync(join(dirname(file), ".wbc-"));
-  const whole = join(beside, basename(file));
-  writeFileSync(whole, text);
-  renameSync(whole, file);
-  rmdirSync(beside);
+  const mode = statSync(file, { throwIfNoEntry: false })?.mode;
+  besideIt(file, text, (whole) => {
+    if (mode !== undefined) chmodSync(whole, mode);
+    renameSync(whole, file);
+  });
+}
+
+/** A folder of its own under the temp one, for what's kept in it past this command. */
+export const tempFolder = (name: string): string => mkdtempSync(join(tmpdir(), name));
+/** One that's gone again once the work in it is done, or has failed. */
+export function inTemp<T>(work: (folder: string) => T): T {
+  const folder = tempFolder("wbc.");
+  try {
+    return work(folder);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 }
 
 const STOPS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
@@ -195,8 +177,7 @@ export function locked<T>(file: string, work: () => T): T {
       mkdirSync(lock);
       break;
     } catch (error) {
-      if (!(error instanceof Error && "code" in error && error.code === "EEXIST"))
-        throw new Refused(`can't write in ${dirname(file)}: ${error}`);
+      if (codeOf(error) !== "EEXIST") throw new Refused(`can't write in ${dirname(file)}: ${error}`);
       if (tries >= 100) throw new Refused(`${file} is locked by another call: if none is running, remove ${lock}`);
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
     }
@@ -221,7 +202,7 @@ export function attemptAt(path: string, change: () => void): void {
     change();
   } catch (error) {
     // Node's words end with the path again.
-    const [why] = `${error instanceof Error ? error.message : error}`.split(", ");
+    const [why] = wordsOf(error).split(", ");
     throw new Refused(`couldn't write ${path}: ${why}`);
   }
 }
@@ -238,30 +219,4 @@ export const placeOf = (path: string): string =>
   existsSync(path) ? realpathSync(path) : join(placeOf(dirname(path)), basename(path));
 
 /** A file's place, links to its folder followed, like macOS's /tmp, and one it is itself kept. */
-export const filePlace = (path: string): string =>
-  existsSync(dirname(path)) ? join(realpathSync(dirname(path)), basename(path)) : path;
-
-/** `gone`: the index has it as deleted already. */
-export type Change = { path: string; staged: boolean; gone: boolean };
-
-/** The files with uncommitted changes, new ones included, by their path from the checkout's top. */
-export function changes(top: string): Change[] {
-  const fields = ask(["status", "--porcelain=v1", "-z", "--untracked-files=all"], top).split("\0");
-  const found: Change[] = [];
-  for (let i = 0; i < fields.length; i++) {
-    const field = fields[i] ?? "";
-    if (!field) continue;
-    const state = field.slice(0, 2);
-    const staged = state[0] !== " " && state[0] !== "?";
-    found.push({ path: field.slice(3), staged, gone: state === "D " });
-    // A rename or copy has its old path in the next field; only a rename changes that file.
-    if (/[RC]/.test(state)) {
-      const old = fields[++i];
-      if (old && state.includes("R")) found.push({ path: old, staged, gone: staged });
-    }
-  }
-  return found;
-}
-
-/** Their paths alone. */
-export const uncommitted = (top: string): string[] => changes(top).map(({ path }) => path);
+export const filePlace = (path: string): string => join(placeOf(dirname(path)), basename(path));

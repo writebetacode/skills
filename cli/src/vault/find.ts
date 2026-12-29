@@ -1,4 +1,5 @@
 import { basename, join } from "node:path";
+import { inOrder } from "../shell.ts";
 import { readNote, vaultFiles } from "./files.ts";
 
 export type Wanted = {
@@ -56,9 +57,9 @@ export function findNotes(vault: string, { names, type, status, day }: Wanted): 
     };
     return { note, by, hub: HUBS.includes(value("type")), when: value("updated") || value("created") };
   });
-  const order = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   ranked.sort(
-    (a, b) => Number(b.hub) - Number(a.hub) || a.by - b.by || order(b.when, a.when) || order(a.note.path, b.note.path),
+    (a, b) =>
+      Number(b.hub) - Number(a.hub) || a.by - b.by || inOrder(b.when, a.when) || inOrder(a.note.path, b.note.path),
   );
   let byText = 0;
   return ranked.flatMap(({ by, note }) => (by === 3 && ++byText > MOST_BY_TEXT ? [] : note));

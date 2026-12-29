@@ -1,5 +1,5 @@
 import type { CodeHost, Pull, Thread } from "../hosts/types.ts";
-import { Refused, wordsIn } from "../shell.ts";
+import { inOrder, Refused, wordsIn } from "../shell.ts";
 import { type Found, inset, pullOf, whoIs } from "./pull.ts";
 
 /** Text as it reads, so a host's own line endings or trailing spaces don't make the same words new ones. */
@@ -78,7 +78,7 @@ export function commentOnPull(cwd: string, given: string | undefined, file: stri
   const body = wordsIn(cwd, file);
   const { code, pull } = pullOf(cwd, given);
   const general = code.threads(pull).flatMap(({ general, notes }) => (general ? notes : []));
-  const last = general.toSorted((a, b) => (a.at < b.at ? -1 : 1)).at(-1);
+  const last = general.toSorted((a, b) => inOrder(a.at, b.at)).at(-1);
   if (last?.mine && isSameText(last.body, body)) throw new Refused(`you said that there last already: ${last.url}`);
   return code.comment(pull, body);
 }

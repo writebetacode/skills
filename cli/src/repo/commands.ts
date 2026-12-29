@@ -1,12 +1,13 @@
+import { branchHere } from "../git.ts";
 import { logins, pageOf, repoOf } from "../hosts/pick.ts";
-import { git, Refused } from "../shell.ts";
+import { Refused } from "../shell.ts";
 import { type Command, command, flag, text } from "../usage.ts";
+import { hostName } from "./address.ts";
 import {
   at,
   branchTicket,
   checkoutFor,
   defaultBranch,
-  hostName,
   hostOf,
   mainOf,
   originOf,
@@ -90,7 +91,7 @@ export const REPO: Record<string, Command> = {
   "repo ticket": command({
     usage: "repo ticket [<branch>]",
     most: 1,
-    run: ({ cwd }, { words: [branch = git(["branch", "--show-current"], cwd).out.trim()] }) => {
+    run: ({ cwd }, { words: [branch = branchHere(cwd)] }) => {
       if (!branch) throw new Refused("no branch given, and none checked out");
       return branchTicket(branch) ?? "none";
     },

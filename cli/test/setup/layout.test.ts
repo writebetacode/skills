@@ -120,3 +120,12 @@ test("a folder that can't be made is refused, by name", () => {
   const { layout } = laid({ daily: "a file, not a folder" });
   assert.match(layout("--write")[0] ?? "", /^1: couldn't write \S.*my vault\/daily\/: /);
 });
+
+test("a guide with Windows line endings gets a row that ends like the rest", () => {
+  const row = guide.split("\n").find((line) => line.startsWith("| `history`")) ?? "";
+  const windows = (text: string) => text.replaceAll("\n", "\r\n");
+  const { "templates/history.md": _, ...files } = whole();
+  const { layout, text } = laid({ ...files, "Vault guide.md": windows(guide.replace(`${row}\n`, "")) });
+  layout("--write");
+  assert.equal(text("Vault guide.md"), windows(guide));
+});
