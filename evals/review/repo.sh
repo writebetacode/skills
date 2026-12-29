@@ -46,8 +46,8 @@ from pages import page, page_count
 
 def search(products, query, number=1):
     """Products whose name holds `query`, case aside, one page at a time, with how many pages there are."""
-    query = query.lower()
-    found = [p for p in products if query in p["name"].lower()]
+    query = query.casefold()
+    found = [p for p in products if query in p["name"].casefold()]
     return page(found, number), page_count(len(found))
 PY
 cat > test_search.py <<'PY'
