@@ -108,6 +108,7 @@ export const AWKWARD: Record<string, [theirs: string, plain: string]> = {
   "status.short": ["true", "false"],
   "status.showUntrackedFiles": ["no", "normal"],
   "tag.sort": ["-version:refname", "refname"],
+  "trailer.separators": ["=", ":"],
 };
 const PLAINLY = Object.entries(AWKWARD).flatMap(([name, [, plain]]) => ["-c", `${name}=${plain}`]);
 
