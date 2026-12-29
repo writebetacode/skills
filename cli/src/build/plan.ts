@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { folderAt, Refused, same } from "../shell.ts";
+import { folderAt, Refused, readText, same } from "../shell.ts";
 import { findNotes } from "../vault/find.ts";
 import { vaultIfSet } from "../vault/root.ts";
 import { NO_CHECKS, nameOf } from "./request.ts";
@@ -52,7 +52,7 @@ export const isWritten = (folder: string) => existsSync(join(folder, "status.md"
 export function readPlan(folder: string): Plan {
   const file = join(folder, "status.md");
   if (!isWritten(folder)) throw new Refused(`no status.md in ${folder}: it's still being written, or isn't a plan`);
-  const lines = readFileSync(file, "utf8").split("\n");
+  const lines = readText(file).split("\n");
   const branch = lines.find((line) => line.startsWith("request: "))?.slice("request: ".length);
   const request = branch !== undefined;
   const prs = lines.flatMap((line): Pr[] => {
@@ -102,7 +102,7 @@ export const named = (main: string): string => basename(main).replaceAll(/\s/g, 
 
 function readWork(file: string): Work | undefined {
   if (!existsSync(file)) return undefined;
-  const [head = "", ...sections] = readFileSync(file, "utf8").split(/^(?=## \d+\. )/m);
+  const [head = "", ...sections] = readText(file).split(/^(?=## \d+\. )/m);
   const field = (name: string) => new RegExp(`^${name}: (.+)$`, "m").exec(head)?.[1]?.trim() ?? "";
   const all = (name: string) => [...head.matchAll(new RegExp(`^${name}: (.+)$`, "gm"))].map((match) => match[1] ?? "");
   const checks = all("check");

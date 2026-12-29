@@ -4,7 +4,6 @@ import {
   lstatSync,
   mkdirSync,
   readdirSync,
-  readFileSync,
   realpathSync,
   renameSync,
   rmdirSync,
@@ -12,7 +11,7 @@ import {
   statSync,
 } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { besideIt, codeOf, filePlace, isFolder, locked, PLUGIN, Refused, writeWhole } from "../shell.ts";
+import { besideIt, codeOf, filePlace, isFolder, locked, PLUGIN, Refused, readText, writeWhole } from "../shell.ts";
 import { localDay } from "../when.ts";
 import { blocksOf, holdsList, withBlocks, withFiles, withLine, withListed, withProperty } from "./edit.ts";
 import { kindOf, notesIn, readNote, undated, vaultFiles } from "./files.ts";
@@ -184,7 +183,7 @@ export function newNote(cwd: string, kind: string, given: string, folder?: strin
   if (byObsidian) obsidian(vault, ["create", `path=${relative(vault, path)}`, `template=${kind}`]);
   const size = byObsidian ? statSync(path, { throwIfNoEntry: false })?.size : undefined;
   if (size) return path;
-  const text = filled(readFileSync(template, "utf8"), name);
+  const text = filled(readText(template), name);
   // Obsidian can make one with nothing in it.
   if (size === 0) writeWhole(path, text);
   else if (!writeNew(path, text)) return theirs();
@@ -299,7 +298,7 @@ export function renameNote(cwd: string, given: string, to: string): string {
     const file = relative(vault, each);
     const at = join(vault, moved(file) ?? file);
     const anew = (text: string) => relinked(text, file, lead, moved);
-    const text = readFileSync(at, "utf8");
+    const text = readText(at);
     if (anew(text) !== text) changeText(at, anew);
   }
   return path;
@@ -416,16 +415,15 @@ function removeEmpty(folder: string, keep: string[]): void {
   removeEmpty(dirname(folder), keep);
 }
 
-export const linesOf = (note: string): string[] => linesIn(readFileSync(note, "utf8")).lines;
+export const linesOf = (note: string): string[] => linesIn(readText(note)).lines;
 /** A note's lines as its text, each ended as they are in it now. */
-export const asText = (note: string, lines: string[]): string =>
-  textOf({ lines, brk: linesIn(readFileSync(note, "utf8")).brk });
+export const asText = (note: string, lines: string[]): string => textOf({ lines, brk: linesIn(readText(note)).brk });
 
 export const change = (note: string, edit: (lines: string[]) => string[]): string =>
   locked(note, () => rewrite(note, edit));
 const changeText = (note: string, edit: (text: string) => string): string =>
   locked(note, () => {
-    writeWhole(note, edit(readFileSync(note, "utf8")));
+    writeWhole(note, edit(readText(note)));
     return note;
   });
 

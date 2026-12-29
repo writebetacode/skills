@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
+import { statSync } from "node:fs";
 import { join } from "node:path";
-import { same } from "../shell.ts";
+import { readText, same } from "../shell.ts";
 
 /**
  * Runs Obsidian's command-line tool from a vault's folder and returns what it said, or nothing when it failed. A
@@ -36,7 +36,7 @@ export const knowsFolder = (vault: string, folder: string): boolean =>
 
 const settings = (vault: string, file: string): string => {
   const path = join(vault, ".obsidian", file);
-  return statSync(path, { throwIfNoEntry: false }) ? readFileSync(path, "utf8") : "";
+  return statSync(path, { throwIfNoEntry: false }) ? readText(path) : "";
 };
 
 /** Whether Obsidian fixes links on its own when a note moves: else it stops to ask in its window. */

@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { ask, hasCommit } from "../git.ts";
 import { linked } from "../hosts/pick.ts";
 import type { Comment, Pull, Thread, Verdict } from "../hosts/types.ts";
 import { type Found, fetchPull, pullHere } from "../pulls/pull.ts";
 import { alreadySaid, resolveOwn, threadAt } from "../pulls/thread.ts";
-import { attempt, Refused, writeWhole } from "../shell.ts";
+import { attempt, codeOf, Refused, readText, whyOf, writeWhole } from "../shell.ts";
 import { readNote } from "../vault/files.ts";
 import { localDay } from "../when.ts";
 import { hunksOf, placeOf } from "./diff.ts";
@@ -17,7 +16,7 @@ type Review = { file: string; found: Found; entries: Entry[]; comments: Map<Entr
 /** A review's file with its pull request, and each entry as it would post. */
 function read(cwd: string, given: string): Review {
   const file = reviewAt(cwd, given);
-  const lines = readFileSync(file, "utf8").split("\n");
+  const lines = readText(file).split("\n");
   const url = titleLink(lines);
   if (!url || linked(url)?.kind !== "pull")
     throw new Refused(`${basename(file)}: its first heading links no pull request: # [PR #7](<url>): <title>`);
@@ -83,18 +82,22 @@ export function postReview(cwd: string, given: string, verdict: Verdict): string
   const { file, found, entries, comments, moved } = read(cwd, given);
   const { code, pull } = found;
   if (moved !== undefined) throw new Refused(isOld(pull, moved));
-  const resolves = plain(readFileSync(file, "utf8").split("\n")).flatMap((line) => RESOLVE.exec(line)?.[1] ?? []);
+  const resolves = plain(readText(file).split("\n")).flatMap((line) => RESOLVE.exec(line)?.[1] ?? []);
   if (!entries.length && !resolves.length && verdict === "comment")
     return `nothing to post on ${pull.url}${tidied(cwd, file)}`;
 
   let threads = code.threads(pull);
   const done = new Map<Entry, string>();
+  /** Those on the pull request whose mark in the file isn't in yet. */
+  const unmarked = new Set<Entry>();
   const isLeft = (entry: Entry) => !done.has(entry);
   const sent = (entry: Entry, url?: string) => {
-    markSent(file, entry, url);
     done.set(entry, `- ${entry.number}${url ? `: ${url}` : ""}`);
+    unmarked.add(entry);
+    markSent(file, entry, url);
+    unmarked.delete(entry);
   };
-  const outcome = () => entries.flatMap((entry) => done.get(entry) ?? []);
+  const outcome = (of = entries) => of.flatMap((entry) => done.get(entry) ?? []);
   for (const entry of entries) {
     const there = alreadySaid(threads, comments.get(entry)?.body ?? entry.body);
     if (there) sent(entry, there.url);
@@ -128,8 +131,19 @@ export function postReview(cwd: string, given: string, verdict: Verdict): string
       });
     isGiven = true;
   } catch (error) {
-    if (!(error instanceof Refused)) throw error;
-    const went = done.size ? `sent, and marked in the file:\n${outcome().join("\n")}` : "nothing was sent";
+    // The system's own, a file it can't read or write: what went out has to be said all the same.
+    if (!(error instanceof Refused) && codeOf(error) === undefined) throw error;
+    const why = error instanceof Refused ? error.message : `couldn't mark it in the file: ${whyOf(error)}`;
+    const marked = outcome(entries.filter((entry) => !unmarked.has(entry)));
+    const went =
+      [
+        ...(marked.length ? [`sent, and marked in the file:\n${marked.join("\n")}`] : []),
+        ...(unmarked.size
+          ? [
+              `sent, and not marked yet:\n${outcome([...unmarked]).join("\n")}\nThe same command again marks those, and never sends them twice`,
+            ]
+          : []),
+      ].join("\n") || "nothing was sent";
     const numbers = entries.filter(isLeft).map(({ number }) => number);
     const left = [...numbers, ...(isGiven ? [] : [asks ? "the request for changes" : "the approval"])].join(", ");
     // With no comment left there's nothing to ask for changes with.
@@ -137,7 +151,7 @@ export function postReview(cwd: string, given: string, verdict: Verdict): string
       asks && !numbers.length
         ? `The comments are in, so look on ${pull.url} and ask for changes there`
         : "The same command again sends only those";
-    throw new Refused(`${error.message}\n\n${went}${left && `\nnot sent: ${left}. ${next}`}`);
+    throw new Refused(`${why}\n\n${went}${left && `\nnot sent: ${left}. ${next}`}`);
   }
 
   const verdicts = { comment: [], approve: ["approved"], "request changes": ["changes requested"] }[verdict];
@@ -161,7 +175,7 @@ function settle(file: string, { code, pull }: Found, threads: Thread[], url: str
 const RESOLVE = /^resolve: <?([^\s>]+)>?\s*$/;
 
 const change = (file: string, edit: (lines: string[]) => string[]) =>
-  writeWhole(file, edit(readFileSync(file, "utf8").split("\n")).join("\n"));
+  writeWhole(file, edit(readText(file).split("\n")).join("\n"));
 
 /** Marks an entry as posted under its heading, and drops a reply once it's sent. */
 function markSent(file: string, { number }: Entry, url?: string): void {

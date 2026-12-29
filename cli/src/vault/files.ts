@@ -1,5 +1,6 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
+import { readText } from "../shell.ts";
 import { type Properties, parseNote } from "./text.ts";
 
 /**
@@ -32,8 +33,7 @@ export const notesIn = (vault: string): string[] =>
 /** What one file of the vault is, or nothing outside it. */
 export const kindOf = (vault: string, path: string): VaultFile | undefined => vaultFiles(vault, [path])[0];
 
-export const readNote = (path: string): { properties: Properties; body: string[] } =>
-  parseNote(readFileSync(path, "utf8"));
+export const readNote = (path: string): { properties: Properties; body: string[] } => parseNote(readText(path));
 
 function everyFile(vault: string): string[] {
   const walk = (folder: string): string[] =>

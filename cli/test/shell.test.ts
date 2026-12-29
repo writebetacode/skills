@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { lstatSync, mkdirSync, readdirSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, lstatSync, mkdirSync, readdirSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { Refused, run, runCheck, writeWhole } from "../src/shell.ts";
+import { Refused, run, runCheck, textIn, writeWhole } from "../src/shell.ts";
 import { world } from "./world.ts";
 
 test("a check that can't even be started says so, and is never taken for one that failed", () => {
@@ -40,4 +40,12 @@ test("a file written whole keeps its mode and a link to it, and one that can't b
     readdirSync(w.repo).filter((name) => name.startsWith(".wbc-")),
     [],
   );
+});
+
+test("a file that's there but can't be read isn't said to be missing", () => {
+  const w = world();
+  w.write("body.md", "Words.\n");
+  chmodSync(join(w.repo, "body.md"), 0);
+  assert.throws(() => textIn(w.repo, "body.md"), new Refused("couldn't read body.md: EACCES: permission denied"));
+  assert.throws(() => textIn(w.repo, "gone.md"), new Refused("no such file: gone.md"));
 });

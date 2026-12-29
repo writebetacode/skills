@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { whileHeld } from "../held.ts";
 import { lastLine, snapshot, world } from "../world.ts";
 import { both, building, cart } from "./building.ts";
 
@@ -277,4 +278,45 @@ test("a file whose folder is gone is named by a path through a link like any oth
   const said = w.wbc(["done", "refactor: Drop the library", "--model", "Opus", "--no-test", "--", gone]);
   assert.equal(said.status, 0, said.stderr);
   assert.equal(w.git(["show", "--format=", "--name-only", "HEAD"]), "lib/a.py");
+});
+
+const isTasks = (path: string) => path.endsWith("tasks/01-cart-extras.md");
+
+test("a task is ticked though a synced folder holds the plan's file for a moment", () => {
+  const w = building();
+  const { status, stderr } = whileHeld(
+    (path) => path.endsWith("cart-extras/status.md"),
+    3,
+    () => w.done(both),
+  );
+  assert.equal(status, 0, stderr);
+  assert.match(w.tasks(), /- \[x\] An order of 50/);
+});
+
+test("a commit that can't be recorded says it's in, and the same command again records it, committing nothing twice", () => {
+  const w = building();
+  const before = w.head();
+  const first = whileHeld((path) => isTasks(path) && w.head() !== before, 1000, () => w.done(both));
+  assert.equal(first.status, 1);
+  assert.match(first.stderr, /^Committed [0-9a-f]+: feat: Ship big orders free, and not recorded in the plan yet: .*EPERM/);
+  assert.match(w.tasks(), /- \[ \] An order of 50/);
+  const commit = w.head();
+  const again = w.done(both);
+  assert.equal(again.status, 0, again.stderr);
+  assert.equal(w.head(), commit);
+  assert.match(w.tasks(), /- \[x\] An order of 50/);
+  assert.match(again.stdout, /task 2 of 2/);
+});
+
+test("only the last commit's own message and files, unchanged since, stand for a task that's committed already", () => {
+  const w = building();
+  const before = w.head();
+  whileHeld((path) => isTasks(path) && w.head() !== before, 1000, () => w.done(both));
+  const commit = w.head();
+  const other = w.done(both, "feat: Ship every order free");
+  assert.equal(other.status, 1);
+  assert.match(other.stderr, /no change there to commit/);
+  w.write("shop.py", "total = 3\n");
+  assert.equal(w.done(["shop.py"]).status, 0);
+  assert.equal(w.git(["rev-parse", "HEAD^"]), commit);
 });

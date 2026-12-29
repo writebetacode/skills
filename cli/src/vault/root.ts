@@ -1,8 +1,8 @@
-import { accessSync, constants, readFileSync, realpathSync, statSync } from "node:fs";
+import { accessSync, constants, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { claude } from "../ai/claude.ts";
 import { CLIS, runningIn } from "../ai/pick.ts";
-import { folderAt, onPath, Refused } from "../shell.ts";
+import { folderAt, onPath, Refused, readText } from "../shell.ts";
 import { inCode } from "./edit.ts";
 import { linesIn } from "./text.ts";
 
@@ -35,7 +35,7 @@ export function globalSection(heading: string): { conf: string; lines: string[] 
  * code block is an example, not a heading.
  */
 export function sectionIn(conf: string, heading: string): string[] | undefined {
-  const { lines } = linesIn(statSync(conf, { throwIfNoEntry: false }) ? readFileSync(conf, "utf8") : "");
+  const { lines } = linesIn(statSync(conf, { throwIfNoEntry: false }) ? readText(conf) : "");
   const code = inCode(lines, lines.length);
   let found: string[] | undefined;
   let inside = false;

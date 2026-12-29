@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { newBranch, reach, wayBack } from "../branches/branch.ts";
 import { isPlanFolder } from "../branches/made.ts";
@@ -16,7 +15,7 @@ import {
 } from "../git.ts";
 import { PLAIN_DIFF } from "../patch.ts";
 import { defaultBranch, mainCheckout } from "../repo/repo.ts";
-import { type Caller, quote, Refused, runCheck, same, writeWhole } from "../shell.ts";
+import { type Caller, quote, Refused, readText, runCheck, same, writeWhole } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { canStart, proveNeeds } from "./needs.ts";
 import { stepOf } from "./next.ts";
@@ -257,7 +256,7 @@ function proveRuns(top: string, checks: string[]): void {
 
 function keepChecks(plan: Plan, pr: Pr, checks: string[], setup: string[]): void {
   const file = join(plan.folder, "tasks", `${pr.id}.md`);
-  const [head = "", ...tasks] = readFileSync(file, "utf8").split(/^(?=## \d+\. )/m);
+  const [head = "", ...tasks] = readText(file).split(/^(?=## \d+\. )/m);
   const own = head.replaceAll(/^(?:check|setup): .*\n/gm, "");
   // An older plan has no `with:`.
   const last = /^with: /m.test(own) ? /^with: .*\n/m : /^base: .*\n/m;
