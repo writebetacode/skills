@@ -268,18 +268,20 @@ export function setVersion(cwd: string, given: string): string {
 
   const changed = [...new Set([...manifests.keys(), ...files.changed()])];
   const but = ["CHANGELOG.md", "*.lock", "*-lock.json", "*-lock.yaml", "*npm-shrinkwrap.json", "*.lockb"];
+  // `<path>`, its line's number and the line, between NULs; a binary file's is a sentence with none.
+  const grep = ["grep", "-n", "-z", "-F", "--no-recurse-submodules"];
   const hits = last
-    ? git(["grep", "-n", "-F", "-e", last, "--", ".", ...but.map((each) => `:!${each}`)], top)
+    ? git([...grep, "-e", last, "--", ".", ...but.map((each) => `:!${each}`)], top)
         .out.split("\n")
         .filter(Boolean)
     : [];
   // What a file that was set still says of it is another project's, unless the line names another package here.
   const isLeft = (hit: string) => {
-    const [, path = "", line = ""] = /^(.*?):\d+:(.*)$/.exec(hit) ?? [];
+    const [path = "", , line = ""] = hit.split("\0");
     const names = [...node, ...rust, ...python].flatMap(({ file, name }) => (name && file !== path ? plain(name) : []));
     const said = names.some((name) => new RegExp(`(?<![\\w-])${escaped(name)}(?![\\w-])`).test(plain(line)));
     return !changed.includes(path) || said;
   };
-  const others = hits.filter(isLeft).map((hit) => `check: ${hit}`);
+  const others = hits.filter(isLeft).map((hit) => `check: ${hit.replaceAll("\0", ":")}`);
   return [...(changed.length ? changed : ["no file here holds the project's version"]), ...others].join("\n");
 }
