@@ -1,4 +1,5 @@
 import { ask, type Change, git } from "../git.ts";
+import { PLAIN_DIFF } from "../patch.ts";
 
 /**
  * Commits the files named and nothing else. Files a hook rewrites are taken in and tried once more; refused again, they're
@@ -13,7 +14,7 @@ export function commit(files: Change[], text: string, top: string): string | und
   // The text is UTF-8, which git would mark as whatever encoding the user has set.
   const attempt = () => git(["-c", "i18n.commitEncoding=UTF-8", "commit", "-q", "-F", "-"], top, { input: text });
   const rewritten = () =>
-    git(["--literal-pathspecs", "diff", "--quiet", "--no-ext-diff", "--", ...paths], top).code === 1;
+    git(["--literal-pathspecs", "diff", ...PLAIN_DIFF, "--quiet", "--", ...paths], top).code === 1;
   stage();
   let tried = attempt();
   if (tried.code && paths.length && rewritten()) {

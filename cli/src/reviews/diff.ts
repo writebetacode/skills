@@ -1,6 +1,6 @@
 import { lstatSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ask, changes, git, hasCommit, headOf, newFiles, originsOf, readable, says, topOf } from "../git.ts";
+import { ask, git, hasCommit, headOf, newFiles, originsOf, readable, says, topOf } from "../git.ts";
 import type { Line, Place } from "../hosts/types.ts";
 import { filesIn, PLAIN_DIFF } from "../patch.ts";
 import { defaultBranch, originOf } from "../repo/repo.ts";
@@ -55,11 +55,11 @@ export function localDiff(cwd: string, base?: string): string {
       if (!ref) throw new Refused(`no base ${base} here, neither origin's nor a local one`);
       return parted(ref);
     }
-    if (changes(top).length) return ask(["rev-parse", "HEAD"], top);
+    // By what the patch would hold: git's status also counts what's no part of it, another checkout that sits here say.
+    if (fresh.length || said(["HEAD"])) return ask(["rev-parse", "HEAD"], top);
     const main = defaultBranch(top);
     return parted((originOf(top) ? originsOf : headOf)(main));
   };
-  const from = start();
   const said = (args: string[], env?: Record<string, string>) => {
     const { code, out, err } = git([...DIFF, ...args], top, { env });
     // --no-index exits 1 whenever two files differ, which a new one always does.
@@ -67,6 +67,7 @@ export function localDiff(cwd: string, base?: string): string {
     return out;
   };
   const fresh = newFiles(top);
+  const from = start();
   const isLink = (file: string) => lstatSync(join(top, file)).isSymbolicLink();
   /** New links, by an index and objects of their own: --no-index follows one to a folder, and shows nothing of it. */
   const linked = (links: string[]) =>

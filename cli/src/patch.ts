@@ -4,7 +4,8 @@
 export const PLAIN_DIFF = [
   ...["--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/", "--no-relative"],
   ...["--find-renames", "-l1000", "--diff-algorithm=default", "--indent-heuristic", "--inter-hunk-context=0"],
-  "--submodule=short",
+  // What's only lying about in a submodule is no change of this repo's.
+  ...["--submodule=short", "--ignore-submodules=untracked"],
 ];
 
 const ESCAPES: Record<string, string> = { a: "\x07", b: "\b", t: "\t", n: "\n", v: "\v", f: "\f", r: "\r" };

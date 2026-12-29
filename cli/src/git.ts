@@ -12,6 +12,8 @@ const PLAIN = [
   // A merge tried out, to see what a branch still brings, has to follow a renamed file, and so does the rebase after it.
   ...["diff.renames=true", "diff.renameLimit=1000", "merge.renames=true", "merge.renameLimit=7000"],
   "merge.directoryRenames=conflict",
+  // Left out, a submodule moved on is a change nobody sees, and its branch one with nothing of its own.
+  "diff.ignoreSubmodules=none",
   // With no encoding set to show messages in, git takes the one set to write them in.
   ...["i18n.logOutputEncoding=UTF-8", "log.decorate=false", "log.showSignature=false"],
   ...["rebase.updateRefs=false", "status.showUntrackedFiles=normal", "tag.sort=refname"],

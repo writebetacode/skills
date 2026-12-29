@@ -77,6 +77,7 @@ export const AWKWARD: Record<string, [theirs: string, plain: string]> = {
   "core.warnAmbiguousRefs": ["false", "true"],
   "diff.algorithm": ["histogram", "myers"],
   "diff.context": ["0", "3"],
+  "diff.ignoreSubmodules": ["all", "none"],
   "diff.interHunkContext": ["9", "0"],
   "diff.mnemonicPrefix": ["true", "false"],
   "diff.noprefix": ["true", "false"],

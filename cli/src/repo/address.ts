@@ -8,7 +8,7 @@ type Parts = { scheme: string; host: string; path: string };
 function partsOf(url: string): Parts {
   const [, scheme = "", site, rest = ""] = /^([a-z+]+):\/\/(?:[^/]*@)?([^/:]*)(?::\d+)?(.*)$/i.exec(url) ?? [];
   const [, host = site ?? "", after = rest] = (site === undefined && /^(?:[^/]*@)?([^/:]+):(.*)$/.exec(url)) || [];
-  const path = (host ? after.replace(/^\/+/, "") : rest || url).replace(/\/+$/, "").replace(/\.git$/, "");
+  const path = (host ? after.replace(/^\/+/, "") : rest || url).replace(/\/*(\.git)?\/*$/, "");
   return { scheme: scheme.toLowerCase(), host, path };
 }
 

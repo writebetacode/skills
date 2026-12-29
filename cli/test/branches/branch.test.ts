@@ -415,6 +415,19 @@ test("pruning from a worktree does what it does from the main checkout, so a ses
   assert.equal(w.git(["branch", "--show-current"], own), "feat/theirs");
 });
 
+test("pruning keeps a branch that only moves a submodule on, whatever the user's diffs leave out", () => {
+  const w = world();
+  w.git(["-c", "protocol.file.allow=always", "submodule", "--quiet", "add", join(w.top, "origin.git"), "lib"]);
+  w.commit("feat: Take in a library");
+  w.git(["push", "-q", "origin", "main"]);
+  w.git(["switch", "-q", "-c", "feat/lib"]);
+  w.git(["commit", "-q", "--allow-empty", "-m", "feat: Move on"], join(w.repo, "lib"));
+  w.commit("feat: Move the library on");
+  w.git(["switch", "-q", "main"]);
+  const { stdout, stderr } = w.wbc(["branch", "prune", "feat/lib"]);
+  assert.match(w.git(["branch", "--list", "feat/lib"]), /feat\/lib/, stdout + stderr);
+});
+
 test("in a bare repo, which has no main checkout, pruning works from the worktree it's run in", () => {
   const w = world();
   work(w, "feat/a", "a.py");

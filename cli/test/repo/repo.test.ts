@@ -42,6 +42,11 @@ test("a submodule has its own checkout, in a worktree of its parent too", () => 
   assert.equal(w.ask(["repo", "main"], join(own, "lib")), join(w.repo, "lib"));
 });
 
+test("in a bare repo git won't look into, the default branch is git's refusal, never none", () => {
+  const w = asking();
+  assert.match(w.ask(["repo", "default-branch"], join(w.top, "origin.git")), /^1: .*cannot use bare repository/);
+});
+
 test("a bare repo's worktree is its own checkout, and its git folder is never one", () => {
   const w = asking();
   const bare = join(w.top, "origin.git");
@@ -251,6 +256,7 @@ test("one address is one repo, however it's written", () => {
   // An owner that's all digits is no port.
   assert.equal(address("git@h.com:1234/b.git"), "h.com/1234/b");
   assert.equal(address("/some/folder/origin.git"), "/some/folder/origin");
+  assert.equal(address("/some/folder/.git"), "/some/folder");
   assert.equal(hostName("HTTPS://u:p@H.com/a/b"), "h.com");
   assert.equal(hostName("/some/folder/origin.git"), "");
   assert.equal(hostName("https://h.com:8443/a/b"), "h.com");

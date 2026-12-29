@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import {
+  ask,
   askEach,
   branchesHere,
   branchHere,
@@ -139,7 +140,8 @@ export function defaultBranch(cwd: string): string {
   if (known) return known;
   if (originOf(cwd)) throw new Refused("origin has no default branch");
   const here = branchHere(cwd);
-  if (!here) throw new Refused("no local default branch");
+  // git may only have refused to look: into a bare repo, where `safe.bareRepository` says so.
+  if (!here && ask(["rev-parse", "--git-dir"], cwd)) throw new Refused("no local default branch");
   return here;
 }
 
