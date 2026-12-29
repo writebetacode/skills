@@ -287,3 +287,14 @@ test("whatever a note holds, a save twice is a save once, every line of the user
     assert.equal(w.text("repos/shop.md"), once, before);
   }
 });
+
+test("a to-do is saved by the same command again once the day's name is free", () => {
+  const w = savingWorld(shop([]));
+  w.note(`topics/${today}.md`, "topic");
+  const save = () => w.save(["--todo", "Call the bank"], "x\n");
+  assert.match(save().stderr, /day note needs/);
+  assert.equal(w.has("todos"), false);
+  w.vault(["rename", `topics/${today}.md`, "v1.3.0"]);
+  const { status, stderr } = save();
+  assert.equal(status, 0, stderr);
+});

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { whileHeld } from "../held.ts";
 import { world } from "../world.ts";
 
 /** A world where a file is linted, and where the linter ran for it: the repo's top, or a folder of the plugin's own. */
@@ -65,4 +66,19 @@ test("in the vault a note, a template and an idea's doc are left alone, and a re
   assert.equal(w.lint(files, w.vault), `1: ${w.vault}/plans/cart/status.md:3 BAD`);
   for (const file of files.slice(0, 4)) assert.equal(w.read(join(w.vault, file)), text, file);
   assert.equal(w.read(join(w.vault, "plans/cart/status.md")), "# One\n\nBAD\n");
+});
+
+test("a plan's file that a synced folder holds for a moment is still linted", () => {
+  const w = linting();
+  w.write("plans/cart/tasks/01-cart.md", "# One FIXABLE\n", w.vault);
+  const file = join(w.vault, "plans/cart/tasks/01-cart.md");
+  assert.equal(
+    whileHeld(
+      (path) => path === file,
+      3,
+      () => w.lint([file]),
+    ),
+    "",
+  );
+  assert.equal(w.read(file), "# One\n");
 });

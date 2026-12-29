@@ -151,6 +151,8 @@ export type Tags = Record<"reviewers" | "labels" | "assignees", { on: string[]; 
 /** What else tagging did, to be told, and who the host won't show on a pull request whether they're on it or not. */
 type Tagged = { also: string[]; unseen: string[] };
 
+type Sent = (comments: Comment[], url?: string, isGiven?: boolean) => void;
+
 /** What changes something there, each a call or two that nothing else in wbc makes. */
 export interface CodeWrites {
   /** Its URL. */
@@ -168,10 +170,11 @@ export interface CodeWrites {
   /** Asks for the merge of `pull.head` alone, its branch deleted there or not; whether it happened is read back. */
   merge(pull: Pull, squash: Squash | undefined, deletes: boolean): void;
   /**
-   * Sends comments as one review. `sent` is told each as it goes out, with its URL where the host gives one, so what
-   * had gone is known when a later one is refused. What carries the verdict goes last, so none is given twice.
+   * Sends comments as one review. `sent` is told each as it goes out, with its URL where the host gives one and whether
+   * the verdict went with it, so what had gone is known when a later one is refused. What carries the verdict goes last,
+   * so none is given twice.
    */
-  review(pull: Pull, comments: Comment[], verdict: Verdict, sent: (comments: Comment[], url?: string) => void): void;
+  review(pull: Pull, comments: Comment[], verdict: Verdict, sent: Sent): void;
   /** Both give its URL. */
   comment(pull: Pull, body: string): string;
   reply(pull: Pull, thread: Thread, body: string): string;
@@ -283,8 +286,6 @@ export type Review = {
   author: string;
   opened: string;
   why: "asked" | "changed since";
-  /** Opened by Dependabot or Renovate, so none of the user's to give. */
-  update: boolean;
 };
 /** Something said to the user, or asked of them. */
 export type Owed = { url: string; title: string; why: string; at: string };
@@ -306,6 +307,7 @@ export type Did = { url: string; title: string; did: string[]; tickets: string[]
 export interface Feed {
   /** As the user would say it: GitHub, GitLab with its site, or Jira. */
   name: string;
+  /** Those Dependabot or Renovate opened are left out, and out of `owed` but for what a person asks on one. */
   reviews?(): Listed<Review>;
   owed?(): Listed<Owed>;
   pulls?(): Listed<Own>;

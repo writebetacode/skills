@@ -1,0 +1,8 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// OneDrive and iCloud lock a file for a moment after each write, which a plain read fails on. 0 is what's piped in.
+`readFileSync($file, $...)` as $call where {
+  not $file <: `0`,
+  register_diagnostic(span=$call, message="A file in the vault or a plan is read by readText in src/shell.ts, which waits while a synced folder holds it.", severity="error")
+}

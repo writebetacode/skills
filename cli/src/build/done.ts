@@ -3,7 +3,7 @@ import { join, relative, resolve } from "node:path";
 import { isPlanFolder } from "../branches/made.ts";
 import { ask, askEach, branchHere, type Change, changes, topOf, uncommitted } from "../git.ts";
 import { mainCheckout } from "../repo/repo.ts";
-import { type Caller, codeOf, filePlace, quote, Refused, runCheck, same, tempFolder, whyOf } from "../shell.ts";
+import { type Caller, codeOf, filePlace, quote, Refused, runCheck, same, tempFolder, wordsOf } from "../shell.ts";
 import { commit } from "./commit.ts";
 import { format, type Message } from "./message.ts";
 import { stepOf } from "./next.ts";
@@ -95,27 +95,28 @@ export function done(caller: Caller, request: Done): string {
   const { subject, text } = format(request, top);
   // An older plan's specs were put in the repo by its start, for its first commit to take in.
   const specs = isOld(plan) ? specsOf(plan, work) : [];
-  const files = isLast(request.files, subject, cwd, top) ? [] : named(request.files, cwd, top, specs);
+  // In already, by a run of this same command that couldn't record it after. One naming no task could be the last task's.
+  const isIn = (!task || request.task !== undefined) && isLast(request.files, subject, cwd, top);
+  const files = isIn ? [] : named(request.files, cwd, top, specs);
   for (const file of recordsOf(plan, pr)) writable(file);
   if (tests) proveAll("test", tests, top, "Fix the code, never a test's meaning, then run the same command again.");
   else proveChecks(caller, work.checks, top);
   isStill();
-  // In already, by a run of this same command that couldn't record it after.
-  const isIn = !files.length;
   const refused = isIn ? undefined : commit(files, text, top);
   if (refused)
     throw new Refused(
       `Nothing committed or ticked: git or a commit hook refused, any files it rewrote taken in and tried again already. A fault in this task's code → fix it, same command again. Anything else (a freeze, a key, a setup) → stop and tell the user. Never \`--no-verify\`.\n\n${refused}`,
     );
   try {
+    // The step is over once it's ticked or its state is set, so that goes last.
+    markGone(plan, work, top);
     if (task) tick(plan, pr, task);
     else setState(plan, pr, "committed");
-    markGone(plan, work, top);
   } catch (error) {
     if (!(error instanceof Refused) && codeOf(error) === undefined) throw error;
-    const why = error instanceof Refused ? error.message : `couldn't record it: ${whyOf(error)}`;
+    const naming = task && request.task === undefined ? `, with \`--task ${task.number}\`,` : "";
     throw new Refused(
-      `Committed ${ask(["rev-parse", "--short", "HEAD"], top)}: ${subject}, and not recorded in the plan yet: ${why}. The same command again records it, and commits nothing twice.`,
+      `Committed ${ask(["rev-parse", "--short", "HEAD"], top)}: ${subject}, and not recorded in the plan yet: ${wordsOf(error)}. The same command again${naming} records it, and commits nothing twice.`,
     );
   }
 
@@ -129,7 +130,7 @@ export function done(caller: Caller, request: Done): string {
 const underWay = ({ state, work }: Pr): Task | undefined =>
   state === "building" ? work?.tasks.find(({ left }) => left.length) : undefined;
 
-/** Whether the last commit is this one: its subject, and just the files named, none of them changed since. */
+/** Whether the last commit is this one: its subject, and the files named among its own, none of them changed since. */
 function isLast(files: string[], subject: string, cwd: string, top: string): boolean {
   const paths = files.map((file) => fromTop(resolve(cwd, file), top));
   if (ask(["log", "-1", "--format=%s"], top) !== subject) return false;

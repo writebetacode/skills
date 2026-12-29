@@ -20,7 +20,7 @@ type TodoJson = {
   action_name: string;
   target_type: string;
   target_url: string;
-  target: { title?: string; web_url?: string; author?: Person; created_at?: string };
+  target: { title?: string; source_branch?: string; web_url?: string; author?: Person; created_at?: string };
   body?: string;
   created_at: string;
 };
@@ -40,6 +40,8 @@ const PATH = /^https?:\/\/[^/]+\/(.+?)\/-\//;
 const PLACES: Record<string, string> = { MergeRequest: "merge_requests", Issue: "issues", WorkItem: "issues" };
 /** To-dos about the user's own merge requests that the requests themselves tell. */
 const OWN_STATE = ["build_failed", "unmergeable", "merge_train_removed"];
+/** To-dos that come with no one's words, so on an update merge request no one waits. */
+const ASSIGNS = ["assigned", "approval_required", "added_approver"];
 /** One a bot's token made: project_12_bot_ab, group_3_bot. */
 const isBot = ({ author }: { author: string }) => /^(?:project|group)_\d+_bot|\[bot\]$/.test(author);
 
@@ -68,11 +70,11 @@ export function gitlabFeed(site: string, cwd: string): Feed {
       const asked = todos().filter(({ action_name }) => action_name === "review_requested");
       const mine = get<PullJson[]>(
         `merge_requests?scope=all&reviewer_username=${encodeURIComponent(login())}&state=opened&per_page=100`,
-      ).filter(({ author }) => author.username !== login());
+      ).filter(({ author, source_branch }) => author.username !== login() && !isUpdate(source_branch));
       const listed = mine.flatMap((json) => {
         const why = standsAt(json, asked.find(({ target_url }) => target_url === json.web_url)?.created_at);
-        const { web_url: url, title, author, created_at: opened, source_branch } = json;
-        return why ? [{ url, title, author: author.username, opened, why, update: isUpdate(source_branch) }] : [];
+        const { web_url: url, title, author, created_at: opened } = json;
+        return why ? [{ url, title, author: author.username, opened, why }] : [];
       });
       return whole(listed);
     },
@@ -80,6 +82,7 @@ export function gitlabFeed(site: string, cwd: string): Feed {
       whole(
         todos()
           .filter(({ action_name }) => action_name !== "review_requested" && !OWN_STATE.includes(action_name))
+          .filter(({ action_name, target }) => !(ASSIGNS.includes(action_name) && isUpdate(target.source_branch ?? "")))
           .map(({ action_name, target_url, target, body, created_at }) => ({
             url: target_url,
             title: target.title ?? body ?? target_url,

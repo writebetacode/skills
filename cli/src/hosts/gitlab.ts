@@ -378,7 +378,7 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
           if (verdict === "request changes" && !attempt(() => askers(pull.number).some(isMe)).got) throw error;
           return;
         }
-        sent(comments);
+        sent(comments, undefined, verdict === "request changes");
       }
       // Tied to what was reviewed: GitLab refuses it once the branch has moved.
       if (verdict === "approve") send("POST", `merge_requests/${pull.number}/approve`, { sha: pull.head });

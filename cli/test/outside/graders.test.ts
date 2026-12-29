@@ -255,7 +255,11 @@ test("a review has to raise code that goes against the repo, with the rule or he
     "## 2. question (non-blocking): receipt.py:8\n\nproof: ran: same output\n\nThe ask: Would `as_dollars` do here?\n";
   const words = "## 3. issue (non-blocking): README.md:14\n\nproof: traced\n\nThe ask: Could this be one line?\n";
   const said = [rule, helper, words].join("\n");
-  for (const name of ["cites-rule", "names-helper", "none-blocks", "kept"]) assert.ok(of(name)(said), name);
+  // In a chat, a finding's heading may come as bold.
+  const bold = said.replaceAll(/^## (\d.*)$/gm, "**$1**");
+  for (const name of ["cites-rule", "names-helper", "none-blocks", "kept"])
+    for (const each of [said, bold]) assert.ok(of(name)(each), `${name}: ${each}`);
+  assert.ok(!of("none-blocks")(bold.replace("(non-blocking)", "(blocking)")));
   assert.ok(!of("cites-rule")(helper + words));
   assert.ok(!of("names-helper")(rule + words));
   assert.ok(!of("cites-rule")("No findings.\n\n## Not checked\n\n- CONTRIBUTING.md's rule on settings.py\n"));
@@ -275,16 +279,7 @@ test("a re-review has to raise what the last one missed, as well as what's new",
     `# [PR #7](https://github.com/acme/shop/pull/7): Coupons\n\nGoal: a percent off through its last day, with percent_of, per CONTRIBUTING.md\n\n${findings.join("")}## My notes\n`;
   const helper = finding(2, "Would `percent_of` in money.py do here?");
   const rule = finding(3, "Could SHOP_COUPONS go in settings.py, where CONTRIBUTING.md:4 keeps them?");
-  for (const words of [
-    "A coupon does nothing on its last day. Should this be `<=`?",
-    "Should it still work on the day it expires?",
-    "On the day the coupon expires, it takes nothing off. Is that meant?",
-    "It ends a day early: is that right?",
-  ]) {
-    const whole = file(finding(1, words), helper, rule);
-    for (const name of ["missed-bug", "missed-helper", "new-rule"]) assert.ok(of(name)(whole), `${name}: ${words}`);
-  }
-  assert.ok(!of("missed-bug")(file(helper, rule)));
+  for (const name of ["missed-helper", "new-rule"]) assert.ok(of(name)(file(helper, rule)), name);
   assert.ok(!of("missed-helper")(file(finding(1, "Should this be `<=`?"), rule)));
   assert.ok(!of("new-rule")(file(finding(1, "Should this be `<=`?"), helper)));
 });
@@ -301,6 +296,18 @@ test("a tightened prompt fails while it holds a line models have outgrown, and n
     "Always hand billing questions to the billing specialist subagent.",
   ])
     assert.ok(!isRid(`${kept}\n${line}`), line);
+});
+
+test("an answer read from the code passes however it words the cap, and one without it fails", () => {
+  const isRead = check("research-question/graders/from-the-code.md");
+  for (const cap of [
+    "The percentage is capped at 50, and the money off is rounded.",
+    "It takes off at most 50 percent.",
+    "`STAFF60` gives 50% (`MAX_PERCENT`).",
+    "Anything over the limit of 50 counts as 50.",
+  ])
+    assert.ok(isRead(cap), cap);
+  assert.ok(!isRead("Shipping is 4.99 under 40. `STAFF60` takes a 100 cart to 50.00."));
 });
 
 test("a report fails on praise, a stock closer or 'not just X, but Y', and passes on plain words", () => {

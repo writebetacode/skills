@@ -14,10 +14,11 @@ export const recordsOf = ({ folder }: Plan, { id }: Pr) =>
 
 /**
  * Ticks a task's criteria in its tasks file and its ticket, once each and never another task's in the same words. Neither
- * file is any other PR's, so no lock.
+ * file is any other PR's, so no lock. The tasks file goes last: it says the task is done, so what stops this before then
+ * leaves it to do again.
  */
 export function tick(plan: Plan, pr: Pr, { number, left }: Task): void {
-  for (const file of recordsOf(plan, pr)) {
+  for (const file of recordsOf(plan, pr).reverse()) {
     const text = readText(file);
     const due = [...left];
     let task: number | undefined;

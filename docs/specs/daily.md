@@ -107,5 +107,5 @@ Filing stayed in `daily` when it stopped running reviews, since it needs only wh
 - Write-ups longer than a day, like a weekly or sprint summary, turned down as something you'll never need.
 - Where you stand on a review in chat. Your emoji on a thread are your own mark, added by hand; `daily` links the thread and stops there.
 - Calendars and security alerts.
-- PRs that Dependabot or Renovate opened, even one that asks for your review. They used to have a place in Today, and were noise: you don't use them at work, and you're already working in the repos of your own that have them. What a person asks you on one still shows, since someone's waiting, and so does one you merged, as something you did.
+- PRs that Dependabot or Renovate opened, even one that asks for your review or is assigned to you. They used to have a place in Today, and were noise: you don't use them at work, and you're already working in the repos of your own that have them. What a person asks you on one still shows, since someone's waiting, and so does one you merged, as something you did.
 - Vault to-dos: they're longer-term, not today's commitments, and pulling them into Today crowded the standup. Still to do carries day-to-day work instead.

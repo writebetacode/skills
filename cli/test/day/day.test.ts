@@ -232,6 +232,13 @@ test("GitLab: reviews never answered or pushed to since, to-dos, your merge requ
       target: { title: "x" },
       created_at: "2026-12-16T10:00:00.000Z",
     },
+    {
+      action_name: "assigned",
+      target_type: "MergeRequest",
+      target_url: `${GL}/shop/-/merge_requests/6`,
+      target: { title: "Bump express", source_branch: "renovate/express" },
+      created_at: "2026-12-16T10:00:00.000Z",
+    },
   ]);
   get("merge_requests[?]scope=all&reviewer_username=eval-user*", [
     mr(1, "Never answered"),
@@ -239,7 +246,6 @@ test("GitLab: reviews never answered or pushed to since, to-dos, your merge requ
     mr(3, "Waits on them"),
     { ...mr(5, "Bump lodash"), source_branch: "renovate/lodash" },
   ]);
-  get("projects/acme%2Fshop/merge_requests/5/notes[?]*", []);
   get("projects/acme%2Fshop/merge_requests/1/notes[?]*", [note("sam", "Hm", "2026-12-12T10:00:00.000Z")]);
   get("projects/acme%2Fshop/merge_requests/2/notes[?]*", [
     note("dana", "added 2 commits\n\n<ul></ul>", "2026-12-15T10:00:00.000Z", true),
@@ -516,15 +522,21 @@ test("a PR Dependabot or Renovate opened isn't a review to give, and only what a
     [
       notice("assign", "Bump 9", "pulls/9", "2026-12-16T10:00:00Z"),
       notice("mention", "Bump 11", "pulls/11", "2026-12-16T10:00:00Z"),
+      notice("assign", "Bump 12", "pulls/12", "2026-12-16T10:00:00Z"),
+      notice("assign", "Refunds", "pulls/13", "2026-12-16T10:00:00Z", "web"),
     ],
   );
+  const branch = (headRefName: string) => ({ pullRequest: { headRefName } });
+  w.answer("gh", "api graphql *pullRequest(number:12)*", {
+    data: { p0: branch("dependabot/pip/requests"), p1: branch("dependabot/pip/flask"), p2: branch("feat/refunds") },
+  });
   const said = w.inbox();
   assert.match(
     said,
-    /## Reviews, oldest first\n\n- \[Bump 10\]\(\S+\): .*\n\n## Replies owed\n\n- \[Bump 11\]\(\S+\): mention /,
+    /## Reviews, oldest first\n\n- \[Bump 10\]\(\S+\): .*\n\n## Replies owed\n\n- \[Bump 11\]\(\S+\): mention .*\n- \[Refunds\]\(\S+\/web\/pull\/13\): assign, /,
   );
-  assert.doesNotMatch(said, /Bump 9|Not checked/);
-  assert.doesNotMatch(w.log(), /:repository/);
+  assert.doesNotMatch(said, /Bump 9|Bump 12|Not checked/);
+  assert.equal(w.log().match(/query\{p0:repository/g)?.length, 1);
   for (const search of ["review-requested:@me", "reviewed-by:@me"])
     assert.match(w.log(), new RegExp(`${search}[^"]*"[^"]*headRefName`));
 });

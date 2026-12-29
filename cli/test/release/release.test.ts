@@ -334,7 +334,6 @@ test("a tag goes on the merged commit, once it's on origin's default branch, and
   assert.match(w.release("tag", "1.3.0", merged), /^1: v1\.3\.0 is already tagged (?:here|on origin)$/);
 });
 
-/** The changelog as it's tagged. */
 test("a release's tag goes out alone, though git is set to push others along", () => {
   const w = shop();
   const merged = w.lands("feat: Save a cart");
@@ -348,6 +347,7 @@ test("a release's tag goes out alone, though git is set to push others along", (
   );
 });
 
+/** The changelog as it's tagged. */
 function tagged(w: ReturnType<typeof shop>, version: string, section: string) {
   w.write("CHANGELOG.md", `# Changelog\n\n## ${version} — 2026-12-01\n${section}\n## 1.2.0 — 2026-11-20\n\nOld.\n`);
   w.commit(`chore(release): v${version}`);

@@ -1,4 +1,5 @@
 import { ticketsOf } from "../pulls/pull.ts";
+import { attempt } from "../shell.ts";
 import { dayStart, onDay } from "../when.ts";
 import { lastWords, once, tally } from "./feeds.ts";
 import { conflictsOf, reviewOf } from "./github.ts";
@@ -117,29 +118,30 @@ export function githubFeed(site: string, cwd: string): Feed {
     name: site === "github.com" ? "GitHub" : `GitHub ${site}`,
     reviews: () => {
       const { asked, reviewed } = inbox();
-      const as = (why: "asked" | "changed since") => (json: Asked) => ({
-        ...{ url: json.url, title: json.title, author: json.author?.login ?? "ghost", opened: json.createdAt, why },
-        update: isUpdate(json.headRefName),
-      });
+      const as = (why: "asked" | "changed since") => (json: Asked) =>
+        isUpdate(json.headRefName)
+          ? []
+          : [{ url: json.url, title: json.title, author: json.author?.login ?? "ghost", opened: json.createdAt, why }];
       const again = reviewed.nodes.filter(
         (json) => json?.viewerLatestReview?.commit && json.viewerLatestReview.commit.oid !== json.headRefOid,
       );
       const first = listed(asked, as("asked"));
-      const urls = new Set(first.items.map(({ url }) => url));
-      const items = [...first.items, ...again.filter(({ url }) => !urls.has(url)).map(as("changed since"))];
+      const urls = new Set(asked.nodes.map((json) => json?.url));
+      const items = [...first.items.flat(), ...again.filter(({ url }) => !urls.has(url)).flatMap(as("changed since"))];
       return { items, more: first.more || reviewed.issueCount > reviewed.nodes.length };
     },
-    owed: () => ({
-      items: get<Notice[]>("notifications?per_page=100")
+    owed: () => {
+      const items = get<Notice[]>("notifications?per_page=100")
         .filter(({ reason }) => !IDLE.includes(reason))
         .map(({ reason, updated_at, subject, repository }) => ({
           url: pageOf(subject.url, web) ?? repository.html_url,
           title: subject.title,
           why: reason.replaceAll("_", " "),
           at: updated_at,
-        })),
-      more: false,
-    }),
+        }));
+      const updates = updatesIn(items.filter(({ why }) => why === "assign").map(({ url }) => url));
+      return { items: items.filter(({ why, url }) => why !== "assign" || !updates.includes(url)), more: false };
+    },
     pulls: () => {
       const { own, viewer } = inbox();
       return listed(own, (json) => asOwn(json, viewer.login));
@@ -170,6 +172,18 @@ export function githubFeed(site: string, cwd: string): Feed {
     },
   };
 
+  /** Which of these addresses are pull requests Dependabot or Renovate opened, which a notice doesn't say. */
+  function updatesIn(urls: string[]): string[] {
+    const asks = urls.flatMap((url, i) => {
+      const [, owner, name, number] = /([^/]+)\/([^/]+)\/pull\/(\d+)$/.exec(url) ?? [];
+      return number ? [`p${i}:${repository(owner, name)}{pullRequest(number:${number}){headRefName}}`] : [];
+    });
+    type Found = Record<string, { pullRequest: { headRefName: string } | null } | null>;
+    // Not told, each is listed: one too many is better than one missed.
+    const answer = (asks.length && attempt(() => query<Found>(`query{${asks.join(" ")}}`)).got) || {};
+    return urls.filter((_, i) => isUpdate(answer[`p${i}`]?.pullRequest?.headRefName ?? ""));
+  }
+
   /** Its events name a pull request or an issue by number alone, so their titles are asked for, all at once. */
   function titled(did: Did[]): Did[] {
     const places = did.map(({ url }) => /^https:\/\/[^/]+\/([^/]+)\/([^/]+)\/issues\/(\d+)$/.exec(url));
@@ -177,7 +191,7 @@ export function githubFeed(site: string, cwd: string): Feed {
       const [, owner, name, number] = place ?? [];
       if (!number) return [];
       const fields = `... on PullRequest{${NAMED} state viewerDidAuthor} ... on Issue{url title}`;
-      return `d${i}:repository(owner:${JSON.stringify(owner)},name:${JSON.stringify(name)}){issueOrPullRequest(number:${number}){${fields}}}`;
+      return `d${i}:${repository(owner, name)}{issueOrPullRequest(number:${number}){${fields}}}`;
     });
     type FoundJson = Named & { state?: string; viewerDidAuthor?: boolean };
     type Found = Record<string, { issueOrPullRequest: FoundJson | null } | null>;
@@ -193,6 +207,9 @@ export function githubFeed(site: string, cwd: string): Feed {
     });
   }
 }
+
+const repository = (owner?: string, name?: string) =>
+  `repository(owner:${JSON.stringify(owner)},name:${JSON.stringify(name)})`;
 
 const ticketsIn = (json: Named): string[] =>
   ticketsOf({ ...json, branch: json.headRefName, closes: json.closingIssuesReferences.nodes.map(({ url }) => url) });

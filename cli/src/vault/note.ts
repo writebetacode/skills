@@ -151,6 +151,15 @@ function dayFolder(vault: string, name: string): string {
   return join(vault, "daily", ...(isPast ? ["past-years"] : []), year, month);
 }
 
+/** The one note a day has, once it's made; refused while another note has its name, as a day can go by no other. */
+export function dayNote(vault: string, name = localDay()): string | undefined {
+  const there = findName(vault, name);
+  if (!there || there.startsWith(`${vault}/daily/`)) return there;
+  throw new Refused(
+    `${there} has the name ${name}'s day note needs, so it has to be renamed. Ask the user what to: \`wbc vault rename ${quote(there)} '<new name>'\`, which fixes each link to it, then the same command again`,
+  );
+}
+
 /** Makes a note from the vault's template for its kind, else the plugin's, and returns its path. */
 export function newNote(cwd: string, kind: string, given: string, folder?: string): string {
   const vault = vaultIfSet();
@@ -166,19 +175,17 @@ export function newNote(cwd: string, kind: string, given: string, folder?: strin
     if (top === "ideas" && idea && own)
       throw new Refused(`${to} is there already, and what's in it is the user's: another name`);
   }
+  const isIn = vault && `${to}/`.startsWith(`${vault}/`);
+  if (isIn && kind === "day") {
+    const made = dayNote(vault, name);
+    if (made) return made;
+  }
   const there =
-    vault && `${to}/`.startsWith(`${vault}/`)
+    vault && isIn
       ? findName(vault, name)
       : (isFolder(to) ? readdirSync(to) : [])
           .filter((file) => file.toLowerCase() === `${name}.md`.toLowerCase())
           .map((file) => join(to, file))[0];
-  // A day has one note, made or not, so asking for it again gives it.
-  if (there && kind === "day" && vault && there.startsWith(`${vault}/daily/`)) return there;
-  // A day can go by no other name, so the other note gives way.
-  if (there && kind === "day")
-    throw new Refused(
-      `${there} has the name ${name}'s day note needs, so it has to be renamed. Ask the user what to: \`wbc vault rename ${quote(there)} '<new name>'\`, which fixes each link to it, then the same command again`,
-    );
   if (there) throw new Taken(there);
   if (folder === undefined && /^(plan|research|idea)$/.test(kind) && existsSync(to)) throw new Taken(to);
 

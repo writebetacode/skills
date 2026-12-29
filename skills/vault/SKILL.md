@@ -22,7 +22,7 @@ A to-do or an idea, to add, change or list → [todos-ideas.md](todos-ideas.md).
 
 ## Look up
 
-`${CLAUDE_PLUGIN_ROOT}/bin/wbc vault find <name>…` for each thing asked about; read its hubs, then the records they link that bear on it. What a hub used to say: `--type history <hub>`. Reply with each note's path, gist and date, hubs first: leads, not facts.
+`${CLAUDE_PLUGIN_ROOT}/bin/wbc vault find <name>…` for each thing asked about; read its hubs, then the records they link that bear on it. What a hub used to say: `--type history <hub>`. Reply with each note's path, gist and date, hubs first: leads, not facts. Never check freshness or move `verified`.
 
 ## Save
 

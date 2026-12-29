@@ -172,12 +172,10 @@ export function inbox(cwd: string): string {
     const urls = new Set(list.map(({ url }) => sameUrl(url)));
     return ({ url }: { url: string }) => urls.has(sameUrl(url));
   };
-  const asked = reviews.filter(({ update }) => !update).sort((a, b) => inOrder(a.opened, b.opened));
-  const updates = reviews.filter(({ update }) => update);
+  const asked = [...reviews].sort((a, b) => inOrder(a.opened, b.opened));
   const couldReview = !failed.some(({ what }) => what === "reviews");
   const replies = owed
-    .filter((each) => !isIn(asked)(each) && !isIn(pulls)(each) && !(couldReview && each.why === "review requested"))
-    .filter((each) => isTalk(each) || !isIn(updates)(each))
+    .filter((each) => !isIn(reviews)(each) && !isIn(pulls)(each) && !(couldReview && each.why === "review requested"))
     .filter((each) => !isTalk(each) || isDue(each, link(each.title, each.url)));
   const isOwn = isIn(tickets);
   const works = worksOf(

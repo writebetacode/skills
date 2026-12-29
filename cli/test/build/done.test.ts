@@ -174,7 +174,7 @@ test("a task's step asks for its own tests alone, written and seen to fail in on
   // A round for each criterion cost more and proved no more.
   assert.match(
     stdout,
-    /^1\. A test for each unticked criterion.* write them all, then run them once.*see each fail\. Then/m,
+    /^1\. A test for each unticked criterion.* write them all, then run them once.*see each fail; then/m,
   );
 });
 
@@ -299,16 +299,16 @@ test("a commit that can't be recorded says it's in, and the same command again r
   const first = whileHeld(
     (path) => isTasks(path) && w.head() !== before,
     1000,
-    () => w.done(both),
+    () => w.done(both, "feat: Ship big orders free", "--task", "1"),
   );
   assert.equal(first.status, 1);
   assert.match(
     first.stderr,
-    /^Committed [0-9a-f]+: feat: Ship big orders free, and not recorded in the plan yet: .*EPERM/,
+    /^Committed [0-9a-f]+: feat: Ship big orders free, and not recorded in the plan yet: EPERM: .*01-cart-extras\.md'\. The same/,
   );
   assert.match(w.tasks(), /- \[ \] An order of 50/);
   const commit = w.head();
-  const again = w.done(both);
+  const again = w.done(both, "feat: Ship big orders free", "--task", "1");
   assert.equal(again.status, 0, again.stderr);
   assert.equal(w.head(), commit);
   assert.match(w.tasks(), /- \[x\] An order of 50/);
@@ -321,7 +321,7 @@ test("only the last commit's own message and files, unchanged since, stand for a
   whileHeld(
     (path) => isTasks(path) && w.head() !== before,
     1000,
-    () => w.done(both),
+    () => w.done(both, "feat: Ship big orders free", "--task", "1"),
   );
   const commit = w.head();
   const other = w.done(both, "feat: Ship every order free");
@@ -330,4 +330,37 @@ test("only the last commit's own message and files, unchanged since, stand for a
   w.write("shop.py", "total = 3\n");
   assert.equal(w.done(["shop.py"]).status, 0);
   assert.equal(w.git(["rev-parse", "HEAD^"]), commit);
+});
+
+test("whichever of the plan's files couldn't be written, the same command again records the rest", () => {
+  const w = building();
+  const before = w.head();
+  const again = () => w.done(both, "feat: Ship big orders free", "--task", "1");
+  const isTicket = (path: string) => path.endsWith("tickets/01-cart-extras.md");
+  const first = whileHeld((path) => isTicket(path) && w.head() !== before, 1000, again);
+  assert.match(first.stderr, /not recorded in the plan yet/);
+  const { status, stderr } = again();
+  assert.equal(status, 0, stderr);
+  assert.match(w.read(join(w.folder, "tickets/01-cart-extras.md")), /- \[x\] An order of 50/);
+  assert.match(w.tasks(), /- \[x\] An order of 50/);
+});
+
+test("a command that names no task, run twice, never ticks the next one", () => {
+  const w = building();
+  assert.equal(w.done(both).status, 0);
+  assert.equal(w.done(both).status, 1);
+  assert.match(w.tasks(), /- \[ \] The summary of an empty order/);
+});
+
+test("a command that names no task and can't be recorded is told to name it", () => {
+  const w = building();
+  const before = w.head();
+  const isTasks = (path: string) => path.endsWith("tasks/01-cart-extras.md");
+  const { stderr } = whileHeld(
+    (path) => isTasks(path) && w.head() !== before,
+    1000,
+    () => w.done(both),
+  );
+  assert.match(stderr, /The same command again, with `--task 1`, records it/);
+  assert.equal(w.done(both, "feat: Ship big orders free", "--task", "1").status, 0);
 });

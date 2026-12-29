@@ -6,7 +6,7 @@ import { notesIn, readNote } from "./files.ts";
 import { nameOf } from "./find.ts";
 import { hubOfRepo, refuseTwins, repoHub } from "./hub.ts";
 import { sharedWords, wordsOf } from "./lines.ts";
-import { change, cleanName, newNote, touch } from "./note.ts";
+import { change, cleanName, dayNote, newNote, touch } from "./note.ts";
 import { vaultOrRefuse } from "./root.ts";
 import { type Asked, aboutOf, linkTo, lostLinks, NEXT, withLists } from "./save.ts";
 
@@ -33,6 +33,8 @@ export function keep(cwd: string, { kind, name, repos, tickets, about, status, t
   const hubs = repos.map((repo) => ({ repo, ...hubOfRepo(cwd, repo) }));
   if (kind !== "idea") refuseTwins(cwd, hubs);
   const linked = about.map((given) => aboutOf(vault, given));
+  // Refused after it's made, the same command again would take it for a double.
+  dayNote(vault);
   const note = newNote(cwd, kind, name);
   const paths = hubs.flatMap(({ repo, path }) => (kind === "idea" ? (path ?? []) : repoHub(cwd, repo)));
   const lists = { repos: paths.map(linkTo), tickets, about: linked.map(linkTo) };
