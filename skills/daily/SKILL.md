@@ -10,7 +10,7 @@ After a compaction, read again each file your current step names before going on
 
 `standup` or no argument → read `${CLAUDE_SKILL_DIR}/standup.md`; `eod [day]` (default today; days in local time) → `${CLAUDE_SKILL_DIR}/eod.md`; else name the two commands; stop. Format exactly as the file shows, but leave out an empty `####` group, heading and all; an empty `###` section says `- None`. `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` exit 1 → its words, saying `daily` needs a vault; stop.
 
-Groups, where the format shows them: `#### For others`, work for someone else (reviews, reviewed PRs with new pushes, replies owed but those on their own PRs), then `#### Mine`, their own (their PRs, tickets, work with no PR or ticket).
+Groups, where the format shows them: `#### For others`, work for someone else (reviews, reviewed PRs with new pushes, replies owed but those on their own PRs), then `#### Mine`, their own (their PRs, Dependabot's or Renovate's they merged, tickets, work with no PR or ticket).
 
 Nesting, one level deep, each sub-bullet `[<title>](<url>): <a few words>` with no command: a ticket of theirs heads its item, with each of their PRs on it beneath, never an item of its own; any other PR heads its own item. A reply owed on their PR goes beneath that PR's item, its ticket's when one heads it.
 

@@ -72,7 +72,10 @@ test("a task's code is asked for the way the repo already does it, and a review'
   assert.match(shows(cart()), asked);
   const stdout = shows(ticked());
   assert.match(stdout, asked);
-  assert.match(stdout, /no test can fail for \(a convention, size, wording\) → the suite passes before and after/);
+  assert.match(
+    stdout,
+    /no test can fail for \(a convention, smaller code, wording\) → the suite passes before and after/,
+  );
   assert.match(
     stdout,
     /read the fix's own diff against the repo's rules and the code around it, and change what's unlike them or more than it needs/,

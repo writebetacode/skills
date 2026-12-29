@@ -241,7 +241,7 @@ const done = (at: Where, rest: string, number?: number) =>
 /** How code is asked for, a skill's fixes in the same words (skills/review/fix.md, skills/build/land.md: a test checks). */
 export const LEAST =
   "then the least code that passes, the way the repo already does it (its rules, helpers, names and places), and docs in the fewest words that read easily";
-export const NO_TEST = "no test can fail for (a convention, size, wording) → the suite passes before and after";
+export const NO_TEST = "no test can fail for (a convention, smaller code, wording) → the suite passes before and after";
 export const READ_BACK =
   "read the fix's own diff against the repo's rules and the code around it, and change what's unlike them or more than it needs";
 
@@ -278,7 +278,7 @@ export const review = (at: Where, others: Pr[]) =>
     heading(at, "every task done, not reviewed"),
     "",
     `1. \`review\` skill, in this session, local, from ${at.base}, held to ${at.plan.request ? `the request, word for word, and its criteria in ${join(at.plan.folder, "tasks", `${at.pr.id}.md`)}` : [...at.read, join(at.plan.folder, "tasks", `${at.pr.id}.md`)].join(", ")}.${others.length ? ` Other PRs' work, not missing: ${others.map(({ id, work }) => work?.title ?? id).join("; ")}.` : ""}`,
-    `2. Fix every finding, one in a spec included, but those marked \`possibly withdraw:\`, those you think wrong, and those only the user can settle (something they agreed to change, a fact only they have): keep them for the stop's reply. Each: a test failing for the reason, ${LEAST}; one ${NO_TEST}. Before 4, ${READ_BACK}. No second review.`,
+    `2. Fix every finding, one in a spec included, but those marked \`possibly withdraw:\`, those you think wrong, and those only the user can settle (something they agreed to change, a fact only they have): keep them for the stop's reply. Each: a test failing for the reason, ${LEAST}; a finding ${NO_TEST}. Before 4, ${READ_BACK}. No second review.`,
     "3. A slower run this repo's own rules ask for once a PR (evals, an end-to-end suite) → now, over the whole branch, fixing what it turns up, test first. They ask for none → on to 4.",
     "4. Findings kept or not, run a command below, which closes the review and gives the stop: fixes made → the first, naming only their files; none → the second.",
     "",

@@ -296,9 +296,16 @@ test("a task is ticked though a synced folder holds the plan's file for a moment
 test("a commit that can't be recorded says it's in, and the same command again records it, committing nothing twice", () => {
   const w = building();
   const before = w.head();
-  const first = whileHeld((path) => isTasks(path) && w.head() !== before, 1000, () => w.done(both));
+  const first = whileHeld(
+    (path) => isTasks(path) && w.head() !== before,
+    1000,
+    () => w.done(both),
+  );
   assert.equal(first.status, 1);
-  assert.match(first.stderr, /^Committed [0-9a-f]+: feat: Ship big orders free, and not recorded in the plan yet: .*EPERM/);
+  assert.match(
+    first.stderr,
+    /^Committed [0-9a-f]+: feat: Ship big orders free, and not recorded in the plan yet: .*EPERM/,
+  );
   assert.match(w.tasks(), /- \[ \] An order of 50/);
   const commit = w.head();
   const again = w.done(both);
@@ -311,7 +318,11 @@ test("a commit that can't be recorded says it's in, and the same command again r
 test("only the last commit's own message and files, unchanged since, stand for a task that's committed already", () => {
   const w = building();
   const before = w.head();
-  whileHeld((path) => isTasks(path) && w.head() !== before, 1000, () => w.done(both));
+  whileHeld(
+    (path) => isTasks(path) && w.head() !== before,
+    1000,
+    () => w.done(both),
+  );
   const commit = w.head();
   const other = w.done(both, "feat: Ship every order free");
   assert.equal(other.status, 1);
