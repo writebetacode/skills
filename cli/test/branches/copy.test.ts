@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   chmodSync,
+  cpSync,
   existsSync,
   lstatSync,
   readFileSync,
@@ -89,6 +90,26 @@ test("removing takes only a copy it made, changes and all", () => {
   w.write("shop.py", "total = 9\n", made);
   assert.equal(copy(w, ["remove", made]), "");
   assert.ok(!existsSync(made));
+});
+
+test("a copy another checkout was copied over is removed, and that checkout and its work stay", () => {
+  const w = world();
+  const beside = join(w.top, "beside");
+  w.git(["worktree", "add", "-q", "--detach", beside]);
+  const other = world();
+  const elsewhere = join(other.top, "elsewhere");
+  other.git(["worktree", "add", "-q", "--detach", elsewhere]);
+  for (const over of [beside, elsewhere]) {
+    const made = copy(w, ["add"]);
+    w.write("notes.md", "mine\n", over);
+    // Its .git comes along, so git takes the copy for that checkout.
+    cpSync(over, made, { recursive: true });
+    assert.equal(copy(w, ["remove", made]), "");
+    assert.ok(!existsSync(made));
+    assert.equal(w.git(["status", "--porcelain"], over), "?? notes.md");
+  }
+  assert.equal(w.git(["worktree", "list"]).split("\n").length, 2);
+  assert.equal(other.git(["worktree", "list"]).split("\n").length, 2);
 });
 
 test("a copy already gone is still cleared from its repo", () => {

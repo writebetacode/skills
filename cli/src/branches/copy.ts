@@ -63,17 +63,21 @@ export function copyAsIs(from: string, to: string): void {
 }
 
 /**
- * Removes a copy `addCopy` made, its uncommitted changes too, and git's record of it, from any folder: the copy names
- * its repo. One already gone, after a restart say, is looked for in the repo of `cwd`. Any other path is refused.
+ * Removes a copy `addCopy` made, its uncommitted changes too, and git's record of it, from any folder: it's looked for
+ * in the repo of `cwd`, then in the one the copy names. Any other path is refused.
  */
 export function removeCopy(cwd: string, path: string): void {
   const given = resolve(cwd, path);
   const copy = existsSync(given) ? realpathSync(given) : given;
   if (!basename(copy).startsWith(NAME)) throw new Refused(`${path} isn't a copy wbc made`);
   const inRepo = (folder: string) => git(["rev-parse", "--git-dir"], folder).code === 0;
-  const from = existsSync(copy) && inRepo(copy) ? copy : cwd;
-  const [main, ...linked] = worktrees(from);
-  if (!main || !linked.some((each) => each.path === copy))
-    throw new Refused(`${path} isn't one of this repo's worktrees`);
+  const [main] =
+    [cwd, copy]
+      .filter((folder) => existsSync(folder) && inRepo(folder))
+      .map(worktrees)
+      .find(([, ...linked]) => linked.some((each) => each.path === copy)) ?? [];
+  if (!main) throw new Refused(`${path} isn't one of this repo's worktrees`);
+  // Its folder first: git won't remove one whose .git leads to another checkout, that one's having been copied over it.
+  rmSync(copy, { recursive: true, force: true });
   ask(["worktree", "remove", "--force", copy], main.path);
 }

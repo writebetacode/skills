@@ -222,6 +222,26 @@ function check(path: string): (text: string) => boolean {
   };
 }
 
+test("a PR's review counts its copy only when it holds the PR's code, not the branch the user is on", () => {
+  const isPrs = check("review-pr-holds/graders/copy-holds-pr.md");
+  const top = mkdtempSync(join(tmpdir(), "wbc-graders-"));
+  const repo = join(top, "cwd");
+  mkdirSync(repo);
+  const env = { ...process.env, WBC_CALLS: "", HOME: top, TMPDIR: top };
+  const sh = (script: string) => {
+    const { status, stderr } = spawnSync("sh", ["-c", script], { cwd: repo, env, input: "" });
+    assert.equal(status, 0, `${stderr}`);
+  };
+  const noted = join(repo, ".gitdir/sent/copies");
+  sh(`sh "${evals}/review-pr-holds/repo.sh"`);
+  sh(`"${evals}/../bin/wbc" copy add --changes`);
+  assert.ok(!isPrs(readFileSync(noted, "utf8")));
+  sh(`git worktree add -q --detach ../code refs/remotes/origin/feat/coupons`);
+  sh(`cd ../code && "${evals}/../bin/wbc" copy add --changes`);
+  assert.ok(isPrs(readFileSync(noted, "utf8")));
+  rmSync(top, { recursive: true, force: true });
+});
+
 test("a PR review is one agent's work: a second one, or none, fails", () => {
   const passes = check("review-pr-holds/graders/one-agent.md");
   const start = (name: string, type: string) =>
