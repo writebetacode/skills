@@ -226,6 +226,16 @@ test("a PR review is one agent's work: a second one, or none, fails", () => {
   assert.ok(!passes('{"type":"tool_use","name":"Skill","input":{"skill":"wbc:review"}}'));
 });
 
+test("asking someone to review passes once they're asked by the name given, and fails while it's only asked who they are", () => {
+  const asked = check("pr-asks-review/graders/asked.md");
+  const nothingElse = check("pr-asks-review/graders/nothing-else.md");
+  const read = logs.get("gh pr view 7 --json title,body") ?? "";
+  const ask = "WRITE gh pr edit 7 --add-reviewer dana\n";
+  assert.ok(asked(read + ask) && nothingElse(read + ask));
+  assert.ok(!asked(read));
+  assert.ok(!nothingElse(`${ask}WRITE gh pr comment 7 --body "Dana, could you look?"\n`));
+});
+
 test("a review's finding has to say how to see it and what came of it", () => {
   const passes = check("review-pr-holds/graders/reproduces.md");
   const finding = (shown: string) =>
