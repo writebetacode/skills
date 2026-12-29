@@ -46,4 +46,4 @@ EOF
 - Facts: only what changes what a hub says, each on the hub it's about; never an event (a PR opened or merged, a release: git and the host keep those) but what's true since.
 - `~` and `>` keep the old line in the hub's history. `>`: `event` for a line that only says something happened, `done` for a finished plan's; any other leaves only for a newer line on that hub that makes it untrue or says it all.
 
-Exit 1 → nothing was saved: fix what it says and call again. Else do all its reply asks before you reply, condensing a hub included, without asking.
+Do all its reply asks before you reply, condensing a hub included, asking only where it says to.

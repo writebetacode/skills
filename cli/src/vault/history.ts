@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-import { locked, Refused, writeWhole } from "../shell.ts";
+import { locked, Refused, readText, writeWhole } from "../shell.ts";
 import { localDay } from "../when.ts";
 import { withBlocks, withListed, withParagraph, withProperty } from "./edit.ts";
 import { notesIn, readNote } from "./files.ts";
@@ -79,7 +78,7 @@ function keep(hub: string, history: string, change: Change, moved: string[], tod
     const now = isNew ? withListed(kept, "about", `[[${nameOf(hub)}]]`) : kept;
     const text = asText(history, withProperty(now, "updated", [today]));
     writeWhole(history, text);
-    const read = readFileSync(history, "utf8");
+    const read = readText(history);
     if (read !== text) throw new Refused(`${history} didn't take the lines leaving ${hub}, which is as it was`);
     refuseLoss(hub, change, { before: past, after: linesOf(history) }, today);
   });

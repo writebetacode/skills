@@ -44,7 +44,7 @@ What worktrees can't separate is what the checks themselves share, like a port o
 
 Each PR in a plan can name the AI tool that builds it. `wbc` knows which one it's running in, and gives each only its own PRs. When the rest are another tool's, or wait on one of those, it says which tool to open and stops there. It never starts one: an agent that could would spend your plan with another company unasked, and you'd have two at work with only one in view. A PR you'd rather build here after all takes one changed line, which it names. A PR that names no tool, like those in older plans, is anyone's.
 
-A plan also says which PRs need another's code. One that needs none can start straight away, from the point where the plan's specs were agreed, with none of the first PR's half-built work in it. One that does need another waits until the PR it stacks on is reviewed, and any other PR it needs is merged, and says what it's waiting for. Nothing watches for that moment: you come back when the other tool is done.
+A plan also says which PRs need another's code. One that needs none can start straight away, from the point where the plan's specs were agreed, with none of the first PR's half-built work in it. One that does need another waits until the PR it stacks on is reviewed, and any other PR it needs is merged, and says what it's waiting for.
 
 It shows that order whole whenever it's asked: each PR after the ones it needs, the branch it comes from, its tool, where it stands, and which can be built side by side. It's worked out from the plan's own files each time. The same list goes in the plan's note when the plan is approved, but without each PR's tool or where it stands, since those change and would be a second record. A plan that can't be put in order, because a PR needs a later one or one that isn't there, isn't approved.
 
@@ -60,7 +60,7 @@ It doesn't guess what a repo's checks are. Every repo runs them its own way, and
 
 A repo can have no checks yet, or only a placeholder where its tests will go. Work can still start there, but only when the model says outright that there are none. Each task is then told so, and asked to hand over the repo's first check once it has written one.
 
-A commit it makes follows the same format as `commit`'s, and holds only the files the model named. A message that breaks the format is refused, with what to fix. A commit hook is never bypassed: files a hook rewrites are taken in once, and a hook that still refuses stops the work with its own words.
+A commit it makes follows the same format as `commit`'s, and holds only the files the model named. A message that breaks the format is refused, with what to fix. A commit hook is never bypassed: files a hook rewrites are taken in once, and a hook that still refuses stops the work with its own words. If a commit goes in unrecorded, it says so, and the same command again only records it.
 
 It can't stop a model from going round it. Claude Code has hooks that could, and they were turned down: they work only there, and these skills have to work under any agent. So a promise like "nothing is pushed until you say so" is kept by the skill. What `wbc` does toward it is to make every step that others can see a command of its own, never a side effect of another one: finishing a task never pushes, and a merge is only ever a merge you can see in the command.
 
@@ -70,7 +70,7 @@ It's a plain command with text in and text out, so any agent that can run a shel
 
 It's written in TypeScript that Node runs as it is, with nothing to build and nothing to install beside it. The plugin installs as plain files, and a compiled program would have meant one for each kind of machine with every release. On a Node too old to run it, it says which version it needs and does nothing else.
 
-Reading its own code is most of what a short command spends its time on, so Node keeps what it made of that code in your cache folder, under `~/.cache/wbc/node`, and the next command starts in about two thirds of the time. It's only a copy: delete it whenever you like. Where it can't be written, only the speed is lost, a cache folder you've set for Node yourself is used instead, and the checks and tools `wbc` starts aren't given it.
+Reading its own code is most of what a short command spends its time on, so Node keeps what it made of that code in your cache folder, under `~/.cache/wbc/node`, and the next command starts in about two thirds of the time. It's a copy, safe to delete. Where it can't be written, only the speed is lost, a cache folder you've set for Node yourself is used instead, and the checks and tools `wbc` starts aren't given it.
 
 It has its own tests, since a bug in it could stop work that a model would have found its way around when the steps were prose. They run as someone with awkward settings of their own would, since on a machine with none, a command that trips over one passes every test and fails only in your work. Its bugs often came from working something out a second time, slightly differently. So each thing it asks or reads has one place in the code, which the checks hold where they can. The tools used to test and check it are held at exact versions, so they change only when someone means them to.
 

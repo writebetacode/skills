@@ -59,10 +59,9 @@ function github(w: Hosted, waits: Json = {}, notices: Json[] = []) {
   };
   w.answer("gh", "api graphql *review-requested:@me*", { data: { ...none, ...waits } });
   w.answer("gh", "api --method GET *notifications*", [notices]);
-  w.answer("gh", "api graphql *r0:repository*", { data: { r0: { pullRequests: { totalCount: 0, nodes: [] } } } });
 }
 
-test("what waits on you on GitHub: reviews, replies, update PRs, your PRs under their tickets, and your tickets", () => {
+test("what waits on you on GitHub: reviews, replies, your PRs under their tickets, and your tickets", () => {
   const w = working("- GitHub");
   github(
     w,
@@ -127,10 +126,6 @@ test("what waits on you on GitHub: reviews, replies, update PRs, your PRs under 
       notice("ci_activity", "CI ran", "issues/8", "2026-12-16T10:00:00Z"),
     ],
   );
-  const update = { url: `${GH}/shop/pull/9`, title: "Bump requests", headRefName: "dependabot/pip/requests" };
-  w.answer("gh", "api graphql *r0:repository*", {
-    data: { r0: { pullRequests: { totalCount: 2, nodes: [update, { ...update, headRefName: "feat/x" }] } } },
-  });
   assert.equal(
     w.inbox(),
     `# For others
@@ -145,10 +140,6 @@ test("what waits on you on GitHub: reviews, replies, update PRs, your PRs under 
 - [Refunds](${GH}/shop/issues/9): mention ${SINCE}
 
 # Mine
-
-## Update PRs
-
-- [Bump requests](${GH}/shop/pull/9). \`/wbc:build ${GH}/shop/pull/9\`
 
 ## Your PRs, closest to merging first
 
@@ -203,8 +194,6 @@ test("a comment on your PR as a whole is owed an answer until you've said someth
 
 test("GitLab: reviews never answered or pushed to since, to-dos, your merge requests and your tickets", () => {
   const w = working("- GitLab: gitlab.acme.test");
-  // The repo itself is on a GitHub with no update PRs.
-  github(w);
   const mr = (iid: number, title: string, author = "dana") => ({
     ...{ iid, title, web_url: `${GL}/shop/-/merge_requests/${iid}`, source_branch: "feat/4-x", target_branch: "main" },
     ...{ author: { username: author }, created_at: `2026-12-${10 + iid}T10:00:00.000Z`, state: "opened", sha: "abc" },
@@ -243,11 +232,19 @@ test("GitLab: reviews never answered or pushed to since, to-dos, your merge requ
       target: { title: "x" },
       created_at: "2026-12-16T10:00:00.000Z",
     },
+    {
+      action_name: "assigned",
+      target_type: "MergeRequest",
+      target_url: `${GL}/shop/-/merge_requests/6`,
+      target: { title: "Bump express", source_branch: "renovate/express" },
+      created_at: "2026-12-16T10:00:00.000Z",
+    },
   ]);
   get("merge_requests[?]scope=all&reviewer_username=eval-user*", [
     mr(1, "Never answered"),
     mr(2, "Pushed since"),
     mr(3, "Waits on them"),
+    { ...mr(5, "Bump lodash"), source_branch: "renovate/lodash" },
   ]);
   get("projects/acme%2Fshop/merge_requests/1/notes[?]*", [note("sam", "Hm", "2026-12-12T10:00:00.000Z")]);
   get("projects/acme%2Fshop/merge_requests/2/notes[?]*", [
@@ -339,9 +336,16 @@ test("a mention on your own merge request or ticket shows there alone, a comment
 
 test("a repo named for what a reader never sends is read like any other", () => {
   const w = working("- GitHub");
-  github(w);
-  w.git(["remote", "set-url", "origin", "git@github.com:acme/mutation-testing.git"]);
-  assert.equal(w.inbox(), "nothing is waiting on you there");
+  w.answer("gh", "api --method GET * user", [[{ login: "eval-user" }]]);
+  const opened = { action: "opened", number: 7, pull_request: { number: 7 } };
+  w.answer("gh", "api --method GET * users/eval-user/events*", [
+    [event("PullRequestEvent", "2026-12-15T12:00:00Z", opened, "acme/mutation-testing")],
+  ]);
+  const pull = { url: `${GH}/mutation-testing/pull/7`, title: "Kill more mutants", body: "", headRefName: "feat/x" };
+  w.answer("gh", "api graphql *issueOrPullRequest*", {
+    data: { d0: { issueOrPullRequest: { ...pull, closingIssuesReferences: nodes([]), state: "OPEN" } } },
+  });
+  assert.match(says(w, ["day", "activity", "2026-12-15"]), /\[Kill more mutants\]\(\S+\): opened$/);
   assert.match(w.log(), /name:"mutation-testing"/);
   assert.deepEqual(w.writes(), []);
   assert.throws(() => githubReader("github.com", w.repo).query("mutation{x}"), /changes nothing/);
@@ -498,29 +502,43 @@ test("a list the host cut short says there may be more", () => {
   github(w, {
     tickets: found([{ number: 5, url: `${GH}/shop/issues/5`, title: "Gift cards", labels: nodes([]) }], 140),
   });
-  const many = { r0: { pullRequests: { totalCount: 101, nodes: [] } } };
-  w.answer("gh", "api graphql *r0:repository*", { data: many });
-  assert.match(w.inbox(), /# There may be more than shows here\n\n- GitHub, your tickets\n- acme\/shop, update PRs$/);
+  assert.match(w.inbox(), /# There may be more than shows here\n\n- GitHub, your tickets$/);
 });
 
-test("a repo whose update PRs can't be listed is named, one with no origin isn't, and each host is its own", () => {
+test("a PR Dependabot or Renovate opened isn't a review to give, and only what a person asks on it is told", () => {
   const w = working("- GitHub");
-  github(w);
-  w.answer("gh", "api graphql *r0:repository*", '{"data":{"r0":null},"errors":[{"message":"Could not resolve"}]}\n');
-  assert.match(
-    w.inbox(),
-    /# Not checked\n\n- acme\/shop, update PRs: https:\/\/github\.com\/acme\/shop isn't there, or your login can't see it/,
+  const bump = (number: number, branch: string) => ({
+    ...{ url: `${GH}/shop/pull/${number}`, title: `Bump ${number}`, headRefName: branch },
+    ...{ createdAt: "2026-12-14T10:00:00Z", author: { login: "dependabot" } },
+  });
+  github(
+    w,
+    {
+      asked: found([bump(9, "dependabot/pip/requests"), bump(10, "feat/bump")]),
+      reviewed: found([
+        { ...bump(11, "renovate/lodash"), headRefOid: "new", viewerLatestReview: { commit: { oid: "old" } } },
+      ]),
+    },
+    [
+      notice("assign", "Bump 9", "pulls/9", "2026-12-16T10:00:00Z"),
+      notice("mention", "Bump 11", "pulls/11", "2026-12-16T10:00:00Z"),
+      notice("assign", "Bump 12", "pulls/12", "2026-12-16T10:00:00Z"),
+      notice("assign", "Refunds", "pulls/13", "2026-12-16T10:00:00Z", "web"),
+    ],
   );
-  w.git(["remote", "remove", "origin"]);
-  assert.equal(w.inbox(), "nothing is waiting on you there");
-  w.git(["remote", "add", "origin", "git@gitlab.acme.test:acme/shop.git"]);
-  w.answer("glab", "api --method GET projects/acme%2Fshop/merge_requests[?]state=opened*", [
-    { web_url: `${GL}/shop/-/merge_requests/9`, title: "Bump requests", source_branch: "renovate/requests" },
-  ]);
+  const branch = (headRefName: string) => ({ pullRequest: { headRefName } });
+  w.answer("gh", "api graphql *pullRequest(number:12)*", {
+    data: { p0: branch("dependabot/pip/requests"), p1: branch("dependabot/pip/flask"), p2: branch("feat/refunds") },
+  });
+  const said = w.inbox();
   assert.match(
-    w.inbox(),
-    /## Update PRs\n\n- \[Bump requests\]\(https:\/\/gitlab\.acme\.test\/acme\/shop\/-\/merge_requests\/9\)/,
+    said,
+    /## Reviews, oldest first\n\n- \[Bump 10\]\(\S+\): .*\n\n## Replies owed\n\n- \[Bump 11\]\(\S+\): mention .*\n- \[Refunds\]\(\S+\/web\/pull\/13\): assign, /,
   );
+  assert.doesNotMatch(said, /Bump 9|Bump 12|Not checked/);
+  assert.equal(w.log().match(/query\{p0:repository/g)?.length, 1);
+  for (const search of ["review-requested:@me", "reviewed-by:@me"])
+    assert.match(w.log(), new RegExp(`${search}[^"]*"[^"]*headRefName`));
 });
 
 test("with no Daily section it looks where you're logged in, and says how to choose", () => {

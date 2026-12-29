@@ -69,6 +69,10 @@
     {
       "path": "./lint/git.grit",
       "includes": ["**/src/**", "!**/src/git.ts"]
+    },
+    {
+      "path": "./lint/reads.grit",
+      "includes": ["**/src/vault/**", "**/src/build/**", "**/src/reviews/**"]
     }
   ],
   "overrides": [

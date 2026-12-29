@@ -1,4 +1,4 @@
-import { Refused } from "../shell.ts";
+import { counted, Refused } from "../shell.ts";
 import { localDay } from "../when.ts";
 import { withClaim, withOpening, withProperty } from "./edit.ts";
 import { readNote } from "./files.ts";
@@ -60,10 +60,9 @@ export function joinHubs(cwd: string, stays: string, goes: string): string {
       localDay(),
     ]);
   });
-  const lines = (count: number) => `${count} ${count === 1 ? "line" : "lines"}`;
   return [
-    `${linkTo(other)} now points to ${own}: ${lines(added)} moved there${moved.length ? `, ${lines(moved.length)} to ${history ? linkTo(history) : "its history"}` : ""}.`,
-    ...(mine ? [`${lines(mine)} of the user's own stayed on ${linkTo(other)}.`] : []),
+    `${linkTo(other)} now points to ${own}: ${counted(added, "line")} moved there${moved.length ? `, ${counted(moved.length, "line")} to ${history ? linkTo(history) : "its history"}` : ""}.`,
+    ...(mine ? [`${counted(mine, "line")} of the user's own stayed on ${linkTo(other)}.`] : []),
   ].join("\n");
 }
 

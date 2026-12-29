@@ -60,6 +60,28 @@ test("the plan's own specs are named to read, in the checkout that has them", ()
   assert.ok(stdout.includes(join(w.tree("cart-extras"), "docs/specs/cart.md")), stdout);
 });
 
+test("a task's code is asked for the way the repo already does it, and a review's fix is checked against that too", () => {
+  const shows = (pr: PrSpec) => {
+    const w = world();
+    w.plan({ name: "cart-extras", prs: [pr] });
+    w.git(["switch", "-qc", "feat/cart-extras"]);
+    return w.wbc(["next"]).stdout;
+  };
+  const asked =
+    /then the least code that passes, the way the repo already does it \(its rules, helpers, names and places\), and docs in the fewest words that read easily/i;
+  assert.match(shows(cart()), asked);
+  const stdout = shows(ticked());
+  assert.match(stdout, asked);
+  assert.match(
+    stdout,
+    /no test can fail for \(a convention, smaller code, wording\) → the suite passes before and after/,
+  );
+  assert.match(
+    stdout,
+    /read the fix's own diff against the repo's rules and the code around it, and change what's unlike them or more than it needs/,
+  );
+});
+
 test("with every task ticked it gives the review, then the stop", () => {
   const w = world();
   const later = cart({ id: "02-gift-cards", title: "feat: Sell gift cards", state: "todo", branch: "feat/gift-cards" });

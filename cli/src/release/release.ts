@@ -208,7 +208,7 @@ export function tagRelease(cwd: string, given: string, commit: string): string {
   refuseTagged(cwd, version);
   const tag = tagFor(version, lastTag(cwd, commit));
   ask(["tag", "-a", tag, "-m", tag, commit], cwd);
-  const { code, err } = git(["push", "--quiet", "origin", `refs/tags/${tag}`], cwd);
+  const { code, err } = git(["push", "--quiet", "--no-follow-tags", "origin", `refs/tags/${tag}`], cwd);
   if (code) throw new Refused(`couldn't push ${tag} to origin, so it's tagged here only: ${err.trim()}`);
   return `tagged ${commit} as ${tag}, here and on origin`;
 }

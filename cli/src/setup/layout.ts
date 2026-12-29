@@ -1,6 +1,6 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { attemptAt, folderAt, isFolder, PLUGIN, writeInPlace } from "../shell.ts";
+import { attemptAt, folderAt, isFolder, PLUGIN, readText, writeInPlace } from "../shell.ts";
 import { linesIn, textOf } from "../vault/text.ts";
 
 // A knowledge vault's folder, held to the plugin's layout and its presets.
@@ -63,8 +63,8 @@ function kindsIn(lines: string[]): { rows: Row[]; end: number | undefined } {
 export function layOut(cwd: string, given: string, { write, obsidian }: { write: boolean; obsidian: boolean }): string {
   const vault = folderAt(cwd, given);
   const has = (path: string) => existsSync(join(vault, path));
-  const preset = kindsIn(linesIn(readFileSync(join(PRESETS, GUIDE), "utf8")).lines).rows;
-  const guide = has(GUIDE) ? linesIn(readFileSync(join(vault, GUIDE), "utf8")) : undefined;
+  const preset = kindsIn(linesIn(readText(join(PRESETS, GUIDE))).lines).rows;
+  const guide = has(GUIDE) ? linesIn(readText(join(vault, GUIDE))) : undefined;
   const { rows: mine, end } = guide ? kindsIn(guide.lines) : { rows: preset, end: undefined };
   const lacks = ({ kind }: Row) => !has(`templates/${kind}.md`);
   // A guide with no table of kinds has nowhere for a row.
@@ -89,7 +89,7 @@ export function layOut(cwd: string, given: string, { write, obsidian }: { write:
       );
   }
 
-  const daily = has(DAILY_NOTES) ? readFileSync(join(vault, DAILY_NOTES), "utf8") : undefined;
+  const daily = has(DAILY_NOTES) ? readText(join(vault, DAILY_NOTES)) : undefined;
   const said = [
     ...adds.map((path) => `add\t${path}`),
     ...gained.map(({ kind }) => `row\t${kind}`),

@@ -77,6 +77,9 @@ export function changed<T extends object>(asked: T, now: { [K in keyof T]?: unkn
   return Object.fromEntries(others.map((key) => [key, asked[key]])) as Some<T>;
 }
 
+/** How many of something, in words: `1 line`, `2 lines`. */
+export const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? "" : "s"}`;
+
 /** Which of two texts comes first, for a sort; equal ones stay as they are. */
 export const inOrder = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -98,9 +101,10 @@ export function same(a: string, b: string): boolean {
 /** The text of a file someone names, or why there's none. */
 export function textIn(cwd: string, file: string): string {
   try {
-    return readFileSync(resolve(cwd, file), "utf8");
-  } catch {
-    throw new Refused(`no such file: ${file}`);
+    return readText(resolve(cwd, file));
+  } catch (error) {
+    if (codeOf(error) === "ENOENT") throw new Refused(`no such file: ${file}`);
+    throw new Refused(`couldn't read ${file}: ${whyOf(error)}`);
   }
 }
 
@@ -129,15 +133,38 @@ export const wordsOf = (error: unknown): string => (error instanceof Error ? err
 export const codeOf = (error: unknown): string | undefined =>
   error instanceof Error && "code" in error && typeof error.code === "string" ? error.code : undefined;
 
+/** What an error of the system's says, less the path Node ends it with. */
+export const whyOf = (error: unknown): string => wordsOf(error).split(", ")[0] ?? "";
+
+const pause = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/**
+ * Does one thing to a file, waiting up to 5 seconds while something else has hold of it: a synced folder (OneDrive,
+ * iCloud) locks a file for a moment after each write, while it uploads it.
+ */
+export function patiently<T>(what: () => T): T {
+  for (let tries = 0; ; tries++) {
+    try {
+      return what();
+    } catch (error) {
+      if (tries >= 50 || !/^(?:EPERM|EBUSY)$/.test(codeOf(error) ?? "")) throw error;
+      pause(100);
+    }
+  }
+}
+
+/** A file's text, waited for as `patiently` does. */
+export const readText = (file: string): string => patiently(() => readFileSync(file, "utf8"));
+
 /** Writes a text in a folder beside a file, has it put in place from there, and leaves nothing behind. */
 export function besideIt<T>(file: string, text: string, place: (whole: string) => T): T {
-  const beside = mkdtempSync(join(dirname(file), ".wbc-"));
+  const beside = patiently(() => mkdtempSync(join(dirname(file), ".wbc-")));
   try {
     const whole = join(beside, basename(file));
-    writeFileSync(whole, text);
+    patiently(() => writeFileSync(whole, text));
     return place(whole);
   } finally {
-    rmSync(beside, { recursive: true });
+    patiently(() => rmSync(beside, { recursive: true }));
   }
 }
 
@@ -146,8 +173,8 @@ export function writeWhole(path: string, text: string): void {
   const file = existsSync(path) ? realpathSync(path) : path;
   const mode = statSync(file, { throwIfNoEntry: false })?.mode;
   besideIt(file, text, (whole) => {
-    if (mode !== undefined) chmodSync(whole, mode);
-    renameSync(whole, file);
+    if (mode !== undefined) patiently(() => chmodSync(whole, mode));
+    patiently(() => renameSync(whole, file));
   });
 }
 
@@ -174,19 +201,19 @@ export function locked<T>(file: string, work: () => T): T {
   const lock = join(dirname(file), `.${basename(file)}.lock`);
   for (let tries = 0; ; tries++) {
     try {
-      mkdirSync(lock);
+      patiently(() => mkdirSync(lock));
       break;
     } catch (error) {
       if (codeOf(error) !== "EEXIST") throw new Refused(`can't write in ${dirname(file)}: ${error}`);
       if (tries >= 100) throw new Refused(`${file} is locked by another call: if none is running, remove ${lock}`);
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+      pause(100);
     }
   }
   for (const stop of STOPS) process.on(stop, finishFirst);
   try {
     return work();
   } finally {
-    rmdirSync(lock);
+    patiently(() => rmdirSync(lock));
     for (const stop of STOPS) process.off(stop, finishFirst);
   }
 }
@@ -199,11 +226,9 @@ export function writeInPlace(file: string, text: string): void {
 /** Changes something on disk; what stops it is said by the path it was for. */
 export function attemptAt(path: string, change: () => void): void {
   try {
-    change();
+    patiently(change);
   } catch (error) {
-    // Node's words end with the path again.
-    const [why] = wordsOf(error).split(", ");
-    throw new Refused(`couldn't write ${path}: ${why}`);
+    throw new Refused(`couldn't write ${path}: ${whyOf(error)}`);
   }
 }
 

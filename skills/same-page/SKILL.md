@@ -5,7 +5,7 @@ description: Agree on what a request means, one question at a time. Use before w
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-Look nothing up: code read first tilts your playback toward current behavior, and the skill doing the work looks things up after agreement. Each reply, short enough to take in at a glance, only:
+Look nothing up: the skill doing the work looks things up after agreement. Each reply, short enough to take in at a glance, only:
 
 - the request as you read it, in plain sentences
 - 1–2 concrete examples that would expose a misreading

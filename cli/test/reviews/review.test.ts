@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { whileHeld } from "../held.ts";
 import { hosted, NOTE } from "../hosts/hosts.ts";
 import { errors, world } from "../world.ts";
 import { reviewed, reviewTests } from "./reviews.ts";
@@ -363,4 +364,18 @@ test("a base that shares no history with local work is named as people read it",
   w.git(["push", "-q", "origin", "apart"]);
   w.git(["switch", "-q", "main"]);
   assert.equal(w.wbc(["review", "diff", "apart"]).stderr, "HEAD and origin/apart share no history\n");
+});
+
+test("a post that can't mark its file says what went out, marked or not, and what didn't", () => {
+  const w = hosted("github");
+  w.answer("gh", "pr comment 7 *", `${w.url}#issuecomment-8100\n`);
+  w.answer("gh", "api --method POST *pulls/7/comments/*/replies *", { html_url: `${w.url}#discussion_r9100` });
+  const file = reviewed(w);
+  const isHeld = (path: string) => path === file && w.writes().length > 1;
+  const { status, stderr } = whileHeld(isHeld, 1000, () => w.wbc(["review", "post", file]));
+  assert.equal(status, 1);
+  assert.match(
+    stderr,
+    /EPERM.*\n\nsent, and marked in the file:\n- 3: .*\nsent, and not marked yet:\n- 2: .*\n.*\nnot sent: 1\./,
+  );
 });

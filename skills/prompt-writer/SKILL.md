@@ -24,7 +24,7 @@ Readers are LLMs that work out the how themselves. State what must hold and why;
 - ✗/✓ example only where a rule alone is misread: examples narrow what the reader tries.
 - Compact, plain sentences, no filler; a symbol only where it can't be misread. The reader's output drifts toward the prompt's style.
 - A rule whose purpose isn't obvious keeps its reason: knowing why, the reader applies it to the cases it's for, and only those.
-- Include context the reader lacks and can't look up; subagents never see the caller's conversation. Files → paths it reads itself, not pasted contents.
+- Include context the reader lacks and can't look up. Files → paths it reads itself, not pasted contents.
 - Output another agent parses → fixed template.
 
 No skill or agent names a model: they run under several harnesses, each mapping plain words to its own models. A skill starting a subagent sizes it by the job in those words, since a lookup on the session's top model at its highest effort wastes credits: a lookup → "the smallest model available, at low effort"; drafting or checking → no model named, so it runs on the session's, "at medium effort". A harness that can't set them runs the subagent like the session. One whose reply the next step needs runs in the foreground.

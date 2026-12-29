@@ -1,18 +1,14 @@
 import { githubFeed } from "../hosts/github-feed.ts";
 import { gitlabFeed } from "../hosts/gitlab-feed.ts";
 import { jiraFeed } from "../hosts/jira-feed.ts";
-import { repoOf, ticketAt, trackerFor } from "../hosts/pick.ts";
+import { ticketAt, trackerFor } from "../hosts/pick.ts";
 import { loggedIn } from "../hosts/tool.ts";
-import type { Assigned, Feed, Listed, Note, Owed, Own, Repo, Review, TrackerReads, Update } from "../hosts/types.ts";
-import { originOf } from "../repo/repo.ts";
+import type { Assigned, Feed, Listed, Note, Owed, Own, Review, TrackerReads } from "../hosts/types.ts";
 import { attempt, inOrder, triedTo } from "../shell.ts";
 import { globalSection } from "../vault/root.ts";
 import { dayOf, localDay } from "../when.ts";
 import { sinceSaid, waitsOn } from "./owed.ts";
-import { activeRepos } from "./repos.ts";
 import { leftOutSaid } from "./session-log.ts";
-
-const FEEDS = { github: githubFeed, gitlab: gitlabFeed };
 
 type Sources = { feeds: Feed[]; others: string[]; note?: string };
 
@@ -155,7 +151,6 @@ export function inbox(cwd: string): string {
     const asked = [feed.reviews, feed.owed, feed.pulls, feed.tickets].filter(Boolean).length;
     missed.push(...unread(name, asked));
   }
-  const updates = updatePulls(cwd, cut, missed);
   const waitsFrom = waitsOn(localDay());
   const waitOn = ({ url, at }: Asked) => waitsFrom(url, day(at));
   const sinceOf = (asked: Asked) => sinceSaid(waitOn(asked));
@@ -172,12 +167,12 @@ export function inbox(cwd: string): string {
     return { ...pull, owed: pull.owed.filter((note) => isDue(note, link(`${note.author}'s comment`, note.url) + on)) };
   });
 
-  // Each thing shows once: a dependency update isn't a review too, nor a review a reply.
+  // Each thing shows once: a review isn't a reply too.
   const isIn = (list: { url: string }[]) => {
     const urls = new Set(list.map(({ url }) => sameUrl(url)));
     return ({ url }: { url: string }) => urls.has(sameUrl(url));
   };
-  const asked = reviews.filter((review) => !isIn(updates)(review)).sort((a, b) => inOrder(a.opened, b.opened));
+  const asked = [...reviews].sort((a, b) => inOrder(a.opened, b.opened));
   const couldReview = !failed.some(({ what }) => what === "reviews");
   const replies = owed
     .filter((each) => !isIn(reviews)(each) && !isIn(pulls)(each) && !(couldReview && each.why === "review requested"))
@@ -213,10 +208,6 @@ export function inbox(cwd: string): string {
       ),
     ]),
     ...group("# Mine", [
-      ...section(
-        "## Update PRs",
-        updates.map(({ url, title }) => `- ${link(title, url)}. \`/wbc:build ${url}\``),
-      ),
       ...section(
         "## Your PRs, closest to merging first",
         mine.flatMap((work) => workSaid(work, sinceOf, true)),
@@ -275,40 +266,6 @@ function worksOf(pulls: Own[], tickets: Assigned[], owed: Owed[]): Work[] {
     else alone.push({ pulls: [pull], owed: [] });
   }
   return [...alone, ...works.values()];
-}
-
-/** The open update PRs in the repos the user is active in, whichever sources they named: each repo's own host. */
-function updatePulls(cwd: string, cut: string[], missed: string[]): Update[] {
-  const say = (what: string, why: string) => missed.push(`- ${what}: ${why.replaceAll(/\s*\n\s*/g, " ")}`);
-  const { got: checkouts = [], refused: none } = attempt(activeRepos);
-  if (none) say("update PRs", none.message);
-  const sites = new Map<string, Repo[]>();
-  for (const checkout of checkouts) {
-    // One on no host has no pull requests.
-    if (!originOf(checkout)) continue;
-    const lost = triedTo(() => {
-      const repo = repoOf(checkout);
-      const key = `${repo.host} ${repo.site}`;
-      const there = sites.get(key) ?? [];
-      if (!there.some(({ path }) => path.toLowerCase() === repo.path.toLowerCase())) there.push(repo);
-      sites.set(key, there);
-    });
-    if (lost) say(`${checkout}, update PRs`, lost.message);
-  }
-  return [...sites.values()].flatMap((repos) => {
-    const [{ host, site } = { host: "github", site: "" } as const] = repos;
-    const feed = FEEDS[host](site, cwd);
-    const { got: found, refused } = attempt(() => feed.updates?.(repos.map(({ path }) => path)));
-    if (refused) say(`${feed.name}, update PRs`, refused.message);
-    return (found ?? []).flatMap(({ path, found: updates }) => {
-      if (typeof updates === "string") {
-        say(`${path}, update PRs`, updates);
-        return [];
-      }
-      if (updates.more) cut.push(`${path}, update PRs`);
-      return updates.items;
-    });
-  });
 }
 
 /** What the user did on a day, a source at a time, each of their pull requests under its ticket. */

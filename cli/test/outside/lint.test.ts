@@ -62,3 +62,20 @@ test("a circle of imports, a type claimed with no reason given, and a command ru
     "src/d.ts noRestrictedImports",
   ]);
 });
+
+test("a file in the vault or a plan read without waiting for a synced folder fails it too", () => {
+  const reads = (file: string) =>
+    `import { readFileSync } from "node:fs";\nexport const text = readFileSync(${file}, "utf8");\n`;
+  const files = {
+    "src/vault/a.ts": reads('"hub.md"'),
+    "src/build/b.ts": reads('"status.md"'),
+    "src/reviews/c.ts": reads('"shop-7.md"'),
+    "src/vault/stdin.ts": reads("0"),
+    "src/release/fine.ts": reads('"CHANGELOG.md"'),
+  };
+  assert.deepEqual(lint(files).sort(), [
+    "src/build/b.ts A file in",
+    "src/reviews/c.ts A file in",
+    "src/vault/a.ts A file in",
+  ]);
+});

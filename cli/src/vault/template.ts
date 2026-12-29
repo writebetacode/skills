@@ -1,3 +1,5 @@
+import { two } from "../when.ts";
+
 /** A template with its title and dates in. Obsidian lets a date say its form: {{date:YYYY-MM-DD}}, {{time:HH:mm}}. */
 export const filled = (template: string, title: string, now = new Date()): string =>
   template.replaceAll(/\{\{(title|date|time)(?::([^{}]+))?\}\}/g, (whole, what: string, form?: string) =>
@@ -6,7 +8,6 @@ export const filled = (template: string, title: string, now = new Date()): strin
 
 /** A date in a form of Moment.js's, as Obsidian takes one; nothing when a letter of it isn't known here. */
 function dated(form: string, now: Date): string | undefined {
-  const two = (part: number) => `${part}`.padStart(2, "0");
   const word = (part: "month" | "weekday", length: "long" | "short") =>
     now.toLocaleDateString("en-US", { [part]: length });
   const [year, month, day, hour] = [now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours()];

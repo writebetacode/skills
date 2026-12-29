@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { runningIn } from "../ai/pick.ts";
-import { type Caller, PLUGIN, quote, same } from "../shell.ts";
+import { type Caller, counted, PLUGIN, quote, same } from "../shell.ts";
 import { REPORT } from "../usage.ts";
 import type { Waiting } from "./needs.ts";
 import type { Plan, Pr, Task, Work } from "./plan.ts";
@@ -175,7 +175,7 @@ function ago(minutes: number): string {
       : minutes < 48 * 60
         ? [Math.round(minutes / 60), "hour"]
         : [Math.round(minutes / 1440), "day"];
-  return `${count} ${unit}${count === 1 ? "" : "s"} ago`;
+  return `${counted(count, unit)} ago`;
 }
 
 function summary({
@@ -197,7 +197,7 @@ function summary({
     pr
       ? `PR ${plan.prs.indexOf(pr) + 1} of ${plan.prs.length}`
       : theirs.length
-        ? `nothing for ${tool ?? "this tool"} to build now, ${theirs.length} PR${theirs.length === 1 ? "" : "s"} left for ${toolsOf(theirs)}`
+        ? `nothing for ${tool ?? "this tool"} to build now, ${counted(theirs.length, "PR")} left for ${toolsOf(theirs)}`
         : waiting
           ? `${plan.prs.length - waiting} of ${plan.prs.length} PRs built, the rest waiting for a merge`
           : open
@@ -238,6 +238,13 @@ const done = (at: Where, rest: string, number?: number) =>
     wbc(at.caller, `done --plan ${quote(at.plan.folder)}${number === undefined ? "" : ` --task ${number}`} ${rest}`),
   );
 
+/** How code is asked for, a skill's fixes in the same words (skills/review/fix.md, skills/build/land.md: a test checks). */
+export const LEAST =
+  "then the least code that passes, the way the repo already does it (its rules, helpers, names and places), and docs in the fewest words that read easily";
+export const NO_TEST = "no test can fail for (a convention, smaller code, wording) → the suite passes before and after";
+export const READ_BACK =
+  "read the fix's own diff against the repo's rules and the code around it, and change what's unlike them or more than it needs";
+
 export const task = (at: Where, { number, text }: Task, leftover: string[]) =>
   step(
     heading(at, `task ${number} of ${at.work.tasks.length}`),
@@ -250,7 +257,7 @@ export const task = (at: Where, { number, text }: Task, leftover: string[]) =>
       `No checks kept, since this repo had none. This task gives it one (a test suite, say) → once it passes, before the command below: \`${inside(at, wbc(at.caller, `start ${quote(at.plan.folder)} --check '<command>'`))}\`, a \`--check\` each, in the form that only checks.\n`,
     "This task only, nothing of a later one:",
     "",
-    "1. A test for each unticked criterion, failing for the reason it names: write them all, then run them once, in a command of their own, and see each fail. Then the least code that passes them. Never weaken a test.",
+    `1. A test for each unticked criterion, failing for the reason it names: write them all, then run them once, in a command of their own, and see each fail; ${LEAST}. Never weaken a test.`,
     `2. Grep the repo for each name and behavior changed; fix each doc, spec${at.plan.request ? "" : " (this plan's too)"}, docstring and comment made untrue, but not history (changelogs, migrations).${at.plan.request ? "" : " Code that misses what a spec agreed → fix the code, never the spec."}`,
     "3. Run the command below, naming only this task's files: it runs this task's tests, commits, ticks the criteria and gives the next step. Never commit or tick by hand.",
     "",
@@ -271,7 +278,7 @@ export const review = (at: Where, others: Pr[]) =>
     heading(at, "every task done, not reviewed"),
     "",
     `1. \`review\` skill, in this session, local, from ${at.base}, held to ${at.plan.request ? `the request, word for word, and its criteria in ${join(at.plan.folder, "tasks", `${at.pr.id}.md`)}` : [...at.read, join(at.plan.folder, "tasks", `${at.pr.id}.md`)].join(", ")}.${others.length ? ` Other PRs' work, not missing: ${others.map(({ id, work }) => work?.title ?? id).join("; ")}.` : ""}`,
-    "2. Fix every finding, test first, one in a spec included, but those marked `possibly withdraw:`, those you think wrong, and those only the user can settle (something they agreed to change, a fact only they have): keep them for the stop's reply. No second review.",
+    `2. Fix every finding, one in a spec included, but those marked \`possibly withdraw:\`, those you think wrong, and those only the user can settle (something they agreed to change, a fact only they have): keep them for the stop's reply. Each: a test failing for the reason, ${LEAST}; a finding ${NO_TEST}. Before 4, ${READ_BACK}. No second review.`,
     "3. A slower run this repo's own rules ask for once a PR (evals, an end-to-end suite) → now, over the whole branch, fixing what it turns up, test first. They ask for none → on to 4.",
     "4. Findings kept or not, run a command below, which closes the review and gives the stop: fixes made → the first, naming only their files; none → the second.",
     "",

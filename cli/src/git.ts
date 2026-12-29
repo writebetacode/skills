@@ -16,7 +16,7 @@ const PLAIN = [
   "diff.ignoreSubmodules=none",
   // With no encoding set to show messages in, git takes the one set to write them in.
   ...["i18n.logOutputEncoding=UTF-8", "log.decorate=false", "log.showSignature=false"],
-  ...["rebase.updateRefs=false", "status.showUntrackedFiles=normal", "tag.sort=refname"],
+  ...["rebase.updateRefs=false", "status.showUntrackedFiles=normal", "tag.sort=refname", "trailer.separators=:"],
 ];
 /** The same of their shell's: git's words in English, and no say in how many lines a diff shows round a change. */
 const PLAINLY = { LANGUAGE: "en", GIT_DIFF_OPTS: "" };

@@ -37,7 +37,7 @@ The host only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, below `wbc`, never its ow
 **The rest**, each only when asked, which is the go. `[<pr>]`, a number, link or branch: only for one that isn't the current branch's.
 
 - Draft or ready: `wbc pr edit [<pr>] --draft` or `--ready`.
-- Reviewers, labels, assignees: `wbc pr edit [<pr>] [--reviewer <login | me>]… [--unreviewer <login | me>]… [--label <label>]… [--unlabel <label>]… [--assign <login | me>]… [--unassign <login | me>]…`; `--reviewer` asks one who has reviewed again. A login or label the host rejects → ask, never a guess.
+- Reviewers, labels, assignees: `wbc pr edit [<pr>] [--reviewer <login | me>]… [--unreviewer <login | me>]… [--label <label>]… [--unlabel <label>]… [--assign <login | me>]… [--unassign <login | me>]…`; `--reviewer` asks one who has reviewed again. A name the user gives is tried as the login, as it stands; one the host rejects, or a label it rejects → ask.
 - Close or reopen: `wbc pr close [<pr>]`, `wbc pr reopen [<pr>]`.
 - Failed checks, run again: `wbc pr rerun [<pr>]`.
 - Find: `wbc pr find ['<words>'] [--in <owner/repo or its link>] [--state open|merged|closed|all] [--mine | --author <login>] [--reviewer <login | me>] [--label <label>]`: ≤20, a line each, or `none`. `--reviewer`: asked to review it or has; a GitHub team (`org/team`), only while it's still asked.

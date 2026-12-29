@@ -6,6 +6,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { localDay } from "../../src/when.ts";
+import { whileHeld } from "../held.ts";
 import { type Hosted, type HostName, hosted, NOTE } from "../hosts/hosts.ts";
 import { ranIn } from "../world.ts";
 
@@ -245,7 +246,7 @@ They'll share this code.`,
     takes(bare);
     const file = reviewed(bare);
     bare.write(file, readFileSync(file, "utf8").replace(/## 1\.[\s\S]*(?=## 4\.)/, ""), "/");
-    refuses(bare, ["review", "post", file, "--request-changes"], /takes a comment saying which/);
+    refuses(bare, ["review", "post", file, "--request-changes"], /takes a comment saying which: .* post as one\n$/);
     assert.deepEqual(bare.writes(), []);
     assert.match(says(bare, ["review", "post", file, "--approve"]), /\napproved/);
     const [approval] = bare.writes();
@@ -358,6 +359,49 @@ They'll share this code.`,
     const file = reviewed(w);
     assert.match(says(w, ["review", "post", file]), new RegExp(`\n- 1: ${w.url}#\\w+?_r?1\n`));
     assert.doesNotMatch(w.writes().join("\n"), /review:1 /);
+  });
+
+  test(`${host}: a post that can't mark its file still says all that went out`, () => {
+    const post = (w: Hosted, file: string, isPast: () => boolean, ...flags: string[]) => {
+      const { status, stderr } = whileHeld(
+        (path) => path === file && isPast(),
+        1000,
+        () => w.wbc(["review", "post", file, ...flags]),
+      );
+      assert.equal(status, 1);
+      assert.match(stderr, /^couldn't mark it in the file: EPERM/);
+      return stderr;
+    };
+    const wrote = (w: Hosted, call: RegExp) => w.writes().some((each) => call.test(each));
+
+    // Two comments and the verdict, in one call.
+    const together = hosted(host);
+    takes(together);
+    const two = reviewed(together);
+    together.write(two, readFileSync(two, "utf8").replace("README.md:40", "saved.py:4"), "/");
+    const isSent = () => wrote(together, /pulls\/7\/reviews|bulk_publish/);
+    const all = post(together, two, isSent, "--request-changes");
+    assert.match(all, /in the file:\n- 3: .*\nsent, and not marked yet:\n- 1\n- 2\n.*\nchanges requested\n$/);
+
+    // One there already, from a run that couldn't mark it either.
+    const before = hosted(host);
+    takes(before);
+    landed(before);
+    const isRead = () => /reviewThreads|discussions[?]/.test(before.log());
+    assert.match(
+      post(before, reviewed(before), isRead),
+      /\n\nsent, and not marked yet:\n- 1: .*\n.*\nnot sent: 2, 3\. /,
+    );
+
+    // All of it in, and a thread resolved.
+    const settling = hosted(host);
+    takes(settling);
+    landed(settling);
+    const mine = host === "github" ? "#discussion_r1" : "#note_1";
+    const file = reviewed(settling, `\nresolve: ${settling.url}${mine}\n`);
+    const isResolved = () => wrote(settling, /resolveReviewThread|--method PUT .*discussions/);
+    const settled = post(settling, file, isResolved);
+    assert.match(settled, /sent, and marked in the file:\n- 1.*\n- 2.*\n- 3.*\nresolved \S+\n$/);
   });
 
   /** Your own verdict as the host has it from now on, or the next time alone. */

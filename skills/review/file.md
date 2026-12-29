@@ -5,7 +5,7 @@ The review file, below its frontmatter:
 
 Goal: <in short, what it solves, per its ticket and description>
 
-Fit: <in short, whether it solves that well, in the repo's own style>
+Fit: <in short, whether it solves that well, in the repo's own style and no bigger than it needs to be>
 
 Status: <request changes while a blocking finding is unfixed, posted or not; comment only while only non-blocking findings or threads needing a reply remain; else approve>
 

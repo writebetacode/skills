@@ -1,6 +1,7 @@
 // Days and moments, where the user is. A host gives its moments in UTC, and a day of theirs starts and ends elsewhere.
 
-const two = (part: number) => `${part}`.padStart(2, "0");
+/** A number of a day or a moment, two digits wide. */
+export const two = (part: number) => `${part}`.padStart(2, "0");
 
 /** A day as the vault and the hosts write it, some days from a moment, by default now. */
 export function localDay(offset = 0, from = new Date()): string {

@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { type Caller, locked, writeWhole } from "../shell.ts";
+import { type Caller, locked, readText, writeWhole } from "../shell.ts";
 import { UsageError } from "../usage.ts";
 import { noteOrder } from "./order.ts";
 import { findPlan } from "./place.ts";
@@ -14,11 +14,12 @@ export const recordsOf = ({ folder }: Plan, { id }: Pr) =>
 
 /**
  * Ticks a task's criteria in its tasks file and its ticket, once each and never another task's in the same words. Neither
- * file is any other PR's, so no lock.
+ * file is any other PR's, so no lock. The tasks file goes last: it says the task is done, so what stops this before then
+ * leaves it to do again.
  */
 export function tick(plan: Plan, pr: Pr, { number, left }: Task): void {
-  for (const file of recordsOf(plan, pr)) {
-    const text = readFileSync(file, "utf8");
+  for (const file of recordsOf(plan, pr).reverse()) {
+    const text = readText(file);
     const due = [...left];
     let task: number | undefined;
     const lines = text.split("\n").map((line) => {
@@ -38,7 +39,7 @@ export function tick(plan: Plan, pr: Pr, { number, left }: Task): void {
 /** Changes a plan's status.md, which every session building the plan writes: read and written under one lock. */
 export function editStatus({ folder }: Plan, edit: (text: string) => string): void {
   const file = join(folder, "status.md");
-  locked(file, () => writeWhole(file, edit(readFileSync(file, "utf8"))));
+  locked(file, () => writeWhole(file, edit(readText(file))));
 }
 
 type Mark = { state?: State | `open ${string}`; ticket?: string };

@@ -1,7 +1,7 @@
 import { copyFileSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { checkoutTop, git } from "../git.ts";
-import { filePlace, inTemp, PLUGIN, run } from "../shell.ts";
+import { filePlace, inTemp, PLUGIN, readText, run, writeInPlace } from "../shell.ts";
 import { kindOf } from "../vault/files.ts";
 import { vaultFolder } from "../vault/root.ts";
 
@@ -60,11 +60,11 @@ function fixByPluginRules(files: string[]): string[] {
   return inTemp((folder) => {
     copyFileSync(join(PLUGIN, RULES), join(folder, RULES));
     const named = files.map((file, i) => ({ file, name: `${i}.md` }));
-    for (const { file, name } of named) copyFileSync(file, join(folder, name));
+    for (const { file, name } of named) writeFileSync(join(folder, name), readText(file));
     const left = fix(folder, named);
     for (const { file, name } of named) {
-      const fixed = readFileSync(join(folder, name));
-      if (!fixed.equals(readFileSync(file))) writeFileSync(file, fixed);
+      const fixed = readText(join(folder, name));
+      if (fixed !== readText(file)) writeInPlace(file, fixed);
     }
     return left;
   });

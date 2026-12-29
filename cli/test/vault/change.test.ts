@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { parseNote } from "../../src/vault/text.ts";
+import { whileHeld } from "../held.ts";
 import { errors } from "../world.ts";
 import { today, vaultWorld } from "./vault.ts";
 
@@ -242,4 +243,14 @@ test("a note keeps its mode, and one that's a link is written where it points", 
   assert.equal(statSync(path).mode & 0o777, 0o600);
   assert.match(w.till(), /^- x$/m);
   assert.equal(existsSync(join(w.root, "topics/linked.md")), true);
+});
+
+test("a note a synced folder holds for a moment is still changed", () => {
+  const w = changing();
+  whileHeld(
+    (path) => path.endsWith("topics/till.md"),
+    3,
+    () => w.vault(["set", "till", "status", "open"]),
+  );
+  assert.equal(w.till(), hub("type: topic\nstatus: open\n", "One.\n"));
 });

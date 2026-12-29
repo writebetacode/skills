@@ -382,8 +382,8 @@ export function github(repo: Repo, cwd: string): CodeHost {
       // One call, which GitHub takes whole or not at all, and last, so a post tried again never repeats the verdict.
       const said = { commit_id: pull.head, event, ...(own && { body: own.body }), comments: placed.map(asComment) };
       const { html_url } = post<{ html_url?: string }>(`pulls/${pull.number}/reviews`, said);
-      if (own) sent([own], html_url);
-      else sent(placed);
+      if (own) sent([own], html_url, true);
+      else sent(placed, undefined, true);
     },
     comment,
     // A general comment has no thread to answer in, so the answer says which it's for.

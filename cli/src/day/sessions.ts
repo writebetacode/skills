@@ -2,7 +2,7 @@ import { clip } from "../ai/log.ts";
 import { git } from "../git.ts";
 import { once } from "../hosts/feeds.ts";
 import { mainCheckout } from "../repo/repo.ts";
-import { attempt, inOrder } from "../shell.ts";
+import { attempt, counted, inOrder } from "../shell.ts";
 import { sectionAt } from "../vault/edit.ts";
 import { findNotes, nameOf } from "../vault/find.ts";
 import { linesOf } from "../vault/note.ts";
@@ -33,7 +33,7 @@ function shown({ start, label, title, prs, skills, turns }: Logged): string {
     ...about("PRs", unique(prs), " "),
     ...about("Skills", unique(skills), ", "),
     ...prompts.slice(0, PROMPTS).map((prompt) => `> ${clip(prompt, 300).trim()}`),
-    ...(more > 0 ? [`(${more} more prompt${more > 1 ? "s" : ""})`] : []),
+    ...(more > 0 ? [`(${counted(more, "more prompt")})`] : []),
     `Last reply: ${clip(said(false).findLast(Boolean) ?? "", 400)}`,
   ].join("\n");
 }

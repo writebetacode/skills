@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { git, headOf } from "../git.ts";
-import { hashOf, Refused, wordsOf, writeWhole } from "../shell.ts";
+import { hashOf, Refused, readText, wordsOf, writeWhole } from "../shell.ts";
 
 // A request with no plan keeps its place in a plan's file shapes, outside the repo and the vault: a folder per
 // checkout, by its path and not its name alone, so two clones never share one, then one per branch, which its status.md
@@ -16,7 +16,7 @@ export function stateFolder(main: string): string {
 
 const branchOf = (folder: string) => {
   const file = join(folder, "status.md");
-  return existsSync(file) ? /^request: (.+)$/m.exec(readFileSync(file, "utf8"))?.[1] : undefined;
+  return existsSync(file) ? /^request: (.+)$/m.exec(readText(file))?.[1] : undefined;
 };
 
 /** A checkout's places, each with the branch it's for. */

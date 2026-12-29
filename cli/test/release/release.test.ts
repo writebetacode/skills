@@ -334,6 +334,19 @@ test("a tag goes on the merged commit, once it's on origin's default branch, and
   assert.match(w.release("tag", "1.3.0", merged), /^1: v1\.3\.0 is already tagged (?:here|on origin)$/);
 });
 
+test("a release's tag goes out alone, though git is set to push others along", () => {
+  const w = shop();
+  const merged = w.lands("feat: Save a cart");
+  w.git(["tag", "-a", "my-own-mark", "-m", "mine", merged]);
+  w.git(["config", "--global", "push.followTags", "true"]);
+  w.release("tag", "1.3.0", merged);
+  const tags = w.git(["ls-remote", "--tags", "--refs", "origin"]).split("\n");
+  assert.deepEqual(
+    tags.map((line) => line.split("refs/tags/")[1]),
+    ["v1.2.0", "v1.3.0"],
+  );
+});
+
 /** The changelog as it's tagged. */
 function tagged(w: ReturnType<typeof shop>, version: string, section: string) {
   w.write("CHANGELOG.md", `# Changelog\n\n## ${version} — 2026-12-01\n${section}\n## 1.2.0 — 2026-11-20\n\nOld.\n`);

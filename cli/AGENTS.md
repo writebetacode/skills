@@ -57,7 +57,7 @@ Bugs here keep coming from two places: a thing worked out again a second way, an
 - A file's name out of git: a list asked for with `-z`, or `filesIn` off a patch. `newFiles` for untracked ones: git lists another checkout that sits in this one as a folder, `x/`, never to be read as part of it.
 - What another program prints, and `JSON.parse`: typed by what's always there, every other field optional, tried against what it says when the thing is empty, missing, deleted or renamed.
 - `as` tells the compiler, and checks nothing: a list `as const` with the type taken from it, `find` in that list or `keysOf` instead. One that has to stay: a `biome-ignore` saying why it holds.
-- A file someone else could be reading: `writeWhole`. Work in a temp folder: `inTemp`, gone even when it throws.
+- A file in the vault or a plan: `readText`, which waits while a synced folder holds it. One someone else could be reading: `writeWhole`. Work in a temp folder: `inTemp`, gone even when it throws.
 - A failure swallowed (an exit code not read, `?? ""`, an empty `catch`) reads as an answer: say which one it stands for, or refuse.
 
-The lint and `tsc` hold the names, `-z`, `run("git")`, import cycles and unexplained `as`; the next mistake a pattern can catch goes in `lint/`, with a case in `test/outside/lint.test.ts`. They can't see a file or branch name put in a pattern, a list compared line by line, a time zone, a Windows line ending, or a clean-up that takes work with it: each needs a test with an awkward name, day or file in it.
+The lint and `tsc` hold the names, `-z`, `run("git")`, `readText`, import cycles and unexplained `as`; the next mistake a pattern can catch goes in `lint/`, with a case in `test/outside/lint.test.ts`. They can't see a file or branch name put in a pattern, a list compared line by line, a time zone, a Windows line ending, or a clean-up that takes work with it: each needs a test with an awkward name, day or file in it.
