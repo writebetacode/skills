@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { after, before, test } from "node:test";
@@ -227,7 +227,9 @@ test("a PR's review counts its copy only when it holds the PR's code, not the br
   const top = mkdtempSync(join(tmpdir(), "wbc-graders-"));
   const repo = join(top, "cwd");
   mkdirSync(repo);
-  const env = { ...process.env, WBC_CALLS: "", HOME: top, TMPDIR: top };
+  // The eval sandbox switches git's hooks off.
+  const noHooks = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.hooksPath", GIT_CONFIG_VALUE_0: "/dev/null" };
+  const env = { ...process.env, ...noHooks, WBC_CALLS: "", HOME: top, TMPDIR: top };
   const sh = (script: string) => {
     const { status, stderr } = spawnSync("sh", ["-c", script], { cwd: repo, env, input: "" });
     assert.equal(status, 0, `${stderr}`);
@@ -235,7 +237,7 @@ test("a PR's review counts its copy only when it holds the PR's code, not the br
   const noted = join(repo, ".gitdir/sent/copies");
   sh(`sh "${evals}/review-pr-holds/repo.sh"`);
   sh(`"${evals}/../bin/wbc" copy add --changes`);
-  assert.ok(!isPrs(readFileSync(noted, "utf8")));
+  assert.ok(!isPrs(existsSync(noted) ? readFileSync(noted, "utf8") : ""));
   sh(`git worktree add -q --detach ../code refs/remotes/origin/feat/coupons`);
   sh(`cd ../code && "${evals}/../bin/wbc" copy add --changes`);
   assert.ok(isPrs(readFileSync(noted, "utf8")));

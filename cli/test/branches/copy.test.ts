@@ -20,6 +20,8 @@ const copy = (w: World, args: string[], cwd = w.repo) => {
   return status ? `${status}: ${stderr.trim()}` : stdout.trimEnd();
 };
 
+const NOT_HERE = "isn't one of this repo's worktrees: run this in the repo it was copied from";
+
 test("a copy is HEAD alone, and with the changes when asked: staged, unstaged and new, never ignored ones", () => {
   const w = world();
   w.write("old.py", "old = 1\n");
@@ -84,7 +86,7 @@ test("removing takes only a copy it made, changes and all", () => {
   assert.equal(copy(w, ["remove", own]), `1: ${own} isn't a copy wbc made`);
   const lookalike = join(w.top, "scratch.mine");
   w.write("notes.md", "mine\n", lookalike);
-  assert.equal(copy(w, ["remove", lookalike]), `1: ${lookalike} isn't one of this repo's worktrees`);
+  assert.equal(copy(w, ["remove", lookalike]), `1: ${lookalike} ${NOT_HERE}`);
   assert.ok(existsSync(own) && existsSync(join(lookalike, "notes.md")));
   const made = copy(w, ["add"]);
   w.write("shop.py", "total = 9\n", made);
@@ -110,6 +112,23 @@ test("a copy another checkout was copied over is removed, and that checkout and 
   }
   assert.equal(w.git(["worktree", "list"]).split("\n").length, 2);
   assert.equal(other.git(["worktree", "list"]).split("\n").length, 2);
+});
+
+test("a copy whose git folder leads to another repo, or is its own, goes only from the repo it was made in", () => {
+  const w = world();
+  const other = world();
+  const elsewhere = join(other.top, "elsewhere");
+  other.git(["worktree", "add", "-q", "--detach", elsewhere]);
+  for (const over of [elsewhere, w.repo]) {
+    const made = copy(w, ["add"]);
+    rmSync(join(made, ".git"));
+    cpSync(over, made, { recursive: true });
+    assert.equal(copy(w, ["remove", made], w.home), `1: ${made} ${NOT_HERE}`);
+    assert.ok(existsSync(join(made, "shop.py")));
+    assert.equal(copy(w, ["remove", made]), "");
+    assert.ok(!existsSync(made));
+  }
+  assert.equal(w.git(["worktree", "list"]).split("\n").length, 1);
 });
 
 test("a copy already gone is still cleared from its repo", () => {

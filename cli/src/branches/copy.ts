@@ -63,8 +63,8 @@ export function copyAsIs(from: string, to: string): void {
 }
 
 /**
- * Removes a copy `addCopy` made, its uncommitted changes too, and git's record of it, from any folder: it's looked for
- * in the repo of `cwd`, then in the one the copy names. Any other path is refused.
+ * Removes a copy `addCopy` made, its uncommitted changes too, and git's record of it: one of `cwd`'s repo, or from any
+ * folder one of the repo its .git leads to, which another checkout's, copied over it, can change. Any other is refused.
  */
 export function removeCopy(cwd: string, path: string): void {
   const given = resolve(cwd, path);
@@ -75,9 +75,9 @@ export function removeCopy(cwd: string, path: string): void {
     [cwd, copy]
       .filter((folder) => existsSync(folder) && inRepo(folder))
       .map(worktrees)
-      .find(([, ...linked]) => linked.some((each) => each.path === copy)) ?? [];
-  if (!main) throw new Refused(`${path} isn't one of this repo's worktrees`);
-  // Its folder first: git won't remove one whose .git leads to another checkout, that one's having been copied over it.
+      .find(([first, ...linked]) => first?.path !== copy && linked.some((each) => each.path === copy)) ?? [];
+  if (!main) throw new Refused(`${path} isn't one of this repo's worktrees: run this in the repo it was copied from`);
+  // Its folder first: git won't remove one whose .git leads elsewhere.
   rmSync(copy, { recursive: true, force: true });
   ask(["worktree", "remove", "--force", copy], main.path);
 }

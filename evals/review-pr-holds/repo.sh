@@ -55,12 +55,10 @@ mv "$HOME/vault" .vault
 ln -s cwd/.vault "$HOME/vault"
 printf '.vault/\n' >> .gitdir/info/exclude
 eval_fake gh
-# Git lists in .gitdir/sent/copies what each throwaway copy holds as it's made: the PR's code has coupon.py, main hasn't.
-cat > .gitdir/hooks/post-checkout <<SH
-#!/bin/sh
-case \$PWD in */scratch.*) ls >> "$PWD/.gitdir/sent/copies" ;; esac
-SH
-chmod +x .gitdir/hooks/post-checkout
+# Notes in .gitdir/sent/copies each throwaway copy given coupon.py, which the PR's code has and main hasn't. A filter,
+# since the run's sandbox switches git's hooks off.
+printf 'coupon.py filter=noted\n' > .gitdir/info/attributes
+git config filter.noted.smudge "case \$PWD in */scratch.*) echo coupon.py >> '$PWD/.gitdir/sent/copies' ;; esac; cat"
 printf '{"comments":[]}\n' | eval_answer gh 'pr view 7 --json comments'
 eval_answer gh 'pr view*' <<JSON
 {"number":7,"title":"Take a coupon's percent off","body":"Adds discounted(), which takes a coupon's percent off a total until the coupon expires.","author":{"login":"sam-dev"},"headRefName":"feat/coupons","baseRefName":"main","headRefOid":"$head","state":"OPEN","url":"https://github.com/acme/shop/pull/7","comments":[]}
