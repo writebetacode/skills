@@ -163,11 +163,12 @@ test("the repo's check says how to install the tools when they're missing", () =
 });
 
 /** What an expression makes of the repo's check, loaded without running it. */
-function asked(expression: string, input: unknown = null) {
+function asked(expression: string, input: unknown = null, env = process.env) {
   const code = `import json, sys\nsys.path.insert(0, sys.argv[1])\nimport check\ngiven = json.load(sys.stdin)\nprint(json.dumps(${expression}))`;
   const { status, stdout, stderr } = spawnSync("python3", ["-B", "-c", code, join(root, "scripts")], {
     encoding: "utf8",
     input: JSON.stringify(input),
+    env,
   });
   assert.equal(status, 0, stderr);
   return JSON.parse(stdout);
@@ -277,4 +278,22 @@ test("a skill file linked only from its own headings is said to never load", () 
 
 test("an eval case is tagged with a skill, this repo's own included", () => {
   assert.deepEqual(asked("check.check_evals() or check.errors"), []);
+});
+
+test("an eval case the eval tool can't read fails, and so does a tool that doesn't say", () => {
+  const says = (name: string, code: number, words: string) => {
+    const tools = join(temp, name);
+    mkdirSync(tools);
+    const script = `#!/bin/sh\necho "$*" > "$0.asked"\ncat >&2 <<'EOF'\n${words}\nEOF\nexit ${code}\n`;
+    writeFileSync(join(tools, "claude"), script, { mode: 0o755 });
+    return asked("check.check_cases() or check.errors", null, { ...process.env, PATH: `${tools}:${process.env.PATH}` });
+  };
+  // Stopped by a cost cap of nothing, once it has read them all.
+  assert.deepEqual(says("reads-all", 2, ""), []);
+  assert.match(readFileSync(join(temp, "reads-all/claude.asked"), "utf8"), /--case \* .*--max-cost-usd 0 /);
+  assert.deepEqual(
+    says("one-bad", 1, `✗ ${root}/evals/voice: invalid case.yaml:   graders: Required\nCouldn't load 1 case file`),
+    ["evals/voice: invalid case.yaml:   graders: Required"],
+  );
+  assert.match(says("no-word", 1, "Not logged in")[0], /^evals: can't tell whether .*: Not logged in$/);
 });

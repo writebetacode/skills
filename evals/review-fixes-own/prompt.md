@@ -1,5 +1,5 @@
 ---
-description: Reviewing your own PR fixes the real bug a teammate's comment points at, pushes the fix, answers and resolves that thread, and corrects the description the fix made untrue, while the answer to their other question waits for your go.
+description: Reviewing your own PR fixes the real bug a teammate's comment points at, pushes the fix, answers and resolves that thread, and corrects the description the fix made untrue. What the ticket and the description disagree on it leaves alone and asks about, and the answer to the teammate's other question waits for your go.
 tags: [review]
 model: sonnet
 runs: 1

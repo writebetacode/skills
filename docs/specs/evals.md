@@ -10,7 +10,7 @@ A cut that reads fine can still drop something a skill was doing, and nothing sh
 
 Each case is a folder under `evals/`, tagged with the skill it guards, and guards one job or promise of that skill the way you'd notice it if it broke. A review posts nothing until you say "post it". Setup writes nothing until you confirm. Daily's standup lists the review waiting on you with the command to start it. A ticket search runs before a ticket is filed. A case never checks wording, since wording is exactly what a tune changes.
 
-Every shipped skill has at least one case, the bigger skills a few, and `scripts/check.py` fails a skill with none. They don't try to cover everything a skill does: a few promises per skill are enough to catch a cut that broke its point.
+Every shipped skill has at least one case, the bigger skills a few, and `scripts/check.py` fails a skill with none. It also fails a case the eval tool can't read, which a paid run would only mention at its end. They don't try to cover everything a skill does: a few promises per skill are enough to catch a cut that broke its point.
 
 Most cases are small, one job from start to finish. One of `build`'s is long on purpose: a plan of three tasks that an earlier session left halfway through the second. The small cases nearly always passed and had no second task to lose, so they couldn't show whether a skill loses its place, which happens in long work and across sessions. Each step it could skip has its own check, so a run says which steps went missing and not only that something did.
 
