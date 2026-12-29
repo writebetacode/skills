@@ -30,6 +30,10 @@ test("the map names each folder and loose file in src, and none that's gone", ()
   assert.deepEqual(rows.map(({ name }) => name).sort(), there.sort());
 });
 
+test("CLAUDE.md only brings in AGENTS.md, which Claude Code leaves unread beside one that doesn't", () => {
+  assert.equal(readFileSync(join(cli, "CLAUDE.md"), "utf8"), "@AGENTS.md\n");
+});
+
 test("each command is in the row of the folder whose code it runs", async () => {
   const first = (names: string[]) => names.map((name) => name.split(" ")[0] ?? "");
   const runs = new Map<string, Set<string>>([["commands.ts", new Set()]]);
