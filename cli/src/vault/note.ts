@@ -11,7 +11,7 @@ import {
   statSync,
 } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { besideIt, codeOf, filePlace, isFolder, locked, PLUGIN, Refused, readText, writeWhole } from "../shell.ts";
+import { besideIt, codeOf, filePlace, isFolder, locked, PLUGIN, quote, Refused, readText, writeWhole } from "../shell.ts";
 import { localDay } from "../when.ts";
 import { blocksOf, holdsList, withBlocks, withFiles, withLine, withListed, withProperty } from "./edit.ts";
 import { kindOf, notesIn, readNote, undated, vaultFiles } from "./files.ts";
@@ -163,6 +163,11 @@ export function newNote(cwd: string, kind: string, given: string, folder?: strin
           .map((file) => join(to, file))[0];
   // A day has one note, made or not, so asking for it again gives it.
   if (there && kind === "day" && vault && there.startsWith(`${vault}/daily/`)) return there;
+  // A day can go by no other name, so the other note gives way.
+  if (there && kind === "day")
+    throw new Refused(
+      `${there} has the name ${name}'s day note needs, so it has to be renamed. Ask the user what to: \`wbc vault rename ${quote(there)} '<new name>'\`, which fixes each link to it, then the same command again`,
+    );
   if (there) throw new Taken(there);
   if (folder === undefined && /^(plan|research|idea)$/.test(kind) && existsSync(to)) throw new Taken(to);
 

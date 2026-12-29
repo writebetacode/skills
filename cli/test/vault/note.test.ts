@@ -37,8 +37,13 @@ test("a day has one note, filed by its month, past years aside, and asking again
 
 test("a day whose name another note has is refused, so nothing is written there", () => {
   const w = vaultWorld();
-  w.note(`topics/${today}.md`, "topic");
-  assert.equal(w.vault(["new", "day", today]), taken(`topics/${today}.md`));
+  w.note(`topics/Dana's/${today}.md`, "topic");
+  const rename = `wbc vault rename 'topics/Dana'\\''s/${today}.md' '<new name>'`;
+  const said = `1: topics/Dana's/${today}.md has the name ${today}'s day note needs, so it has to be renamed. Ask the user what to: \`${rename}\`, which fixes each link to it, then the same command again`;
+  assert.equal(w.vault(["new", "day", today]), said);
+  assert.equal(w.vault(["touch", "shop"]), said);
+  w.vault(["rename", `topics/Dana's/${today}.md`, "v1.3.0"]);
+  assert.match(w.vault(["new", "day", today]), /^daily\//);
 });
 
 test("day notes lying loose are filed, one whose place is taken stays, and folders left empty go", () => {
