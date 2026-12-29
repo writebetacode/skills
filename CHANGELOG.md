@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.25.5 — 2026-12-28
+
+**wbc copes with any file name**
+[v0.25.4...v0.25.5](https://github.com/writebetacode/skills/compare/v0.25.4...v0.25.5)
+
+### Fixes
+
+- fix: Keep wbc right, whatever a file is called ([db71536](https://github.com/writebetacode/skills/commit/db71536dadbc85cc99c141bd58c4fcfdaf776861))
+
+### Other
+
+- test: Leave the review eval's made-up shop one bug only ([54aa53a](https://github.com/writebetacode/skills/commit/54aa53ae4eaf3fc3a4f871882df5e6ba3d0d129c))
+
 ## 0.25.4 — 2026-12-28
 
 **wbc stays on the right branch**
