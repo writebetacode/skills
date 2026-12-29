@@ -59,9 +59,10 @@ function spawn(what: string, args: string[], cwd: string, input?: string, env?: 
  * The tests' git has each the other way.
  */
 const PLAIN = [
-  ...["color.ui=false", "color.diff=false", "color.grep=false", "column.ui=never"],
+  ...["color.ui=false", "color.diff=false", "color.grep=false", "column.ui=never", "core.quotePath=false"],
   ...["diff.context=3", "diff.mnemonicPrefix=false", "diff.noprefix=false", "grep.column=false"],
-  ...["log.decorate=false", "log.showSignature=false"],
+  // With no encoding set to show messages in, git takes the one set to write them in.
+  ...["i18n.logOutputEncoding=UTF-8", "log.decorate=false", "log.showSignature=false"],
   ...["rebase.updateRefs=false", "status.showUntrackedFiles=normal"],
 ];
 /** git, in English, and never taking the lock a mere look would take to refresh its index. */
@@ -95,6 +96,22 @@ export const topOf = (cwd: string): string => ask(TOP, cwd);
 
 /** The options that have git write a diff one way, whatever the user's own settings say. */
 export const PLAIN_DIFF = ["--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/"];
+
+const ESCAPES: Record<string, string> = { a: "\x07", b: "\b", t: "\t", n: "\n", v: "\v", f: "\f", r: "\r" };
+/**
+ * The name a line of such a diff's header gives a file, its a/ or b/ left off; none on a side that has no such file. git
+ * ends one holding a space with a tab, and puts one holding a quote, a backslash or a tab in quotes, escaped, even with -z.
+ */
+export function nameOn(line: string): string {
+  const [, side, said = ""] = /^(?:(---|\+\+\+)|rename from|rename to) (.*?)\t?$/s.exec(line) ?? [];
+  const [, quoted] = /^"(.*)"$/s.exec(said) ?? [];
+  const name =
+    quoted?.replaceAll(/\\(\d{3}|.)/g, (_, each: string) =>
+      each.length > 1 ? String.fromCharCode(Number.parseInt(each, 8)) : (ESCAPES[each] ?? each),
+    ) ?? said;
+  if (name === "/dev/null") return "";
+  return side ? name.slice(2) : name;
+}
 
 /** A word a shell reads back as it is. */
 export const quote = (word: string): string =>

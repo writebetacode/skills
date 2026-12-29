@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { cart, world } from "../world.ts";
 
@@ -238,28 +238,33 @@ test("pruning keeps a squash-merged branch once a file it changed is deleted, or
   assert.equal(after(raise, moved), "deleted feat/a");
 });
 
-/** What pruning says of a branch squash-merged into a shop that has a file already, after changes made since. */
-const prunedAfter = (from: string, to: string, ...since: ((w: World) => (host: string) => void)[]) => {
+/** A branch squash-merged into a shop that has a file already, and changes made since. */
+const changedIn = (file: string, from: string, to: string, ...since: ((w: World) => (host: string) => void)[]) => {
   const w = world();
-  w.write("shop.py", from);
+  w.write(file, from);
   w.commit("chore: Start");
   w.git(["push", "-q", "origin", "main"]);
   w.git(["switch", "-qc", "feat/a"]);
-  w.write("shop.py", to);
+  w.write(file, to);
   w.commit("feat: Change the shop");
   land(w, "feat/a", "--squash");
   later(w, "feat/a", ...since.map((change) => change(w)));
-  return branch(w, ["prune", "feat/a"]);
+  return w;
 };
+/** What pruning says of one, in a file with a plain name. */
+const prunedAfter = (from: string, to: string, ...since: ((w: World) => (host: string) => void)[]) =>
+  branch(changedIn("shop.py", from, to, ...since), ["prune", "feat/a"]);
 const KEPT = "kept feat/a: not fully merged into origin/main";
 const set =
   (text: string, file = "shop.py") =>
   (w: World) =>
     edit(w, file, text);
-const rename = (w: World) => (host: string) => {
-  w.git(["mv", "shop.py", "store.py"], host);
+const renamed = (from: string, to: string) => (w: World) => (host: string) => {
+  mkdirSync(dirname(join(host, to)), { recursive: true });
+  w.git(["mv", from, to], host);
   w.commit("refactor: Rename the shop", host);
 };
+const rename = renamed("shop.py", "store.py");
 const SHOP = "# The shop's prices, in cents.\n".repeat(20);
 
 test("pruning keeps a squash-merged branch whose work was taken out after a line was added beside it", () => {
@@ -284,6 +289,40 @@ test("pruning keeps a squash-merged branch whose work was taken out after its fi
   assert.equal(prunedAfter(total(1), total(5), ...out), KEPT);
   // Only changed since, under either name, is still merged.
   assert.equal(prunedAfter(total(1), total(5), rename, set(total(9), "store.py")), "deleted feat/a");
+});
+
+/** Names git prints in quotes, each for a reason of its own. */
+const ODD = ["café.py", 'a "b".py', "a\\b.py"];
+
+const TWO = "a = 1\none = 1\ntwo = 2\n";
+/** A line added beside those two, then both taken out. */
+const outOf = (file: string) => [set(`${TWO}three = 3\n`, file), set("a = 1\nthree = 3\n", file)];
+
+test("pruning keeps a squash-merged branch whose work was taken out, whatever its files are called", () => {
+  const total = (is: number) => `${SHOP}total = ${is}\n`;
+  for (const file of ODD)
+    assert.equal(branch(changedIn(file, "a = 1\n", TWO, ...outOf(file)), ["prune", "feat/a"]), KEPT, file);
+  for (const [from, to] of [
+    ["plain.py", 'a/"b".py'],
+    ['a/"b".py', "plain.py"],
+  ] as const) {
+    const moved = [renamed(from, to), set(total(1), to), set(total(9), to)];
+    assert.equal(branch(changedIn(from, total(1), total(5), ...moved), ["prune", "feat/a"]), KEPT, `${from} → ${to}`);
+  }
+  // Only changed since is still merged.
+  const changed = changedIn("café.py", "a = 1\n", TWO, set("a = 1\none = 7\ntwo = 8\n", "café.py"));
+  assert.equal(branch(changed, ["prune", "feat/a"]), "deleted feat/a");
+});
+
+test("rebasing keeps merged work that was taken out, whatever its files are called", () => {
+  for (const file of ["shop.py", ...ODD]) {
+    const w = changedIn(file, "a = 1\n", TWO, ...outOf(file));
+    w.write("more.py", "more = 1\n");
+    w.commit("feat: Add more");
+    assert.match(branch(w, ["rebase", "main"]), /^1: .*stopped on a conflict rebasing onto origin\/main/s, file);
+    w.git(["rebase", "--abort"]);
+    assert.match(w.git(["log", "--format=%s", "origin/main..HEAD"]), /^feat: Change the shop$/m, file);
+  }
 });
 
 test("pruning keeps a squash-merged branch whose work was put back as it was, or taken out once changed", () => {
@@ -498,6 +537,27 @@ test("rebasing drops merged work whose lines were folded into fewer since", () =
   land(w, "feat/a", "--squash");
   later(w, "feat/a", edit(w, "a.py", "both = (1, 2)\n"));
   assert.match(branch(w, ["rebase", "main"]), /^rebased onto origin\/main, dropping \w+ and older: main already has/);
+});
+
+test("rebasing skips a commit its base picked and changed since, above one the base lacks", () => {
+  const w = world();
+  w.git(["switch", "-qc", "feat/a"]);
+  w.write("shop.py", "total = 5\n");
+  w.commit("feat: Change the total");
+  w.write("a.py", "one = 1\n");
+  w.commit("feat: Add a");
+  const host = join(w.top, "host");
+  w.git(["push", "-q", "origin", "feat/a"]);
+  w.git(["clone", "-q", join(w.top, "origin.git"), host]);
+  edit(w, "shop.py", "total = 1\ntax = 1\n")(host);
+  w.git(["cherry-pick", "origin/feat/a"], host);
+  edit(w, "a.py", "one = 2\n")(host);
+  w.git(["push", "-q", "origin", "main"], host);
+  assert.match(branch(w, ["rebase", "main"]), /^1: .*Merge conflict in shop\.py/s);
+  assert.doesNotMatch(w.git(["status", "--porcelain"]), /a\.py/);
+  w.sh("git checkout --theirs . && git add . && GIT_EDITOR=true git rebase --continue");
+  assert.equal(w.git(["log", "--format=%s", "origin/main..HEAD"]), "feat: Change the total");
+  assert.equal(w.read(join(w.repo, "a.py")), "one = 2\n");
 });
 
 /** Moves some lines out of one file into a new one, leaving the rest. */

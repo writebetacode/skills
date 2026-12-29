@@ -1,9 +1,9 @@
-import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { basename, isAbsolute, join, relative } from "node:path";
 import { checkoutTop, folderAt, git, isFolder, Refused, run } from "../shell.ts";
+import { inCode } from "../vault/edit.ts";
 import { readNote } from "../vault/files.ts";
-import { vaultFolder } from "../vault/root.ts";
-import { linesIn } from "../vault/text.ts";
+import { sectionIn, vaultFolder } from "../vault/root.ts";
 
 // What a skill asks about a repo. Each answer comes from here alone, so no two skills work it out differently.
 
@@ -222,12 +222,12 @@ function related(cwd: string, path?: string): { root: string; entries: Related[]
   }
   const root = rootOf(cwd, path);
   const entries = ["CLAUDE.md", "CLAUDE.local.md"].flatMap((file) => {
-    if (!existsSync(join(root, file))) return [];
-    let inside = false;
-    return linesIn(readFileSync(join(root, file), "utf8")).lines.flatMap((line) => {
-      if (line.startsWith("## ")) inside = /^## Related repos\s*$/.test(line);
-      const [, name, where, how = ""] = (inside && /^- ([^ :]+)(?: *\(([^)]*)\))?(.*)$/.exec(line)) || [];
-      if (!name) return [];
+    const lines = sectionIn(join(root, file), "Related repos") ?? [];
+    const code = inCode(lines, lines.length);
+    return lines.flatMap((line, i) => {
+      // The path's brackets may hold a pair of its own: (../web (old)).
+      const [, name, where, how = ""] = /^- ([^ :]+)(?: *\(((?:[^()]|\([^()]*\))*|[^)]*)\))?(.*)$/.exec(line) ?? [];
+      if (!name || code[i]) return [];
       const beside = `../${name.split("/").at(-1)}`;
       return [{ name, path: where?.trim() || beside, how: how.replace(/^\s*:?\s*/, "") }];
     });

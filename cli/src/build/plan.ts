@@ -66,16 +66,32 @@ export function readPlan(folder: string): Plan {
   return { name: request ? nameOf(branch) : basename(folder), folder, approved, request, specs, prs };
 }
 
-/** The specs on a `spec: <state>: <repo> <path>[ (deleted)], …` line; an older plan's: `<area> <repo>@<commit> <path>`. */
-function readSpecs(line: string): SpecAt[] {
+/**
+ * The specs on a `spec: <state>: <repo> <path>[ (deleted)], …` line, a path that holds a comma in quotes; an older plan's:
+ * `<area> <repo>@<commit> <path>`.
+ */
+export function readSpecs(line: string): SpecAt[] {
   const [, list = ""] = /^spec: [^:]*: (.*)$/.exec(line) ?? [];
-  return list.split(", ").flatMap((entry): SpecAt[] => {
-    const [, copy, home, from, was] = /^(\S+) ([^\s@]+)@(\S+) (\S+)$/.exec(entry) ?? [];
+  const entries = [...list.matchAll(/(\S+ "(?:[^"\\]|\\.)*"(?: \(deleted\))?|.+?)(?:, |$)/g)];
+  return entries.flatMap(([, entry = ""]): SpecAt[] => {
+    const [, copy, home, from, was] = /^(\S+) ([^\s@/"]+)@(\S+) (\S+)$/.exec(entry) ?? [];
     if (copy && home && from && was) return [{ repo: home, path: was, copy, from }];
-    const [, repo, path, gone] = /^(\S+) (.+?)( \(deleted\))?$/.exec(entry) ?? [];
-    return repo && path ? [{ repo, path, ...(gone ? { isGone: true } : {}) }] : [];
+    const [, repo, said, gone] = /^(\S+) (.+?)( \(deleted\))?$/.exec(entry) ?? [];
+    if (!repo || !said) return [];
+    const path = /^".*"$/.test(said) ? said.slice(1, -1).replaceAll(/\\(.)/g, "$1") : said;
+    return [{ repo, path, ...(gone ? { isGone: true } : {}) }];
   });
 }
+
+/** The same specs as that line has them. */
+export const listed = (specs: SpecAt[]): string =>
+  specs
+    .map(({ repo, path, isGone, copy, from }) => {
+      if (copy) return `${copy} ${repo}@${from} ${path}`;
+      const said = /^"|, /.test(path) ? `"${path.replaceAll(/["\\]/g, "\\$&")}"` : path;
+      return `${repo} ${said}${isGone ? " (deleted)" : ""}`;
+    })
+    .join(", ");
 
 /** Whether a plan was written when its specs were still kept in its folder. */
 export const isOld = (plan: Plan): boolean => plan.specs.some(({ copy }) => copy !== undefined);

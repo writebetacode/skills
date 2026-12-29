@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, lstatSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { world } from "../world.ts";
@@ -212,6 +212,35 @@ test("a need met by a copy from the registry stays, and is pointed out", () => {
   const bought = { version: "1.2.0", resolved: "https://registry.npmjs.org/@shop/a/-/a-1.2.0.tgz" };
   sets({ ...files, "package-lock.json": json({ packages: { b, "node_modules/@shop/a": bought } }) });
   sets({ ...files, "bun.lock": json({ workspaces: { b }, packages: { "@shop/a": ["@shop/a@1.2.0", ""] } }) });
+});
+
+test("a file that was set isn't pointed out, and any other goes by its own name, whatever that is", () => {
+  const folders = ["café", 'a "b"', "a\\b"];
+  const own = json({ name: "shop", version: "1.2.0", dependencies: { left: "1.2.0" } });
+  const files = folders.flatMap((folder) => [
+    [`${folder}/package.json`, own],
+    [`${folder}/README.md`, "# Shop\n\nNow at 1.2.0: new\n"],
+  ]);
+  const said = shop({ ...Object.fromEntries(files), "shot.png": "\0 1.2.0\n" })
+    .set("1.3.0")
+    .split("\n");
+  const notes = folders.map((folder) => `check: ${folder}/README.md:3:Now at 1.2.0: new`);
+  const set = folders.map((folder) => `${folder}/package.json`);
+  assert.deepEqual(said.sort(), [...set, ...notes, "check: Binary file shot.png matches"].sort());
+});
+
+test("a submodule's lines are another project's, even when git is set to look in them", () => {
+  const w = shop({ "package.json": json({ name: "shop", version: "1.2.0" }) }, null);
+  const lib = join(w.top, "lib");
+  mkdirSync(lib);
+  w.git(["init", "-q"], lib);
+  w.write("README.md", "lib 1.2.0\n", lib);
+  w.commit("docs: Say what it is", lib);
+  w.git(["-c", "protocol.file.allow=always", "submodule", "--quiet", "add", lib, "lib"]);
+  w.commit("chore: Use the library");
+  w.git(["tag", "-a", "v1.2.0", "-m", "v1.2.0"]);
+  w.git(["config", "submodule.recurse", "true"]);
+  assert.equal(w.set("1.3.0"), "package.json");
 });
 
 test("a Python package's pinned need of another here is pointed out", () => {

@@ -339,7 +339,7 @@ export function fetchPull(cwd: string, { code, pull }: Found): { base: string } 
   if (!isHere()) throw new Refused(`couldn't fetch ${pull.name}'s commit ${pull.head} from origin`);
   const { state, onto } = pull;
   const isThere = state === "merged" && onto && git(["cat-file", "-e", `${onto}^{commit}`], cwd).code === 0;
-  const { code: none, out } = git(["merge-base", pull.head, isThere ? onto : `refs/remotes/origin/${pull.base}`], cwd);
+  const { code: none, out } = git(["merge-base", pull.head, isThere ? onto : originsOf(pull.base)], cwd);
   if (none) throw new Refused(`${pull.name} and origin/${pull.base} share no history`);
   return { base: out.trim() };
 }

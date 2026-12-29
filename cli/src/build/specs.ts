@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import { baseRef, headOf, originsOf, readable } from "../branches/branch.ts";
+import { baseRef, headOf, keeping, originsOf, readable } from "../branches/branch.ts";
 import { lintFiles } from "../repo/lint.ts";
 import { specFolders } from "../repo/repo.ts";
 import {
@@ -23,7 +23,20 @@ import { format } from "./message.ts";
 import { proveOrder } from "./needs.ts";
 import { noteOrder } from "./order.ts";
 import { findPlan } from "./place.ts";
-import { baseOf, isOld, named, type Plan, type Pr, type SpecAt, specsIn, specsOf, type Work, workOf } from "./plan.ts";
+import {
+  baseOf,
+  isOld,
+  listed,
+  named,
+  type Plan,
+  type Pr,
+  readSpecs,
+  type SpecAt,
+  specsIn,
+  specsOf,
+  type Work,
+  workOf,
+} from "./plan.ts";
 import { carried, cutAt, lacked, picking, takeIn } from "./spec-commits.ts";
 import { editStatus, tick } from "./tick.ts";
 import { othersOf } from "./tools.ts";
@@ -113,14 +126,15 @@ function standing(plan: Plan, pr: Pr, work: Work, top: string, base: string) {
     said: readable(top, onto),
     point,
     past,
+    keep: isBehind && !past ? keeping(top, onto) : [],
     isBehind,
     isOwn: changed.every((path) => specs.includes(path)),
   };
 }
 
-/** `said`: what it goes on, as people read it. */
-type Standing = { onto: string; said: string; past: string | undefined };
-const upstream = ({ onto, past }: Omit<Standing, "said">) => (past ? ["--onto", onto, past] : [onto]);
+/** `said`: what it goes on, as people read it; `keep`: what a rebase onto it takes to lose no work. */
+type Standing = { onto: string; said: string; past: string | undefined; keep: string[] };
+const upstream = ({ onto, past, keep }: Omit<Standing, "said">) => (past ? ["--onto", onto, past] : [...keep, onto]);
 const rebasing = (at: Standing) =>
   `\`git rebase --autostash ${upstream({ ...at, onto: at.said })
     .map(quote)
@@ -195,14 +209,14 @@ export function approvePlan(caller: Caller, given: string, { files, ...credit }:
 
   const own = batches.flatMap(({ main, paths }) => paths.map((path): SpecAt => ({ repo: named(main), path })));
   const kept = plan.specs.filter((spec) => !own.some(({ repo, path }) => repo === spec.repo && path === spec.path));
-  const entries = [...kept, ...own].flatMap(({ repo, path, isGone }) => {
+  const specs = [...kept, ...own].flatMap(({ repo, path, isGone = false }): SpecAt[] => {
     const at = batches.find(({ main }) => named(main) === repo);
-    if (at && blob(at.top, "HEAD", path)) return `${repo} ${path}`;
+    if (at && blob(at.top, "HEAD", path)) return [{ repo, path }];
     // One it deleted stays its own to watch; one it wrote itself and then dropped is nobody's.
     const isDropped = at && !isGone && !blob(at.top, branchPoint(plan, at), path);
-    return isDropped ? [] : `${repo} ${path}${at || isGone ? " (deleted)" : ""}`;
+    return isDropped ? [] : [{ repo, path, isGone: isGone || at !== undefined }];
   });
-  const list = entries.join(", ");
+  const list = listed(specs);
   for (const { pr, paths } of batches) {
     const [only, ...more] = pr.work?.tasks ?? [];
     if (paths.length && only && !more.length && only.left.length === 1 && only.left[0] === SPECS_ONLY)
@@ -269,12 +283,12 @@ function writeLine(plan: Plan, edit: (line: string) => string): void {
 export function markGone(plan: Plan, work: Work, top: string): void {
   const gone = specsIn(plan, work).filter(({ path, copy, isGone }) => !copy && !isGone && !blob(top, "HEAD", path));
   if (!gone.length) return;
-  const isGone = (entry: string) => gone.some(({ repo, path }) => ` ${entry}`.endsWith(` ${repo} ${path}`));
+  const marked = (spec: SpecAt) =>
+    !spec.copy && gone.some(({ repo, path }) => repo === spec.repo && path === spec.path)
+      ? { ...spec, isGone: true }
+      : spec;
   writeLine(plan, (line) =>
-    line
-      .split(", ")
-      .map((entry) => (isGone(entry) ? `${entry} (deleted)` : entry))
-      .join(", "),
+    line.replace(/^(spec: [^:]*: ).*/, (_, state: string) => state + listed(readSpecs(line).map(marked))),
   );
 }
 

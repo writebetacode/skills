@@ -4,10 +4,9 @@ import { join } from "node:path";
 import { headOf, originsOf } from "../branches/branch.ts";
 import type { Line, Place } from "../hosts/types.ts";
 import { defaultBranch, originOf } from "../repo/repo.ts";
-import { ask, askEach, changes, git, PLAIN_DIFF, Refused, topOf } from "../shell.ts";
+import { ask, askEach, changes, git, nameOn, PLAIN_DIFF, Refused, topOf } from "../shell.ts";
 
 /** git's diff as every machine writes it, whatever the user's own settings say. */
-const PLAIN = ["-c", "core.quotePath=false"];
 const DIFF = [
   ...["diff", ...PLAIN_DIFF, "--no-relative"],
   ...[
@@ -25,7 +24,7 @@ type Hunk = { path: string; was: string; gone: boolean; lines: Line[] };
 
 /** What changed between two commits, a hunk at a time: a host takes a comment on these lines and no others. */
 export function hunksOf(cwd: string, base: string, head: string): Hunk[] {
-  const { code, out, err } = git([...PLAIN, ...DIFF, base, head], cwd);
+  const { code, out, err } = git([...DIFF, base, head], cwd);
   if (code) throw new Refused(`git diff ${base} ${head}: ${err.trim()}`);
   const hunks: Hunk[] = [];
   let was = "";
@@ -41,14 +40,12 @@ export function hunksOf(cwd: string, base: string, head: string): Hunk[] {
       if (kind !== "removed") [now, news] = [now + 1, news - 1];
       continue;
     }
-    // git ends a name holding a space with a tab.
-    if (line.startsWith("--- ")) was = line.slice(4).replace(/\t$/, "").replace(/^a\//, "");
-    if (line.startsWith("+++ ")) path = line.slice(4).replace(/\t$/, "").replace(/^b\//, "");
+    if (line.startsWith("--- ")) was = nameOn(line);
+    if (line.startsWith("+++ ")) path = nameOn(line);
     const [, a, m = "1", b, n = "1"] = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line) ?? [];
     if (a === undefined || b === undefined) continue;
     [old, now, olds, news] = [Number(a), Number(b), Number(m), Number(n)];
-    const gone = path === "/dev/null";
-    hunks.push({ path: gone ? was : path, was: was === "/dev/null" ? path : was, gone, lines: [] });
+    hunks.push({ path: path || was, was: was || path, gone: !path, lines: [] });
   }
   return hunks;
 }
@@ -96,7 +93,7 @@ export function localDiff(cwd: string, base?: string): string {
   };
   const from = start();
   const said = (args: string[], env?: Record<string, string>) => {
-    const { code, out, err } = git([...PLAIN, ...DIFF, ...args], top, env);
+    const { code, out, err } = git([...DIFF, ...args], top, env);
     // --no-index exits 1 whenever two files differ, which a new one always does.
     if (code > 1) throw new Refused(`git diff: ${err.trim()}`);
     return out;

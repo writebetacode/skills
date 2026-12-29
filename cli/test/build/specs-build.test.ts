@@ -54,6 +54,21 @@ test("a spec someone else changed meanwhile sends the plan back, though git coul
   assert.equal(again.status, 0, again.stderr);
 });
 
+test("a spec the base had once and took out again stays on the plan's branch", () => {
+  const w = world();
+  const { approve, tree } = drafted(w);
+  assert.equal(approve().status, 0);
+  w.git(["push", "-q", "origin", "feat/cart-extras"], tree);
+  elsewhere(w, "new.py", "");
+  const other = join(w.top, "other");
+  w.git(["cherry-pick", "origin/feat/cart-extras"], other);
+  w.git(["revert", "--no-edit", "HEAD"], other);
+  w.git(["push", "-q", "origin", "main"], other);
+  const { status, stderr } = w.wbc(start());
+  assert.equal(status, 0, stderr);
+  assert.equal(w.read(join(tree, "docs/specs/cart.md")), CART);
+});
+
 test("a spec the plan deleted is still its own: brought up to date, watched for others' changes, never put back", () => {
   const w = world();
   w.write("docs/specs/gone.md", "# Gone\n");

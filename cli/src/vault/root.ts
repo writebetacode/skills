@@ -4,6 +4,7 @@ import { claude } from "../ai/claude.ts";
 import { CLIS, runningIn } from "../ai/pick.ts";
 import { folderAt, onPath, Refused } from "../shell.ts";
 import { inCode } from "./edit.ts";
+import { linesIn } from "./text.ts";
 
 /** What your global instructions say of the vault: `folder` is undefined when it names one that can't be reached. */
 type Named = { given: string; folder: string | undefined; tool: boolean; conf: string };
@@ -34,7 +35,7 @@ export function globalSection(heading: string): { conf: string; lines: string[] 
  * code block is an example, not a heading.
  */
 export function sectionIn(conf: string, heading: string): string[] | undefined {
-  const lines = statSync(conf, { throwIfNoEntry: false }) ? readFileSync(conf, "utf8").split("\n") : [];
+  const { lines } = linesIn(statSync(conf, { throwIfNoEntry: false }) ? readFileSync(conf, "utf8") : "");
   const code = inCode(lines, lines.length);
   let found: string[] | undefined;
   let inside = false;

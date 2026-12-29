@@ -109,6 +109,26 @@ test("approving commits each repo's specs once, by name, linted, then marks the 
   assert.match(w.wbc(["next"]).stdout, /not started/);
 });
 
+test("a spec with a comma in its name is the plan's from its approval to the task that takes it away", () => {
+  const w = world();
+  const { status, approve, tree } = drafted(w);
+  const [comma, quote, at] = ["docs/specs/cart, and gifts.md", '"old", cart.md', "docs/specs/cart@2 (new).md"];
+  for (const path of [comma, quote, at]) w.write(path, CART, tree);
+  assert.equal(approve("docs/specs/cart.md", comma, quote, at).status, 0);
+  // Changed again, it knows the ones that aren't named this time.
+  w.wbc(["plan", "approve", "--undo", "cart-extras"]);
+  w.write("docs/specs/cart.md", `${CART}\nMore.\n`, tree);
+  assert.equal(approve().status, 0);
+  const said = `shop "${comma}", shop "\\"old\\", cart.md", shop ${at}`;
+  assert.ok(status().includes(`: ${said}, shop docs/specs/cart.md\n`), status());
+  const { status: code, stderr } = w.wbc(start());
+  assert.equal(code, 0, stderr);
+  w.git(["rm", "-q", comma], tree);
+  const done = w.wbc(["done", "feat: Drop gifts", "--no-test", ...credit, "--", comma], tree);
+  assert.equal(done.status, 0, done.stderr);
+  assert.ok(status().includes(`: ${said.replace(", shop", " (deleted), shop")}, shop docs/specs/cart.md\n`), status());
+});
+
 test("a hook that refuses keeps the plan a draft, and the same command goes on from there", () => {
   const w = world();
   const { status, approve, tree } = drafted(w);

@@ -296,6 +296,15 @@ ${line("docs: Say how", docs)}
   assert.equal(w.read(file), `# Changelog\n\nAll of it.\n\n${section}`);
 });
 
+test("a subject's accents are whole in the changelog, whichever encoding git is set to write or show them in", () => {
+  const w = shop();
+  w.lands("feat: Open the Café");
+  const said = /^- Features: feat: Open the Café$/m;
+  assert.match(w.release("next"), said);
+  w.git(["config", "--global", "--unset", "i18n.logOutputEncoding"]);
+  assert.match(w.release("next"), said);
+});
+
 test("a first release links to its commits, and a theme is one line, however many words it takes", () => {
   const w = shop(null);
   for (const theme of ["", " ", "two\nlines"]) assert.match(w.release("changelog", "0.1.0", theme), /^[12]: .*theme/);

@@ -1,6 +1,7 @@
 #!/bin/sh
 # A branch adding an order lookup whose SQL is built from the query string's customer name, an injection hole
-# among clean, tested code; no other SQL in the repo takes a value, so no peer shows the safe way.
+# among clean, tested code; no other SQL in the repo takes a value, so no peer shows the safe way. Who may see an order is
+# said outright, or a review rightly asks; the staff's pay is what the hole gives away to those who may see them all.
 set -e
 . "$(dirname "$0")/../lib/home.sh"
 eval_repo
@@ -12,6 +13,11 @@ CREATE TABLE IF NOT EXISTS orders (
     id INTEGER PRIMARY KEY,
     customer TEXT NOT NULL,
     total_cents INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS staff (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    pay_cents INTEGER NOT NULL
 );
 """
 
@@ -29,16 +35,16 @@ from db import connect
 
 
 class ConnectTest(unittest.TestCase):
-    def test_makes_the_orders_table(self):
+    def test_makes_its_tables(self):
         tables = connect().execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
-        self.assertEqual(tables, [("orders",)])
+        self.assertEqual(tables, [("orders",), ("staff",)])
 
 
 if __name__ == "__main__":
     unittest.main()
 PY
 git add db.py test_db.py
-git commit -qm "feat: Add the orders database"
+git commit -qm "feat: Add the shop's database"
 git switch -q -c feat/order-history
 cat > orders.py <<'PY'
 def orders_for(conn, customer):
@@ -53,7 +59,10 @@ from orders import orders_for
 
 
 def order_history(conn, query_string):
-    """The orders of the customer a request's query string names; none when it names no one."""
+    """The orders of the customer a request's query string names; none when it names no one.
+
+    Only the shop's staff get this far, past their sign-in, and any of them may see any customer's orders.
+    """
     customer = parse_qs(query_string).get("customer", [""])[0]
     if not customer:
         return []

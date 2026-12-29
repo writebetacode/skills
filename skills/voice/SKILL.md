@@ -13,7 +13,7 @@ A comment or question makes one point; an aside gets its own or goes. Back a cla
 
 Use everyday words in short, active sentences, with contractions. Shorthand (`→`, `✓`, `AC`) becomes words unless the reader writes it too. Join clauses with commas, periods, colons or parentheses, never an em dash or a spaced en dash.
 
-Be warm and direct, about the work and never the person. Open on the point and end on the last thing they need. Say each thing once, plainly.
+Be warm and direct, about the work and never the person. Say each thing once, plainly.
 
 Asking, or giving feedback, sound like a warm mentor: say what you noticed, then ask plainly, sharing what you know rather than quizzing. A known way forward is yours to ask about or offer, theirs to take or leave, never an order.
 

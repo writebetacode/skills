@@ -1,4 +1,4 @@
-import { ask, askEach, PLAIN_DIFF } from "../shell.ts";
+import { ask, askEach, nameOn, PLAIN_DIFF } from "../shell.ts";
 
 // Whether a base took a branch's work out again once it had it. Merging the branch can't tell where the same lines
 // changed too, so this follows the work's lines, by where they are, through each commit that touched its files since.
@@ -17,7 +17,7 @@ type FileDiff = { was: string; path: string; blocks: Block[] };
 const PATCH = [...PLAIN_DIFF, "--patch", "--unified=0", "--inter-hunk-context=0"];
 
 function diffOf(cwd: string, from: string, to: string, paths: string[]): FileDiff[] {
-  return filesIn(ask(["diff", ...PATCH, "-M", "-z", from, to, ...only(paths)], cwd));
+  return filesIn(ask(["diff", ...PATCH, "-M", from, to, ...only(paths)], cwd));
 }
 
 /** The files of a patch, or of several in a row. */
@@ -34,9 +34,8 @@ function filesIn(patch: string): FileDiff[] {
       continue;
     }
     if (line.startsWith("diff --git ")) files.push({ was: "", path: "", blocks: [] });
-    // git ends a name holding a space with a tab.
-    const [, side, name = ""] = /^(--- a\/|\+\+\+ b\/|rename from |rename to )(.*?)\t?$/.exec(line) ?? [];
-    if (file && side) file[/^(---|rename from)/.test(side) ? "was" : "path"] = name;
+    if (file && /^(---|rename from) /.test(line)) file.was = nameOn(line);
+    if (file && /^(\+\+\+|rename to) /.test(line)) file.path = nameOn(line);
     const [head, o, m = "1", n, k = "1"] = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line) ?? [];
     if (!head || !file) continue;
     // With no lines on a side, git gives the one before.
