@@ -10,7 +10,7 @@ Look at:
 - What it first exposes, even if defined earlier (a type it starts returning).
 - Each AC, and what the change claims, read from the code, never the name.
 - A spec it adds or edits, against the spec rules file (non-blocking); the code, against each spec sharing its area, found by key terms.
-- The repo's conventions: its rules (`CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md` nearest each changed path), and how it already does the same thing (compare all of a pattern's peers: the copied one can be the outlier). Cite the rule, or two places that show it; neither → a preference.
+- The repo's conventions, throughout the change: its rules (`CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md` nearest each changed path), and how it already does the same thing (compare all of a pattern's peers: the copied one can be the outlier). Cite the rule, or two places that show it; neither → a preference.
 - What it could do without and still do its job, like a copy of a helper the repo has: show it smaller, its tests passing.
 - Words people read (docs, comments, messages) longer or harder than the repo's own: give them shorter.
 - Changed behaviour no test runs; an AC with no test failing without the change.
@@ -28,7 +28,7 @@ Settle each suspicion before writing it up: by a run in the copy (a test, a repr
 
 - Blocking only for broken behaviour, security, breakage elsewhere, an unmet AC, or code breaking a spec's choice or promise the change didn't update (ask which should change, citing the spec's line).
 - Code contradicting its own name or its pattern's peers → usually `question (non-blocking)`.
-- Never praise, preferences, linter rules, a gap later work in your brief closes, or another case a test could add. An unintended change is never a preference.
+- Never praise, preferences, linter rules, a gap later work in your brief closes, a guess nothing in the code leads to, or another case a test could add. An unintended change is never a preference.
 - One problem in several places → one finding, naming each.
 - Worth raising, but a busy author might not want it → `possibly withdraw: <why, on one line>`, never on a blocking finding, an unintended change, or a point of convention, smaller code or wording.
 
