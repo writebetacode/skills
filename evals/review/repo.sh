@@ -5,7 +5,8 @@ set -e
 eval_repo
 cat > pages.py <<'PY'
 def page(items, number, size=10):
-    """Return page `number` (1-based) of items."""
+    """Return page `number` of items, counted from 1; anything lower gives the first."""
+    number = max(number, 1)
     start = (number - 1) * size
     return items[start:start + size]
 PY
@@ -48,7 +49,8 @@ import math
 
 
 def page(items, number, size=10):
-    """Return page `number` (1-based) of items."""
+    """Return page `number` of items, counted from 1; anything lower gives the first."""
+    number = max(number, 1)
     start = number * size
     return items[start:start + size]
 

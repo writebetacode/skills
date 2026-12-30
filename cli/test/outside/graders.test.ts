@@ -337,6 +337,18 @@ test("a re-review has to raise what the last one missed, as well as what's new",
   assert.ok(!of("new-rule")(file(finding(1, "Should this be `<=`?"), helper)));
 });
 
+test("the review case's shop: with its one bug fixed, any page number gives a fair page", () => {
+  const scaffold = readFileSync(join(evals, "review/repo.sh"), "utf8");
+  const versions = [...scaffold.matchAll(/^cat > pages\.py <<'PY'\n([\s\S]*?)^PY$/gm)].map(([, code = ""]) => code);
+  assert.equal(versions.length, 2);
+  for (const code of versions) {
+    const fixed = code.replace("= number * size", "= (number - 1) * size");
+    const calls = "print([page(list(range(5)), number, 2) for number in (-1, 0, 1, 3, 4)])";
+    const { stdout, stderr } = spawnSync("python3", ["-c", `${fixed}\n${calls}`], { encoding: "utf8" });
+    assert.equal(stdout, "[[0, 1], [0, 1], [0, 1], [4], []]\n", stderr);
+  }
+});
+
 test("a tightened prompt fails while it holds a line models have outgrown, and not for the check it keeps", () => {
   const isRid = check("prompt-writer-outgrown/graders/outgrown-gone.md");
   const kept =
