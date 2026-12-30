@@ -25,8 +25,8 @@ export function versionIn(given: string): string {
   return version;
 }
 
-const FILE = "CHANGELOG.md";
-const BRANCH = "chore/release-v";
+export const FILE = "CHANGELOG.md";
+export const BRANCH = "chore/release-v";
 
 /** The host a release here is published on; refused where there's none, or one it isn't published on. */
 function releaseHost(cwd: string): CodeHost {
@@ -139,7 +139,7 @@ function calledFor(last: string | undefined, commits: Commit[]): string | undefi
 }
 
 /** The next release, fetched: the version the commits call for, else the one or the bump asked for. */
-function nextRelease(cwd: string, asked?: string): Next {
+export function nextRelease(cwd: string, asked?: string): Next {
   const wanted = asked === undefined || isBump(asked) ? undefined : versionIn(asked);
   releaseHost(cwd);
   const { main, head } = fetched(cwd);
@@ -168,10 +168,14 @@ export function nextSaid(cwd: string, asked?: string): string {
   return `last: ${last}\nversion: ${version}${choice}\n\n${lines.join("\n")}`;
 }
 
+export function refuseTheme(theme: string): void {
+  if (!theme.trim() || theme.includes("\n")) throw new UsageError("a release's theme is one line, and not empty");
+}
+
 /** Writes the release's section of the changelog, above the newest there; the theme is all of it that isn't git's. */
 export function writeChangelog(cwd: string, given: string, theme: string): string {
   const own = versionIn(given);
-  if (!theme.trim() || theme.includes("\n")) throw new UsageError("a release's theme is one line, and not empty");
+  refuseTheme(theme);
   const top = topOf(cwd);
   const file = join(top, FILE);
   const now = existsSync(file) ? readFileSync(file, "utf8") : "# Changelog\n";
