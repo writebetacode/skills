@@ -42,7 +42,7 @@ export function placeOf(hunks: Hunk[], path: string, from: number, to: number): 
  * the branch left the base named; with none named, from the last commit when work is uncommitted, so the review is of
  * that work alone, else from where it left the default branch.
  */
-export function localDiff(cwd: string, base?: string): string {
+export function localDiff(cwd: string, base?: string): { from: string; file: string; isEmpty: boolean } {
   const top = topOf(cwd);
   const parted = (ref: string) => {
     const point = says(["merge-base", "HEAD", ref], top);
@@ -87,5 +87,5 @@ export function localDiff(cwd: string, base?: string): string {
     (links.length ? linked(links) : "");
   const file = join(tempFolder("review-diff-"), "changes.patch");
   writeFileSync(file, patch);
-  return `${from} ${file}`;
+  return { from, file, isEmpty: !patch };
 }

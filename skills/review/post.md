@@ -18,7 +18,7 @@ Local: its findings are the entries; withdraw drops one. After the last, the kep
 
 ## Once posted
 
-Asked to change or take back something on the PR already: only that, and only the user's own. `wbc` is `<this skill's base directory>/../../bin/wbc`; never the host's own tool: no command for it → say so; stop. The review's file is where [pr-review.md](pr-review.md)'s `File:` line says, changed per [file.md](file.md); none → leave its parts out.
+Asked to change or take back something on the PR already: only that, and only the user's own. `wbc` is `<this skill's base directory>/../../bin/wbc`; never the host's own tool: no command for it → say so; stop. The review's file is where [file.md](file.md) says, and changed per it; none → leave its parts out.
 
 A comment's link: its finding's `posted:`, else from `wbc pr threads <pr>`.
 

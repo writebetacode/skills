@@ -3,12 +3,22 @@ import { localDiff } from "./diff.ts";
 import { dismissVerdict } from "./dismiss.ts";
 import { fileDone, fileReview } from "./file.ts";
 import { listReview, postReview } from "./post.ts";
+import { startLocal, startReview } from "./start.ts";
 
 export const REVIEW: Record<string, Command> = {
   "review diff": command({
     usage: "review diff [<base>]",
     most: 1,
-    run: ({ cwd }, { words: [base] }) => localDiff(cwd, base),
+    run: ({ cwd }, { words: [base] }) => {
+      const { from, file } = localDiff(cwd, base);
+      return `${from} ${file}`;
+    },
+  }),
+  "review start": command({
+    usage: ["review start [<number, link or branch>]", "review start --local [<base>]"],
+    options: { local: flag },
+    most: 1,
+    run: ({ cwd }, { words: [given], flags }) => (flags.local ? startLocal(cwd, given) : startReview(cwd, given)),
   }),
   "review list": command({
     usage: "review list <review's file>",

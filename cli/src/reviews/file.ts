@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { activeRepos } from "../day/repos.ts";
 import { git } from "../git.ts";
-import { fetchPull, pullHere, pullOf } from "../pulls/pull.ts";
+import type { CodeHost } from "../hosts/types.ts";
+import { type Found, fetchPull, pullHere, pullOf } from "../pulls/pull.ts";
 import { mainCheckout, mainOf } from "../repo/repo.ts";
 import { attempt, Refused } from "../shell.ts";
 import { recordsFolder, reviewsName } from "../vault/hub.ts";
@@ -21,7 +22,12 @@ const forgetCopy = (copy: string, main: string) => existsSync(copy) || git(["wor
  * would merge, whatever the checkout here holds. Never by force: a copy someone worked in stays as it is.
  */
 export function fetchReview(cwd: string, given?: string): string {
-  const found = pullHere(cwd, given);
+  const { head, base, copy, link } = fetched(cwd, pullHere(cwd, given));
+  return `head: ${head}\nbase: ${base}\ncode: ${copy}\npermalink: ${link}`;
+}
+
+/** The same, for a pull request in hand. `link`: the form of one to lines of a file at its head. */
+export function fetched(cwd: string, found: Found) {
   const { code, pull } = found;
   const { base } = fetchPull(cwd, found);
   const main = mainOf(cwd);
@@ -35,9 +41,12 @@ export function fetchReview(cwd: string, given?: string): string {
   // With it at that commit, only a hook of the repo's failed.
   const isThere = existsSync(copy) && git(["rev-parse", "HEAD"], copy).out.trim() === pull.head;
   if (failed && !isThere) throw new Refused(`couldn't check ${pull.name} out in ${copy}: ${err.trim()}`);
-  const links = code.link(pull, "<path>", "<line>", "<last line>");
-  return `head: ${pull.head}\nbase: ${base}\ncode: ${copy}\npermalink: ${links}`;
+  return { head: pull.head, base, copy, link: linkTo(code, pull) };
 }
+
+/** The form of a link to lines of a file at a commit of a pull request, or of a repo by its page. */
+export const linkTo = (code: CodeHost, at: Parameters<CodeHost["link"]>[0]): string =>
+  code.link(at, "<path>", "<line>", "<last line>");
 
 export function reviewAt(cwd: string, given: string): string {
   const file = resolve(cwd, given);

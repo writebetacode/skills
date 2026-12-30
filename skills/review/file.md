@@ -1,4 +1,4 @@
-The review file, below its frontmatter:
+The review's file, `<repo>-<number>.md` in the `active/` of the folder `wbc vault records reviews` prints, `<repo>` that folder's name (its PR merged or closed → in `merged/` or `closed/` beside it). Below its frontmatter:
 
 ````
 # [<PR|MR> <#|!><number>](<url>): <title>

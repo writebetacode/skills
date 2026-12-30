@@ -20,7 +20,7 @@ One folder per job. Only what every job shares sits loose.
 | `commits/` | `commit` | The commit the user asks for, and what every other one goes through too: its message's format, and committing only the files named |
 | `pulls/` | `pr`, `thread` | Pull and merge requests, their checks, squash messages and threads |
 | `comments/` | `comment` | Changing or deleting a comment you posted, on a pull request or a ticket |
-| `reviews/` | `review` | A review: the diff it reads, its file, and posting it |
+| `reviews/` | `review` | A review: setting one up, with the brief its drafter gets, the diff it reads, its file, and posting it |
 | `tickets/` | `ticket` | Tickets on any tracker |
 | `day/` | `day` | What `daily` gathers: what waits on you, what you did, your coding sessions |
 | `release/` | `release` | The next version, the changelog, version files, tags and publishing. `draft.ts` puts the first three on a branch, `ship.ts` takes that to the published release |
