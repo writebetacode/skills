@@ -165,7 +165,7 @@ test("a review another session closes while the checks run isn't closed twice", 
   assert.match(late.stderr, /^Nothing committed or ticked: the review .*\n\n.*Stop here/s);
 });
 
-test("a task's step asks for its own tests alone, written and seen to fail in one go, and leaves the rest to the end", () => {
+test("a task's step has only a fix's or change's tests seen to fail, in one go, and leaves the rest to the end", () => {
   const w = building();
   const { stdout } = w.wbc(["next"]);
   assert.match(lastLine(stdout), / --test '<command>' /);
@@ -174,7 +174,7 @@ test("a task's step asks for its own tests alone, written and seen to fail in on
   // A round for each criterion cost more and proved no more.
   assert.match(
     stdout,
-    /^1\. A test for each unticked criterion.* write them all, then run them once.*see each fail; then/m,
+    /^1\. A test for each unticked criterion, then .*fixes or changes.*run once in a command of their own.*fail.*something new: test and code together/m,
   );
 });
 
@@ -185,7 +185,7 @@ test("the task after leaves out what every task shares, and asked where things s
   const [, after = ""] = stdout.split(/^(?=.*task 2 of 2)/m);
   for (const rule of shared) assert.doesNotMatch(after, rule);
   assert.match(after, /- \[ \] The summary/);
-  assert.match(after, /As the last task.*in full: `.+ next .+`\.$/m);
+  assert.match(after, /As the last task.*seen to fail.* only where.*fixes or changes.*in full: `.+ next .+`\.$/m);
   assert.match(lastLine(after), / done .*--task 2 .*--test '<command>' /);
   const { stdout: full } = w.wbc(["next"]);
   for (const rule of shared) assert.match(full, rule);

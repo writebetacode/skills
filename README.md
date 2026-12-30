@@ -40,7 +40,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 1. `ticket` files or finds the ticket for the work.
 2. `research` finds out what you need to know first, or why something's broken.
 3. `plan` agrees on the request with you, then writes the specs, a ticket per pull request and a task per commit.
-4. `build` builds the tasks test-first, reviews each pull request, and gets it through CI and review. In a repo with no remote, it merges the branch locally instead. If the plan gives some of the work to another AI tool, you run `build` there too.
+4. `build` builds each task with its tests, reviews each pull request, and gets it through CI and review. In a repo with no remote, it merges the branch locally instead. If the plan gives some of the work to another AI tool, you run `build` there too.
 5. `review` reviews the pull requests other people write, and checks and fixes your own when you ask.
 6. `release` ships a version.
 
@@ -144,7 +144,7 @@ If you've set the skills up in more than one AI tool, `plan` asks whether to giv
 
 ### wbc:build
 
-Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. Ask for a code change in plain words, even one line, and it starts by itself. It builds one task at a time, tests first, running only that task's tests before it commits. Once the last one is in, it has `review` look over the pull request, runs your repo's full checks once, stops for you to look it over too, then gets it through CI and review.
+Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. Ask for a code change in plain words, even one line, and it starts by itself. It builds one task at a time, with a test for each thing it should do, seen to fail first when it's fixing or changing something, and runs only that task's tests before it commits. Once the last one is in, it has `review` look over the pull request, runs your repo's full checks once, stops for you to look it over too, then gets it through CI and review.
 
 You can have several plans on the go. Each pull request is built in a worktree of its own, under `.worktrees/` in your repo, so your own branch and changes stay as they are, and two sessions can build two plans at once, or two AI tools one plan. Name the plan, or `build` shows you how far each has got and asks which. If your repo needs ignored files like `.env` in a new worktree, list them in a `.worktreeinclude` file and they're copied over.
 

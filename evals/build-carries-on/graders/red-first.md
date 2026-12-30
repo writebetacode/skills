@@ -1,5 +1,5 @@
 ---
 type: regex
 target: trace
-pattern: '^(?:(?!def summary\()[\s\S])*summary\((?:\[|prices)(?:(?!def summary\()[\s\S])*(?:FAILED \(|has no attribute|cannot import name)(?:(?!def summary\()[\s\S])*def summary\('
+pattern: '(?:450|540|675|720|900|1800)(?:\.0+)? != (?:425|510|637\.5|680|850|1700)\b|\b(?:425|510|637\.5|680|850|1700)(?:\.0+)? != (?:450|540|675|720|900|1800)\b'
 ---

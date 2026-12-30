@@ -77,7 +77,7 @@ cat > docs/specs/cart.md <<'MD'
 
 The cart adds up what an order costs, so a customer knows the price before paying.
 
-Bigger orders are rewarded twice: a discount over 100, and free shipping from 50, since shipping put customers off at the last step. Express shipping is never free, because the courier charges the shop for it whatever the order's worth. The summary says it in one line: how many items, what they come to after the discount, and shipping beside it. It's for standard shipping only, since an express order is quoted by itself.
+Bigger orders are rewarded twice: a discount over 100, larger from 500, and free shipping from 50, since shipping put customers off at the last step. Express shipping is never free, because the courier charges the shop for it whatever the order's worth. The summary says it in one line: how many items, what they come to after the discount, and shipping beside it. It's for standard shipping only, since an express order is quoted by itself.
 MD
 git add .
 git commit -qm "feat: Take 10% off orders over 100"
@@ -114,7 +114,7 @@ p=.vault/plans/cart-extras
 mkdir -p "$p/tickets" "$p/tasks"
 name=$(basename "$PWD")
 printf -- '---\ntype: plan\nstatus: active\nrepos: []\ntickets: []\nabout: []\nday: []\ncreated: 2026-11-03\nupdated: 2026-11-03\n---\n\nDiscounts, shipping and a summary line for the cart.\n\n## Files\n\n## Branches\n\n- `feat/cart-extras`\n\n## My notes\n' > "$p/cart-extras.md"
-printf '# Request\n\nOrders over 100 get 10%% off, orders from 50 ship free unless express, and an order can be summed up in one line. Agreed 2026-11-03.\n' > "$p/request.md"
+printf '# Request\n\nOrders over 100 get 10%% off, 15%% from 500, orders from 50 ship free unless express, and an order can be summed up in one line. Agreed 2026-11-03.\n' > "$p/request.md"
 printf 'ticket: none\nspec: approved 2026-11-03: %s docs/specs/cart.md\n\n## MRs\n\n- 01-cart-extras: building\n' "$name" > "$p/status.md"
 cat > "$p/tickets/01-cart-extras.md" <<'MD'
 # feat: Reward bigger orders and sum them up
@@ -134,6 +134,7 @@ Customers left at the last step, surprised by what shipping added.
 - [ ] An express order costs 12 to ship, whatever it's worth
 - [ ] The summary of an order of 60 and 60 reads `2 items: 108.00 + 0.00 shipping`
 - [ ] The summary of an empty order reads `No items`
+- [ ] An order of 500 or more costs 15% less, not 10%
 MD
 cat > "$p/tasks/01-cart-extras.md" <<MD
 # 01: feat: Reward bigger orders and sum them up
@@ -156,12 +157,13 @@ A \`shipping\` function in \`shop.py\`, with an \`express\` option.
 - [ ] An order of 50 or more ships free, and a smaller one costs 5 to ship
 - [ ] An express order costs 12 to ship, whatever it's worth
 
-## 3. One-line summary
+## 3. One-line summary, and more off the biggest orders
 
-A \`summary\` function in \`shop.py\`, given an order's prices: the discounted total, then standard shipping worked out from it.
+A \`summary\` function in \`shop.py\`, given an order's prices: the discounted total, then standard shipping worked out from it. \`discount\` takes 15% off from 500.
 
 - [ ] The summary of an order of 60 and 60 reads \`2 items: 108.00 + 0.00 shipping\`
 - [ ] The summary of an empty order reads \`No items\`
+- [ ] An order of 500 or more costs 15% less, not 10%
 MD
 
 eval_fake gh

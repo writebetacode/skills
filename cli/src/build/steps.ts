@@ -264,7 +264,7 @@ export const task = (at: Where, { number, text }: Task, leftover: string[], foll
 const taskRules = (at: Where) => [
   "This task only, nothing of a later one:",
   "",
-  `1. A test for each unticked criterion, failing for the reason it names: write them all, then run them once, in a command of their own, and see each fail; ${LEAST}. Never weaken a test.`,
+  `1. A test for each unticked criterion, ${LEAST}. One that fixes or changes what's there now: its tests first, all run once in a command of their own and seen to fail for the reason it names, before the code. One that adds something new: test and code together, the command below running them, since a run before the code shows only that it's missing. Never weaken a test.`,
   `2. Grep the repo for each name and behavior changed; fix each doc, spec${at.plan.request ? "" : " (this plan's too)"}, docstring and comment made untrue, but not history (changelogs, migrations).${at.plan.request ? "" : " Code that misses what a spec agreed → fix the code, never the spec."}`,
   "3. Run the command below, naming only this task's files: it runs this task's tests, commits, ticks the criteria and gives the next step. Never commit or tick by hand.",
   "",
@@ -272,7 +272,7 @@ const taskRules = (at: Where) => [
   MESSAGE,
 ];
 const again = (at: Where) =>
-  `As the last task, and this one only: its tests first, seen to fail in a run of their own, then the least code; each doc it makes untrue; then the command below. The rules in full: \`${wbc(at.caller, `next ${quote(at.plan.folder)}`)}\`.`;
+  `As the last task, and this one only: a test for each criterion, seen to fail before the code only where it fixes or changes what's there now; the least code; each doc it makes untrue; then the command below. The rules in full: \`${wbc(at.caller, `next ${quote(at.plan.folder)}`)}\`.`;
 
 const finishing = (proof = "") =>
   `'<type>: <Summary>' --why '<why>' ${proof}--model '<your model>' --effort '<level>' -- '<file>'`;

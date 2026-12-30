@@ -1,6 +1,6 @@
 ---
 name: build
-description: Build a request, plan or findings test-first into reviewed PRs, then land them: rebase, fix CI, answer threads. Use whenever asked to add, change, fix or build something in the code, before editing anything yourself, even one line; to continue or close out a plan; or to get a PR green or through review.
+description: Build a request, plan or findings into tested, reviewed PRs, then land them: rebase, fix CI, answer threads. Use whenever asked to add, change, fix or build something in the code, before editing anything yourself, even one line; to continue or close out a plan; or to get a PR green or through review.
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
@@ -36,4 +36,4 @@ Exit 1 or 2, and yours to fix → fix it, same command again; else, as on exit 3
 
 Go, in the checkout the stop names: no `origin` → `wbc branch merge <branch> <base>`, both as it names them (exit 1 → its words; stop), a tag only when asked; say what it printed. Then plan → what the stop names next, unasked: a PR, by its command, or [finish.md](finish.md). Else, with an `origin`: a request → `pr` skill: open; then [land.md](land.md).
 
-Changes asked at a stop: within the ticket → test first, as a task's, each spec it makes untrue fixed with it, then `wbc done` (a plan's with `--plan <folder>`; no `--test`, since every check runs); no review; later unbuilt tasks they reshape updated. One there or in a thread changing a ticket's what, why or ACs, or outgrowing one PR → stop; `plan` (revise; new for a request); resume once approved.
+Changes asked at a stop: within the ticket → tested as a task's, each spec it makes untrue fixed with it, then `wbc done` (a plan's with `--plan <folder>`; no `--test`, since every check runs); no review; later unbuilt tasks they reshape updated. One there or in a thread changing a ticket's what, why or ACs, or outgrowing one PR → stop; `plan` (revise; new for a request); resume once approved.
