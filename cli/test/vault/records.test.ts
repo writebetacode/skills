@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { test } from "node:test";
+import { localDay } from "../../src/when.ts";
 import { vaultWorld } from "./vault.ts";
 
 const ORIGIN = "git@github.com:acme/shop.git";
@@ -83,6 +84,19 @@ test("filing a review removes its copy of the code, then moves it, its status to
   assert.equal(existsSync(w.copy), false);
   assert.match(w.text(`reviews/shop/merged/shop-${number}.md`), /^status: merged$/m);
   assert.equal(w.run("merged"), `1: no such review file: ${w.file}`);
+});
+
+test("a review filed days after it was written shows on the day it's filed, and still on its own", () => {
+  const number = some();
+  const w = reviewed(number);
+  const today = localDay();
+  const written = w.text(`reviews/shop/active/shop-${number}.md`).replaceAll(today, "2026-01-02");
+  w.write(w.file, written.replace(/^day: .*$/m, 'day:\n  - "[[2026-01-02]]"'), "/");
+  w.run("closed");
+  const text = w.text(`reviews/shop/closed/shop-${number}.md`);
+  assert.match(text, new RegExp(`^day:\n {2}- "\\[\\[2026-01-02\\]\\]"\n {2}- "\\[\\[${today}\\]\\]"$`, "m"));
+  assert.match(text, new RegExp(`^updated: ${today}$`, "m"));
+  assert.ok(w.has(w.vault(["new", "day", today])));
 });
 
 test("a copy with changes in it is kept, saying why, and one whose folder is gone leaves no trace", () => {

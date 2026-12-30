@@ -7,7 +7,7 @@ import { fetchPull, pullHere, pullOf } from "../pulls/pull.ts";
 import { mainCheckout, mainOf } from "../repo/repo.ts";
 import { attempt, Refused } from "../shell.ts";
 import { recordsFolder, reviewsName } from "../vault/hub.ts";
-import { linesOf, moveNote, setProperty } from "../vault/note.ts";
+import { linesOf, moveNote, setProperty, touch } from "../vault/note.ts";
 import { titleLink } from "./entries.ts";
 
 /** Where a review keeps its copy of the code, by its file's name: <repo>-<number>. */
@@ -48,7 +48,7 @@ export function reviewAt(cwd: string, given: string): string {
 /**
  * Files away the review of a pull request that's merged or closed, whichever skill gets there first: removes the
  * review's copy of the code, never by force, then moves the file from active/ to merged/ or closed/ beside it, its
- * status to match. Says where it went, and what it kept and why.
+ * status to match, and puts it on the day's note. Says where it went, and what it kept and why.
  */
 export function fileReview(cwd: string, given: string, state: "merged" | "closed", checkout = "."): string {
   const file = reviewAt(cwd, given);
@@ -56,6 +56,7 @@ export function fileReview(cwd: string, given: string, state: "merged" | "closed
   const kept = removeCode(resolve(cwd, checkout), name);
   const to = moveNote(cwd, file, join(dirname(dirname(file)), state));
   setProperty(cwd, to, "status", [state]);
+  touch(cwd, to);
   return [...kept, `filed ${to}`].join("\n");
 }
 

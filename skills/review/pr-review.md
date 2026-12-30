@@ -17,7 +17,7 @@ No finding goes to a hub while the PR is open: the next review reads the hub.
 
 ## Filing away
 
-The file sits in `active/` while its PR is open, then in `merged/` or `closed/` beside it, never deleted; an open PR's file found there → moved back, `status` `active`. Merged or closed → file it away instead of reviewing (told "post it" → post.md's step 2 first): no file in any of the three → say so; stop; already filed → it stays. Else `wbc review file <file> merged|closed`: it removes the review's copy of the code (never by force: a `kept` line says why), moves the file and sets its `status`. Reply: what went, its new path, and the user's threads still unresolved.
+The file sits in `active/` while its PR is open, then in `merged/` or `closed/` beside it, never deleted; an open PR's file found there → moved back, `status` `active`. Merged or closed → file it away instead of reviewing (told "post it" → post.md's step 2 first): no file in any of the three → say so; stop; already filed → it stays. Else `wbc review file <file> merged|closed`: it removes the review's copy of the code (never by force: a `kept` line says why), moves the file, sets its `status` and saves it. Reply: what went, its new path, and the user's threads still unresolved.
 
 ## Review
 
