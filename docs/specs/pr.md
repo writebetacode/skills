@@ -1,6 +1,6 @@
 # PR
 
-`pr` looks after a pull request on GitHub, or a merge request on GitLab, the current branch's unless you name another: it opens one, updates it, marks it draft or ready, asks people to review it, comments on it, runs its failed checks again, closes or reopens it, and merges it. It finds pull requests for you too. You can ask for it yourself, and other skills go through it: `build` opens its pull requests with it, and `release` opens and merges its release PR with it. It works on one PR per branch.
+`pr` looks after a pull request on GitHub, or a merge request on GitLab, the current branch's unless you name another: it opens one, updates it, marks it draft or ready, asks people to review it, comments on it, runs its failed checks again, closes or reopens it, and merges it. It finds pull requests for you too. You can ask for it yourself, and `build` opens its pull requests with it. `release` ships its own through the same commands. It works on one PR per branch.
 
 ## Why it exists
 

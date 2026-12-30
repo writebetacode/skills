@@ -1,6 +1,6 @@
 # Release
 
-`release` ships a version of a project from its conventional commits, without you putting the changelog together by hand. One run of `/wbc:release` works out the next version, writes its changelog section, sets the version in the project's files, then opens, merges, tags and publishes the release on GitHub. It makes its release commit through `commit` and its PR through `pr`, and it reads the history `commit` writes: the commit types and breaking marks are what decide the version.
+`release` ships a version of a project from its conventional commits, without you putting the changelog together by hand. One run of `/wbc:release` works out the next version, writes its changelog section, sets the version in the project's files, then opens, merges, tags and publishes the release on GitHub. It reads the history `commit` writes: the commit types and breaking marks are what decide the version.
 
 Releasing is your call, so only you start it. Claude never runs it on its own.
 
@@ -36,7 +36,7 @@ Setting a version never runs the project's own scripts. A package manager runs t
 
 ## Committing, merging and tagging
 
-The release commit holds only the changelog and the version files, under the subject `chore(release): v<version>` with no bullets. It goes through `commit`, so it carries the same credit line as every other commit.
+The release commit holds only the changelog and the version files, under the subject `chore(release): v<version>` with no bullets. It's made the way `commit`'s are, so it carries the same credit line as every other commit.
 
 Its PR is merged with a merge commit, or squashed where the repo allows only that. Either way the release commit lands under that subject, because the next release skips commits by it, and only by the whole of it, so a breaking `chore(release)!` of your own still counts; under any other subject, the next changelog would list this release under Other.
 
@@ -46,11 +46,13 @@ The tag, annotated, goes on the merged commit, and only once that commit is on t
 
 A version that's already tagged, here or on the remote, stops a new release as soon as the version is known, before anything is made. A taken tag used to fail the release only after the merge, and one pushed from another clone turned up only after the release PR had merged.
 
-A release still under way stops a new run too: a release branch still there, or a changelog version on the default branch with no tag yet. It says what's under way and leaves finishing it to you. Starting over on top of a stopped release could repeat its changelog. It used to pick a stopped release back up, but no release has ever stopped partway, and resuming took a path through every step. It can come back if releases start stopping.
+A release still under way stops a new run too: a release branch still there, or a changelog version on the default branch with no tag yet. It says what's under way and leaves finishing it to you, and a step that fails partway names the commands still to run. Starting over on top of a stopped release could repeat its changelog. It used to pick a stopped release back up, but no release has ever stopped partway, and resuming took a path through every step. It can come back if releases start stopping.
 
 A repo with no `origin` remote can't be released, and neither can one on GitLab. Everything released this way lives on GitHub, and GitLab releases can come back if that changes.
 
-Every step of a release that comes out the same every time runs as a `wbc` command: working out the version and whether a release is already under way or tagged, writing the changelog section, setting the version files, tagging, and pulling out the notes. The model writes only the theme. A step done by hand comes out a little differently on each run and each model, and the hand-built ones are where releases went wrong: a missed version file, a reworded subject, empty notes.
+Everything in a release that comes out the same every time is done by `wbc`, in three commands: one works out the version, one drafts the changelog and version files on a branch, and one ships it, from the commit to the published release. The model writes what needs judgment: the theme, the list of changes in the release's PR, and any other line in the project that states its version. A step done by hand comes out a little differently on each run and each model, and the hand-built ones are where releases went wrong: a missed version file, a reworded subject, empty notes.
+
+Shipping used to go through `commit` and `pr`, a step at a time. Every release loaded both skills to do the same few things in the same order, with nothing to decide between them. A draft that's refused leaves nothing behind, so it can be run again.
 
 ## What it leaves out
 

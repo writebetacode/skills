@@ -27,6 +27,8 @@ Its reply is a verdict, ready or gaps, then a numbered list of findings. Each on
 
 ## Choices behind it
 
+It's a plain subagent told to follow a file of `plan`'s, not an agent of the plugin's own, so nothing but its instructions keeps it to reading.
+
 It sees none of the conversation and is never a copy of the planning session. A checker that heard what was meant fills the gaps the way the writer did; one that reads only the files reads them the way a later reader will.
 
 It runs once, over the whole plan, after everything's written. It used to run on each spec alone, and later twice, on the specs and then on the tickets and tasks. But criteria trace to the request and the specs, and tasks trace to criteria, so one read across all of it catches what two did, for half the cost. It isn't rerun after `plan` fixes its findings: `plan` checks its own fixes, and a second pass mostly cost time.

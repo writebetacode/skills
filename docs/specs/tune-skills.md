@@ -1,6 +1,6 @@
 # Tune skills
 
-`tune-skills` re-tunes this whole repo for the current frontier model: skills, agents, docs, specs and code. It brings each file down to the least the model needs to do that file's job, and uses the eval suite to prove that each cut lost nothing you rely on. It also hunts the `wbc` command for bugs, and for ways to do the same with less code. You run it yourself when a newer model comes out, with notes if you have any. It lives in this repo only, since nobody who installs the plugin needs it.
+`tune-skills` re-tunes this whole repo for the current frontier model: skills, docs, specs and code. It brings each file down to the least the model needs to do that file's job, and uses the eval suite to prove that each cut lost nothing you rely on. It also hunts the `wbc` command for bugs, and for ways to do the same with less code. You run it yourself when a newer model comes out, with notes if you have any. It lives in this repo only, since nobody who installs the plugin needs it.
 
 ## Why it exists
 
@@ -12,7 +12,7 @@ Earlier tunes kept every line they weren't sure about, on the theory that a lost
 
 ## How a tune goes
 
-It reads every tracked file whole, plus your sessions since the last tune (at least two weeks) in every AI tool you've run `setup` in, and runs the full eval suite on the default branch as a baseline, so a later failure is known to be new. It saves that audit to the vault before asking you anything, because agreeing the results takes many replies and the conversation can lose it. Past tunes' audits are read first: what one settled stays settled. Claude Code's own prompt audit runs over the skills and agents too, since Anthropic keeps its list of outgrown patterns current with each model, and a tune written from an older one wouldn't know them. What it finds goes on trial like any other cut, because its guide knows models and not this repo.
+It reads every tracked file whole, plus your sessions since the last tune (at least two weeks) in every AI tool you've run `setup` in, and runs the full eval suite on the default branch as a baseline, so a later failure is known to be new. It saves that audit to the vault before asking you anything, because agreeing the results takes many replies and the conversation can lose it. Past tunes' audits are read first: what one settled stays settled. Claude Code's own prompt audit runs over the skills too, since Anthropic keeps its list of outgrown patterns current with each model, and a tune written from an older one wouldn't know them. What it finds goes on trial like any other cut, because its guide knows models and not this repo.
 
 It also reads what Anthropic has published on <https://claude.dev> since it last looked. Those articles say how Claude Code's own team writes skills, runs agents and checks work, often before any guide or audit does: one of them, on what holds agent harnesses back, is why `review` now uses a single agent. Only posts that bear on this repo are read, and your vault's note on the site keeps which ones were and what each led to, so no tune reads the same one twice. An article is advice, weighed like the audit's findings, and any change in how a skill behaves still comes to you first.
 

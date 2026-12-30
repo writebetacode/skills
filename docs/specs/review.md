@@ -116,7 +116,7 @@ Once the PR merges or closes, the next run files the review under merged or clos
 
 A local review is of changes with no PR: yours, or `build`'s branch. It reviews from where the branch left the base a skill names, and stops if that base can't be found rather than review the wrong diff; with none named, your uncommitted changes, else everything since the default branch. It's held to what the caller hands over, else your request. Its reply is the whole review: it writes no file, since one among the reviews would pass for a PR's, and reads the vault only when you asked for it yourself, since a skill running it hands over what to read and a lookup could reach a PR's review file.
 
-A command works out that diff, staging untouched: hand-built ones dropped uncommitted work or new files.
+One command sets up every review, this one's diff included, staging untouched: hand-built diffs dropped uncommitted work.
 
 ## Promises
 

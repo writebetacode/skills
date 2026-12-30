@@ -22,6 +22,8 @@ It replies with a verdict (confirmed, weakened or rejected), a confidence (high,
 
 It's a separate agent in a fresh context, given only paths and never a copy of `research`'s session. One that saw the investigation reads the evidence the same way, which is exactly what it's there to avoid.
 
+It's a plain subagent told to follow a file of `research`'s, not an agent of the plugin's own, so nothing but its instructions keeps it to reading.
+
 Only `research` calls it, because `research` is where bugs are chased. Debugging used to live inside `plan`, and when it moved out, the checker moved with it.
 
 It judges and doesn't experiment. It names the checks that would settle a gap, and `research`, which holds the repro, runs them. Its verdict sets the findings' confidence, within the cap `research` already puts on a cause it couldn't reproduce. `research` asks it again at most once, and only when checking its gaps changed the evidence, since a second look at the same evidence would say the same thing. A cause it rejects sends `research` on to the next one, or the findings say none holds.
