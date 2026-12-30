@@ -9,7 +9,7 @@ Change nothing but a bug's folder and the vault.
 
 Called by `plan` or `prompt-writer`: no `same-page`. By `plan`: no vault lookup; one report per topic, each headed `# <topic>`. Else, first, before any tool call: the user's own words have one reading → go; several → `same-page`, then research the agreed request.
 
-Something broken → read [investigate.md](investigate.md), in a new folder, or one you're told to continue.
+Something broken → read [investigate.md](investigate.md), whose cause a subagent checks by [checker.md](checker.md), in a new folder, or one you're told to continue.
 
 Each `.md` file you write or edit → `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`, fixed until clean.
 

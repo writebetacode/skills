@@ -205,7 +205,7 @@ test("a count of words or sentences is told from a name's shape and other counts
   ]);
 });
 
-test("no skill or agent counts the words or sentences of what it writes for people", () => {
+test("no skill counts the words or sentences of what it writes for people", () => {
   assert.deepEqual(asked("check.check_caps() or check.errors"), []);
 });
 
@@ -228,7 +228,7 @@ test("a vault line is one of the two, word for word, in a skill's every file, an
 
 test("a skill that starts a subagent is known by any way it says so", () => {
   const starts = [
-    "a fresh `wbc:spec-checker` subagent",
+    "a fresh plain subagent told to follow `checker.md`",
     "Start a new subagent with it",
     "hand it to a second subagent",
     "split by area among fresh subagents",
@@ -266,8 +266,6 @@ test("a link to a heading that isn't there is broken, in the file itself or anot
   ]);
   const skill = join(temp, "links/skills/pr");
   mkdirSync(skill, { recursive: true });
-  mkdirSync(join(temp, "links/.claude-plugin"));
-  writeFileSync(join(temp, "links/.claude-plugin/plugin.json"), '{ "name": "wbc" }');
   writeFileSync(join(skill, "merge.md"), "# Merge\n");
   const text =
     "[a](merge.md#merge) [b](merge.md#squash) [c](#here) [d](#gone) [e](no.md#x) [f](https://x.co/a#b)\n\n## Here\n";
@@ -280,11 +278,18 @@ test("a link to a heading that isn't there is broken, in the file itself or anot
   ]);
 });
 
+test("an agent of the plugin's own is refused, saying where a checker goes instead", () => {
+  mkdirSync(join(temp, "agents/agents"), { recursive: true });
+  writeFileSync(join(temp, "agents/agents/spec-checker.md"), "---\nname: spec-checker\n---\n\nCheck it.\n");
+  const root = `setattr(check, "ROOT", check.Path(${JSON.stringify(join(temp, "agents"))}))`;
+  const [said, ...rest] = asked(`${root} or check.check_skills() or check.errors`) as string[];
+  assert.match(said ?? "", /^agents\/spec-checker\.md: .*skills\/<name>\/checker\.md/);
+  assert.deepEqual(rest, []);
+});
+
 test("a skill file linked only from its own headings is said to never load", () => {
   const skill = join(temp, "orphan/skills/pr");
   mkdirSync(skill, { recursive: true });
-  mkdirSync(join(temp, "orphan/.claude-plugin"));
-  writeFileSync(join(temp, "orphan/.claude-plugin/plugin.json"), '{ "name": "wbc" }');
   writeFileSync(join(skill, "SKILL.md"), "# Top\n");
   writeFileSync(join(skill, "orphan.md"), "# Top\n\n[back](#top)\n");
   const root = `setattr(check, "ROOT", check.Path(${JSON.stringify(join(temp, "orphan"))}))`;

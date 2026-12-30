@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Skill checks, free and quick: host-table flags vs each CLI's --help (CLIs not installed are skipped), skill links,
-orphan files and agents, description budgets, SKILL.md length and files read only through a sibling (both only warn),
-pointers to another skill's rules, no hardcoded spec folder, Markdown templates and the vault presets vs markdownlint
-(no npx: skipped), a template for each kind the presets' guide names, skills writing records (wbc vault new) running wbc
-lint, every skill opening with the voice line, the compaction line in each skill with sibling files, the subagent line
-in each skill that starts one, each vault line word for word, no count of words or sentences on what a skill writes,
-proposed-improvement statuses, each eval case tagged with a skill, each skill with a case, each case one the eval tool
-can read (no claude: skipped), this repo's specs holding intent: no acceptance criteria, at most a 10-minute read, and
-wbc (cli/): no script beside it, no package to run it, pinned tools, its tests, types, lint and format. --cli: only
-wbc's."""
+orphan files, no agent of the plugin's own, description budgets, SKILL.md length and files read only through a
+sibling (both only warn), pointers to another skill's rules, no hardcoded spec folder, Markdown templates and the
+vault presets vs markdownlint (no npx: skipped), a template for each kind the presets' guide names, skills writing
+records (wbc vault new) running wbc lint, every skill opening with the voice line, the compaction line in each skill
+with sibling files, the subagent line in each skill that starts one, each vault line word for word, no count of words
+or sentences on what a skill writes, proposed-improvement statuses, each eval case tagged with a skill, each skill
+with a case, each case one the eval tool can read (no claude: skipped), this repo's specs holding intent: no
+acceptance criteria, at most a 10-minute read, and wbc (cli/): no script beside it, no package to run it, pinned
+tools, its tests, types, lint and format. --cli: only wbc's."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -128,7 +128,7 @@ def check_skills():
     """Progressive disclosure only works if every pointer resolves and every sibling file is pointed at."""
     root, linked, descs, links_from = ROOT, set(), 0, {}
     # .claude/skills/: this repo's own skills, never shipped, held to the same links and budgets.
-    for f in sorted([*root.glob("skills/*/*.md"), *root.glob("agents/*.md"), *root.glob(".claude/skills/*/*.md")]):
+    for f in sorted([*root.glob("skills/*/*.md"), *root.glob(".claude/skills/*/*.md")]):
         t, rel = f.read_text(), f.relative_to(root)
         targets = []
         for path, anchor in re.findall(r"\]\((?![a-z]+:|<)([^)\s#]*)(?:#([^)\s]*))?\)", t):
@@ -177,11 +177,9 @@ def check_skills():
                         - links_from.get(skill.resolve(), set())):
             print(f"· {skill.parent.relative_to(root)}: reads {os.path.relpath(x, root)} only through a sibling: link it "
                   "from SKILL.md too, one level deep", flush=True)
-    skill_text = "".join(f.read_text() for f in root.glob("skills/*/*.md"))
-    plugin = json.loads((root / ".claude-plugin/plugin.json").read_text())["name"]
-    for a in sorted(root.glob("agents/*.md")):
-        if f"{plugin}:{a.stem}" not in skill_text:
-            errors.append(f"{a.relative_to(root)}: no skill names {plugin}:{a.stem}, so it never runs")
+    for a in sorted(root.glob("agents/**/*.md")):
+        errors.append(f"{a.relative_to(root)}: an agent of the plugin's own: a check belongs to its skill, as "
+                      "skills/<name>/checker.md, which a plain subagent is told to follow")
 
 
 def check_voice():
@@ -408,7 +406,7 @@ def check_cli():
 def check_caps():
     """What a skill writes for people takes the words it needs (docs/specs/voice.md), and a count of words or sentences
     comes back one slot at a time."""
-    for f in sorted([*ROOT.glob("skills/*/*.md"), *ROOT.glob("agents/*.md"), *ROOT.glob(".claude/skills/*/*.md")]):
+    for f in sorted([*ROOT.glob("skills/*/*.md"), *ROOT.glob(".claude/skills/*/*.md")]):
         for i, line in enumerate(f.read_text().splitlines(), 1):
             if m := CAP.search(line):
                 errors.append(f"{f.relative_to(ROOT)}:{i}: a count of words or sentences ({m[0]}): say what the text is "
