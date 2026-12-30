@@ -1,6 +1,7 @@
 import { basename, join } from "node:path";
 import { inOrder } from "../shell.ts";
 import { readNote, vaultFiles } from "./files.ts";
+import { GUIDE } from "./root.ts";
 
 export type Wanted = {
   names: string[];
@@ -26,7 +27,7 @@ export function findNotes(vault: string, { names, type, status, day }: Wanted): 
     const all = texts.join("\n").toLowerCase();
     return wanted.some((name) => all.includes(name));
   };
-  const files = vaultFiles(vault).filter(({ path }) => path !== join(vault, "Vault guide.md"));
+  const files = vaultFiles(vault).filter(({ path }) => path !== join(vault, GUIDE));
   // The folder records whose working files or docs hold a name.
   const holds = new Set<string | undefined>();
   for (const { kind, path, own } of files) {

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { PAST_GUIDE } from "../../src/setup/past-guide.ts";
 import { PLUGIN } from "../../src/shell.ts";
 import { snapshot, world } from "../world.ts";
 
@@ -34,6 +36,7 @@ const whole = (more: Record<string, string> = {}): Record<string, string> => ({
   ),
   ...more,
 });
+const notFolders = (lines: string[]) => lines.filter((line) => !line.endsWith("/"));
 const adds = (lines: string[]) => lines.filter((line) => line.startsWith("add\t")).map((line) => line.slice(4));
 
 test("a new vault gets every folder, the guide, the bases and a template a kind, once asked to write", () => {
@@ -55,39 +58,94 @@ test("a file that's there is never written over, and a folder it doesn't know is
   assert.equal(text("bases/Day.base"), "x");
 });
 
-test("a kind the plugin gained gets its template and its row, no other line of the guide changing", () => {
-  const row = guide.split("\n").find((line) => line.startsWith("| `history`")) ?? "";
-  const mine = guide.replace(`${row}\n`, "").replace("## Style", "## My style");
+test("a kind the plugin gained gets its template", () => {
   const { "templates/history.md": _, ...files } = whole();
-  const { layout, text } = laid({ ...files, "Vault guide.md": mine });
+  const { layout } = laid(files);
   assert.deepEqual(
-    layout().filter((line) => !line.endsWith("/")),
-    ["add\ttemplates/history.md", "row\thistory"],
+    layout("--write").filter((line) => !line.endsWith("/")),
+    ["add\ttemplates/history.md"],
   );
-  assert.equal(text("Vault guide.md"), mine);
-  layout("--write");
-  assert.equal(text("Vault guide.md"), guide.replace("## Style", "## My style"));
   assert.deepEqual(layout(), ["nothing to add"]);
 });
 
-test("a kind you took out, keeping its template, stays out", () => {
-  const row = guide.split("\n").find((line) => line.startsWith("| `history`")) ?? "";
-  const { layout } = laid(whole({ "Vault guide.md": guide.replace(`${row}\n`, "") }));
-  assert.doesNotMatch(layout().join("\n"), /history\b(?!\/)/);
+/** The guide as someone might have it: a version the plugin shipped long ago, with lines of their own in it. */
+const older = (...mine: [after: string, theirs: string][]) =>
+  mine.reduce(
+    (text, [after, theirs]) => text.replace(after, `${after}${theirs}`),
+    guide.replace("\n## Your rules\n", "").replace("## Style\n", `## Style\n\n${PAST_GUIDE[0]}\n`),
+  );
+
+test("an older guide is brought up to date, a line the plugin once shipped going without a word", () => {
+  const { layout, text } = laid(whole({ "Vault guide.md": older() }));
+  assert.deepEqual(notFolders(layout()), ["guide\tVault guide.md"]);
+  assert.equal(text("Vault guide.md"), older());
+  layout("--write");
+  assert.equal(text("Vault guide.md"), guide);
+  assert.deepEqual(layout(), ["nothing to add"]);
 });
 
-test("a guide with no table of kinds gets no row, and kinds in a second table count", () => {
-  const none = laid(whole({ "Vault guide.md": "Just mine.\n" }));
-  none.layout("--write");
-  assert.equal(none.text("Vault guide.md"), "Just mine.\n");
-  assert.deepEqual(none.layout(), ["nothing to add"]);
+test("a line you wrote anywhere else in the guide moves under Your rules, word for word, shown first", () => {
+  const mine = older(
+    ["## Tags\n", "\nTeam tags start with `team-`.\n- One each,  *never* two.\n"],
+    ["never its value.\n", "\n## Shop\n\nThe till is `pos`.\n\n```sh\n# not a heading\n\nmake pos\n```\n"],
+  );
+  const { layout, text } = laid(whole({ "Vault guide.md": mine }));
+  const moved = [
+    ["Team tags start with `team-`.", "- One each,  *never* two."],
+    ["### Shop"],
+    ["The till is `pos`."],
+    ["```sh", "# not a heading", "", "make pos", "```"],
+  ];
+  const shown = notFolders(layout());
+  assert.deepEqual(shown, [
+    "guide\tVault guide.md",
+    ...moved
+      .flat()
+      .filter(Boolean)
+      .map((line) => `rule\t${line}`),
+  ]);
+  assert.equal(text("Vault guide.md"), mine);
+  assert.deepEqual(notFolders(layout("--write")), shown);
+  assert.equal(text("Vault guide.md"), `${guide}\n${moved.map((part) => `${part.join("\n")}\n`).join("\n")}`);
+  assert.deepEqual(layout(), ["nothing to add"]);
+});
 
-  const lines = guide.split("\n");
-  const at = lines.findIndex((line) => line.startsWith("| `day`"));
-  const split = [...lines.slice(0, at), "", "| Kind | Folder |", "| --- | --- |", ...lines.slice(at)].join("\n");
-  const two = laid(whole({ "Vault guide.md": split }));
-  two.layout("--write");
-  assert.equal(two.text("Vault guide.md"), split);
+test("what's under Your rules stays as it is, a line from elsewhere going below it", () => {
+  const rules = "\nHubs in French.\n\n### Names\n\nPeople by first name.\n\n\n";
+  const { layout, text } = laid(whole({ "Vault guide.md": `${guide}${rules}` }));
+  assert.deepEqual(
+    layout("--write").filter((line) => /^(guide|rule)/.test(line)),
+    [],
+  );
+  assert.equal(text("Vault guide.md"), `${guide}${rules}`);
+  const more = laid(
+    whole({ "Vault guide.md": `${guide.replace("## Tags\n", "## Tags\n\nNo tags.\n")}${rules}## Last\n` }),
+  );
+  more.layout("--write");
+  assert.equal(more.text("Vault guide.md"), `${guide}${rules.trimEnd()}\n\nNo tags.\n\n### Last\n`);
+  assert.deepEqual(more.layout(), ["nothing to add"]);
+});
+
+test("a guide Obsidian spaced out or gave properties, or with Windows line endings, has no more of yours in it", () => {
+  const spaced = guide.replaceAll("| --- |", "| ------ |").replace("| `repo` |", "| `repo`      |");
+  const { layout, text } = laid(whole({ "Vault guide.md": `---\ncssclasses: wide\n---\n${spaced}` }));
+  assert.deepEqual(notFolders(layout("--write")), ["guide\tVault guide.md"]);
+  assert.equal(text("Vault guide.md"), `---\ncssclasses: wide\n---\n${guide}`);
+  const windows = (given: string) => given.replaceAll("\n", "\r\n");
+  const w = laid(whole({ "Vault guide.md": windows(older(["## Tags\n", "\nNo tags.\n"])) }));
+  assert.deepEqual(notFolders(w.layout("--write")), ["guide\tVault guide.md", "rule\tNo tags."]);
+  assert.equal(w.text("Vault guide.md"), windows(`${guide}\nNo tags.\n`));
+});
+
+test("every line the guide ever shipped with is in today's or on the list of past ones, so none is taken for yours", () => {
+  const path = "presets/knowledge/Vault guide.md";
+  const says = (...args: string[]) => execFileSync("git", ["-C", PLUGIN, ...args], { encoding: "utf8" });
+  const known = new Set([...guide.split("\n"), ...PAST_GUIDE]);
+  const versions = says("log", "--format=%H", "--diff-filter=AM", "--", path).trim().split("\n");
+  assert.ok(versions[0], "no version of the guide in this repo's history");
+  for (const at of versions)
+    for (const line of says("show", `${at}:${path}`).split("\n"))
+      assert.ok(known.has(line), `add to cli/src/setup/past-guide.ts, from ${at}: ${line}`);
 });
 
 test("Obsidian's settings match the layout in a vault that has none, and are left alone in one that does", () => {
@@ -119,13 +177,4 @@ test("a daily notes format that would make a second day note is said, and stays 
 test("a folder that can't be made is refused, by name", () => {
   const { layout } = laid({ daily: "a file, not a folder" });
   assert.match(layout("--write")[0] ?? "", /^1: couldn't write \S.*my vault\/daily\/: /);
-});
-
-test("a guide with Windows line endings gets a row that ends like the rest", () => {
-  const row = guide.split("\n").find((line) => line.startsWith("| `history`")) ?? "";
-  const windows = (text: string) => text.replaceAll("\n", "\r\n");
-  const { "templates/history.md": _, ...files } = whole();
-  const { layout, text } = laid({ ...files, "Vault guide.md": windows(guide.replace(`${row}\n`, "")) });
-  layout("--write");
-  assert.equal(text("Vault guide.md"), windows(guide));
 });

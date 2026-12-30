@@ -7,7 +7,7 @@ import { HUBS, nameOf } from "./find.ts";
 import { type Link, leads, pathLinks, wikiLinks } from "./links.ts";
 import { longBy } from "./long.ts";
 import { obsidian } from "./obsidian.ts";
-import { usesObsidian } from "./root.ts";
+import { GUIDE, usesObsidian } from "./root.ts";
 import type { Properties } from "./text.ts";
 
 type Read = { path: string; properties: Properties; links: Link[]; tags: string[] };
@@ -84,7 +84,7 @@ export function checkVault(vault: string): string[] {
       (aloneByApp ? aloneByApp.has(note.path) : !linked.has(note.path)) &&
       typeOf(note) !== "day" &&
       !note.path.startsWith("daily/") &&
-      note.path !== "Vault guide.md",
+      note.path !== GUIDE,
   );
 
   const hubs = all.filter((note) => HUBS.includes(typeOf(note)) && note.properties.status?.[0] !== "replaced");

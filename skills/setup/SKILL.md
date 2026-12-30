@@ -44,7 +44,7 @@ A repo's files go in its main checkout: `wbc repo main <path>`, failing → skip
 ## Rerun
 
 - `## Vault` without its plan line above → `wbc setup lines <instructions> Vault`, that line in a quoted heredoc, among step 9's changes.
-- `wbc setup layout <vault>`, never `--obsidian`.
+- `wbc setup layout <vault>`, never `--obsidian`. `guide`: the plugin's text in the vault's guide gets brought up to date; each `rule`: a line of theirs in it, moving under its `## Your rules`, where agents follow it. Show those as moves, never as new lines.
 - Hubs.
 - `Knowledge:` says Obsidian, or layout printed `daily-format` → [obsidian.md](obsidian.md).
 

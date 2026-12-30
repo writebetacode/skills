@@ -93,7 +93,7 @@ Both go into that day's note in your vault, under `daily/<year>/<month>/`. Sessi
 
 Use it to keep what a session works out, so the next one starts from it instead of finding it all again. Claude saves causes, decisions and how things work there without being asked, in short notes per repo, feature, topic or person, along with your to-dos and ideas, and looks there first; `/wbc:vault tidy` finds broken links, duplicates and notes that have gone stale.
 
-The vault is a folder of Markdown notes, built for Obsidian but fine without it. `/wbc:setup` makes it. Its notes per repo and topic stay short enough to read: a line that's out of date moves, word for word, to a history note beside them.
+The vault is a folder of Markdown notes, built for Obsidian but fine without it. `/wbc:setup` makes it, with a guide to how it works. To have it work differently, write what you want under `## Your rules` at the guide's end, and the skills follow it. The rest of the guide is kept up to date for you when you rerun setup, which moves anything you've added there under Your rules. Its notes per repo and topic stay short enough to read: a line that's out of date moves, word for word, to a history note beside them.
 
 ---
 

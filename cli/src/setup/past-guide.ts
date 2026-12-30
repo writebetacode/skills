@@ -1,0 +1,29 @@
+/**
+ * Each line the vault's guide once shipped with and no longer has, oldest first, by which `setup layout` tells the
+ * plugin's older text from what the user wrote. Changing the guide adds the lines it replaces: a test looks for them.
+ */
+export const PAST_GUIDE = [
+  "This vault is where the skills and you keep what's worth knowing about your work: plans, research, reviews, to-dos and a note for each day, plus a short hub for each repo, feature, topic and person. Agents read this guide before they save or look anything up, so change it whenever you want the vault to work differently. Where each kind of note lives is the one part the skills own: changing a folder here moves nothing.",
+  "Hubs say what's true now. Records say what happened, and stop changing once their work is done.",
+  "| `todo` | `todos/` | `templates/todo.md` | One thing to do |",
+  "| `day` | `daily/` | `templates/day.md` | One day: its standup and EOD, and lists of what links to it |",
+  "| `plan` | `plans/<name>/` | `templates/plan.md` | A plan's own note, beside its working files |",
+  "| `research` | `research/<name>/` | `templates/research.md` | A research run's own note, beside its working files |",
+  "A finished plan moves to `plans/completed/<date>-<name>/`. The lists in a day's note and a hub come from `bases/Day.base` and `bases/Hub.base`. A plan or research folder's other files (its request, status, specs, tickets, tasks and findings) are the skills' working files, not notes: they keep the names and formats the skills read.",
+  "- `status`: where it stands. A to-do is `open` or `done`, a plan `active` or `completed`, research `current` or `replaced`, and a review `active`, `merged` or `closed`. A hub has none, unless a tidy found it repeats another hub and marked it `replaced`.",
+  "- `about`: links to the feature, topic and person hubs it's about.",
+  "- `verified`: when its claims were last checked against the code or a tool.",
+  "- `origin` on a repo hub: its remote's URL. `reviewed_at` on a review: the commit it reviewed.",
+  "- Every record links to its day, and every note but a day's to at least one hub. A day's links come from the records that link to it.",
+  "Plain, friendly sentences, as you'd say them to a teammate. Each note opens with a sentence or two on what it is; a day's template holds its own. A hub stays short: each claim under `## Now` is one line that links the record it came from, with its date. History belongs in records.",
+  "Nothing is deleted. A finished review or plan moves aside, and research that newer research replaces says so and links to it.",
+  "A claim about code holds while its files haven't changed since the note's `verified` date. Other claims show their date, so you can judge them. Anything that will change code gets checked whatever a note says, and each check moves `verified` forward.",
+  "This vault is where the skills and you keep what's worth knowing about your work: plans, research, reviews, to-dos, ideas and a note for each day, plus a short hub for each repo, feature, topic and person. Agents read this guide before they save or look anything up, so change it whenever you want the vault to work differently. Where each kind of note lives is the one part the skills own: changing a folder here moves nothing.",
+  "Hubs say what's true now. Records say what happened, and stop changing once their work is done. An idea says what might be, and changes no hub.",
+  "A finished plan moves to `plans/completed/<date>-<name>/`. The lists in a day's note and a hub come from `bases/Day.base` and `bases/Hub.base`. A plan or research folder's other files (its request, status, specs, tickets, tasks and findings) are the skills' working files, not notes: they keep the names and formats the skills read. An idea's other files are your docs about it, not notes, and no skill reformats them.",
+  "- `about`: links to the feature, topic and person hubs it's about, or to the idea it's about.",
+  "| `day` | `daily/<YYYY>/<MM>/` | `templates/day.md` | One day: its standup and EOD, and lists of what links to it |",
+  "A finished plan moves to `plans/completed/<date>-<name>/`, and a day's note to `daily/past-years/<YYYY>/<MM>/` once its year is over, so `daily/` holds only this year and `past-years/`. The lists in a day's note and a hub come from `bases/Day.base` and `bases/Hub.base`. A plan or research folder's other files (its request, status, specs, tickets, tasks and findings) are the skills' working files, not notes: they keep the names and formats the skills read. An idea's other files are your docs about it, not notes, and no skill reformats them.",
+  "A finished plan moves to `plans/completed/<date>-<name>/` (one in an idea's folder stays there), and a day's note to `daily/past-years/<YYYY>/<MM>/` once its year is over, so `daily/` holds only this year and `past-years/`. The lists in a day's note and a hub come from `bases/Day.base` and `bases/Hub.base`. A plan or research folder's other files (its request, status, specs, tickets, tasks and findings) are the skills' working files, not notes: they keep the names and formats the skills read. An idea's other files, a plan's folder aside, are your docs about it, not notes, and no skill reformats them.",
+  "A finished plan moves to `plans/completed/<date>-<name>/` (one in an idea's folder stays there), and a day's note to `daily/past-years/<YYYY>/<MM>/` once its year is over, so `daily/` holds only this year and `past-years/`. The lists in a day's note and a hub come from `bases/Day.base` and `bases/Hub.base`. A plan or research folder's other files (its request, status, specs, tickets, tasks and findings) are the skills' working files, not notes: they keep the names and formats the skills read. An idea's other files, plans and research kept there aside, are your docs about it, not notes, and no skill reformats them.",
+];
