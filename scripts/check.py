@@ -4,11 +4,11 @@ orphan files, no agent of the plugin's own, description budgets, SKILL.md length
 sibling (both only warn), pointers to another skill's rules, no hardcoded spec folder, Markdown templates and the
 vault presets vs markdownlint (no npx: skipped), a template for each kind the presets' guide names, skills writing
 records (wbc vault new) running wbc lint, every skill opening with the voice line, the compaction line in each skill
-with sibling files, the subagent line in each skill that starts one, each vault line word for word, no count of words
-or sentences on what a skill writes, proposed-improvement statuses, each eval case tagged with a skill, each skill
-with a case, each case one the eval tool can read (no claude: skipped), this repo's specs holding intent: no
-acceptance criteria, at most a 10-minute read, and wbc (cli/): no script beside it, no package to run it, pinned
-tools, its tests, types, lint and format. --cli: only wbc's."""
+with sibling files, the subagent line in each skill that starts one, each vault line word for word, wbc's path once a
+skill, no count of words or sentences on what a skill writes, proposed-improvement statuses, each eval case tagged
+with a skill, each skill with a case, each case one the eval tool can read (no claude: skipped), this repo's specs
+holding intent: no acceptance criteria, at most a 10-minute read, and wbc (cli/): no script beside it, no package to
+run it, pinned tools, its tests, types, lint and format. --cli: only wbc's."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -403,6 +403,16 @@ def check_cli():
         check_cli_flags(kept.read_text().splitlines())
 
 
+def check_wbc_path():
+    """wbc's path is long, and Claude Code fills it in only in a SKILL.md: given once there, a skill's every file says
+    plain wbc."""
+    for f in sorted(ROOT.glob("skills/*/*.md")):
+        given, most = f.read_text().count("/bin/wbc"), int(f.name == "SKILL.md")
+        if given > most:
+            errors.append(f"{f.relative_to(ROOT)}: gives wbc's path {given} times: its SKILL.md says it once "
+                          "(\"`wbc`, here and in this skill's other files: …\"), and every other mention is plain wbc")
+
+
 def check_caps():
     """What a skill writes for people takes the words it needs (docs/specs/voice.md), and a count of words or sentences
     comes back one slot at a time."""
@@ -423,6 +433,7 @@ if __name__ == "__main__":
         check_compact_line()
         check_subagent_line()
         check_vault_line()
+        check_wbc_path()
         check_caps()
         check_presets()
         check_proposals()

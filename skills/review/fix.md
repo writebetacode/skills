@@ -1,4 +1,4 @@
-The user's own change: asking for the review was the go to fix what it found, commit, push, and answer and resolve each thread the push fixed. Opening a PR, merging and any other reply still wait for theirs. `wbc`: `<this skill's base directory>/../../bin/wbc`. Each `.md` file you write or edit → `wbc lint <file>…`, fixed until clean.
+The user's own change: asking for the review was the go to fix what it found, commit, push, and answer and resolve each thread the push fixed. Opening a PR, merging and any other reply still wait for theirs. Each `.md` file you write or edit → `wbc lint <file>…`, fixed until clean.
 
 Fix every finding, and every thread's point that holds, but these, left for the reply:
 

@@ -1,4 +1,4 @@
-With `<this skill's base directory>/../../bin/wbc`, each body in a temp file outside the repo:
+Each body in a temp file outside the repo:
 
 - `wbc ticket create --title '<title>' --body-file <file> [--type <Jira type>] [--label <label>]… [--parent <key>] [--blocks <key>]… [--blocked-by <key>]… [--related <key>]…`: assigned to the user; `--in` as for `find`.
 - `wbc ticket edit <key | link> [--title '<title>'] [--body-file <the whole new body>] [--type <Jira type>] [--label <label>]… [--unlabel <label>]… [--assign <login | me>]… [--unassign <login | me>]…`

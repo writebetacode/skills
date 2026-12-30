@@ -1,4 +1,4 @@
-Asked to change or take back something on the PR already: only that, and only the user's own. The host only through `wbc` (`<this skill's base directory>/../../bin/wbc`), never its own tool: no command for it → say so; stop. The review's file is where [file.md](file.md) says, and changed per it; none → leave its parts out.
+Asked to change or take back something on the PR already: only that, and only the user's own. The host only through `wbc`, never its own tool: no command for it → say so; stop. The review's file is where [file.md](file.md) says, and changed per it; none → leave its parts out.
 
 A comment's link: its finding's `posted:`, else from `wbc pr threads <pr>`.
 

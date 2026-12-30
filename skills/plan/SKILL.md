@@ -5,11 +5,13 @@ description: Plan work into specs, tickets and tasks a fresh checker confirms. U
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
+`wbc`, here and in this skill's other files: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`.
+
 An existing plan, named or handed back by `build`: to change → [revise.md](revise.md); unapproved → resume at its first step not done, judged from its folder, the request from `request.md`.
 
-Folder, made once the request is agreed: the one holding the note `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault new plan <2–4 kebab-case words>` prints (name taken → another; else exit 1 → its words; stop). In an idea's folder only when the user asks: `… new plan <name> <that folder>/<name>`.
+Folder, made once the request is agreed: the one holding the note `wbc vault new plan <2–4 kebab-case words>` prints (name taken → another; else exit 1 → its words; stop). In an idea's folder only when the user asks: `… new plan <name> <that folder>/<name>`.
 
-Each `.md` file you write or edit → `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`, fixed until clean.
+Each `.md` file you write or edit → `wbc lint <file>…`, fixed until clean.
 
 Vault: `vault` skill: look up, before reading code or calling tools; save, for each record written, moved or finished and each fact that changes what a hub says.
 
@@ -17,11 +19,11 @@ After a compaction, read again each file your current step names before going on
 
 Each subagent you start: in the foreground (`run_in_background: false` where offered), its reply before your next step; only the background on offer → end your turn naming the step its reply resumes at.
 
-Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo related`. One the request needs that's neither this checkout nor listed, or listed at a path holding nothing → before research, `same-page`, asking only where it's checked out.
+Related repos: `wbc repo related`. One the request needs that's neither this checkout nor listed, or listed at a path holding nothing → before research, `same-page`, asking only where it's checked out.
 
 Ask the user anything only through the `same-page` skill: the request, then each open choice only they can answer. Never ask for approval or walk through the specs. Write only this folder, the vault and the plan's specs; run no experiments.
 
-1. Before `same-page`, only read the inputs (research before agreeing chases the wrong request): a ticket (`ticket` skill, view), a `findings.md` (its `research/` serves step 3); and `${CLAUDE_PLUGIN_ROOT}/bin/wbc ai list`, the AI tools set up here and what the vault says of each.
+1. Before `same-page`, only read the inputs (research before agreeing chases the wrong request): a ticket (`ticket` skill, view), a `findings.md` (its `research/` serves step 3); and `wbc ai list`, the AI tools set up here and what the vault says of each.
 2. `same-page` on the request, bugs too, unless a calling skill hands it over agreed. `request.md`: the request as agreed (`same-page`'s block word for word), by whom, when and how, a secret only by its name and where it's kept; each later change to it → a dated line under `## Since`. A part another listed tool's lines fit clearly better than this one's → before the request is confirmed, a round asks whether to give that tool the part, saying why; the answer goes in `Clarified`. None does → never bring it up. A tool the user names that isn't listed → say `/wbc:setup` has to run in it first.
 3. The request agreed: something broken (bug, error, failing test, incident, alert) with no findings given → `research` skill on it, then plan the findings' recommended fix. Then `research` once, on every topic the specs and tasks need, upgrades included, handed the vault lookup's notes; each report → `research/<topic>.md`.
 4. The specs, one copy, on the plan's own branch. Settle the MRs first, one for all the work unless [tasks.md](tasks.md) gives a reason to split it: each one's tasks file down to `with:`, per that file, and `status.md`, whose `spec:` line only `wbc` changes from here:
@@ -35,10 +37,10 @@ Ask the user anything only through the `same-page` skill: the request, then each
    - NN-<mr>[ (<ticket key | URL>)]: <todo | building | committed | open <url> | merged>
    ```
 
-   Then `${CLAUDE_PLUGIN_ROOT}/bin/wbc plan open <plan folder>` prints, per repo, the checkout holding the plan's branch and its spec folders. There, never in your own checkout, and committing nothing: per [spec-file.md](spec-file.md), the spec of each area the request touches or whose spec it makes untrue, the file in those folders specifying the area, whatever its name (dated or per-change included; several → the newest, the rest as sources); none → a new one in the first folder, named as its specs are. The user wants the specs kept out of the repo → `specs/<area>.md` in the plan folder, no `plan open`.
+   Then `wbc plan open <plan folder>` prints, per repo, the checkout holding the plan's branch and its spec folders. There, never in your own checkout, and committing nothing: per [spec-file.md](spec-file.md), the spec of each area the request touches or whose spec it makes untrue, the file in those folders specifying the area, whatever its name (dated or per-change included; several → the newest, the rest as sources); none → a new one in the first folder, named as its specs are. The user wants the specs kept out of the repo → `specs/<area>.md` in the plan folder, no `plan open`.
 
 5. Per MR, its ticket, then the rest of its tasks file: [tickets.md](tickets.md), [../ticket/templates.md](../ticket/templates.md), [tasks.md](tasks.md).
-6. Check once: a fresh plain subagent at medium effort, never a fork, told to follow `${CLAUDE_SKILL_DIR}/checker.md` ([checker.md](checker.md), not for you) and given only paths: this folder, `${CLAUDE_SKILL_DIR}/spec-file.md`, `tickets.md` and `tasks.md`, and per repo touched the checkout from step 4, its specs you wrote there, the first MR's `base:`, its spec folders and related repos'. Fix the findings you agree with, in every file they reach; settle each other one and each `Open:` from the request, research or code, else through `same-page`, the blocker first. Then, from that checkout, `${CLAUDE_PLUGIN_ROOT}/bin/wbc plan approve <plan folder> --model '<your model>' --effort '<level>' -- <each spec you wrote>`: it commits them and marks the plan approved; exit 1 → its words say what to do.
-7. `vault` save of the folder and its note `<name>.md`, whose `## Branches` only `wbc` writes, and under `## Files` `[[<their note>]]` for any findings it plans from. Reply: folder, spec paths, the MRs as `${CLAUDE_PLUGIN_ROOT}/bin/wbc plan order <plan folder>` lists them, each with its ticket's title, repo and task count, next step `build` with `<name>`.
+6. Check once: a fresh plain subagent at medium effort, never a fork, told to follow `${CLAUDE_SKILL_DIR}/checker.md` ([checker.md](checker.md), not for you) and given only paths: this folder, `${CLAUDE_SKILL_DIR}/spec-file.md`, `tickets.md` and `tasks.md`, and per repo touched the checkout from step 4, its specs you wrote there, the first MR's `base:`, its spec folders and related repos'. Fix the findings you agree with, in every file they reach; settle each other one and each `Open:` from the request, research or code, else through `same-page`, the blocker first. Then, from that checkout, `wbc plan approve <plan folder> --model '<your model>' --effort '<level>' -- <each spec you wrote>`: it commits them and marks the plan approved; exit 1 → its words say what to do.
+7. `vault` save of the folder and its note `<name>.md`, whose `## Branches` only `wbc` writes, and under `## Files` `[[<their note>]]` for any findings it plans from. Reply: folder, spec paths, the MRs as `wbc plan order <plan folder>` lists them, each with its ticket's title, repo and task count, next step `build` with `<name>`.
 
 Filing or linking a plan's tickets, only when asked → [filing.md](filing.md).

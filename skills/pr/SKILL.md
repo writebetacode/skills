@@ -5,9 +5,11 @@ description: GitHub pull requests and GitLab merge requests. Use for anything as
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
+`wbc`, here and in this skill's other files: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`.
+
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-The host only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, below `wbc`, never its own tool: no command for it → say so; stop. Exit 1 → say its words; stop.
+The host only through `wbc`, never its own tool: no command for it → say so; stop. Exit 1 → say its words; stop.
 
 **Open** (`wbc pr view` shows the branch has an open one → update it). On the default branch → say it needs its own branch; stop.
 

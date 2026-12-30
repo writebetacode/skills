@@ -5,13 +5,15 @@ description: Find something out, cited, changing nothing. Use when asked how som
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
+`wbc`, here and in this skill's other files: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`.
+
 Change nothing but a bug's folder and the vault.
 
 Called by `plan` or `prompt-writer`: no `same-page`. By `plan`: no vault lookup; one report per topic, each headed `# <topic>`. Else, first, before any tool call: the user's own words have one reading → go; several → `same-page`, then research the agreed request.
 
 Something broken → read [investigate.md](investigate.md), whose cause a subagent checks by [checker.md](checker.md), in a new folder, or one you're told to continue.
 
-Each `.md` file you write or edit → `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`, fixed until clean.
+Each `.md` file you write or edit → `wbc lint <file>…`, fixed until clean.
 
 Vault: `vault` skill: look up, before reading code or calling tools; save, for each record written, moved or finished and each fact that changes what a hub says.
 
@@ -19,9 +21,9 @@ After a compaction, read again each file your current step names before going on
 
 Each subagent you start: in the foreground (`run_in_background: false` where offered), its reply before your next step; only the background on offer → end your turn naming the step its reply resumes at.
 
-Related repos: `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo related`. Debug tools: `## Debug tools` in `CLAUDE.md` and `CLAUDE.local.md` of `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo main`'s checkout.
+Related repos: `wbc repo related`. Debug tools: `## Debug tools` in `CLAUDE.md` and `CLAUDE.local.md` of `wbc repo main`'s checkout.
 
-Only trying settles it → experiment only in a copy: `${CLAUDE_PLUGIN_ROOT}/bin/wbc copy add`, plus `--changes` when the uncommitted work bears on it (it carries staged, unstaged and new files); then `wbc copy remove <path>` and stop each process you started.
+Only trying settles it → experiment only in a copy: `wbc copy add`, plus `--changes` when the uncommitted work bears on it (it carries staged, unstaged and new files); then `wbc copy remove <path>` and stop each process you started.
 
 ## Questions
 
@@ -53,4 +55,4 @@ Reply with only the report:
 
 Empty section: "None." Citations: `path:line`, URL, or command + output.
 
-Not from `plan`, with a vault and worth keeping → first `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault new research <2–4 kebab-case words>` (taken → another name), the report above `## My notes`, `path:line` as repo, file and name (lines drift), then `vault` save it with any earlier note it replaces.
+Not from `plan`, with a vault and worth keeping → first `wbc vault new research <2–4 kebab-case words>` (taken → another name), the report above `## My notes`, `path:line` as repo, file and name (lines drift), then `vault` save it with any earlier note it replaces.

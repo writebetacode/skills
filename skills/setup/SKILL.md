@@ -6,9 +6,11 @@ disable-model-invocation: true
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
+`wbc`, here and in this skill's other files: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`.
+
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-Every `wbc` here: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, exit 1 → its words; `setup layout`, `lines` and `status-line` only show their change, and make it with `--write`. Ask via `same-page`. Never install or log in yourself: give them the command to run with `!`. Write nothing before the user confirms step 9's changes, shown in full outside `same-page`.
+`wbc` exits 1 → its words; `setup layout`, `lines` and `status-line` only show their change, and make it with `--write`. Ask via `same-page`. Never install or log in yourself: give them the command to run with `!`. Write nothing before the user confirms step 9's changes, shown in full outside `same-page`.
 
 First, `wbc setup cli`: the AI tool you're in, the only one you set up; exit 1 → its words; stop. The instructions, below: its `instructions:` file. The lines it prints to add, from another tool's (`other:`), go among step 9's changes word for word; what it says is settled: never ask about it.
 

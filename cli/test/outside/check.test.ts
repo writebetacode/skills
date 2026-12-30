@@ -319,3 +319,23 @@ test("an eval case the eval tool can't read fails, and so does a tool that doesn
   );
   assert.match(says("no-word", 1, "Not logged in")[0], /^evals: can't tell whether .*: Not logged in$/);
 });
+
+test("a skill gives wbc's path once, in its SKILL.md, and none in the files beside it", () => {
+  const put = (path: string, text: string) => {
+    const file = join(temp, "wbc-path/skills", path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text);
+  };
+  const path = `\`$\{CLAUDE_PLUGIN_ROOT}/bin/wbc\``;
+  put("pr/SKILL.md", `\`wbc\`, here and in this skill's other files: ${path}.\n\nThen \`wbc pr view\`.\n`);
+  put("pr/merge.md", "Run `wbc pr merge`.\n");
+  put("plan/SKILL.md", `${path} prints it.\n\nThen ${path}.\n`);
+  put("plan/tasks.md", "`wbc`: `<this skill's base directory>/../../bin/wbc`.\n");
+  put("voice/SKILL.md", "Write plainly.\n");
+  const root = `setattr(check, "ROOT", check.Path(${JSON.stringify(join(temp, "wbc-path"))}))`;
+  const said = asked(`${root} or check.check_wbc_path() or check.errors`) as string[];
+  assert.deepEqual(
+    said.map((line) => line.split(": ")[0]),
+    ["skills/plan/SKILL.md", "skills/plan/tasks.md"],
+  );
+});

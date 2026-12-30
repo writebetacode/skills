@@ -1,5 +1,3 @@
-`wbc`: `<this skill's base directory>/../../bin/wbc`.
-
 A tidy, each hub line changed through SKILL.md's save:
 
 1. `wbc vault check`, with no note.

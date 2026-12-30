@@ -1,5 +1,3 @@
-`wbc`: `<this skill's base directory>/../../bin/wbc`.
-
 `tasks/NN-<mr>.md`: the how, terse, reusing what the repo has, the way it does things now. An MR: one branch in one repo, built by one AI tool. A plan is one MR, however many tasks; more only for:
 
 - another repo, specs included: one each, naming the others in `with:`;

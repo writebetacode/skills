@@ -1,4 +1,4 @@
-For each of the plan's tickets asked for, `<this skill's base directory>/../../bin/wbc` below `wbc`:
+For each of the plan's tickets asked for:
 
 1. `ticket` skill: its file as written, under the plan's `ticket:`; or the link it already has.
 2. Its key goes in an unstarted MR's `branch:`, in each `base:` naming that branch, and on the branch itself where it's already cut (`git branch -m <old> <new>`).

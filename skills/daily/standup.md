@@ -24,8 +24,6 @@
 - <what's stuck, and who or what it waits on>
 ```
 
-Every `wbc` here: `<this skill's base directory>/../../bin/wbc`.
-
 1. File away done reviews: `wbc review file --done` (exit 1 → `Not checked: reviews: <why>`); each `kept` or `not checked` line, said in the reply.
 2. Yesterday: the last day worked, from `wbc day last` (exit 1 → `Not checked: yesterday: <why>`): `<day> eod <note>` → that EOD's Done and Still to do, in SKILL.md's groups even when it has none; `<day> sessions` → `wbc day sessions <day>`, read as [eod.md](eod.md) would, Still to do too; `none` → none this past week, said so.
 3. Today, from `wbc day inbox`, its `##` headings dropped: `# For others` and `# Mine` become the two groups, each numbered from 1 straight through. Added, each with its skill's command:
