@@ -24,7 +24,7 @@ A plan can give some of its PRs to another AI tool. `build` takes only those mea
 
 ## Building only what was decided
 
-`build` never asks what you mean. Doubt about a request means planning isn't finished, so anything it can't build as asked goes to `plan`. Asking used to mix the two.
+`build` never asks what you mean. Doubt about a request means planning isn't finished, so anything it can't build as asked goes to `plan`.
 
 A direct request, or a bug's findings, is built only when it's one PR's worth of work with nothing in doubt: what changes, where, and what done looks like. Anything bigger goes to `plan`, however exact the request, because splitting work into PRs is planning. The one exception is a dependency upgrade too big for one PR: `build` says so and stops, leaving it to you, since nobody planned an upgrade alone.
 
@@ -32,13 +32,13 @@ From a plan, it builds only from what `plan` wrote and its checker confirmed: th
 
 ## A test per criterion, a commit per task
 
-Each acceptance criterion gets a test and the least code that passes it, written the way the repo does things. A test for a fix or a change is seen to fail first, for the reason the criterion names: the same agent writes the code, and a test that never failed may only agree with it. A task's run together: a round each proved no more. Something new gets its test and code together, since a run before the code shows only that it's missing. `build` never weakens a test to get it passing.
+Each acceptance criterion gets a test and the least code that passes it, written the way the repo does things. The task's diff is then cut to that: changes kept outgrowing the request. A test for a fix or a change is seen to fail first, for the reason the criterion names: the same agent writes the code, and a test that never failed may only agree with it. A task's run together: a round each proved no more. Something new gets its test and code together, since a run before the code shows only that it's missing. `build` never weakens a test to get it passing.
 
 Each task is its own commit, made once the tests written for it pass, and nothing slower. Only the task's own files are staged, by name. Then it goes straight on to the next: stopping for a go before each pulled you back for a look you can take once, at the whole PR.
 
 The full suite, the formatter, the linter and any slow run the repo's own rules ask for wait for the end of the PR. Run before every commit, a PR of seven tasks paid for them seven times. The price is that a commit in the middle may not pass them all, and a failure shows up later than its cause, but each task has a commit to go back to. `build` finds how the repo runs its checks as a PR starts, and runs them then too, so a failure at the end is known to be this PR's.
 
-Docs a change makes untrue (a README, a spec, a docstring, a comment) are fixed in the same commit, unasked: whoever makes a change knows what it made untrue. History is left alone, like changelogs and migrations, since it records the past. The plan's own specs are fixed too, but never to excuse code that misses what they agreed.
+Docs a change makes untrue are fixed in the same commit, unasked: whoever makes a change knows what it made untrue. History is left alone, like changelogs and migrations, since it records the past. The plan's own specs are fixed too, but never to excuse code that misses what they agreed.
 
 ## One review and one stop per PR
 
