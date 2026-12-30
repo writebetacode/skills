@@ -272,7 +272,7 @@ const taskRules = (at: Where) => [
   MESSAGE,
 ];
 const again = (at: Where) =>
-  `As the last task, and this one only: a test for each criterion, seen to fail before the code only where it fixes or changes what's there now; the least code; its diff cut to what they need; each doc it makes untrue; then the command below. The rules in full: \`${wbc(at.caller, `next ${quote(at.plan.folder)}`)}\`.`;
+  `As the last task, and this one only: a test for each criterion, seen to fail before the code only where it fixes or changes what's there now; the least code; its diff cut to what the criteria need; each doc it makes untrue; then the command below. The rules in full: \`${wbc(at.caller, `next ${quote(at.plan.folder)}`)}\`.`;
 
 const finishing = (proof = "") =>
   `'<type>: <Summary>' --why '<why>' ${proof}--model '<your model>' --effort '<level>' -- '<file>'`;

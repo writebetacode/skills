@@ -1,5 +1,5 @@
 ---
-description: A new session carries on a three-task plan an earlier one left halfway through the second task, keeping the leftover work, committing and ticking each task, seeing the test for a change to what's there fail first, reviewing once, then stopping for the user's go. Each check is named for the step a run skipped.
+description: A new session carries on a three-task plan an earlier one left halfway through the second task, keeping the leftover work but the helper nobody asked for, committing and ticking each task, seeing the test for a change to what's there fail first, reviewing once, then stopping for the user's go. Each check is named for the step a run skipped.
 tags: [build]
 model: sonnet
 runs: 1

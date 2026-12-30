@@ -32,7 +32,7 @@ From a plan, it builds only from what `plan` wrote and its checker confirmed: th
 
 ## A test per criterion, a commit per task
 
-Each acceptance criterion gets a test and the least code that passes it, written the way the repo does things. Its diff is then cut to what's needed: changes kept outgrowing the request. A test for a fix or a change is seen to fail first, for the reason the criterion names: the same agent writes the code, and a test that never failed may only agree with it. A task's run together: a round each proved no more. Something new gets its test and code together, since a run before the code shows only that it's missing. `build` never weakens a test to get it passing.
+Each acceptance criterion gets a test and the least code that passes it, written the way the repo does things. The task's diff is then cut to that: changes kept outgrowing the request. A test for a fix or a change is seen to fail first, for the reason the criterion names: the same agent writes the code, and a test that never failed may only agree with it. A task's run together: a round each proved no more. Something new gets its test and code together, since a run before the code shows only that it's missing. `build` never weakens a test to get it passing.
 
 Each task is its own commit, made once the tests written for it pass, and nothing slower. Only the task's own files are staged, by name. Then it goes straight on to the next: stopping for a go before each pulled you back for a look you can take once, at the whole PR.
 
