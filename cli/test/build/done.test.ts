@@ -178,6 +178,23 @@ test("a task's step asks for its own tests alone, written and seen to fail in on
   );
 });
 
+test("the task after leaves out what every task shares, and asked where things stand gives it in full", () => {
+  const shared = [/^Read whole/m, /^1\. A test for each unticked/m, /^`--test`: the narrowest/m, /^Type: feat/m];
+  const w = building();
+  const { stdout } = w.done(both, undefined, "--test", "true");
+  const [, after = ""] = stdout.split(/^(?=.*task 2 of 2)/m);
+  for (const rule of shared) assert.doesNotMatch(after, rule);
+  assert.match(after, /- \[ \] The summary/);
+  assert.match(after, /As the last task.*in full: `.+ next .+`\.$/m);
+  assert.match(lastLine(after), / done .*--task 2 .*--test '<command>' /);
+  const { stdout: full } = w.wbc(["next"]);
+  for (const rule of shared) assert.match(full, rule);
+  assert.equal(lastLine(full), lastLine(after));
+  // One refused may be anyone's, and long after the step it's for.
+  const refused = w.done(both, undefined, "--test", "true", "--task", "1").stderr;
+  for (const rule of shared) assert.match(refused, rule);
+});
+
 test("--no-changes can't skip a task", () => {
   const w = building();
   const { status, stderr } = w.wbc(["done", "--no-changes"]);

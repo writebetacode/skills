@@ -123,7 +123,7 @@ export function done(caller: Caller, request: Done): string {
   const left = uncommitted(top);
   const said = [`Committed ${ask(["rev-parse", "--short", "HEAD"], top)}: ${subject}`];
   if (left.length) said.push(`Still uncommitted: ${left.join(", ")}`);
-  return `${said.join("\n")}\n\n${after()}`;
+  return `${said.join("\n")}\n\n${stepOf(caller, readPlan(plan.folder), true)}`;
 }
 
 /** The task a PR is at, or nothing once each is done. */

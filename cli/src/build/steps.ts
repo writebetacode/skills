@@ -245,27 +245,34 @@ export const NO_TEST = "no test can fail for (a convention, smaller code, wordin
 export const READ_BACK =
   "reread the fix's own diff for anything unlike the repo's rules or code, or more than it needs, and change it";
 
-export const task = (at: Where, { number, text }: Task, leftover: string[]) =>
+/** `follows`: it's given to the session that just finished the one before, which has every task's rules and files. */
+export const task = (at: Where, { number, text }: Task, leftover: string[], follows: boolean) =>
   step(
     heading(at, `task ${number} of ${at.work.tasks.length}`),
     "",
     text,
     "",
     leftover.length > 0 && `Uncommitted already, so carry it on, don't redo it: ${some(leftover)}\n`,
-    at.read.length > 0 && `Read whole, unless this session has: ${at.read.join(", ")}\n`,
+    !follows && at.read.length > 0 && `Read whole, unless this session has: ${at.read.join(", ")}\n`,
     at.work.checks.length === 0 &&
       `No checks kept, since this repo had none. This task gives it one (a test suite, say) → once it passes, before the command below: \`${inside(at, wbc(at.caller, `start ${quote(at.plan.folder)} --check '<command>'`))}\`, a \`--check\` each, in the form that only checks.\n`,
-    "This task only, nothing of a later one:",
-    "",
-    `1. A test for each unticked criterion, failing for the reason it names: write them all, then run them once, in a command of their own, and see each fail; ${LEAST}. Never weaken a test.`,
-    `2. Grep the repo for each name and behavior changed; fix each doc, spec${at.plan.request ? "" : " (this plan's too)"}, docstring and comment made untrue, but not history (changelogs, migrations).${at.plan.request ? "" : " Code that misses what a spec agreed → fix the code, never the spec."}`,
-    "3. Run the command below, naming only this task's files: it runs this task's tests, commits, ticks the criteria and gives the next step. Never commit or tick by hand.",
-    "",
-    "`--test`: the narrowest command that runs the tests this task added or changed, one each; every criterion says `no new test` → `--no-test` instead. The full suite, the formatter, the linter and anything slower wait for the PR's end: never run here.",
-    MESSAGE,
+    ...(follows ? [again(at)] : taskRules(at)),
     "",
     done(at, finishing("--test '<command>' "), number),
   );
+
+const taskRules = (at: Where) => [
+  "This task only, nothing of a later one:",
+  "",
+  `1. A test for each unticked criterion, failing for the reason it names: write them all, then run them once, in a command of their own, and see each fail; ${LEAST}. Never weaken a test.`,
+  `2. Grep the repo for each name and behavior changed; fix each doc, spec${at.plan.request ? "" : " (this plan's too)"}, docstring and comment made untrue, but not history (changelogs, migrations).${at.plan.request ? "" : " Code that misses what a spec agreed → fix the code, never the spec."}`,
+  "3. Run the command below, naming only this task's files: it runs this task's tests, commits, ticks the criteria and gives the next step. Never commit or tick by hand.",
+  "",
+  "`--test`: the narrowest command that runs the tests this task added or changed, one each; every criterion says `no new test` → `--no-test` instead. The full suite, the formatter, the linter and anything slower wait for the PR's end: never run here.",
+  MESSAGE,
+];
+const again = (at: Where) =>
+  `As the last task, and this one only: its tests first, seen to fail in a run of their own, then the least code; each doc it makes untrue; then the command below. The rules in full: \`${wbc(at.caller, `next ${quote(at.plan.folder)}`)}\`.`;
 
 const finishing = (proof = "") =>
   `'<type>: <Summary>' --why '<why>' ${proof}--model '<your model>' --effort '<level>' -- '<file>'`;
