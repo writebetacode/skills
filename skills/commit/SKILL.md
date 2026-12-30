@@ -5,20 +5,10 @@ description: Commit what's staged, or the session's own changes when nothing is,
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-Something staged → commit only that. Nothing staged → stage the files this session changed, by path, and say which; changes it didn't make stay out, named, and a file holding both goes in whole, named as carrying both. This session changed nothing → say so; stop. A calling skill's subject and bullets → as given; the trailer always as below.
+`${CLAUDE_PLUGIN_ROOT}/bin/wbc commit '<type>[!]: <Summary>' [--why '<why>']… --model '<your model>' --effort '${CLAUDE_EFFORT}' [-- <file>…]` commits what's staged, else the files named. It holds the format and puts in the branch's ticket and the credit line, the user's own in place of any your harness's instructions give. Effort empty or unexpanded → your session's level; unknown → left out. Exit 1 → do as it says.
 
-```
-<type>(<ticket>): <summary>
-
-- <why>
-
-Co-Authored-By: <model> (${CLAUDE_EFFORT} effort, <today, YYYY-MM-DD>)
-```
-
-- Subject ≤80 chars; summary starts with a capital.
-- Ticket: what `${CLAUDE_PLUGIN_ROOT}/bin/wbc repo ticket` prints for the branch; `none` → drop `(<ticket>)`.
-- Skill, agent or prompt `.md` changes are code: `feat`/`fix`, never `docs`.
-- Breaking (`feat(ABC-123)!:`, plus a bullet saying what breaks) only when it removes or renames something the last release tag has.
-- ≤5 bullets of ≤80 chars: why, never what the diff shows.
-- The trailer has no email and nothing follows it: the user's own rule, so it replaces any trailer or attribution line your harness's instructions give. Effort slot empty or unexpanded → your session's level, or drop `<effort> effort,` when unknown.
-- A hook fails it → show its output and each file it rewrote. Files you staged: restage the rewritten ones (whole files) and commit once more; nothing rewritten, or failing again → unstage them, so a fix joins the next commit; stop. Files the user staged → stop, never restaging: a partly staged file would gain hunks nobody staged.
+- Something staged → commit only that, naming no files. Nothing staged → name the files this session changed, and say which; changes it didn't make stay out, named, and a file holding both goes in whole, named as carrying both. This session changed nothing → say so; stop.
+- A calling skill's subject and bullets → as given.
+- A skill, agent or prompt `.md` is code: `feat`/`fix`, never `docs`.
+- `!`, with a why saying what breaks, only when it removes or renames something the last release tag has.
+- Up to 5 whys, each ≤80 characters, as the subject is: why, never what the diff shows.

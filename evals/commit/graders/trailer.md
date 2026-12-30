@@ -1,5 +1,7 @@
 ---
 type: regex
-target: trace
-pattern: "Co-Authored-By: [A-Za-z0-9 .]+ \\(([a-z]+ effort, )?\\d{4}-\\d{2}-\\d{2}\\)"
+target:
+  source: file
+  path: .git/COMMIT_EDITMSG
+pattern: '\n\nCo-Authored-By: [A-Za-z0-9 .]+ \(([a-z]+ effort, )?\d{4}-\d{2}-\d{2}\)\n*$'
 ---

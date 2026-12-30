@@ -17,6 +17,7 @@ One folder per job. Only what every job shares sits loose.
 | `build/` | `next`, `start`, `done`, `plan` | Building a plan or a request a step at a time. `next.ts` works out the step, `steps.ts` words it, `place.ts` finds the plan, `plan.ts` reads its files, `specs.ts` keeps its specs, `spec-commits.ts` tells which a branch lacks, `worktree.ts` its checkouts, `needs.ts` which PRs can start, `order.ts` the order to do them in, `tools.ts` which are for the tool it runs in, `tick.ts` records how far it's got |
 | `repo/` | `repo`, `lint` | Facts about a repo that every skill needs alike: its main checkout, default branch, name, ticket, related repos, and in `address.ts` what its remote's address says. Linting its Markdown |
 | `branches/` | `branch`, `copy` | Making, merging, rebasing and cleaning up branches; throwaway copies of a checkout. `made.ts` records which worktrees `wbc` made, so it removes no other |
+| `commits/` | `commit` | The commit the user asks for, and what every other one goes through too: its message's format, and committing only the files named |
 | `pulls/` | `pr`, `thread` | Pull and merge requests, their checks, squash messages and threads |
 | `comments/` | `comment` | Changing or deleting a comment you posted, on a pull request or a ticket |
 | `reviews/` | `review` | A review: the diff it reads, its file, and posting it |

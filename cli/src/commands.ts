@@ -9,6 +9,7 @@ import { approvePlan, openPlan, reopenPlan } from "./build/specs.ts";
 import { start } from "./build/start.ts";
 import { MARKS, mark } from "./build/tick.ts";
 import { COMMENT } from "./comments/commands.ts";
+import { COMMIT } from "./commits/commands.ts";
 import { DAY } from "./day/commands.ts";
 import { PULL } from "./pulls/commands.ts";
 import { RELEASE } from "./release/commands.ts";
@@ -121,6 +122,7 @@ export const COMMANDS: Record<string, Command> = {
     },
   }),
   ...REPO,
+  ...COMMIT,
   ...BRANCH,
   ...PULL,
   ...COMMENT,

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { chmodSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { both, building } from "./building.ts";
+import { both, building } from "../build/building.ts";
 
 test("the ticket on the branch goes in the subject", () => {
   const w = building({ branch: "feat/abc-12-cart" });

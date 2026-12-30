@@ -1,11 +1,12 @@
 import { accessSync, constants, writeFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { isPlanFolder } from "../branches/made.ts";
-import { ask, askEach, branchHere, type Change, changes, topOf, uncommitted } from "../git.ts";
+import { commit } from "../commits/commit.ts";
+import { changesNamed, fromTop } from "../commits/files.ts";
+import { format, type Message } from "../commits/message.ts";
+import { ask, askEach, branchHere, changes, topOf, uncommitted } from "../git.ts";
 import { mainCheckout } from "../repo/repo.ts";
-import { type Caller, codeOf, filePlace, quote, Refused, runCheck, same, tempFolder, wordsOf } from "../shell.ts";
-import { commit } from "./commit.ts";
-import { format, type Message } from "./message.ts";
+import { type Caller, codeOf, quote, Refused, runCheck, same, tempFolder, wordsOf } from "../shell.ts";
 import { stepOf } from "./next.ts";
 import { findPlan, placeHere } from "./place.ts";
 import { isOld, type Pr, readPlan, specsOf, type Task, workOf } from "./plan.ts";
@@ -97,7 +98,7 @@ export function done(caller: Caller, request: Done): string {
   const specs = isOld(plan) ? specsOf(plan, work) : [];
   // In already, by a run of this same command that couldn't record it after. One naming no task could be the last task's.
   const isIn = (!task || request.task !== undefined) && isLast(request.files, subject, cwd, top);
-  const files = isIn ? [] : named(request.files, cwd, top, specs);
+  const files = isIn ? [] : changesNamed(request.files, cwd, top, specs);
   for (const file of recordsOf(plan, pr)) writable(file);
   if (tests) proveAll("test", tests, top, "Fix the code, never a test's meaning, then run the same command again.");
   else proveChecks(caller, work.checks, top);
@@ -140,31 +141,6 @@ function isLast(files: string[], subject: string, cwd: string, top: string): boo
   );
   const now = changes(top);
   return paths.length > 0 && paths.every((path) => own.includes(path) && !now.some((change) => change.path === path));
-}
-
-/** The changes to commit: the files named, and an older plan's specs not committed yet. */
-function named(files: string[], cwd: string, top: string, specs: string[]): Change[] {
-  const all = changes(top);
-  const paths = files.map((file) => fromTop(resolve(cwd, file), top));
-  const wrong = paths.flatMap((path, i) => (all.some((change) => change.path === path) ? [] : [files[i]]));
-  if (wrong.length) {
-    const have = all.map(({ path }) => path).join(", ") || "none";
-    throw new Refused(`${wrong.join(", ")}: no change there to commit. Name files, not folders. Changed: ${have}`);
-  }
-  const wanted = all.filter(({ path }) => paths.includes(path) || specs.includes(path));
-  const others = all.filter((change) => change.staged && !wanted.includes(change));
-  if (others.length) {
-    const list = others.map(({ path }) => path).join(", ");
-    throw new Refused(
-      `${list}: staged already, and not named. This task's → name it too; else \`git restore --staged\` it.`,
-    );
-  }
-  return wanted;
-}
-
-function fromTop(path: string, top: string): string {
-  const direct = relative(top, path);
-  return direct.startsWith("..") ? relative(top, filePlace(path)) : direct;
 }
 
 /** The repo's checks, over the whole PR: the first run of them since it was started. */
