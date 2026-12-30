@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.0 — 2026-12-29
+
+**The same work on a third fewer words**
+[v0.26.1...v0.27.0](https://github.com/writebetacode/skills/compare/v0.26.1...v0.27.0)
+
+### Features
+
+- feat: Skills that do the same work on a third fewer words ([65277e4](https://github.com/writebetacode/skills/commit/65277e4b15064544109e598a0829a41c7a6e1681))
+
 ## 0.26.1 — 2026-12-29
 
 **Skills that start when you ask in plain words**
