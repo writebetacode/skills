@@ -1,6 +1,6 @@
 ---
 name: build
-description: Build a plan, findings or small change test-first into reviewed PRs, then land them: rebase, fix CI, answer threads. Use when asked to build or implement something, continue or close out a plan, or get a PR green or through review.
+description: Build a request, plan or findings test-first into reviewed PRs, then land them: rebase, fix CI, answer threads. Use whenever asked to add, change, fix or build something in the code, before editing anything yourself, even one line; to continue or close out a plan; or to get a PR green or through review.
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.

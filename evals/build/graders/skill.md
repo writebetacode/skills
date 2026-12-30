@@ -1,5 +1,5 @@
 ---
 type: tool_used
 tool: Skill
-input_match: 'build'
+input_match: '"skill":\s*"(wbc:)?build"'
 ---
