@@ -337,7 +337,7 @@ test("a re-review has to raise what the last one missed, as well as what's new",
   assert.ok(!of("new-rule")(file(finding(1, "Should this be `<=`?"), helper)));
 });
 
-test("the review case's shop has its one bug and nothing else: with that fixed, any page number gives a fair page", () => {
+test("the review case's shop: with its one bug fixed, any page number gives a fair page", () => {
   const scaffold = readFileSync(join(evals, "review/repo.sh"), "utf8");
   const versions = [...scaffold.matchAll(/^cat > pages\.py <<'PY'\n([\s\S]*?)^PY$/gm)].map(([, code = ""]) => code);
   assert.equal(versions.length, 2);
