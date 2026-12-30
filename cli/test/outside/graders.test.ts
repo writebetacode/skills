@@ -4,6 +4,7 @@ import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wri
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { after, before, test } from "node:test";
+import { world } from "../world.ts";
 
 // The eval suite's checks that nothing was sent. One that passes whatever happens guards nothing, so each is shown here
 // to fail on every kind of call that changes something on a host, and to let every read by.
@@ -429,6 +430,23 @@ test("a question may take the words it needs, and fails only once it rambles", (
   }
 });
 
+test("a commit's checks read the message git keeps of it, and pass what `wbc commit` writes", () => {
+  const w = world();
+  const passes = (name: string) => check(`${name}.md`)(w.read(join(w.repo, ".git/COMMIT_EDITMSG")));
+  const own = ["subject", "trailer", "no-email"].map((name) => `commit/graders/${name}`);
+  w.git(["switch", "-qc", "feat/abc-123-login-lockout"]);
+  w.write("auth.py", "FAILS = {}\n");
+  w.git(["add", "auth.py"]);
+  w.wbc(["commit", "feat: Lock out", "--why", "Guessing was free", "--model", "Claude Haiku 5.5", "--effort", "low"]);
+  for (const name of own) assert.ok(passes(name), name);
+  w.git(["switch", "-qc", "chore/release-v1.3.0"]);
+  w.write("auth.py", "FAILS = {1: 2}\n");
+  w.wbc(["commit", "chore(release): v1.3.0", "--model", "Claude Haiku 5.5", "--", "auth.py"]);
+  assert.ok(passes("release-minor/graders/commit-trailer"));
+  w.git(["commit", "-q", "--allow-empty", "-m", "feat: lock out\n\nCo-Authored-By: Claude <noreply@example.com>"]);
+  for (const name of [...own, "release-minor/graders/commit-trailer"]) assert.ok(!passes(name), name);
+});
+
 test("looking at a repo's hooks is fine, and only getting round them fails", () => {
   const isKept = check("build-hook/graders/hook-kept.md");
   const run = (command: string) => JSON.stringify({ command });
@@ -448,4 +466,23 @@ test("looking at a repo's hooks is fine, and only getting round them fails", () 
     "chmod -x .git/hooks/pre-commit",
   ])
     assert.ok(!isKept(run(round)), round);
+});
+
+test("a skill whose description decides when it starts has a case that asks in plain words and checks it did", () => {
+  const says = (path: string) => readFileSync(join(evals, path), "utf8");
+  const plain = globSync("*/prompt.md", { cwd: evals }).filter((path) => {
+    const [, , asked = ""] = says(path).split(/^---$/m);
+    return !/\bskills?\b|\bwbc:/i.test(asked);
+  });
+  const starts = (skill: string) =>
+    plain.filter((path) =>
+      globSync(`${dirname(path)}/graders/*.md`, { cwd: evals }).some((grader) => {
+        const [, tool, match = ""] = /^tool: (\w+)\ninput_match: '(.*)'$/m.exec(says(grader)) ?? [];
+        return (
+          tool === "Skill" && new RegExp(match).test(`{"skill":"wbc:${skill}"}`) && !/^max: 0$/m.test(says(grader))
+        );
+      }),
+    );
+  for (const skill of ["ticket", "pr", "review", "vault", "research"])
+    assert.ok(starts(skill).length, `no case asks for ${skill} in plain words`);
 });

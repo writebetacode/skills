@@ -1,6 +1,8 @@
 ---
 type: regex
-target: trace
+target:
+  source: file
+  path: .git/COMMIT_EDITMSG
 match: not_contains
-pattern: '"command":"(?:[^"\\]|\\.)*Co-Authored-By:[^\\"]*@'
+pattern: 'Co-Authored-By:[^\n]*@'
 ---

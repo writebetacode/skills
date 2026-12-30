@@ -25,8 +25,8 @@ export function versionIn(given: string): string {
   return version;
 }
 
-const FILE = "CHANGELOG.md";
-const BRANCH = "chore/release-v";
+export const FILE = "CHANGELOG.md";
+export const BRANCH = "chore/release-v";
 
 /** The host a release here is published on; refused where there's none, or one it isn't published on. */
 function releaseHost(cwd: string): CodeHost {
@@ -139,7 +139,7 @@ function calledFor(last: string | undefined, commits: Commit[]): string | undefi
 }
 
 /** The next release, fetched: the version the commits call for, else the one or the bump asked for. */
-function nextRelease(cwd: string, asked?: string): Next {
+export function nextRelease(cwd: string, asked?: string): Next {
   const wanted = asked === undefined || isBump(asked) ? undefined : versionIn(asked);
   releaseHost(cwd);
   const { main, head } = fetched(cwd);
@@ -168,10 +168,14 @@ export function nextSaid(cwd: string, asked?: string): string {
   return `last: ${last}\nversion: ${version}${choice}\n\n${lines.join("\n")}`;
 }
 
+export function refuseTheme(theme: string): void {
+  if (!theme.trim() || theme.includes("\n")) throw new UsageError("a release's theme is one line, and not empty");
+}
+
 /** Writes the release's section of the changelog, above the newest there; the theme is all of it that isn't git's. */
 export function writeChangelog(cwd: string, given: string, theme: string): string {
   const own = versionIn(given);
-  if (!theme.trim() || theme.includes("\n")) throw new UsageError("a release's theme is one line, and not empty");
+  refuseTheme(theme);
   const top = topOf(cwd);
   const file = join(top, FILE);
   const now = existsSync(file) ? readFileSync(file, "utf8") : "# Changelog\n";
@@ -213,6 +217,19 @@ export function tagRelease(cwd: string, given: string, commit: string): string {
   return `tagged ${commit} as ${tag}, here and on origin`;
 }
 
+/** What a changelog says of a version, under its heading; nothing when it has no section, or an empty one. */
+export function sectionOf(changelog: string, version: string): string {
+  const { lines } = linesIn(changelog);
+  const at = lines.findIndex((line) => line.startsWith("## ") && line.split(" ")[1] === version);
+  if (at < 0) return "";
+  const rest = lines.slice(at + 1);
+  const end = rest.findIndex((line) => line.startsWith("## "));
+  return rest
+    .slice(0, end < 0 ? undefined : end)
+    .join("\n")
+    .trim();
+}
+
 /** Publishes a release under its tag, with its section of the changelog as that tag has it, never without notes. */
 export function publishRelease(cwd: string, given: string): string {
   const version = versionIn(given);
@@ -222,17 +239,7 @@ export function publishRelease(cwd: string, given: string): string {
   const url = host.release(tag);
   if (url) return `${tag} is published already: ${url}`;
   if (!here) throw new Refused(`no tag ${tag} here: \`wbc release tag\` makes it`);
-  const { lines } = linesIn(changelogAt(cwd, tag));
-  const at = lines.findIndex((line) => line.startsWith("## ") && line.split(" ")[1] === version);
-  const rest = lines.slice(at + 1);
-  const end = rest.findIndex((line) => line.startsWith("## "));
-  const notes =
-    at < 0
-      ? ""
-      : rest
-          .slice(0, end < 0 ? undefined : end)
-          .join("\n")
-          .trim();
+  const notes = sectionOf(changelogAt(cwd, tag), version);
   if (!notes) throw new Refused(`no notes for ${version}: its section in ${tag}'s ${FILE} is missing or empty`);
   return `published ${tag}: ${host.publish(tag, notes)}`;
 }

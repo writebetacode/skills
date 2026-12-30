@@ -1,6 +1,6 @@
 # Commit
 
-`commit` makes one commit from what you've staged, or, when nothing is staged, from what the session just changed. The message is a conventional commit tagged with the ticket from your branch name, its body says why, and it ends with a line crediting the model. You can run it yourself, and `release` commits through it, as do `build`, for the fixes it makes while landing a pull request, and `review`, for those it makes to your own change. `build` commits its tasks through `wbc`, which holds to the same format, so every commit the skills make reads the same way.
+`commit` makes one commit from what you've staged, or, when nothing is staged, from what the session just changed. The message is a conventional commit tagged with the ticket from your branch name, its body says why, and it ends with a line crediting the model. You can run it yourself, and other skills commit through it: `build`, for the fixes it makes while landing a pull request, and `review`, for those it makes to your own change. The commit itself is made by `wbc`, which also makes `build`'s task commits and `release`'s, so every commit the skills make reads the same way.
 
 ## Why it exists
 
@@ -8,9 +8,9 @@ A history that says what changed repeats the diff and tells the next reader noth
 
 The conventions do more than look tidy. The type and the breaking mark are what `release` reads to work out the next version and sort the changelog, and the ticket ties each commit back to the work it was for.
 
-## Only your conventions
+## The model writes, `wbc` holds the format
 
-The skill holds only what's yours: the ticket in the subject, why-only bullets, when a change counts as breaking, and the model's credit line. The model and Claude Code's own git guidance already stage by path, never skip hooks and never amend, and spelling those out again cost words on every commit. A generic commit recipe was the other option, but it drops the ticket, the why and the credit line.
+The model decides what goes in and writes the summary and the whys. `wbc` puts in the ticket and the credit line, refuses a message that breaks the format, saying what to fix, and makes the commit. The format used to be prose the model carried out, so every commit cost the words to explain what comes out the same each time. A generic commit recipe was the other option, but it drops the ticket, the why and the credit line.
 
 ## What goes in
 
@@ -20,7 +20,7 @@ With nothing staged, it stages the files this session changed, by name, and tell
 
 ## The message
 
-The subject reads `<type>(<ticket>): <Summary>`, 80 characters at most, with the summary starting on a capital. The ticket comes from the branch name, only from its start or right after its type: `feat/abc-123-login-lockout` gives `ABC-123`, `feat/123-login-lockout` and `feat-123` give `#123`, and `fix/login-timeout` gives none, so the ticket part is left out. Any 2 to 10 letters, a dash and digits count as a key, since 10 letters is Jira's own limit and some teams use five-letter keys; that means `fix/login-142` gives `LOGIN-142`, and a name like `fix/http-500-retries` reads as a ticket too. A leading word that's a commit type, like `feat`, stays the type, so `feat-123` never becomes `FEAT-123`. One shared command reads it, the same one `pr`, `ticket` and `review` use, so a branch gives every skill the same ticket. Written out in each skill, the rule read differently from one model to the next. A skill calling `commit` can hand over its own subject and bullets, which are used as given; `release` does this for its release commit.
+The subject reads `<type>(<ticket>): <Summary>`, 80 characters at most, with the summary starting on a capital. The ticket comes from the branch name, only from its start or right after its type: `feat/abc-123-login-lockout` gives `ABC-123`, `feat/123-login-lockout` and `feat-123` give `#123`, and `fix/login-timeout` gives none, so the ticket part is left out. Any 2 to 10 letters, a dash and digits count as a key, since 10 letters is Jira's own limit and some teams use five-letter keys; that means `fix/login-142` gives `LOGIN-142`, and a name like `fix/http-500-retries` reads as a ticket too. A leading word that's a commit type, like `feat`, stays the type, so `feat-123` never becomes `FEAT-123`. One shared command reads it, the same one `pr`, `ticket` and `review` use, so a branch gives every skill the same ticket. Written out in each skill, the rule read differently from one model to the next. A skill calling `commit` can hand over its own subject and bullets, which are used as given.
 
 The body holds at most five short bullets, each saying why, never what, since the diff already shows what. Not "Add retry to fetchOrders", but "Survive the payment API's 502s mid-deploy".
 
@@ -34,11 +34,11 @@ Each commit ends with one line crediting the model: its name, its effort level w
 
 A vendor's email on that line once credited that vendor even on commits other models wrote. You want commit credit to stay yours on GitHub and GitLab, while the history still records which model did the work, at what effort and when. Your own email was the other option, but labelling a model with your address is misleading and adds nothing the commit's author doesn't already show.
 
-Because it's your rule, this line replaces any credit or attribution line the harness's own instructions ask for. Release commits go through `commit` too, so they carry the same line, whatever trailer the skill calling it passes along: a calling skill can pick up the harness's line and hand it over.
+Because it's your rule, this line replaces any credit or attribution line the harness's own instructions ask for. Release commits carry the same line. Since `wbc` writes it, a line the harness asks for has no way in.
 
 ## Hooks
 
-When a hook fails a commit, `commit` shows the hook's output and each file the hook rewrote. What you staged yourself is never restaged: it stops there, since restaging a partly staged file would add hunks nobody staged.
+When a hook fails a commit, `commit` shows the hook's output. Files it staged itself, and the hook rewrote, are taken in and tried once more; refused again, they're unstaged, so a fix joins the next commit. What you staged yourself is never restaged: it stops there, since restaging a partly staged file would add hunks nobody staged.
 
 ## What it leaves out
 

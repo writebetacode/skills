@@ -1,4 +1,4 @@
-The review file, below its frontmatter:
+The review's file, `<repo>-<number>.md` in the `active/` of the folder `wbc vault records reviews` prints, `<repo>` that folder's name (its PR merged or closed → in `merged/` or `closed/` beside it). Below its frontmatter:
 
 ````
 # [<PR|MR> <#|!><number>](<url>): <title>
@@ -59,5 +59,5 @@ resolve: <thread url>
 - Write only between the frontmatter and `## My notes`, both as `wbc vault new` made them; properties only through `wbc vault set` (`reviewed_at`: the head sha reviewed, every write; `status`: where the file sits, never the verdict); `## My notes` and below stay byte for byte.
 - Reply draft, with `reply to:`, in place of the ask and all below it: plain sentences adding only what the thread lacks, with no `issue (blocking):` label.
 - Goal, Fit and Status: rewritten every write from the open findings; none posts.
-- `proof:` stays until a new proof replaces it. A change to what an entry would post, not lines or sha alone, drops its `walked:`. Only the user withdraws: moving a finding under `## Withdrawn`, or `withdraw <N>` (posted already → post.md's `## Once posted`).
+- `proof:` stays until a new proof replaces it. A change to what an entry would post, not lines or sha alone, drops its `walked:`. Only the user withdraws: moving a finding under `## Withdrawn`, or `withdraw <N>` (posted already → posted.md).
 - Lines and sections only when they apply.

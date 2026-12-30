@@ -17,12 +17,13 @@ One folder per job. Only what every job shares sits loose.
 | `build/` | `next`, `start`, `done`, `plan` | Building a plan or a request a step at a time. `next.ts` works out the step, `steps.ts` words it, `place.ts` finds the plan, `plan.ts` reads its files, `specs.ts` keeps its specs, `spec-commits.ts` tells which a branch lacks, `worktree.ts` its checkouts, `needs.ts` which PRs can start, `order.ts` the order to do them in, `tools.ts` which are for the tool it runs in, `tick.ts` records how far it's got |
 | `repo/` | `repo`, `lint` | Facts about a repo that every skill needs alike: its main checkout, default branch, name, ticket, related repos, and in `address.ts` what its remote's address says. Linting its Markdown |
 | `branches/` | `branch`, `copy` | Making, merging, rebasing and cleaning up branches; throwaway copies of a checkout. `made.ts` records which worktrees `wbc` made, so it removes no other |
+| `commits/` | `commit` | The commit the user asks for, and what every other one goes through too: its message's format, and committing only the files named |
 | `pulls/` | `pr`, `thread` | Pull and merge requests, their checks, squash messages and threads |
 | `comments/` | `comment` | Changing or deleting a comment you posted, on a pull request or a ticket |
-| `reviews/` | `review` | A review: the diff it reads, its file, and posting it |
+| `reviews/` | `review` | A review: setting one up, with the brief its drafter gets, the diff it reads, its file, and posting it |
 | `tickets/` | `ticket` | Tickets on any tracker |
 | `day/` | `day` | What `daily` gathers: what waits on you, what you did, your coding sessions |
-| `release/` | `release` | The next version, the changelog, version files, tags and publishing |
+| `release/` | `release` | The next version, the changelog, version files, tags and publishing. `draft.ts` puts the first three on a branch, `ship.ts` takes that to the published release |
 | `vault/` | `vault` | The knowledge vault. `save.ts` files a save, `note.ts` changes one note, `plan-hub.ts` and `history.ts` change a hub without losing a line, `links.ts` says where a link leads, `check.ts` finds what's wrong |
 | `setup/` | `setup` | What `/wbc:setup` changes: the running tool's settings, the status line, a vault's layout, lines in an instruction file. `cli.ts` says which tool that is, where its files are and what another tool's instructions would add |
 | `hosts/` | none | GitHub, GitLab and Jira, a set of files each, behind the shapes in `types.ts`. `pick.ts` chooses one, `tool.ts` runs its command-line tool, and `daily` reads through `reader.ts`, which can't send |
@@ -40,6 +41,11 @@ One folder per job. Only what every job shares sits loose.
 The same folders, each test beside the others for the code it covers. A `.ts` file with no `.test` in its name is a helper: `test/world.ts` makes up a home, repo, plan and vault for any test, its git set as awkwardly as a user's may be (`AWKWARD`), `test/hosts/hosts.ts` stands in for `gh` and `glab`, answering from `test/hosts/answers/`. `outside/` tests what isn't in `src`: `bin/wbc`, `scripts/check.py`, the evals' graders, stand-ins and `suite.sh`, the commands the skills name, this repo's own hook and skill script, and this map.
 
 From `cli/`: `node --test 'test/pulls/*.test.ts'` runs one folder's, `npm run fix` formats, `npm run types` checks types, `npm run lint` holds the code to `biome.json` and the rules of our own in `lint/`. All of it: `python3 scripts/check.py --cli` from the repo's root.
+
+## What it keeps
+
+- `${XDG_STATE_HOME:-~/.local/state}/wbc/`: the place of a request with no plan, and which checkouts it made and what set each up. `${XDG_CACHE_HOME:-~/.cache}/wbc/node/`: Node's copy of this code.
+- In a repo's main checkout: the plans' checkouts, in `.worktrees/`, and `setup`'s gitignored `CLAUDE.local.md`, written by `wbc setup lines`.
 
 ## Adding to it
 

@@ -140,8 +140,8 @@ export interface CodeReads {
   unreleasable(): string | undefined;
   /** The page of the release under a tag; none → nothing. */
   release(tag: string): string | undefined;
-  /** A link to lines of a file at a pull request's head. */
-  link(pull: Pull, path: string, from: number | string, to?: number | string): string;
+  /** A link to lines of a file at a commit: a pull request's head, or any of the repo whose page `url` is. */
+  link(at: Pick<Pull, "url" | "head">, path: string, from: number | string, to?: number | string): string;
 }
 
 export type Squash = { subject: string; body: string };

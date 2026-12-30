@@ -2,7 +2,7 @@
 
 ## What it is
 
-`prompt-writer` writes or tightens text an agent reads: a skill, an agent, a prompt, or the brief a skill hands a subagent. It's for anyone writing such text, and it's also the rule book this repo's own skills and agents are written by, so a change to it changes how every later edit to the plugin reads.
+`prompt-writer` writes or tightens text an agent reads: a skill, an agent, a prompt, or the brief a skill hands a subagent. It's for anyone writing such text, and it's also the rule book this repo's own skills are written by, so a change to it changes how every later edit to the plugin reads.
 
 It's the counterpart of `voice`. `voice` is for text people read, `prompt-writer` for text a model reads, and neither covers the other's. When a request has more than one reading, it settles it with `same-page` first. When it needs the conventions of the repo it's writing for, it has `research` find them, then uses the answer rather than relaying the report.
 

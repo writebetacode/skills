@@ -20,6 +20,31 @@ test("the vault is the folder its line names, up to a trailing (…), from the h
   }
 });
 
+test("what you wrote under Your rules in the guide is printed after the vault, and nothing else in it is", () => {
+  const w = vaultWorld();
+  const root = realpathSync(w.root);
+  const said = (guide: string) => {
+    w.put("Vault guide.md", guide);
+    return w.vault(["root"]).split("\n");
+  };
+  const rules = "Hubs in French.\n\n### Names\n\nPeople by first name.";
+  const [path, , intro, , ...rest] = said(`Guide.\n\n## Tags\n\nFew.\n\n## Your rules\n\n${rules}\n\n`);
+  assert.equal(path, root);
+  assert.match(intro ?? "", /user's own.*over/);
+  assert.equal(rest.join("\n"), rules);
+  assert.deepEqual(said("Guide.\n\n## Your rules\n"), [root]);
+  w.sh(`rm "${w.root}/Vault guide.md"`);
+  assert.equal(w.vault(["root"]), root);
+});
+
+test("a guide from before Your rules is said to be one, with what brings it up to date", () => {
+  const w = vaultWorld();
+  w.put("Vault guide.md", "Guide.\n\n## Tags\n\nNo tags at all.\n");
+  const said = w.vault(["root"]);
+  assert.match(said, /older one.*\/wbc:setup/);
+  assert.doesNotMatch(said, /No tags/);
+});
+
 test("no vault set sends you to setup, and one that can't be reached says which, so neither passes for the other", () => {
   const example = "```md\n## Vault\n- Knowledge: ~/my vault\n```\n";
   const later = "## Vault\n\n# Mine\n- Knowledge: ~/my vault\n";

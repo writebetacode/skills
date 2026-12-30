@@ -36,7 +36,7 @@ function setting(settings?: string | ((home: string) => object), tool: Running =
 const NOT_ALLOWED = "merges and releases aren't allowed yet";
 /** The rules that let the skills merge and release, `wbc` at a place. */
 const merging = (bin: string) =>
-  ["pr merge", "pr merge *", "branch prune *", "release tag *", "release publish *"].map(
+  ["pr merge", "pr merge *", "branch prune *", "release ship *", "release tag *", "release publish *"].map(
     (rule) => `Bash(${bin}/wbc ${rule})`,
   );
 
@@ -221,7 +221,7 @@ test("in the Antigravity CLI, merges and releases are allowed each once, and the
     return { permissions: { allow: ["command(gh)", ...old, "command(bin/vault-note.sh)"], deny: ["command(rm -rf)"] } };
   }, "agy");
   const { next, all } = settle(["--vault", root, "--merges"]);
-  const merging = ["pr merge", "branch prune", "release tag", "release publish"];
+  const merging = ["pr merge", "branch prune", "release ship", "release tag", "release publish"];
   assert.deepEqual(all, {
     permissions: {
       allow: [

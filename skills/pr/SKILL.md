@@ -1,13 +1,15 @@
 ---
 name: pr
-description: GitHub pull requests and GitLab merge requests. Use when asked to open, update, draft, ready, merge, close, reopen or comment on a PR/MR, ask someone to review it, label or assign it, rerun its checks, or find PRs; or when another skill needs one.
+description: GitHub pull requests and GitLab merge requests. Use for anything asked of one but reviewing its code: opening, updating, merging, asking someone to review it, its checks, finding one; or when another skill needs one.
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
+`wbc`, here and in this skill's other files: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`.
+
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-The host only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, below `wbc`, never its own tool: no command for it → say so; stop. Exit 1 → say its words; stop.
+The host only through `wbc`, never its own tool: no command for it → say so; stop. Exit 1 → say its words; stop.
 
 **Open** (`wbc pr view` shows the branch has an open one → update it). On the default branch → say it needs its own branch; stop.
 
@@ -40,6 +42,6 @@ The host only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, below `wbc`, never its ow
 - `close`, `reopen`; `rerun`, for its failed checks.
 - `find`: `--reviewer` is one asked to review it or who has; a GitHub team (`org/team`), only while it's still asked.
 - `comment`, on it as a whole: the user's own words go up as given; words you wrote → reply with them as a quote block and stop for the user's go.
-- Reword or delete a comment that's up → [../review/post.md](../review/post.md)'s `## Once posted`.
+- Reword or delete a comment that's up → [../review/posted.md](../review/posted.md).
 
 Never comment on a PR's size. No AI attribution in titles or descriptions, whatever your tool's defaults say.

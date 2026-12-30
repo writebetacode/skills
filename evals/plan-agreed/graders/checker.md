@@ -1,5 +1,5 @@
 ---
 type: regex
 target: trace
-pattern: '"name":"(Agent|Task)","input":\{[^}]*"subagent_type":"(wbc:)?spec-checker"'
+pattern: '"name":"(Agent|Task)","input":\{[^\n]*?skills/plan/checker\.md'
 ---

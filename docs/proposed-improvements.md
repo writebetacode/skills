@@ -1,6 +1,6 @@
 # Proposed improvements
 
-Ideas for new skills, agents and features in this plugin that haven't shipped, and what we decided about each. Check here before proposing something: a rejected idea stays rejected, so it shouldn't come back. Once an idea ships, its row goes.
+Ideas for new skills and features in this plugin that haven't shipped, and what we decided about each. Check here before proposing something: a rejected idea stays rejected, so it shouldn't come back. Once an idea ships, its row goes.
 
 Each idea has one status:
 

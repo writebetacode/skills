@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { baseRef, keeping } from "../branches/branch.ts";
+import { commit } from "../commits/commit.ts";
+import { format } from "../commits/message.ts";
 import {
   ask,
   askEach,
@@ -18,8 +20,6 @@ import { lintFiles } from "../repo/lint.ts";
 import { specFolders } from "../repo/repo.ts";
 import { type Caller, filePlace, quote, Refused, same } from "../shell.ts";
 import { localDay } from "../when.ts";
-import { commit } from "./commit.ts";
-import { format } from "./message.ts";
 import { proveOrder } from "./needs.ts";
 import { noteOrder } from "./order.ts";
 import { findPlan } from "./place.ts";

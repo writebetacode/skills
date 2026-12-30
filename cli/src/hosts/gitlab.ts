@@ -277,7 +277,7 @@ export function gitlab(repo: Repo, cwd: string): CodeHost {
     },
     ref: (number) => `refs/merge-requests/${number}/head`,
     link: ({ url, head }, file, from, to) =>
-      `${url.replace(/\/merge_requests\/\d+$/, "")}/blob/${head}/${file}#L${from}${to !== undefined && to !== from ? `-${to}` : ""}`,
+      `${url.replace(/(?:\/-)?\/merge_requests\/\d+$/, "")}/-/blob/${head}/${file}#L${from}${to !== undefined && to !== from ? `-${to}` : ""}`,
 
     open: ({ title, body, base, branch, draft }) => {
       const made = send("POST", "merge_requests", {

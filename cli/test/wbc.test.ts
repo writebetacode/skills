@@ -27,6 +27,7 @@ test("only the commands work often ends on say it", () => {
     "pr merge",
     "pr open",
     "release publish",
+    "release ship",
     "review post",
     "vault save",
   ]);

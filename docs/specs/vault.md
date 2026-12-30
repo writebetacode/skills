@@ -46,7 +46,7 @@ A lookup finds the hubs for each name it's asked about, then the records they li
 
 A lookup never checks whether a hub's claims still hold, and never marks a hub as checked. Callers already check what they rely on, and checking on every lookup cost a fetch and a log per hub on every run. Checking is the tidy's job.
 
-Answering a question from what the vault holds is `research`'s job; `vault` only hands over what's there. A skill that already has `vault`'s rules loaded in its session follows them again rather than loading them a second time, since each reload costs the same words for nothing. It still reads the file they name for the step at hand: a plan that saved from memory of a lookup skipped every step of the save.
+Answering a question from what the vault holds is `research`'s job; `vault` only hands over what's there. A skill that needs the vault simply calls `vault`, however often and whether or not there is one. Each used to check for a vault first, and for `vault`'s rules being loaded already, which cost every one of them the same words and a command for what `vault` can say once.
 
 ## To-dos and ideas
 
@@ -75,8 +75,8 @@ A claim about code holds while its files haven't changed since the hub was last 
 - It changes a note a line or a property at a time, never rewriting it whole, so nothing you or another session wrote in the meantime is lost.
 - A secret goes in only by its name and where it's kept, never its value. One found in a note is pointed out for you to remove yourself, since moving it would only keep it somewhere else.
 - A person's hub holds only work facts drawn from records: never an opinion, anything about performance, or anything personal.
-- With no vault set, or one it can't reach, it stops and writes nowhere else, pointing you to `/wbc:setup` or saying what's wrong. A save written anywhere else would be lost from view.
-- It follows the guide at the vault's root, which you can change. Where each kind of note lives is the one part that stays the plugin's.
+- With no vault set, or one it can't reach, it writes nowhere else, since a save written anywhere else would be lost from view. Asked by you, it stops and points you to `/wbc:setup`, or says what's wrong. A skill that called it with no vault set goes on without one, unless it keeps records there.
+- It follows the rules you write in the vault's guide, under Your rules, over its own. Where each kind of note lives is the one part that stays the plugin's.
 
 ## What it leaves out
 

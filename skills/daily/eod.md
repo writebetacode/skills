@@ -24,8 +24,6 @@
 - <what's stuck, and who or what it waits on>
 ```
 
-Every `wbc` here: `<this skill's base directory>/../../bin/wbc`.
-
 1. The day's work: that day's note, read whole (its path per SKILL.md's Notes); records `wbc vault find --day <YYYY-MM-DD>` lists (not to-dos), `wbc day sessions <YYYY-MM-DD>`, `wbc day activity <YYYY-MM-DD>` and the sources only you can read.
 2. Done: a bullet per thing done or decided, merging what sessions, prompts and sources say of it: what changed, not which skill ran. Commits say what shipped, prompts only what was asked. The repo when there's more than one; PRs and tickets linked, nested per SKILL.md as the day's standup and `wbc day activity` have them, a PR or ticket new that day searched in chat as the standup does. No dead ends or chit-chat; no secrets, paths or code in any section.
 3. Still to do: each Today item of that day's `Standup` no Done bullet covers, then work started and unfinished, saying what's left.

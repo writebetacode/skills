@@ -1,13 +1,15 @@
 ---
 name: ticket
-description: GitHub or GitLab issues and Jira work items. Use when asked to file, open, log or write up a bug, feature or task as a ticket, issue or work item; to find tickets; or to view, edit, comment on, assign, link, close or reopen one, or change or delete your comment there.
+description: GitHub or GitLab issues and Jira work items. Use for anything asked about one: filing, finding, viewing, editing, linking, closing or reopening it, or a comment of yours there.
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
+`wbc`, here and in this skill's other files: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`.
+
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-GitHub, GitLab and Jira alike, only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, below `wbc`, never a tracker's own tool: no command for it → say so; stop.
+GitHub, GitLab and Jira alike, only through `wbc`, never a tracker's own tool: no command for it → say so; stop.
 
 - `wbc ticket view <key | link> [--comments]`
 - `wbc ticket find ['<words>'] [--state open|closed|all] [--mine | --assignee <login>] [--label <label>] [--parent <key | link>] [--type <Jira type>] [--status '<Jira status>']`: ≤20, a line each, or `none`. In Jira, `--assignee` takes an email or a name.

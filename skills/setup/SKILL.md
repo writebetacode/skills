@@ -6,9 +6,11 @@ disable-model-invocation: true
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
+`wbc`, here and in this skill's other files: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`.
+
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-Every `wbc` here: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, exit 1 → its words; `setup layout`, `lines` and `status-line` only show their change, and make it with `--write`. Ask via `same-page`. Never install or log in yourself: give them the command to run with `!`. Write nothing before the user confirms step 9's changes, shown in full outside `same-page`.
+`wbc` exits 1 → its words; `setup layout`, `lines` and `status-line` only show their change, and make it with `--write`. Ask via `same-page`. Never install or log in yourself: give them the command to run with `!`. Write nothing before the user confirms step 9's changes, shown in full outside `same-page`.
 
 First, `wbc setup cli`: the AI tool you're in, the only one you set up; exit 1 → its words; stop. The instructions, below: its `instructions:` file. The lines it prints to add, from another tool's (`other:`), go among step 9's changes word for word; what it says is settled: never ask about it.
 
@@ -44,7 +46,7 @@ A repo's files go in its main checkout: `wbc repo main <path>`, failing → skip
 ## Rerun
 
 - `## Vault` without its plan line above → `wbc setup lines <instructions> Vault`, that line in a quoted heredoc, among step 9's changes.
-- `wbc setup layout <vault>`, never `--obsidian`.
+- `wbc setup layout <vault>`, never `--obsidian`. `guide`: the plugin's text in the vault's guide gets brought up to date; each `rule`: a line of theirs in it, moving under its `## Your rules`, where agents follow it. Show those as moves, never as new lines.
 - Hubs.
 - `Knowledge:` says Obsidian, or layout printed `daily-format` → [obsidian.md](obsidian.md).
 
@@ -66,6 +68,6 @@ To show at step 9:
 
 1. `wbc setup settings`, plus `--vault <vault>` with one set or agreed: a diff that lets the skills write in the vault and, in Claude Code, turns off fork mode, so they wait for their helpers. A fork mode already set stays. Ask about neither.
 2. It prints `no status line is set` → ask, before showing step 9's changes, whether they want the plugin's: the folder (and worktree, in one), model and effort, context used, the 5-hour limit and its reset, today's estimated spend. Yes → step 1 again with `--status-line`, its `new file:` among the changes.
-3. It prints `merges and releases aren't allowed yet` → then ask whether merging a PR, pruning its branch, and tagging and publishing a release may go ahead without the AI tool stopping them: the skills still wait for their go, but it won't ask a second time. Yes → step 1 again with `--merges`.
+3. It prints `merges and releases aren't allowed yet` → then ask whether merging a PR, pruning its branch, and shipping a release, its push and PR included, may go ahead without the AI tool stopping them: the skills still wait for their go, but it won't ask a second time. Yes → step 1 again with `--merges`.
 
 Once step 9's changes are confirmed: `wbc setup status-line --write` if they wanted it; then step 1's command once more, with every option they said yes to, since the file may have changed meanwhile, and the `cp` it prints; refused → the diff's added lines, to add by hand. Fork mode turned off → say in the reply: from the next session on.

@@ -31,7 +31,8 @@ export function next(caller: Caller, named?: string): string {
   throw new Asks(steps.onlyDrafts(drafts));
 }
 
-export function stepOf(caller: Caller, plan: Plan): string {
+/** `follows`: a task's step is given to the session that just finished the one before, so without what they share. */
+export function stepOf(caller: Caller, plan: Plan, follows = false): string {
   if (!plan.approved) return steps.unapproved(plan, caller);
   proveNeeds(plan);
   const at = currentPr(caller, plan);
@@ -44,7 +45,7 @@ export function stepOf(caller: Caller, plan: Plan): string {
       plan.prs.flatMap((pr) => (/^(merged|todo)$/.test(pr.state) ? [] : whereIs(caller, plan, pr))),
       waiting(plan),
     );
-  if (at.state === "building") return buildingStep(caller, plan, at);
+  if (at.state === "building") return buildingStep(caller, plan, at, follows);
   if (at.state === "todo") return steps.start(whereIs(caller, plan, at), "not started");
   const place = whereIs(caller, plan, at);
   const isLocal = !originOf(place.top);
@@ -92,7 +93,7 @@ function currentPr(caller: Caller, plan: Plan): Pr | undefined {
   );
 }
 
-function buildingStep(caller: Caller, plan: Plan, pr: Pr): string {
+function buildingStep(caller: Caller, plan: Plan, pr: Pr, follows: boolean): string {
   const at = whereIs(caller, plan, pr);
   if (!at.out) return plan.request ? steps.switchTo(at) : steps.start(at, "its branch checked out nowhere");
   if (isRebasing(at.top)) return steps.rebasing(at);
@@ -106,7 +107,7 @@ function buildingStep(caller: Caller, plan: Plan, pr: Pr): string {
       plan.prs.filter((other) => other !== pr && !has.has(other)),
     );
   }
-  return steps.task(at, task, leftover(at));
+  return steps.task(at, task, leftover(at), follows);
 }
 
 const leftover = ({ plan, work, top }: steps.Where): string[] => {

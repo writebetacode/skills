@@ -409,13 +409,18 @@ function moveStacked({ code, pull: { name, branch, base, fork } }: Found, isDefa
   return { said: list ? [`moved onto ${base}, since ${were} stacked on it: ${list}`] : [], putBack, staying: 0 };
 }
 
-/** Merges a pull request there and then, or says why it didn't. */
-export function mergePull(
-  { wbc, cwd }: Caller,
-  given: string | undefined,
-  why: string[],
-  keepsCommits: boolean,
-): string {
+/** Merges a pull request there and then, or says why it didn't, and how to clear up its branch here. */
+export function mergePull({ wbc, cwd }: Caller, given: string | undefined, why: string[], keepsCommits: boolean) {
+  const { said, branch } = merged(cwd, given, why, keepsCommits);
+  const next = `next, its branch here: ${quote(wbc)} branch prune ${quote(branch ?? "")}`;
+  return branch === undefined ? said : `${said}\n${next}`;
+}
+
+/** `as`: the commit it went in as, where the host says. `branch`: its own, when there's one here to clear up. */
+type Merged = { said: string; as: string | undefined; branch: string | undefined };
+
+/** Merges a pull request, its commits kept or squashed with these whys. */
+export function merged(cwd: string, given: string | undefined, why: string[], keepsCommits: boolean): Merged {
   const found = pullHere(cwd, given);
   const { code, pull } = found;
   const { name, url, branch, base, head } = pull;
@@ -462,12 +467,12 @@ export function mergePull(
         : `${name} isn't merged: the host took it, but only queued it, to merge once what it waits for is done. Its branch stays until then. ${url}${ending}`,
     );
   const as = after.mergedAs ? ` as ${after.mergedAs}` : "";
-  return [
+  const lines = [
     `merged ${name} into ${base}${as}${squash ? `: ${squash.subject}` : ""}`,
     ...(refused ? [`but ${refused.message.replaceAll("\n", " ")}`] : []),
     ...moved,
     ...(staying ? [`kept there, since it can't be deleted, with ${staying} stacked on it: ${branch}`] : []),
     ...(isDefault ? [`kept, since it's the default branch: ${branch}`] : []),
-    ...(pull.fork || isDefault ? [] : [`next, its branch here: ${quote(wbc)} branch prune ${quote(branch)}`]),
-  ].join("\n");
+  ];
+  return { said: lines.join("\n"), as: after.mergedAs, branch: pull.fork || isDefault ? undefined : branch };
 }

@@ -3,11 +3,13 @@ import { branchTicket } from "../repo/repo.ts";
 import { Refused } from "../shell.ts";
 import { localDay } from "../when.ts";
 
-// The `commit` skill's format (skills/commit/SKILL.md), which every commit wbc makes follows.
+// The format of every commit the skills make.
 
 const TYPES = ["feat", "fix", "docs", "style", "refactor", "perf", "test", "build", "ci", "chore", "revert"];
 const LIMIT = 80;
 const WHYS = 5;
+/** A release's own subject, which holds a version in place of a ticket and a summary. */
+const RELEASE = /^chore\(release\): v\d\S*$/;
 
 export type Message = { message: string; why: string[]; model: string; effort?: string };
 
@@ -15,7 +17,8 @@ export type Message = { message: string; why: string[]; model: string; effort?: 
 export function format({ message, why, model, effort }: Message, top: string): { subject: string; text: string } {
   const wrong: string[] = [];
   const [, type = "", scope, breaking = "", summary = ""] = /^([\w-]+)(?:\(([^)]*)\))?(!)?: (.+)$/.exec(message) ?? [];
-  const ticket = branchTicket(branchHere(top)) ?? "";
+  const isRelease = RELEASE.test(message);
+  const ticket = isRelease ? "release" : (branchTicket(branchHere(top)) ?? "");
   const subject = `${type}${ticket && `(${ticket})`}${breaking}: ${summary}`;
   if (!type) wrong.push(`write the subject as '<type>: <Summary>', not '${message}'`);
   else {
@@ -25,7 +28,7 @@ export function format({ message, why, model, effort }: Message, top: string): {
         `drop (${scope}): ${ticket ? `the branch's ticket, ${ticket}, is put in` : "the branch has no ticket"}`,
       );
     }
-    if (/^\p{Ll}/u.test(summary)) wrong.push("open the summary with a capital");
+    if (!isRelease && /^\p{Ll}/u.test(summary)) wrong.push("open the summary with a capital");
     if (subject.length > LIMIT) wrong.push(`the subject is ${subject.length} characters, over ${LIMIT}: ${subject}`);
     if (breaking && !why.length) wrong.push("a `!` needs a --why saying what breaks");
   }

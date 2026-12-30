@@ -4,9 +4,9 @@
 
 ## Why it exists
 
-Review catches what the author and the tests missed, and it's easy to do badly. A rushed review misses breaks outside the diff, a bossy one wastes the author's time, and one you can't trust has you rechecking every finding.
+Review catches what the author and the tests missed, and it's easy to do badly. A rushed review misses breaks outside the diff, a bossy one wastes the author's time, and one you can't trust has you rechecking it all.
 
-AI reviewers make that last one worse: in a study of one, authors rejected 56% of its comments, and each wrong one costs you their trust in the rest.
+AI reviewers make that worse: in a study of one, authors rejected 56% of its comments, and each wrong one costs their trust in the rest.
 
 ## Who it works with
 
@@ -18,11 +18,11 @@ A PR review first reads the change's feature note in your vault and the research
 
 ## One fresh agent does the review
 
-Every review, first or re-review, PR or local, is drafted and proven by one fresh agent given the change, what it's held to, the rules for a good review and the notes the lookup read, never an earlier review file or your conversation. A re-review starting from its old findings tends to see only those, and fresh passes kept finding what earlier ones missed.
+Every review, first or re-review, PR or local, is drafted and proven by one fresh agent given the change, what it's held to, the rules for a good review and the notes the lookup read, never an earlier review file or your conversation. A re-review starting from its old findings tends to see only those, and fresh passes kept finding what they missed.
 
 A re-review reads the whole change again, told only which commit the last one covered, so it looks hardest at what's new, your fixes included. Keeping small points to the new code was turned down: a review is there to catch things, however small or old.
 
-Your session, which often wrote the change, starts it before reading any of it, since one that has read a small change tends to draft it itself, and keeps only the findings. If none can start, your session drafts from the same rules before reading any earlier findings, and says so.
+Your session, which often wrote the change, starts it before reading any of it, since one that has read a small change tends to draft it itself. If none can start, your session drafts from the same rules before reading any earlier findings, and says so.
 
 The drafter splits a change by area among fresh agents only when it's too big for one, which on a 59-file PR found seven findings a single pass missed.
 
@@ -34,7 +34,7 @@ The drafter follows up every suspicion, and raises only what it could show. Told
 
 Every name is followed into every related repo, since a break outside the diff is the easiest to miss, and guessing whether a change reaches a repo misses consumers. What a change first exposes counts as new, whoever defined it: callers first meet it in this PR.
 
-Agreement proves nothing. The ticket, a spec, the code it copied or its own tests can each share a change's mistake, so a pattern is compared with all its peers.
+Agreement proves nothing. The ticket, a spec, the code it copied or its own tests can each share a change's mistake, so a pattern is compared with its peers.
 
 Code that works can still be wrong for the repo. Every review holds what a change adds to the repo's written rules and to how the code around it does the same thing, citing the rule or two places that show it: with neither, it's a preference. It asks for the smallest change that does the job, with no copied helper or wordy doc, and shows the smaller version. None of these block, and the first review raises them all, since one held back costs a round.
 
@@ -54,15 +54,15 @@ A finding reads like a teammate's comment: what you noticed, then one plain ques
 
 Then the context the author lacks: what triggers the problem, what happens and to whom, and what it was compared with. Links go only to what they'd open, pinned to the reviewed commit so they still point right after new pushes.
 
-Then how to see it: the test that showed the problem, cut to what matters, or the steps, and what happened against what should have. A problem only traced says it wasn't run. With nothing to run, a code example comes along when it makes the claim harder to misread.
+Then how to see it: the test that showed the problem, cut to what matters, or the steps, and what happened against what should have. A problem only traced says it wasn't run. With nothing to run, a code example comes along when it makes the claim clearer.
 
 ## Every finding is proven
 
-The agent that finds a problem proves it, while it still has the code in mind. Where a test, repro or build would settle it, it runs one, in a throwaway copy of the change, uncommitted work included. Where none would, it traces each caller, input and path. A claim that only partly holds is narrowed to that part; one that doesn't hold, or was there before the change, is dropped. One that holds sends it to the code's other states, since gaps rarely come alone.
+The agent that finds a problem proves it, while it still has the code in mind. Where a test, repro or build would settle it, it runs one, in a throwaway copy of the change, uncommitted work included, or on copied files where a sandbox won't let git make one. Where none would, it traces each caller, input and path. A claim that only partly holds is narrowed to that part; one that doesn't hold, or was there before the change, is dropped. One that holds sends it to the code's other states, since gaps rarely come alone.
 
 A second agent used to do this, and threw out 2 of 188 findings for the cost of reading the code twice, so one agent does both.
 
-The drafter's wording stands: a second pass mostly reworded it.
+The drafter's wording stands: a second pass mostly reworded.
 
 ## You decide what posts
 
@@ -116,7 +116,7 @@ Once the PR merges or closes, the next run files the review under merged or clos
 
 A local review is of changes with no PR: yours, or `build`'s branch. It reviews from where the branch left the base a skill names, and stops if that base can't be found rather than review the wrong diff; with none named, your uncommitted changes, else everything since the default branch. It's held to what the caller hands over, else your request. Its reply is the whole review: it writes no file, since one among the reviews would pass for a PR's, and reads the vault only when you asked for it yourself, since a skill running it hands over what to read and a lookup could reach a PR's review file.
 
-A command works out that diff, staging untouched: hand-built ones dropped uncommitted work or new files.
+One command sets up every review, this one's diff included, staging untouched: hand-built diffs dropped uncommitted work.
 
 ## Promises
 

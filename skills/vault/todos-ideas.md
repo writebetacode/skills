@@ -1,9 +1,7 @@
-`wbc`: `<this skill's base directory>/../../bin/wbc`.
-
 - Add a to-do or save an idea, in the user's words, one call:
 
   ```sh
-  <this skill's base directory>/../../bin/wbc vault save --todo '<title>' --repo <a checkout's path> --about <hub or idea> - <<'EOF'
+  wbc vault save --todo '<title>' --repo <a checkout's path> --about <hub or idea> - <<'EOF'
   <the rest of what they said>
   EOF
   ```

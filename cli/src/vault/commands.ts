@@ -10,7 +10,7 @@ import { keep } from "./keep.ts";
 import { longSaid, plansIn } from "./long.ts";
 import * as note from "./note.ts";
 import { appIn } from "./obsidian.ts";
-import { usesObsidian, vaultOrRefuse } from "./root.ts";
+import { rulesSaid, usesObsidian, vaultOrRefuse } from "./root.ts";
 import { save } from "./save.ts";
 
 const ANY = Number.POSITIVE_INFINITY;
@@ -25,7 +25,10 @@ export const VAULT: Record<string, Command> = {
         if (usesObsidian()) return "";
         throw new Refused("Obsidian's command-line tool isn't installed, or your vault's line doesn't say it's on");
       }
-      if (app === undefined) return vaultOrRefuse();
+      if (app === undefined) {
+        const vault = vaultOrRefuse();
+        return `${vault}${rulesSaid(vault)}`;
+      }
       const folder = resolve(cwd, app);
       const { tool, bases } = isFolder(folder) ? appIn(realpathSync(folder)) : { tool: false, bases: "unknown" };
       return `tool: ${tool ? "yes" : "no"}\nbases: ${bases}`;

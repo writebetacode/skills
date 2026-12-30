@@ -2,11 +2,11 @@
 
 `build` turns work that's already decided into pull requests (or GitLab merge requests) that are tested, reviewed and ready to merge. It takes a plan from `plan` (agreed specs, a ticket for each pull request, and tasks, one per commit), a bug's findings from `research`, or a small request with nothing left to decide. It also lands pull requests: given one that's open, or asked to get the current branch's through CI and review, it rebases it, fixes what CI caught and answers review threads.
 
-It's for the developer who wants disciplined work and still decides what goes out: it commits on its own, but never pushes, opens a PR or posts until you say go, and never merges a PR. It keeps its place and commits its tasks through `wbc`, opens pull requests through `pr`, has `review` look over each one, and keeps its records in your knowledge vault through `vault`. It works the same whichever host your repo is on.
+It's for the developer who wants disciplined work and still decides what goes out: it commits on its own, but never pushes, opens a PR or posts until you say go, and never merges a PR. It keeps its place and commits its tasks through `wbc`, opens pull requests through `pr`, has `review` check each, and keeps its records in your knowledge vault through `vault`. It works the same whichever host your repo is on.
 
 ## Why it exists
 
-Testing first, an honest look at your own work, docs that stay true, and walking a PR through CI and comments all take discipline, and each one skipped comes back later as a bug, a stale doc or a stuck PR. `build` makes those steps the default.
+Testing, an honest look at your own work, docs that stay true, and walking a PR through CI and comments all take discipline, and each one skipped comes back later as a bug, a stale doc or a stuck PR. `build` makes those steps the default.
 
 You don't have to name it: ask for a change to the code in plain words, even one line, and it starts by itself. It used to wait for its name, so a quick fix got no test, commit or review. The price is more tokens on a small edit. A question about the code, or running its tests, starts nothing.
 
@@ -20,19 +20,19 @@ Name a plan and it carries on with that one. Name none, with more than one ready
 
 ## Sharing a plan
 
-A plan can give some of its PRs to another AI tool. `build` takes only those meant for the tool it runs in, then tells you which to open for the rest, and you start that one yourself. It never calls another tool. Agents handing each other jobs was planned first and dropped: the one waiting sat blocked, and you'd see only its summary.
+A plan can give some of its PRs to another AI tool. `build` takes only those meant for the tool it runs in, then tells you which to open for the rest, and you start that one yourself. It never calls another tool: the agent waiting would sit blocked, and you'd see only its summary.
 
 ## Building only what was decided
 
-`build` never asks what you mean. Doubt about a request means planning isn't finished, so anything it can't build as asked goes to `plan`. Asking used to mix planning into building.
+`build` never asks what you mean. Doubt about a request means planning isn't finished, so anything it can't build as asked goes to `plan`. Asking used to mix the two.
 
-A direct request, or a bug's findings, is built only when it's one PR's worth of work with nothing in doubt: what changes, where, and what done looks like. Anything bigger goes to `plan`, however exact the request, because splitting work into PRs is planning. The one exception is a dependency upgrade too big for one PR: `build` says so and stops, leaving it to you, since plans for an upgrade alone were a path nobody took.
+A direct request, or a bug's findings, is built only when it's one PR's worth of work with nothing in doubt: what changes, where, and what done looks like. Anything bigger goes to `plan`, however exact the request, because splitting work into PRs is planning. The one exception is a dependency upgrade too big for one PR: `build` says so and stops, leaving it to you, since nobody planned an upgrade alone.
 
 From a plan, it builds only from what `plan` wrote and its checker confirmed: the specs and the PR's ticket file, each read whole. It never builds from the research behind the plan, the bug's findings, or the ticket as filed in your tracker, since those can differ from what you agreed. A plan whose specs aren't approved goes back to `plan` first. It finds a plan by name wherever in the vault it lives, an idea's folder included.
 
-## Test first, a commit per task
+## A test per criterion, a commit per task
 
-Each acceptance criterion gets a test that fails for the reason the criterion names, before any code. A task's tests are written together and seen to fail in one run, then comes the least code that passes them, written the way the repo does things: a round each cost more and proved no more. A bug's repro is its first test. A test written after proves only what the code does. `build` never weakens a test to get it passing.
+Each acceptance criterion gets a test and the least code that passes it, written the way the repo does things. A test for a fix or a change is seen to fail first, for the reason the criterion names: the same agent writes the code, and a test that never failed may only agree with it. A task's run together: a round each proved no more. Something new gets its test and code together, since a run before the code shows only that it's missing. `build` never weakens a test to get it passing.
 
 Each task is its own commit, made once the tests written for it pass, and nothing slower. Only the task's own files are staged, by name. Then it goes straight on to the next: stopping for a go before each pulled you back for a look you can take once, at the whole PR.
 
@@ -50,7 +50,7 @@ Those fixes made, the slow runs and the full checks go once over the whole PR. W
 
 Then it stops once for the PR, showing each task, the test that proves each criterion, the files changed, the review's fixes, every finding it left, with why, and what it couldn't check. Your go carries a plan on to the tool's next PR, or for a direct request opens the PR and starts landing it.
 
-Changes you ask for at a stop, within the ticket, are made test-first and committed with no new review, since you're reviewing them, but with the full checks, since nothing later would run them. Later tasks not yet built are reshaped to match (a rename means later tasks use the new name), while committed work stays as you saw it. A change to a ticket's what, why or criteria, or one that outgrows the PR, goes back to `plan`, whether you ask at a stop or a reviewer asks in a thread. `build` picks up again once the revision's approved. A ticket is what you agreed, so it doesn't change quietly mid-build. A spec can change any time, and the stop names each that did: refusing left known mistakes in.
+Changes you ask for at a stop, within the ticket, are tested as a task's are and committed with no new review, since you're reviewing them, but with the full checks, since nothing later would run them. Later tasks not yet built are reshaped to match (a rename means later tasks use the new name), while committed work stays as you saw it. A change to a ticket's what, why or criteria, or one that outgrows the PR, goes back to `plan`, whether you ask at a stop or a reviewer asks in a thread. `build` picks up again once the revision's approved. A ticket is what you agreed, so it doesn't change quietly mid-build. A spec can change any time, and the stop names each that did: refusing left known mistakes in.
 
 ## Specs are there first
 

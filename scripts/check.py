@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Skill checks, free and quick: host-table flags vs each CLI's --help (CLIs not installed are skipped), skill links,
-orphan files and agents, description budgets, SKILL.md length and files read only through a sibling (both only warn),
-pointers to another skill's rules, no hardcoded spec folder, Markdown templates and the vault presets vs markdownlint
-(no npx: skipped), a template for each kind the presets' guide names, skills writing records (wbc vault new) running wbc
-lint, every skill opening with the voice line, the compaction line in each skill with sibling files, the subagent line
-in each skill that starts one, each vault line word for word, no count of words or sentences on what a skill writes,
-proposed-improvement statuses, each eval case tagged with a skill, each skill with a case, each case one the eval tool
-can read (no claude: skipped), this repo's specs holding intent: no acceptance criteria, at most a 10-minute read, and
-wbc (cli/): no script beside it, no package to run it, pinned tools, its tests, types, lint and format. --cli: only
-wbc's."""
+orphan files, no agent of the plugin's own, description budgets, SKILL.md length and files read only through a
+sibling (both only warn), pointers to another skill's rules, no hardcoded spec folder, Markdown templates and the
+vault presets vs markdownlint (no npx: skipped), a template for each kind the presets' guide names, skills writing
+records (wbc vault new) running wbc lint, every skill opening with the voice line, the compaction line in each skill
+with sibling files, the subagent line in each skill that starts one, each vault line word for word, wbc's path once a
+skill, no count of words or sentences on what a skill writes, proposed-improvement statuses, each eval case tagged
+with a skill, each skill with a case, each case one the eval tool can read (no claude: skipped), this repo's specs
+holding intent: no acceptance criteria, at most a 10-minute read, and wbc (cli/): no script beside it, no package to
+run it, pinned tools, its tests, types, lint and format. --cli: only wbc's."""
 import itertools, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -21,7 +21,7 @@ errors = []
 # The total skips user-only skills' (disable-model-invocation), since only theirs stay out of Claude's context. The
 # body's length, and reading a file only through a sibling, which Claude may read only part of, both only warn:
 # https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
-DESC_MAX, DESCS_MAX, BODY_LINES = 55, 520, 500
+DESC_MAX, DESCS_MAX, BODY_LINES = 55, 440, 500
 SPEC_WORDS = 2500  # a 10-minute read: plan/spec-file.md's cap on a spec
 VOICE_LINE = ("Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its "
               "rules are already in context. Never for text only an agent reads.")
@@ -29,20 +29,15 @@ VOICE_LINE = ("Before any text for a person (replies, questions, files, posts): 
 # files, so a skill with siblings says to read them again.
 COMPACT_LINE = ("After a compaction, read again each file your current step names before going on: only this file "
                 "comes back by itself.")
-# The vault line: VAULT_SAVE_LINE for a skill that keeps records, VAULT_LINE for one that looks things up as well. Like
-# VOICE_LINE, each follows a vault skill already loaded instead of loading it again. It goes by wbc, never by what the
-# session loaded: a vault set up in one AI tool is found from another whose instructions don't name it. "Skip only
-# when": worded as "none set → skip", a run skipped the step without asking wbc. That the caller's next step follows is
-# said by `wbc vault save` itself, as it prints what it saved. Nothing says it after a look up: both lines did, and the
-# `vault` skill too, while Haiku took the notes it found for its whole reply and stopped a plan or a review there.
-VAULT_OPENER = "Vault ("
-VAULT_SAVE_LINE = ("Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` says none is set): `vault` "
-                   "skill: save, for each record written, moved or finished and each fact that changes what a hub "
-                   "says. Its rules already in context → follow them; don't invoke it again.")
-VAULT_LINE = ("Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` says none is set): `vault` skill: "
-              "look up, before reading code or calling tools; save, for each record written, moved or finished and "
-              "each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it "
-              "again.")
+# The vault line: VAULT_SAVE_LINE for a skill that keeps records, VAULT_LINE for one that looks things up as well. It has
+# no condition: whether there's a vault, and what to do with none, is the `vault` skill's to say. Each skill used to ask
+# wbc first, and worded as "none set → skip" a run skipped the step without asking. That the caller's next step follows
+# is said by `wbc vault save` itself, as it prints what it saved. Nothing says it after a look up: both lines did, and
+# the `vault` skill too, while Haiku took the notes it found for its whole reply and stopped a plan or a review there.
+VAULT_OPENER = ("Vault:", "Vault (")
+_VAULT_SAVE = "save, for each record written, moved or finished and each fact that changes what a hub says."
+VAULT_SAVE_LINE = f"Vault: `vault` skill: {_VAULT_SAVE}"
+VAULT_LINE = f"Vault: `vault` skill: look up, before reading code or calling tools; {_VAULT_SAVE}"
 # A cap on words, or a count of sentences. One sentence is a slot's shape, and `<2–4 kebab-case words>` a name's.
 _MANY = r"(?:\d+(?:,\d{3})*(?:–\d+)?|two|three|four|five|six|seven|eight|nine|ten)"
 CAP = re.compile(rf"(?:≤ ?|\b(?:under|within|at most|up to|max(?:imum)?(?: of)?|(?:fewer|less|no more) than) )"
@@ -133,7 +128,7 @@ def check_skills():
     """Progressive disclosure only works if every pointer resolves and every sibling file is pointed at."""
     root, linked, descs, links_from = ROOT, set(), 0, {}
     # .claude/skills/: this repo's own skills, never shipped, held to the same links and budgets.
-    for f in sorted([*root.glob("skills/*/*.md"), *root.glob("agents/*.md"), *root.glob(".claude/skills/*/*.md")]):
+    for f in sorted([*root.glob("skills/*/*.md"), *root.glob(".claude/skills/*/*.md")]):
         t, rel = f.read_text(), f.relative_to(root)
         targets = []
         for path, anchor in re.findall(r"\]\((?![a-z]+:|<)([^)\s#]*)(?:#([^)\s]*))?\)", t):
@@ -182,11 +177,9 @@ def check_skills():
                         - links_from.get(skill.resolve(), set())):
             print(f"· {skill.parent.relative_to(root)}: reads {os.path.relpath(x, root)} only through a sibling: link it "
                   "from SKILL.md too, one level deep", flush=True)
-    skill_text = "".join(f.read_text() for f in root.glob("skills/*/*.md"))
-    plugin = json.loads((root / ".claude-plugin/plugin.json").read_text())["name"]
-    for a in sorted(root.glob("agents/*.md")):
-        if f"{plugin}:{a.stem}" not in skill_text:
-            errors.append(f"{a.relative_to(root)}: no skill names {plugin}:{a.stem}, so it never runs")
+    for a in sorted(root.glob("agents/**/*.md")):
+        errors.append(f"{a.relative_to(root)}: an agent of the plugin's own: a check belongs to its skill, as "
+                      "skills/<name>/checker.md, which a plain subagent is told to follow")
 
 
 def check_voice():
@@ -220,12 +213,10 @@ def check_subagent_line():
 
 def check_vault_line():
     """Every skill that keeps records saves and looks up alike, through vault alone: a line that opens as the vault line
-    does is one of its two forms, word for word but for wbc's path in a sibling file, which gets no substitution."""
+    does is one of its two forms, word for word."""
     for f in sorted([*ROOT.glob("skills/*/*.md"), *ROOT.glob(".claude/skills/*/*.md")]):
-        plugin = "${CLAUDE_PLUGIN_ROOT}" if f.name == "SKILL.md" else "<this skill's base directory>/../.."
-        forms = [form.replace("${CLAUDE_PLUGIN_ROOT}", plugin) for form in (VAULT_SAVE_LINE, VAULT_LINE)]
         for line in f.read_text().splitlines():
-            if line.startswith(VAULT_OPENER) and line not in forms:
+            if line.startswith(VAULT_OPENER) and line not in (VAULT_SAVE_LINE, VAULT_LINE):
                 errors.append(f"{f.relative_to(ROOT)}: a vault line that isn't VAULT_LINE or VAULT_SAVE_LINE in "
                               "scripts/check.py, word for word")
 
@@ -412,10 +403,20 @@ def check_cli():
         check_cli_flags(kept.read_text().splitlines())
 
 
+def check_wbc_path():
+    """wbc's path is long, and Claude Code fills it in only in a SKILL.md: given once there, a skill's every file says
+    plain wbc."""
+    for f in sorted(ROOT.glob("skills/*/*.md")):
+        given, most = f.read_text().count("/bin/wbc"), int(f.name == "SKILL.md")
+        if given > most:
+            errors.append(f"{f.relative_to(ROOT)}: gives wbc's path {given} times: its SKILL.md says it once "
+                          "(\"`wbc`, here and in this skill's other files: …\"), and every other mention is plain wbc")
+
+
 def check_caps():
     """What a skill writes for people takes the words it needs (docs/specs/voice.md), and a count of words or sentences
     comes back one slot at a time."""
-    for f in sorted([*ROOT.glob("skills/*/*.md"), *ROOT.glob("agents/*.md"), *ROOT.glob(".claude/skills/*/*.md")]):
+    for f in sorted([*ROOT.glob("skills/*/*.md"), *ROOT.glob(".claude/skills/*/*.md")]):
         for i, line in enumerate(f.read_text().splitlines(), 1):
             if m := CAP.search(line):
                 errors.append(f"{f.relative_to(ROOT)}:{i}: a count of words or sentences ({m[0]}): say what the text is "
@@ -432,6 +433,7 @@ if __name__ == "__main__":
         check_compact_line()
         check_subagent_line()
         check_vault_line()
+        check_wbc_path()
         check_caps()
         check_presets()
         check_proposals()

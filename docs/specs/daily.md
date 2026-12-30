@@ -2,7 +2,7 @@
 
 `daily` is two commands you type to bookend a working day. `/wbc:daily standup`, or plain `/wbc:daily`, starts it: what you got done last time, everything waiting on you today, and what you're blocked on. `/wbc:daily eod`, optionally for an earlier day, ends it: what got done, what's still to do and what's blocked. Both go into that day's note in your knowledge vault, in the same few sections every time, your own work kept apart from what others need from you, and each ticket shown with its PR and chat threads.
 
-It sits around the other skills rather than among them. `setup` records the sources it reads and builds the vault it writes to. Each item on today's list names the skill that acts on it (`review`, `build`, `plan`), and `daily` itself acts on none of them. Its one bit of housekeeping, filing away finished reviews, it records through `vault`.
+It sits around the other skills rather than among them. `setup` records the sources it reads and builds the vault it writes to. Each item on today's list names the skill that acts on it (`review`, `build`, `plan`), and `daily` itself acts on none of them. Its one bit of housekeeping is filing away finished reviews.
 
 ## Why it exists
 
@@ -89,7 +89,7 @@ Commits count even with no sessions, since terminal and IDE work belongs in the 
 
 ## Filing away finished reviews
 
-Each standup looks at the reviews still marked active in your active repos. One whose PR has merged or closed moves aside, its throwaway checkout and posting files go, and `vault` records the move. It reads only which PR the review is for, leaving findings to `review`. A checkout with uncommitted changes is never forced away; the reply says it stayed, and names each filed review with your threads still unresolved on its PR, so a conversation you started isn't forgotten.
+Each standup looks at the reviews still marked active in your active repos. One whose PR has merged or closed moves aside, its throwaway checkout and posting files go, and its note joins the day's records. It reads only which PR the review is for, leaving findings to `review`. A checkout with uncommitted changes is never forced away; the reply says it stayed, and names each filed review with your threads still unresolved on its PR, so a conversation you started isn't forgotten.
 
 Filing stayed in `daily` when it stopped running reviews, since it needs only whether the PR is open. It logs no merge on the feature's note: your host keeps that history, and hubs that logged every PR grew without saying anything new. It uses `review`'s own command, so a file ends up in the same place either way.
 

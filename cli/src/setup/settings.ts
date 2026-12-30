@@ -68,7 +68,7 @@ const withAll = (list: unknown[], ...more: string[]): unknown[] => [
  * too, which its " *" rule doesn't match in Claude Code while the version is a `*` as well; the others always name a
  * branch or version.
  */
-const MERGES = ["pr merge", "pr merge *", "branch prune *", "release tag *", "release publish *"];
+const MERGES = ["pr merge", "pr merge *", "branch prune *", "release ship *", "release tag *", "release publish *"];
 
 /**
  * Lets a write in the vault go ahead without a prompt: edits in it, and `wbc vault`, which changes nothing outside it.

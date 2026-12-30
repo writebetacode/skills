@@ -40,13 +40,13 @@ Most work moves through the skills in this order, each one handing off to the ne
 1. `ticket` files or finds the ticket for the work.
 2. `research` finds out what you need to know first, or why something's broken.
 3. `plan` agrees on the request with you, then writes the specs, a ticket per pull request and a task per commit.
-4. `build` builds the tasks test-first, reviews each pull request, and gets it through CI and review. In a repo with no remote, it merges the branch locally instead. If the plan gives some of the work to another AI tool, you run `build` there too.
+4. `build` builds each task with its tests, reviews each pull request, and gets it through CI and review. In a repo with no remote, it merges the branch locally instead. If the plan gives some of the work to another AI tool, you run `build` there too.
 5. `review` reviews the pull requests other people write, and checks and fixes your own when you ask.
 6. `release` ships a version.
 
 A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`.
 
-The rest work around those. `daily` starts and ends your day. `vault` keeps what any session works out, and `research`, `plan` and `review` look there before they read code. `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills settle things with you, and `voice` is how every one of them sounds. `wbc` is a command that comes with the plugin: `build` asks it what's next, so a new session carries on where the last one stopped.
+The rest work around those. `daily` starts and ends your day. `vault` keeps what any session works out, and `research`, `plan` and `review` look there before they read code. `commit` and `pr` are the git steps the others use (`release` does its own), and you can run them on their own too. `same-page` is how skills settle things with you, and `voice` is how every one of them sounds. `wbc` is a command that comes with the plugin: `build` asks it what's next, so a new session carries on where the last one stopped.
 
 ## What waits for you
 
@@ -72,7 +72,7 @@ Plans, findings, reviews and day notes live in your knowledge vault, outside eve
 
 Run it in each AI tool you use (Claude Code or the Antigravity CLI) when you install the plugin, and again when you start on another repo. It checks your CLIs and logins, links the repos that depend on each other, suggests debug tools, picks `daily`'s sources, builds your knowledge vault and notes there what the tool is good at, writing nothing until you confirm. It sets up only the tool it runs in, and offers what you've already set up in the other instead of asking again.
 
-It also offers a line for the tool's global instructions that makes asking for a plan always mean `/wbc:plan`, and permission for the skills to merge and release without the tool stopping to ask you again. In Claude Code it offers a status line showing your context, limits and spend, too, and turns off fork mode, so skills wait for the helpers they start.
+It also offers a line for the tool's global instructions that makes asking for a plan always mean `/wbc:plan`, and permission for the skills to merge, and to ship a release with its push and pull request, without the tool stopping to ask you again. In Claude Code it offers a status line showing your context, limits and spend, too, and turns off fork mode, so skills wait for the helpers they start.
 
 ### wbc:daily
 
@@ -93,7 +93,7 @@ Both go into that day's note in your vault, under `daily/<year>/<month>/`. Sessi
 
 Use it to keep what a session works out, so the next one starts from it instead of finding it all again. Claude saves causes, decisions and how things work there without being asked, in short notes per repo, feature, topic or person, along with your to-dos and ideas, and looks there first; `/wbc:vault tidy` finds broken links, duplicates and notes that have gone stale.
 
-The vault is a folder of Markdown notes, built for Obsidian but fine without it. `/wbc:setup` makes it. Its notes per repo and topic stay short enough to read: a line that's out of date moves, word for word, to a history note beside them.
+The vault is a folder of Markdown notes, built for Obsidian but fine without it. `/wbc:setup` makes it, with a guide to how it works. To have it work differently, write what you want under `## Your rules` at the guide's end, and the skills follow it. The rest of the guide is kept up to date for you when you rerun setup, which moves anything you've added there under Your rules. Its notes per repo and topic stay short enough to read: a line that's out of date moves, word for word, to a history note beside them.
 
 ---
 
@@ -109,7 +109,7 @@ Use it to open, update or merge a pull request (or GitLab merge request) without
 
 ### wbc:release
 
-Use it to ship a version without putting the changelog together by hand. One run of `/wbc:release` works out the next version from your commits (or takes the one you name, like `/wbc:release patch`), writes the new version's changelog section in its own format, with the commits grouped, bumps your version files, then merges, tags and publishes it on GitHub.
+Use it to ship a version without putting the changelog together by hand. One run of `/wbc:release` works out the next version from your commits (or takes the one you name, like `/wbc:release patch`), writes the new version's changelog section in its own format, with the commits grouped, bumps your version files, then opens its pull request, merges, tags and publishes it on GitHub. If a step fails, it stops and names the commands still to run.
 
 ---
 
@@ -144,7 +144,7 @@ If you've set the skills up in more than one AI tool, `plan` asks whether to giv
 
 ### wbc:build
 
-Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. Ask for a code change in plain words, even one line, and it starts by itself. It builds one task at a time, tests first, running only that task's tests before it commits. Once the last one is in, it has `review` look over the pull request, runs your repo's full checks once, stops for you to look it over too, then gets it through CI and review.
+Use it to turn a plan, a bug's findings or a small change into tested, reviewed pull requests while you stay in charge of what opens and pushes. Ask for a code change in plain words, even one line, and it starts by itself. It builds one task at a time, with a test for each thing it should do, seen to fail first when it's fixing or changing something, and runs only that task's tests before it commits. Once the last one is in, it has `review` look over the pull request, runs your repo's full checks once, stops for you to look it over too, then gets it through CI and review.
 
 You can have several plans on the go. Each pull request is built in a worktree of its own, under `.worktrees/` in your repo, so your own branch and changes stay as they are, and two sessions can build two plans at once, or two AI tools one plan. Name the plan, or `build` shows you how far each has got and asks which. If your repo needs ignored files like `.env` in a new worktree, list them in a `.worktreeinclude` file and they're copied over.
 
@@ -191,6 +191,6 @@ evals/lib/suite.sh --runs 3 --case review-posts
 evals/lib/suite.sh --runs 3 --case review-posts --old
 ```
 
-Everything runs on Sonnet at medium effort. The whole suite is `evals/lib/suite.sh`, which takes about 3 minutes and costs about $10. It stops 10 minutes after its first run starts, or at $15: whatever's left then is named. It prints each case's passes and cost, and the traces of the runs that slipped. Each case builds its own throwaway repo with stand-ins for the CLIs, the git host and the vault, so it needs no network, vault or settings of yours, only [jq](https://jqlang.org/download/) to read the results.
+Everything runs on Sonnet at medium effort. The whole suite is `evals/lib/suite.sh`, which takes about 4 minutes and costs about $13. It stops 10 minutes after its first run starts, or at $15: whatever's left then is named. It prints each case's passes and cost, and the traces of the runs that slipped. Each case builds its own throwaway repo with stand-ins for the CLIs, the git host and the vault, so it needs no network, vault or settings of yours, only [jq](https://jqlang.org/download/) to read the results.
 
 How to write a case, and what to do when one slips, is in [evals/AGENTS.md](evals/AGENTS.md).

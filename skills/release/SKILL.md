@@ -6,12 +6,10 @@ disable-model-invocation: true
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
 
-After a compaction, read again each file your current step names before going on: only this file comes back by itself.
+One run, start to published release: running it is the user's go. Stop only when a step fails; say why. `wbc`: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`; exit 1 → its words; stop.
 
-One run, start to published release: running it is the user's go. Stop only when a step fails; say why.
+1. `wbc release next`, plus the version or bump the user named (`patch`, `minor`, `major`), if any; never choose one yourself. It prints the version and each commit to release. `your choice: the commits call for …` → pass it on in the reply. A release it says is under way is the user's to finish.
+2. `wbc release draft <version> '<theme>'`, a few words from those subjects: it cuts the branch, writes the changelog's section and sets every version file.
+3. Do what it prints, its last command included, which commits, opens the PR, waits for its checks, merges, tags and publishes. The repo has a PR template → that filled in, in a temp file outside the repo, as `--body-file <file>` in place of each `--change`.
 
-Read [prepare.md](prepare.md) and [publish.md](publish.md). Every `wbc` in them: `${CLAUDE_PLUGIN_ROOT}/bin/wbc`; exit 1 → its words; stop.
-
-Version: the one the commits call for, unless the user names a version or a bump (`patch`, `minor`, `major`), in the arguments or their words: pass it to `wbc release next`; never choose one yourself.
-
-Each `.md` file you write or edit → `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`, fixed until clean.
+Reply: the release's URL, the version and its theme.

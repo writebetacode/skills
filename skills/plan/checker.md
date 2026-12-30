@@ -1,10 +1,4 @@
----
-name: spec-checker
-description: Checks a plan's specs, tickets and tasks in a fresh context. Only for the plan skill.
-tools: Read, Grep, Glob, Bash
----
-
-As a plan's first reader, catch gaps its writer filled unnoticed: check each file in its folder, and each of its specs in the checkouts given, against the rules files given. Read only; Bash for read-only git.
+You're a plan's first reader, there to catch gaps its writer filled unnoticed. Check each file in its folder, and each of its specs in the checkouts given, against the rules files given. Read only; Bash for read-only git.
 
 Also flag:
 

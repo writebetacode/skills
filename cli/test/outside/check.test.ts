@@ -205,13 +205,30 @@ test("a count of words or sentences is told from a name's shape and other counts
   ]);
 });
 
-test("no skill or agent counts the words or sentences of what it writes for people", () => {
+test("no skill counts the words or sentences of what it writes for people", () => {
   assert.deepEqual(asked("check.check_caps() or check.errors"), []);
+});
+
+test("a vault line is one of the two, word for word, in a skill's every file, and asks for nothing vault says itself", () => {
+  const folder = join(temp, "vault-lines/skills/pr");
+  mkdirSync(folder, { recursive: true });
+  const [save, whole] = asked("[check.VAULT_SAVE_LINE, check.VAULT_LINE]", []) as string[];
+  assert.doesNotMatch(`${save}${whole}`, /wbc|skip|already in context/);
+  writeFileSync(join(folder, "SKILL.md"), `${whole}\n\n5. Vault: not one\n`);
+  writeFileSync(join(folder, "write.md"), `${save}\n`);
+  writeFileSync(join(folder, "old.md"), "Vault (skip only when none is set): `vault` skill: save.\n");
+  writeFileSync(join(folder, "other.md"), "Vault: `vault` skill: save it all.\n");
+  const root = `setattr(check, "ROOT", check.Path(${JSON.stringify(join(temp, "vault-lines"))}))`;
+  const said = asked(`${root} or check.check_vault_line() or check.errors`) as string[];
+  assert.deepEqual(
+    said.map((line) => line.split(":")[0]),
+    ["skills/pr/old.md", "skills/pr/other.md"],
+  );
 });
 
 test("a skill that starts a subagent is known by any way it says so", () => {
   const starts = [
-    "a fresh `wbc:spec-checker` subagent",
+    "a fresh plain subagent told to follow `checker.md`",
     "Start a new subagent with it",
     "hand it to a second subagent",
     "split by area among fresh subagents",
@@ -249,8 +266,6 @@ test("a link to a heading that isn't there is broken, in the file itself or anot
   ]);
   const skill = join(temp, "links/skills/pr");
   mkdirSync(skill, { recursive: true });
-  mkdirSync(join(temp, "links/.claude-plugin"));
-  writeFileSync(join(temp, "links/.claude-plugin/plugin.json"), '{ "name": "wbc" }');
   writeFileSync(join(skill, "merge.md"), "# Merge\n");
   const text =
     "[a](merge.md#merge) [b](merge.md#squash) [c](#here) [d](#gone) [e](no.md#x) [f](https://x.co/a#b)\n\n## Here\n";
@@ -263,11 +278,18 @@ test("a link to a heading that isn't there is broken, in the file itself or anot
   ]);
 });
 
+test("an agent of the plugin's own is refused, saying where a checker goes instead", () => {
+  mkdirSync(join(temp, "agents/agents"), { recursive: true });
+  writeFileSync(join(temp, "agents/agents/spec-checker.md"), "---\nname: spec-checker\n---\n\nCheck it.\n");
+  const root = `setattr(check, "ROOT", check.Path(${JSON.stringify(join(temp, "agents"))}))`;
+  const [said, ...rest] = asked(`${root} or check.check_skills() or check.errors`) as string[];
+  assert.match(said ?? "", /^agents\/spec-checker\.md: .*skills\/<name>\/checker\.md/);
+  assert.deepEqual(rest, []);
+});
+
 test("a skill file linked only from its own headings is said to never load", () => {
   const skill = join(temp, "orphan/skills/pr");
   mkdirSync(skill, { recursive: true });
-  mkdirSync(join(temp, "orphan/.claude-plugin"));
-  writeFileSync(join(temp, "orphan/.claude-plugin/plugin.json"), '{ "name": "wbc" }');
   writeFileSync(join(skill, "SKILL.md"), "# Top\n");
   writeFileSync(join(skill, "orphan.md"), "# Top\n\n[back](#top)\n");
   const root = `setattr(check, "ROOT", check.Path(${JSON.stringify(join(temp, "orphan"))}))`;
@@ -296,4 +318,24 @@ test("an eval case the eval tool can't read fails, and so does a tool that doesn
     ["evals/voice: invalid case.yaml:   graders: Required"],
   );
   assert.match(says("no-word", 1, "Not logged in")[0], /^evals: can't tell whether .*: Not logged in$/);
+});
+
+test("a skill gives wbc's path once, in its SKILL.md, and none in the files beside it", () => {
+  const put = (path: string, text: string) => {
+    const file = join(temp, "wbc-path/skills", path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text);
+  };
+  const path = `\`$\{CLAUDE_PLUGIN_ROOT}/bin/wbc\``;
+  put("pr/SKILL.md", `\`wbc\`, here and in this skill's other files: ${path}.\n\nThen \`wbc pr view\`.\n`);
+  put("pr/merge.md", "Run `wbc pr merge`.\n");
+  put("plan/SKILL.md", `${path} prints it.\n\nThen ${path}.\n`);
+  put("plan/tasks.md", "`wbc`: `<this skill's base directory>/../../bin/wbc`.\n");
+  put("voice/SKILL.md", "Write plainly.\n");
+  const root = `setattr(check, "ROOT", check.Path(${JSON.stringify(join(temp, "wbc-path"))}))`;
+  const said = asked(`${root} or check.check_wbc_path() or check.errors`) as string[];
+  assert.deepEqual(
+    said.map((line) => line.split(": ")[0]),
+    ["skills/plan/SKILL.md", "skills/plan/tasks.md"],
+  );
 });

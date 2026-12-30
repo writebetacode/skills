@@ -1,4 +1,6 @@
-This vault is where the skills and you keep what's worth knowing about your work: plans, research, reviews, to-dos, ideas and a note for each day, plus a short hub for each repo, feature, topic and person. Agents read this guide before they save or look anything up, so change it whenever you want the vault to work differently. Where each kind of note lives is the one part the skills own: changing a folder here moves nothing.
+This vault is where the skills and you keep what's worth knowing about your work: plans, research, reviews, to-dos, ideas and a note for each day, plus a short hub for each repo, feature, topic and person. This guide is for you: it says how the vault works.
+
+To have it work differently, write what you want under Your rules, at the end. Agents follow that over what the skills say, and it's the only part of this guide they read. The rest is the plugin's: `/wbc:setup` brings it up to date, moving any line you've added there under Your rules. Where each kind of note lives is the one part no rule changes.
 
 ## Kinds of note
 
@@ -67,3 +69,5 @@ A lookup hands a note's claims over as leads, never facts: whatever work relies 
 ## Secrets
 
 Never in a note. Name a token, password or key and say where it's kept, never its value.
+
+## Your rules

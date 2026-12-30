@@ -1,5 +1,6 @@
-import { accessSync, constants, realpathSync, statSync } from "node:fs";
+import { accessSync, constants, existsSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
+import { join } from "node:path";
 import { claude } from "../ai/claude.ts";
 import { CLIS, runningIn } from "../ai/pick.ts";
 import { folderAt, onPath, Refused, readText } from "../shell.ts";
@@ -36,16 +37,37 @@ export function globalSection(heading: string): { conf: string; lines: string[] 
  */
 export function sectionIn(conf: string, heading: string): string[] | undefined {
   const { lines } = linesIn(statSync(conf, { throwIfNoEntry: false }) ? readText(conf) : "");
+  return partsOf(lines, heading).inside;
+}
+
+/** A file's lines under a `##` heading, as `sectionIn` finds them, and all its others but that heading. */
+export function partsOf(lines: string[], heading: string): { inside: string[] | undefined; outside: string[] } {
   const code = inCode(lines, lines.length);
+  const outside: string[] = [];
   let found: string[] | undefined;
   let inside = false;
   for (const [i, line] of lines.entries()) {
-    if (!code[i] && /^##? /.test(line)) {
-      inside = line.startsWith("## ") && line.slice(3).trim() === heading;
-      if (inside) found ??= [];
-    } else if (inside) found?.push(line);
+    const isHeading = !code[i] && /^##? /.test(line);
+    if (isHeading) inside = line.startsWith("## ") && line.slice(3).trim() === heading;
+    if (!inside) outside.push(line);
+    else if (isHeading) found ??= [];
+    else found?.push(line);
   }
-  return found;
+  return { inside: found, outside };
+}
+
+/** The guide at a vault's root, and its one section that's the user's, which agents follow. */
+export const GUIDE = "Vault guide.md";
+export const RULES = "Your rules";
+
+/** What an agent is told of the user's own rules for a vault, after its path: nothing when they have none. */
+export function rulesSaid(vault: string): string {
+  const guide = join(vault, GUIDE);
+  if (!existsSync(guide)) return "";
+  const rules = sectionIn(guide, RULES)?.join("\n").trim();
+  if (rules === undefined)
+    return `\n\nIts guide is an older one, with no "## ${RULES}": tell the user a rerun of /wbc:setup brings it up to date, moving what they wrote in it to where agents follow it.`;
+  return rules && `\n\nThe user's own rules for it, over any skill's:\n\n${rules}`;
 }
 
 /**

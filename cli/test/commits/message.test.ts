@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { format, type Message } from "../../src/build/message.ts";
+import { format, type Message } from "../../src/commits/message.ts";
 import { Refused } from "../../src/shell.ts";
 import { world } from "../world.ts";
 
@@ -29,6 +29,13 @@ for (const [what, message, says] of wrong) {
     );
   });
 }
+
+test("a release's commit is written its own way, on any branch", () => {
+  const { subject, text } = format({ message: "chore(release): v1.3.0", why: [], model: "Claude Haiku 5.5" }, repo);
+  assert.equal(subject, "chore(release): v1.3.0");
+  assert.match(text, /^chore\(release\): v1\.3\.0\n\nCo-Authored-By: /);
+  assert.throws(() => format({ ...good, message: "feat(release): v1.3.0" }, repo), /drop \(release\)/);
+});
 
 test("everything wrong is said at once", () => {
   assert.throws(

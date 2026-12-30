@@ -29,8 +29,8 @@ function wrongIn(text: string): string[] {
     });
 }
 
-test("every command and option a skill or an agent names is one wbc has", () => {
-  const files = globSync(["skills/**/*.md", "agents/*.md", ".claude/skills/**/*.md"], { cwd: root });
+test("every command and option a skill names is one wbc has", () => {
+  const files = globSync(["skills/**/*.md", ".claude/skills/**/*.md"], { cwd: root });
   assert.ok(files.length > 30, `${files.length} files`);
   const wrong = files.flatMap((file) =>
     wrongIn(readFileSync(join(root, file), "utf8")).map((what) => `${file}: ${what}`),
@@ -62,8 +62,18 @@ test("a fix is asked for in the words a build step asks for code in, wherever a 
   }
 });
 
-test("no skill or agent names a host's own command", () => {
-  const files = globSync(["skills/**/*.{md,sh}", "agents/*.md"], { cwd: root });
+test("only setup names the vault's guide: every other skill gets the user's rules from `wbc vault root`", () => {
+  const files = globSync("skills/**/*.md", { cwd: root });
+  const naming = files.filter((file) => /vault guide\b|\bvault's guide/i.test(readFileSync(join(root, file), "utf8")));
+  assert.deepEqual(
+    naming.filter((file) => !file.startsWith("skills/setup/")),
+    [],
+  );
+  assert.match(readFileSync(join(root, "skills/vault/SKILL.md"), "utf8"), /`wbc vault root` prints .*rules/);
+});
+
+test("no skill names a host's own command", () => {
+  const files = globSync("skills/**/*.{md,sh}", { cwd: root });
   assert.deepEqual(
     files.filter((file) => /\b(?:gh|glab|acli) [a-z]/.test(readFileSync(join(root, file), "utf8"))),
     [],

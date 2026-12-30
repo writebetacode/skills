@@ -1,5 +1,3 @@
-`wbc`: `<this skill's base directory>/../../bin/wbc`.
-
 No `tasks/`, or every MR `merged` → Close. None `committed`, one or more `open` → [land.md](land.md), whatever is still `todo`. A `committed` MR in a repo with no `origin` is never opened: they've said go, or that they've looked it over → SKILL.md's Go now, never a second ask; else the stop `wbc next` gives.
 
 ## MRs

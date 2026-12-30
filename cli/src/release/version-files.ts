@@ -232,12 +232,24 @@ function crates(files: Files): Package[] {
   });
 }
 
+/** Each file whose version was set, then each line left to judge, for a release the user finishes by hand. */
+export function versionSaid(cwd: string, given: string): string {
+  const { files, checks } = setVersion(cwd, given);
+  return [...(files.length ? files : [NO_FILES]), ...checks].join("\n");
+}
+export const NO_FILES = "no file here holds the project's version";
+
+/** Whether setting the version could change a file, going by its name. */
+export const mayHoldVersion = (path: string): boolean =>
+  basename(path) in KINDS || [...LOCKS, "Cargo.lock", "uv.lock"].includes(basename(path));
+
 /**
- * Sets the project's version in each tracked file that holds it, hidden folders and lockfiles included, and says each;
- * then each other line that still says the last one, a README's say, for whoever asked to judge. Refused before anything
- * is written when a file holds another version than the last release's: overwriting it would hide which was right.
+ * Sets the project's version in each tracked file that holds it, hidden folders and lockfiles included, and gives each
+ * from the repo's top; then each other line that still says the last one, a README's say, for whoever asked to judge.
+ * Refused before anything is written when a file holds another version than the last release's: overwriting it would
+ * hide which was right.
  */
-export function setVersion(cwd: string, given: string): string {
+export function setVersion(cwd: string, given: string): { files: string[]; checks: string[] } {
   const to = versionIn(given);
   const top = topOf(cwd);
   const files = new Files(top);
@@ -283,6 +295,5 @@ export function setVersion(cwd: string, given: string): string {
     const said = names.some((name) => new RegExp(`(?<![\\w-])${escaped(name)}(?![\\w-])`).test(plain(line)));
     return !changed.includes(path) || said;
   };
-  const others = hits.filter(isLeft).map((hit) => `check: ${hit.replaceAll("\0", ":")}`);
-  return [...(changed.length ? changed : ["no file here holds the project's version"]), ...others].join("\n");
+  return { files: changed, checks: hits.filter(isLeft).map((hit) => `check: ${hit.replaceAll("\0", ":")}`) };
 }

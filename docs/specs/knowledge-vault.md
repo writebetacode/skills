@@ -1,8 +1,8 @@
 # The knowledge vault
 
-The knowledge vault is one folder of plain Markdown notes on your machine, outside every repo, where the skills keep what they learn and look first. It holds plans, research, reviews, to-dos, ideas and a note for each day, plus a short hub for each repo, feature, topic and person you work with. It's built for Obsidian, which draws its links and lists, and it still reads fine in any editor. A guide at its root says how it works, for you and for every agent.
+The knowledge vault is one folder of plain Markdown notes on your machine, outside every repo, where the skills keep what they learn and look first. It holds plans, research, reviews, to-dos, ideas and a note for each day, plus a short hub for each repo, feature, topic and person you work with. It's built for Obsidian, which draws its links and lists, and it still reads fine in any editor. A guide at its root says how it works, and ends with a place for rules of your own, which every agent follows.
 
-The plugin ships the vault's starting kit: that guide, a template for each kind of note, and the two lists a day's note and a hub show. `setup` copies the kit into a new vault, and on a rerun adds any kind of note the plugin has gained since. After that, the guide and templates in your vault are yours.
+The plugin ships the vault's starting kit: that guide, a template for each kind of note, and the two lists a day's note and a hub show. `setup` copies the kit into a new vault. A rerun adds any kind of note the plugin has gained since, and brings the guide up to date. The templates in your vault are yours, and so is the last section of its guide, Your rules.
 
 ## Who keeps what there
 
@@ -52,7 +52,9 @@ The vault is required. The skills used to fall back to a folder inside each repo
 
 ## What's yours and what's the plugin's
 
-The plugin owns the layout, meaning where each kind of note lives, so skills never guess where something is and every machine starts the same way. Changing a folder in the guide moves nothing. Everything else in the guide and the templates is yours to change, and agents follow your version. Folders you add yourself are left alone.
+The plugin owns the layout, meaning where each kind of note lives, so skills never guess where something is and every machine starts the same way. Changing a folder in the guide moves nothing. The templates are yours to change. So is Your rules, the guide's last section: what you write there wins over what the skills say, and it's the only part of the guide an agent reads. Folders you add yourself are left alone.
+
+The rest of the guide is the plugin's, written for you. Agents used to read the whole of it before every save or lookup, and follow whatever you'd changed anywhere in it. It was twice as long as the `vault` skill, which already said nearly all of it, so every job that touched the vault paid for the same rules twice. Now a rule written elsewhere in the guide isn't followed, so a rerun of `setup` moves it under Your rules, word for word, and until then agents are told the guide is an older one.
 
 The starting kit uses only made-up, generic names, since the plugin is for anyone. It lints clean as written: notes are never linted once made, so a fix can't rewrite lines you wrote, and a note has to start out clean.
 
