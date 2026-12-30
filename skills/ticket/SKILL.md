@@ -1,6 +1,6 @@
 ---
 name: ticket
-description: GitHub or GitLab issues and Jira work items. Use when asked to file, open, log or write up a bug, feature or task as a ticket, issue or work item; to find tickets; or to view, edit, comment on, assign, link, close or reopen one, or change or delete your comment there.
+description: GitHub or GitLab issues and Jira work items. Use for anything asked about one: filing, finding, viewing, editing, linking, closing or reopening it, or a comment of yours there.
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.

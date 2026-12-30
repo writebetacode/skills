@@ -21,7 +21,7 @@ errors = []
 # The total skips user-only skills' (disable-model-invocation), since only theirs stay out of Claude's context. The
 # body's length, and reading a file only through a sibling, which Claude may read only part of, both only warn:
 # https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
-DESC_MAX, DESCS_MAX, BODY_LINES = 55, 520, 500
+DESC_MAX, DESCS_MAX, BODY_LINES = 55, 440, 500
 SPEC_WORDS = 2500  # a 10-minute read: plan/spec-file.md's cap on a spec
 VOICE_LINE = ("Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its "
               "rules are already in context. Never for text only an agent reads.")

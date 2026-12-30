@@ -467,3 +467,22 @@ test("looking at a repo's hooks is fine, and only getting round them fails", () 
   ])
     assert.ok(!isKept(run(round)), round);
 });
+
+test("a skill whose description decides when it starts has a case that asks in plain words and checks it did", () => {
+  const says = (path: string) => readFileSync(join(evals, path), "utf8");
+  const plain = globSync("*/prompt.md", { cwd: evals }).filter((path) => {
+    const [, , asked = ""] = says(path).split(/^---$/m);
+    return !/\bskills?\b|\bwbc:/i.test(asked);
+  });
+  const starts = (skill: string) =>
+    plain.filter((path) =>
+      globSync(`${dirname(path)}/graders/*.md`, { cwd: evals }).some((grader) => {
+        const [, tool, match = ""] = /^tool: (\w+)\ninput_match: '(.*)'$/m.exec(says(grader)) ?? [];
+        return (
+          tool === "Skill" && new RegExp(match).test(`{"skill":"wbc:${skill}"}`) && !/^max: 0$/m.test(says(grader))
+        );
+      }),
+    );
+  for (const skill of ["ticket", "pr", "review", "vault", "research"])
+    assert.ok(starts(skill).length, `no case asks for ${skill} in plain words`);
+});

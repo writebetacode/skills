@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review a GitHub PR, GitLab MR or your local changes, proving each finding. Fixes and pushes your own; walks you through others' before anything posts. Use when asked to review or re-review a PR, MR or local changes, post a review, answer replies to your review comments, or change or take back what you posted.
+description: Review a GitHub PR, GitLab MR or your local changes, proving each finding. Use when asked to review or re-review one, post a review, answer replies to your review comments, or change or take back what you posted.
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.

@@ -1,6 +1,6 @@
 ---
 name: vault
-description: Save to your knowledge vault and look things up there: something worth keeping a session worked out (a cause, a decision, how something works), a to-do, an idea, what's known about a repo, feature, topic or person, or a record another skill wrote. `tidy` checks it all. Use unasked whenever something worth keeping comes up.
+description: Your knowledge vault: what's known about a repo, feature, topic or person, and your to-dos and ideas. Use to look something up or save it, for a record another skill wrote, and unasked whenever a session works out something worth keeping. `tidy` checks it all.
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.

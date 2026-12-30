@@ -1,6 +1,6 @@
 ---
 name: research
-description: Find something out, cited, changing nothing. Use when asked how something works here, which pattern to follow, versions in use or whether an approach would work; to debug a bug, error, failing test, incident or alert; or for findings or a postmortem.
+description: Find something out, cited, changing nothing. Use when asked how something works here or whether an approach would work; to debug a bug, error, failing test, incident or alert; or for findings or a postmortem.
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.

@@ -1,6 +1,6 @@
 ---
 name: pr
-description: GitHub pull requests and GitLab merge requests. Use when asked to open, update, draft, ready, merge, close, reopen or comment on a PR/MR, ask someone to review it, label or assign it, rerun its checks, or find PRs; or when another skill needs one.
+description: GitHub pull requests and GitLab merge requests. Use for anything asked of one but reviewing its code: opening, updating, merging, asking someone to review it, its checks, finding one; or when another skill needs one.
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
