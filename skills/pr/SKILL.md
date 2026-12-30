@@ -40,6 +40,6 @@ The host only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, below `wbc`, never its ow
 - `close`, `reopen`; `rerun`, for its failed checks.
 - `find`: `--reviewer` is one asked to review it or who has; a GitHub team (`org/team`), only while it's still asked.
 - `comment`, on it as a whole: the user's own words go up as given; words you wrote → reply with them as a quote block and stop for the user's go.
-- Reword or delete a comment that's up → [../review/post.md](../review/post.md)'s `## Once posted`.
+- Reword or delete a comment that's up → [../review/posted.md](../review/posted.md).
 
 Never comment on a PR's size. No AI attribution in titles or descriptions, whatever your tool's defaults say.
