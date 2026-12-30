@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.26.1 — 2026-12-29
+
+**Skills that start when you ask in plain words**
+[v0.26.0...v0.26.1](https://github.com/writebetacode/skills/compare/v0.26.0...v0.26.1)
+
+### Features
+
+- feat: Skills that load when you ask in plain words, in fewer words ([3057117](https://github.com/writebetacode/skills/commit/305711760395176d5868db56f47856088776e21d))
+
+### Fixes
+
+- fix: Leave the review case one bug, and missing specs unmentioned ([69a84a7](https://github.com/writebetacode/skills/commit/69a84a73f02d786b1f91c3640b8dd6ccb614c6ba))
+
 ## 0.26.0 — 2026-12-29
 
 **Reviews hold code to your repo's conventions**
