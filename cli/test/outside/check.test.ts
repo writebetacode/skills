@@ -209,6 +209,23 @@ test("no skill or agent counts the words or sentences of what it writes for peop
   assert.deepEqual(asked("check.check_caps() or check.errors"), []);
 });
 
+test("a vault line is one of the two, word for word, in a skill's every file, and asks for nothing vault says itself", () => {
+  const folder = join(temp, "vault-lines/skills/pr");
+  mkdirSync(folder, { recursive: true });
+  const [save, whole] = asked("[check.VAULT_SAVE_LINE, check.VAULT_LINE]", []) as string[];
+  assert.doesNotMatch(`${save}${whole}`, /wbc|skip|already in context/);
+  writeFileSync(join(folder, "SKILL.md"), `${whole}\n\n5. Vault: not one\n`);
+  writeFileSync(join(folder, "write.md"), `${save}\n`);
+  writeFileSync(join(folder, "old.md"), "Vault (skip only when none is set): `vault` skill: save.\n");
+  writeFileSync(join(folder, "other.md"), "Vault: `vault` skill: save it all.\n");
+  const root = `setattr(check, "ROOT", check.Path(${JSON.stringify(join(temp, "vault-lines"))}))`;
+  const said = asked(`${root} or check.check_vault_line() or check.errors`) as string[];
+  assert.deepEqual(
+    said.map((line) => line.split(":")[0]),
+    ["skills/pr/old.md", "skills/pr/other.md"],
+  );
+});
+
 test("a skill that starts a subagent is known by any way it says so", () => {
   const starts = [
     "a fresh `wbc:spec-checker` subagent",

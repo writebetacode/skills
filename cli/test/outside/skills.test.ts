@@ -62,6 +62,16 @@ test("a fix is asked for in the words a build step asks for code in, wherever a 
   }
 });
 
+test("only setup names the vault's guide: every other skill gets the user's rules from `wbc vault root`", () => {
+  const files = globSync("skills/**/*.md", { cwd: root });
+  const naming = files.filter((file) => /vault guide\b|\bvault's guide/i.test(readFileSync(join(root, file), "utf8")));
+  assert.deepEqual(
+    naming.filter((file) => !file.startsWith("skills/setup/")),
+    [],
+  );
+  assert.match(readFileSync(join(root, "skills/vault/SKILL.md"), "utf8"), /`wbc vault root` prints .*rules/);
+});
+
 test("no skill or agent names a host's own command", () => {
   const files = globSync(["skills/**/*.{md,sh}", "agents/*.md"], { cwd: root });
   assert.deepEqual(

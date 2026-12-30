@@ -29,20 +29,15 @@ VOICE_LINE = ("Before any text for a person (replies, questions, files, posts): 
 # files, so a skill with siblings says to read them again.
 COMPACT_LINE = ("After a compaction, read again each file your current step names before going on: only this file "
                 "comes back by itself.")
-# The vault line: VAULT_SAVE_LINE for a skill that keeps records, VAULT_LINE for one that looks things up as well. Like
-# VOICE_LINE, each follows a vault skill already loaded instead of loading it again. It goes by wbc, never by what the
-# session loaded: a vault set up in one AI tool is found from another whose instructions don't name it. "Skip only
-# when": worded as "none set → skip", a run skipped the step without asking wbc. That the caller's next step follows is
-# said by `wbc vault save` itself, as it prints what it saved. Nothing says it after a look up: both lines did, and the
-# `vault` skill too, while Haiku took the notes it found for its whole reply and stopped a plan or a review there.
-VAULT_OPENER = "Vault ("
-VAULT_SAVE_LINE = ("Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` says none is set): `vault` "
-                   "skill: save, for each record written, moved or finished and each fact that changes what a hub "
-                   "says. Its rules already in context → follow them; don't invoke it again.")
-VAULT_LINE = ("Vault (skip only when `${CLAUDE_PLUGIN_ROOT}/bin/wbc vault root` says none is set): `vault` skill: "
-              "look up, before reading code or calling tools; save, for each record written, moved or finished and "
-              "each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it "
-              "again.")
+# The vault line: VAULT_SAVE_LINE for a skill that keeps records, VAULT_LINE for one that looks things up as well. It has
+# no condition: whether there's a vault, and what to do with none, is the `vault` skill's to say. Each skill used to ask
+# wbc first, and worded as "none set → skip" a run skipped the step without asking. That the caller's next step follows
+# is said by `wbc vault save` itself, as it prints what it saved. Nothing says it after a look up: both lines did, and
+# the `vault` skill too, while Haiku took the notes it found for its whole reply and stopped a plan or a review there.
+VAULT_OPENER = ("Vault:", "Vault (")
+_VAULT_SAVE = "save, for each record written, moved or finished and each fact that changes what a hub says."
+VAULT_SAVE_LINE = f"Vault: `vault` skill: {_VAULT_SAVE}"
+VAULT_LINE = f"Vault: `vault` skill: look up, before reading code or calling tools; {_VAULT_SAVE}"
 # A cap on words, or a count of sentences. One sentence is a slot's shape, and `<2–4 kebab-case words>` a name's.
 _MANY = r"(?:\d+(?:,\d{3})*(?:–\d+)?|two|three|four|five|six|seven|eight|nine|ten)"
 CAP = re.compile(rf"(?:≤ ?|\b(?:under|within|at most|up to|max(?:imum)?(?: of)?|(?:fewer|less|no more) than) )"
@@ -220,12 +215,10 @@ def check_subagent_line():
 
 def check_vault_line():
     """Every skill that keeps records saves and looks up alike, through vault alone: a line that opens as the vault line
-    does is one of its two forms, word for word but for wbc's path in a sibling file, which gets no substitution."""
+    does is one of its two forms, word for word."""
     for f in sorted([*ROOT.glob("skills/*/*.md"), *ROOT.glob(".claude/skills/*/*.md")]):
-        plugin = "${CLAUDE_PLUGIN_ROOT}" if f.name == "SKILL.md" else "<this skill's base directory>/../.."
-        forms = [form.replace("${CLAUDE_PLUGIN_ROOT}", plugin) for form in (VAULT_SAVE_LINE, VAULT_LINE)]
         for line in f.read_text().splitlines():
-            if line.startswith(VAULT_OPENER) and line not in forms:
+            if line.startswith(VAULT_OPENER) and line not in (VAULT_SAVE_LINE, VAULT_LINE):
                 errors.append(f"{f.relative_to(ROOT)}: a vault line that isn't VAULT_LINE or VAULT_SAVE_LINE in "
                               "scripts/check.py, word for word")
 

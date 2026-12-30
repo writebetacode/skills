@@ -15,6 +15,6 @@ Links and labels only when asked, plus the match's and a new child's parent.
 
 Write only to a ticket named or matched. Edits change only what's named: a body → `view` it, change that part. No AI attribution. Reply: what you did, linking each ticket touched.
 
-Vault (skip only when `<this skill's base directory>/../../bin/wbc vault root` says none is set): `vault` skill: save, for each record written, moved or finished and each fact that changes what a hub says. Its rules already in context → follow them; don't invoke it again.
+Vault: `vault` skill: save, for each record written, moved or finished and each fact that changes what a hub says.
 
 After a create or link: the ticket's full link and title onto its feature's hub, the link in its `tickets` too. Nothing else saves.
