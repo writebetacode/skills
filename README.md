@@ -72,7 +72,7 @@ Plans, findings, reviews and day notes live in your knowledge vault, outside eve
 
 Run it in each AI tool you use (Claude Code or the Antigravity CLI) when you install the plugin, and again when you start on another repo. It checks your CLIs and logins, links the repos that depend on each other, suggests debug tools, picks `daily`'s sources, builds your knowledge vault and notes there what the tool is good at, writing nothing until you confirm. It sets up only the tool it runs in, and offers what you've already set up in the other instead of asking again.
 
-It also offers a line for the tool's global instructions that makes asking for a plan always mean `/wbc:plan`, and permission for the skills to merge and release without the tool stopping to ask you again. In Claude Code it offers a status line showing your context, limits and spend, too, and turns off fork mode, so skills wait for the helpers they start.
+It also offers a line for the tool's global instructions that makes asking for a plan always mean `/wbc:plan`, and permission for the skills to merge, and to ship a release with its push and pull request, without the tool stopping to ask you again. In Claude Code it offers a status line showing your context, limits and spend, too, and turns off fork mode, so skills wait for the helpers they start.
 
 ### wbc:daily
 

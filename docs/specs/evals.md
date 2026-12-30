@@ -14,7 +14,7 @@ Every shipped skill has at least one case, the bigger skills a few, and `scripts
 
 Most cases are small, one job from start to finish. One of `build`'s is long on purpose: a plan of three tasks that an earlier session left halfway through the second. The small cases nearly always passed and had no second task to lose, so they couldn't show whether a skill loses its place, which happens in long work and across sessions. Each step it could skip has its own check, so a run says which steps went missing and not only that something did.
 
-Most cases name their skill, since they test what it does once it's running. That hid a real gap: asked in plain words, Claude often did the work itself, with no skill loaded, and every case still passed. So `build`, `voice` and `plan` each have a case that asks the way you would, naming nothing, and two more ask for something no skill should start for, since a description that pulls in small jobs can pull in questions too.
+Most cases name their skill, since they test what it does once it's running. That hid a real gap: asked in plain words, Claude often did the work itself, with no skill loaded, and every case still passed. So most skills Claude can start by itself have a case that asks the way you would, naming nothing, and a description is only shortened if those still start its skill as often. Two more ask for something no skill should start for, since a description that pulls in small jobs can pull in questions too.
 
 A case can also be written to put one doubtful line on trial, which is sometimes an edge case by nature. It runs with and without the line; the line stays only if the case fails without it. Once the line is decided, that case leaves the suite unless it turned out to guard a promise.
 

@@ -42,6 +42,11 @@ The same folders, each test beside the others for the code it covers. A `.ts` fi
 
 From `cli/`: `node --test 'test/pulls/*.test.ts'` runs one folder's, `npm run fix` formats, `npm run types` checks types, `npm run lint` holds the code to `biome.json` and the rules of our own in `lint/`. All of it: `python3 scripts/check.py --cli` from the repo's root.
 
+## What it keeps
+
+- `${XDG_STATE_HOME:-~/.local/state}/wbc/`: the place of a request with no plan, and which checkouts it made and what set each up. `${XDG_CACHE_HOME:-~/.cache}/wbc/node/`: Node's copy of this code.
+- In a repo's main checkout: the plans' checkouts, in `.worktrees/`, and `setup`'s gitignored `CLAUDE.local.md`, written by `wbc setup lines`.
+
 ## Adding to it
 
 - A command: a row in its folder's `commands.ts`, its work in another file there, its test in the same folder of `test`.
