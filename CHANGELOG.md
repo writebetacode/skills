@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.1 — 2026-12-30
+
+**Changes no bigger than the request**
+[v0.27.0...v0.27.1](https://github.com/writebetacode/skills/compare/v0.27.0...v0.27.1)
+
+### Features
+
+- feat: Plan and build only what the request asks for ([aa10f42](https://github.com/writebetacode/skills/commit/aa10f42ed67d4344ee62fee1019b46e5136c1709))
+
 ## 0.27.0 — 2026-12-29
 
 **The same work on a third fewer words**
