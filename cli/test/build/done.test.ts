@@ -185,7 +185,7 @@ test("the task after leaves out what every task shares, and asked where things s
   const [, after = ""] = stdout.split(/^(?=.*task 2 of 2)/m);
   for (const rule of shared) assert.doesNotMatch(after, rule);
   assert.match(after, /- \[ \] The summary/);
-  assert.match(after, /As the last task.*seen to fail.* only where.*fixes or changes.*in full: `.+ next .+`\.$/m);
+  assert.match(after, /As the last task.*seen to fail.* only where.*fixes or changes.*its diff cut.*in full: `.+ next .+`\.$/m);
   assert.match(lastLine(after), / done .*--task 2 .*--test '<command>' /);
   const { stdout: full } = w.wbc(["next"]);
   for (const rule of shared) assert.match(full, rule);

@@ -70,6 +70,7 @@ test("a task's code is asked for the way the repo already does it, and a review'
   const asked =
     /then the least code that passes, the way the repo already does it \(its rules, helpers, names and places\), and docs in the fewest words that read easily/i;
   assert.match(shows(cart()), asked);
+  assert.match(shows(cart()), /Reread this task's diff and cut what its criteria don't need/);
   const stdout = shows(ticked());
   assert.match(stdout, asked);
   assert.match(
