@@ -39,6 +39,9 @@ const OBSIDIAN: Record<string, object> = {
 /** A line as it's told from another: Obsidian spaces a table's cells out, and draws its rule longer to match. */
 const alike = (line: string): string => line.trim().replace(/\s+/g, " ").replace(/-{3,}/g, "---");
 
+/** The line under a table's header, which looks the same in a table of theirs as in one of the plugin's. */
+const TABLE_RULE = /^[\s|:-]*-[\s|:-]*$/;
+
 /**
  * A vault's guide brought up to today's: the plugin's text, any properties the user gave it above, and last, under Your
  * rules, what they have there, then each line of theirs from anywhere else (`moved`), which is one the plugin has never
@@ -53,8 +56,8 @@ function upToDate(mine: string[], preset: string[]): { lines: string[]; moved: s
   const parts: string[][] = [];
   let isTheirs = false;
   for (const [i, line] of body.entries()) {
-    const wasTheirs = isTheirs;
-    isTheirs = code[i] || !shipped.has(alike(line));
+    const wasTheirs: boolean = isTheirs;
+    isTheirs = code[i] || !shipped.has(alike(line)) || (wasTheirs && TABLE_RULE.test(line));
     if (!isTheirs) continue;
     if (!wasTheirs) parts.push([]);
     parts.at(-1)?.push(code[i] ? line : line.replace(/^##? /, "### "));

@@ -21,7 +21,7 @@ The lookup: the change's ticket or feature and its repo, reading the feature's h
 
 ## Draft
 
-`wbc review start <pr>`, or `wbc review start --local [<a base a skill names>]`, sets the review up and prints the drafter's brief. Exit 1 → its words; stop. `wbc copy remove` its throwaway copy once the drafter has replied and a PR's threads are settled.
+`wbc review start <pr>`, or `wbc review start --local [<a base a skill names>]`, sets the review up and prints the drafter's brief, whose rules, [rules.md](rules.md), aren't for you. Exit 1 → its words; stop. `wbc copy remove` its throwaway copy once the drafter has replied and a PR's threads are settled.
 
 Then one fresh plain subagent at medium effort, which finds and proves everything, started before you read any of the change, never a fork or this session: findings it has seen would steer it. It gets that brief, what the change is held to and the notes the lookup read, as paths, and nothing else of an earlier review. None can start → draft it yourself from that brief before reading a review file or our comments, saying so.
 

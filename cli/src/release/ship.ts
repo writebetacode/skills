@@ -36,7 +36,8 @@ export function shipRelease({ cwd, wbc }: Caller, given: string, shipping: Shipp
 
   let url = "";
   let as: string | undefined;
-  const its = () => (url ? `${url} ` : "");
+  let how = " --merge-commit";
+  const its = () => (url ? ` ${url}` : "");
   // Each with the commands that stand for it, by what's known when they're asked for.
   const steps: { run: () => string; by: () => string[] }[] = [
     {
@@ -60,11 +61,12 @@ export function shipRelease({ cwd, wbc }: Caller, given: string, shipping: Shipp
         pullChecks(top, url, true);
         const { got, refused } = attempt(() => merged(top, url, [], true));
         if (refused && !ONLY_SQUASHES.test(refused.message)) throw refused;
+        if (refused) how = "";
         const done = got ?? merged(top, url, [], false);
         as = done.as;
         return done.said;
       },
-      by: () => [`${quote(wbc)} pr checks ${its()}--wait`, `${quote(wbc)} pr merge ${its()}--merge-commit`],
+      by: () => [`${quote(wbc)} pr checks${its()} --wait`, `${quote(wbc)} pr merge${its()}${how}`],
     },
     {
       run: () => {

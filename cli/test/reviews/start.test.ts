@@ -155,6 +155,15 @@ test("local changes are set up the same way, with no file, and nothing changed i
   assert.doesNotMatch(w.run(["--local"]), /Specs/);
 });
 
+test("where git can't make a copy, as in a sandbox, the review goes on without one", () => {
+  const w = set("github");
+  w.write("new.py", "x = 1\n");
+  w.write(".git/worktrees", "");
+  const said = w.run(["--local", "main"]);
+  assert.equal(w.line(said, "Checkout"), realpathSync(w.repo));
+  assert.match(w.line(said, "Throwaway copy") ?? said, /^none \(couldn't make a copy.*temp folder/);
+});
+
 test("a review needs a vault to keep its file in, and makes no copy without one", () => {
   const w = set("github");
   rmSync(join(w.home, ".claude/CLAUDE.md"), { force: true });

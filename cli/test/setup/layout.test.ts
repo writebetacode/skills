@@ -110,6 +110,15 @@ test("a line you wrote anywhere else in the guide moves under Your rules, word f
   assert.deepEqual(layout(), ["nothing to add"]);
 });
 
+test("a table of yours moves whole, its rule the same as one of the plugin's or not", () => {
+  const table = "| Tag | Team | Owner | Since |\n| --- | --- | --- | --- |\n| pos | Till | Ann | 2024 |\n";
+  const { layout, text } = laid(whole({ "Vault guide.md": guide.replace("## Tags\n", `## Tags\n\n${table}`) }));
+  const rules = table.trimEnd().split("\n");
+  assert.deepEqual(notFolders(layout("--write")), ["guide\tVault guide.md", ...rules.map((line) => `rule\t${line}`)]);
+  assert.equal(text("Vault guide.md"), `${guide}\n${table}`);
+  assert.deepEqual(layout(), ["nothing to add"]);
+});
+
 test("what's under Your rules stays as it is, a line from elsewhere going below it", () => {
   const rules = "\nHubs in French.\n\n### Names\n\nPeople by first name.\n\n\n";
   const { layout, text } = laid(whole({ "Vault guide.md": `${guide}${rules}` }));

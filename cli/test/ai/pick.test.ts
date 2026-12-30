@@ -24,7 +24,7 @@ test("set up in both, the one that's running goes by its own", () => {
   for (const running of ["claude", "agy"] as const) {
     const w = world({ vault: false, running: [running] });
     for (const [tool, file] of Object.entries(FILES)) {
-      w.write(`${tool} vault/Vault guide.md`, "Guide.\n", w.home);
+      w.write(`${tool} vault/note.md`, "A note.\n", w.home);
       w.write(file, `## Vault\n- Knowledge: ~/${tool} vault\n`, w.home);
     }
     assert.equal(w.wbc(["vault", "root"]).stdout, `${realpathSync(join(w.home, `${running} vault`))}\n`);

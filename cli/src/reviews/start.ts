@@ -88,7 +88,8 @@ function planOf(branch: string): string | undefined {
 }
 
 /**
- * What the agent that drafts a review is handed, as paths, with a throwaway copy of the code it reads made for it.
+ * What the agent that drafts a review is handed, as paths, with a throwaway copy of the code it reads made for it where
+ * git can make one.
  * `link`: the form of one to the code reviewed, where the review is to link any.
  */
 function briefOf(cwd: string, code: string, diff: string[], { link, last }: { link?: string; last?: string[] } = {}) {
@@ -100,6 +101,8 @@ function briefOf(cwd: string, code: string, diff: string[], { link, last }: { li
     if (!got) return `${said} Not fetched: ${refused?.message.split("\n")[0]}`;
     return link ? `${said} Permalink: ${got}` : said;
   });
+  // A sandbox can keep git from making one, which is no reason for no review.
+  const { got: scratch, refused } = attempt(() => addCopy(code, true));
   return [
     "The drafter's brief, to hand on word for word:",
     "",
@@ -107,7 +110,9 @@ function briefOf(cwd: string, code: string, diff: string[], { link, last }: { li
       `Follow: ${join(PLUGIN, "skills/review/rules.md")}`,
       `Checkout: ${code}`,
       ...diff,
-      `Throwaway copy, which holds the change, to run things in: ${addCopy(code, true)}`,
+      scratch
+        ? `Throwaway copy, which holds the change, to run things in: ${scratch}`
+        : `Throwaway copy: none (${refused?.message.split("\n")[0]}). Copy what you run things on to a temp folder`,
       ...(specs.length ? [`Specs, in it: ${specs.join(", ")}`] : []),
       `Rules for a spec the change adds or edits: ${join(PLUGIN, "skills/plan/spec-file.md")}`,
       ...(link ? [`Permalink: ${link}`] : []),

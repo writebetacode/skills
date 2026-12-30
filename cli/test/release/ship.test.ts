@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { shop } from "./shop.ts";
 
 const URL = "https://github.com/acme/shop/releases/tag/v1.3.0";
+const NO_MERGE_COMMITS = "GraphQL: Merge commits are not allowed on this repository. (mergePullRequest)\n";
 
 /** A shop with a release drafted, on a host where what's opened and merged happens on origin too, as in the evals. */
 function drafted() {
@@ -74,18 +75,18 @@ test("a drafted release goes out in one command, from its commit to the publishe
 
 test("a repo that only squashes gets the release squashed, under its own subject", () => {
   const w = drafted();
-  w.answer(
-    "gh",
-    "pr merge * --merge *",
-    "GraphQL: Merge commits are not allowed on this repository. (mergePullRequest)\n",
-    1,
-  );
+  w.answer("gh", "pr merge * --merge *", NO_MERGE_COMMITS, 1);
   assert.match(w.ship(), /^published v1\.3\.0/m);
   assert.match(
     w.writes().findLast((call) => call.startsWith("gh pr merge")) ?? "",
     / --squash --subject chore\(release\): v1\.3\.0/,
   );
   assert.equal(w.git(["log", "-1", "--format=%s", "v1.3.0"]), "chore(release): v1.3.0");
+
+  const stopped = drafted();
+  stopped.answer("gh", "pr merge * --merge *", NO_MERGE_COMMITS, 1);
+  stopped.answer("gh", "pr merge * --squash *", "GraphQL: Base branch was modified (mergePullRequest)\n", 1);
+  assert.equal(left(stopped.ship())[1], "pr merge https://github.com/acme/shop/pull/7");
 });
 
 test("a pull request the repo has its own template for goes up as the file given", () => {
