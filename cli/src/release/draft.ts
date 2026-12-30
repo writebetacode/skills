@@ -38,7 +38,7 @@ export function draftRelease({ cwd, wbc }: Caller, given: string, theme: string)
       ...(files.length ? [] : [NO_FILES]),
       ...[...checks, ...left],
       "",
-      `Each \`check:\` line that states this project's version → change it, each \`lint:\` line → fix it, and add each other file you changed to the end of the command below. A \`--change\` for each file, or group of files, in your words: they're the pull request's list of changes. No effort known → drop \`--effort\`. Then, in the background until it exits:`,
+      `Each \`check:\` line that states this project's version → change it, then \`wbc lint\` on an \`.md\` one; each \`lint:\` line → fix it. Each other file you changed goes at the end of the command below. A \`--change\` for each file, or group of files, in your words: they're the pull request's list of changes. No effort known → drop \`--effort\`. Then, in the background until it exits:`,
       "",
       `cd ${quote(top)} && ${quote(wbc)} ${ship}`,
     ].join("\n");

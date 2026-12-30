@@ -10,7 +10,7 @@ list() {
   change --arg how "$1" --arg list "$2" --arg by "$3" --arg names "$4" '($names | split(",")) as $all
     | .[$list] = ([.[$list][]? | select(.[$by] as $has | $all | index($has) | not)] + (if $how == "add" then $all | map({($by): .}) else [] end))'
 }
-at() { git -C "$origin" rev-parse -q --verify "refs/heads/$1"; }
+at() { git --git-dir="$origin" rev-parse -q --verify "refs/heads/$1"; }
 
 case "$1 $2" in
   "pr view")
@@ -57,8 +57,8 @@ case "$1 $2" in
       *" --squash "*) set -- -p refs/heads/main -F "$sent/message" ;;
       *) set -- -p refs/heads/main -p "refs/heads/$branch" -m "Merge pull request #7 from acme/$branch" ;;
     esac
-    merged=$(git -C "$origin" commit-tree "refs/heads/$branch^{tree}" "$@")
-    git -C "$origin" update-ref refs/heads/main "$merged"
-    git -C "$origin" update-ref -d "refs/heads/$branch"
+    merged=$(git --git-dir="$origin" commit-tree "refs/heads/$branch^{tree}" "$@")
+    git --git-dir="$origin" update-ref refs/heads/main "$merged"
+    git --git-dir="$origin" update-ref -d "refs/heads/$branch"
     change --arg oid "$merged" '.state = "MERGED" | .mergeCommit = {oid: $oid}' ;;
 esac

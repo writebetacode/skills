@@ -46,7 +46,7 @@ Most work moves through the skills in this order, each one handing off to the ne
 
 A small fix with nothing left to decide can go straight to `build`, and anything `build` isn't sure about goes back to `plan`.
 
-The rest work around those. `daily` starts and ends your day. `vault` keeps what any session works out, and `research`, `plan` and `review` look there before they read code. `commit` and `pr` are the git steps the others use, and you can run them on their own too. `same-page` is how skills settle things with you, and `voice` is how every one of them sounds. `wbc` is a command that comes with the plugin: `build` asks it what's next, so a new session carries on where the last one stopped.
+The rest work around those. `daily` starts and ends your day. `vault` keeps what any session works out, and `research`, `plan` and `review` look there before they read code. `commit` and `pr` are the git steps the others use (`release` does its own), and you can run them on their own too. `same-page` is how skills settle things with you, and `voice` is how every one of them sounds. `wbc` is a command that comes with the plugin: `build` asks it what's next, so a new session carries on where the last one stopped.
 
 ## What waits for you
 
@@ -109,7 +109,7 @@ Use it to open, update or merge a pull request (or GitLab merge request) without
 
 ### wbc:release
 
-Use it to ship a version without putting the changelog together by hand. One run of `/wbc:release` works out the next version from your commits (or takes the one you name, like `/wbc:release patch`), writes the new version's changelog section in its own format, with the commits grouped, bumps your version files, then merges, tags and publishes it on GitHub.
+Use it to ship a version without putting the changelog together by hand. One run of `/wbc:release` works out the next version from your commits (or takes the one you name, like `/wbc:release patch`), writes the new version's changelog section in its own format, with the commits grouped, bumps your version files, then opens its pull request, merges, tags and publishes it on GitHub. If a step fails, it stops and names the commands still to run.
 
 ---
 

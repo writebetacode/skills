@@ -217,6 +217,19 @@ export function tagRelease(cwd: string, given: string, commit: string): string {
   return `tagged ${commit} as ${tag}, here and on origin`;
 }
 
+/** What a changelog says of a version, under its heading; nothing when it has no section, or an empty one. */
+export function sectionOf(changelog: string, version: string): string {
+  const { lines } = linesIn(changelog);
+  const at = lines.findIndex((line) => line.startsWith("## ") && line.split(" ")[1] === version);
+  if (at < 0) return "";
+  const rest = lines.slice(at + 1);
+  const end = rest.findIndex((line) => line.startsWith("## "));
+  return rest
+    .slice(0, end < 0 ? undefined : end)
+    .join("\n")
+    .trim();
+}
+
 /** Publishes a release under its tag, with its section of the changelog as that tag has it, never without notes. */
 export function publishRelease(cwd: string, given: string): string {
   const version = versionIn(given);
@@ -226,17 +239,7 @@ export function publishRelease(cwd: string, given: string): string {
   const url = host.release(tag);
   if (url) return `${tag} is published already: ${url}`;
   if (!here) throw new Refused(`no tag ${tag} here: \`wbc release tag\` makes it`);
-  const { lines } = linesIn(changelogAt(cwd, tag));
-  const at = lines.findIndex((line) => line.startsWith("## ") && line.split(" ")[1] === version);
-  const rest = lines.slice(at + 1);
-  const end = rest.findIndex((line) => line.startsWith("## "));
-  const notes =
-    at < 0
-      ? ""
-      : rest
-          .slice(0, end < 0 ? undefined : end)
-          .join("\n")
-          .trim();
+  const notes = sectionOf(changelogAt(cwd, tag), version);
   if (!notes) throw new Refused(`no notes for ${version}: its section in ${tag}'s ${FILE} is missing or empty`);
   return `published ${tag}: ${host.publish(tag, notes)}`;
 }

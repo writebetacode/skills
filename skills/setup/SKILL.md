@@ -66,6 +66,6 @@ To show at step 9:
 
 1. `wbc setup settings`, plus `--vault <vault>` with one set or agreed: a diff that lets the skills write in the vault and, in Claude Code, turns off fork mode, so they wait for their helpers. A fork mode already set stays. Ask about neither.
 2. It prints `no status line is set` → ask, before showing step 9's changes, whether they want the plugin's: the folder (and worktree, in one), model and effort, context used, the 5-hour limit and its reset, today's estimated spend. Yes → step 1 again with `--status-line`, its `new file:` among the changes.
-3. It prints `merges and releases aren't allowed yet` → then ask whether merging a PR, pruning its branch, and tagging and publishing a release may go ahead without the AI tool stopping them: the skills still wait for their go, but it won't ask a second time. Yes → step 1 again with `--merges`.
+3. It prints `merges and releases aren't allowed yet` → then ask whether merging a PR, pruning its branch, and shipping a release, its push and PR included, may go ahead without the AI tool stopping them: the skills still wait for their go, but it won't ask a second time. Yes → step 1 again with `--merges`.
 
 Once step 9's changes are confirmed: `wbc setup status-line --write` if they wanted it; then step 1's command once more, with every option they said yes to, since the file may have changed meanwhile, and the `cp` it prints; refused → the diff's added lines, to add by hand. Fork mode turned off → say in the reply: from the next session on.

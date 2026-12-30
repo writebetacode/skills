@@ -23,19 +23,22 @@ export function commitAsked({ cwd }: Caller, files: string[], message: Message):
     );
   const { subject, text } = format(message, top);
   if (staged.length) commitStaged(text, top);
-  else {
-    const refused = commit(changesNamed(files, cwd, top), text, top);
-    if (refused)
-      throw new Refused(
-        `Nothing committed: git or a commit hook refused, any files it rewrote taken in and tried again already, and nothing is left staged. ${TELL}\n\n${refused}`,
-      );
-  }
+  else commitNamed(files, cwd, text, top);
   const left = uncommitted(top);
   const said = `Committed ${ask(["rev-parse", "--short", "HEAD"], top)}: ${subject}`;
   return left.length ? `${said}\nStill uncommitted: ${left.join(", ")}` : said;
 }
 
 const TELL = "Show the user what it said, and stop. Never `--no-verify`.";
+
+/** Commits the files named from `cwd`, and nothing else, or says what stopped it. */
+export function commitNamed(files: string[], cwd: string, text: string, top: string): void {
+  const refused = commit(changesNamed(files, cwd, top), text, top);
+  if (refused)
+    throw new Refused(
+      `Nothing committed: git or a commit hook refused, any files it rewrote taken in and tried again already, and nothing is left staged. ${TELL}\n\n${refused}`,
+    );
+}
 
 /** Commits the index as it stands. Never staged again after a hook: a file staged in part would gain what wasn't. */
 function commitStaged(text: string, top: string): void {
