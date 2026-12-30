@@ -1,6 +1,6 @@
 ---
 name: voice
-description: Plain, friendly wording for text people read, with no AI tells. Use when asked to draft or reword a reply or message, write a note or doc, make text sound less robotic, explain terse output in plain words, or when another skill calls for it.
+description: Plain, friendly wording for text people read, with no AI tells. Use when asked to draft or reword a reply or message, even one short enough to just answer, write a note or doc, make text sound less robotic, explain terse output in plain words, or when another skill calls for it.
 ---
 
 Write the way a friendly colleague talks a teammate through something in person.

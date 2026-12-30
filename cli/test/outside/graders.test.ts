@@ -207,6 +207,31 @@ test("a clear bug asked for as a plan fails when research starts before the requ
   }
 });
 
+const skillCheck = (name: string) => readFileSync(join(evals, name, "graders/skill.md"), "utf8");
+/** Whether a case's prompt, below its frontmatter, names a skill. */
+const namesOne = (name: string) => {
+  const [, , ...prompt] = readFileSync(join(evals, name, "prompt.md"), "utf8").split(/^---$/m);
+  return /\bskill\b|\bwbc\b/i.test(prompt.join("---"));
+};
+
+for (const [name, skill] of [
+  ["build", "build"],
+  ["voice-plain-ask", "voice"],
+  ["plan-plain-ask", "plan"],
+] as const)
+  test(`${name} asks in plain words, and passes only when ${skill} starts`, () => {
+    assert.ok(!namesOne(name));
+    const [, pattern = ""] = /^tool: Skill\ninput_match: '(.+)'$/m.exec(skillCheck(name)) ?? [];
+    assert.match(`{"skill": "wbc:${skill}"}`, new RegExp(pattern));
+    assert.doesNotMatch('{"skill": "wbc:research"}', new RegExp(pattern));
+  });
+
+for (const name of ["build-stays-out", "voice-stays-out"])
+  test(`${name} asks for what no skill is for, and passes only when none starts`, () => {
+    assert.ok(!namesOne(name));
+    assert.match(skillCheck(name), /^---\ntype: tool_used\ntool: Skill\nmin: 0\nmax: 0\n---\n$/);
+  });
+
 /** A pattern check of a case, as the eval runs it: how many times it has to be found, or whether at all. */
 function check(path: string): (text: string) => boolean {
   const grader = readFileSync(join(evals, path), "utf8");

@@ -1,6 +1,6 @@
 ---
 name: pr
-description: GitHub pull requests and GitLab merge requests, the current branch's unless you name another. Use when asked to open, update, draft, ready, merge, close, reopen or comment on a PR/MR, ask someone to review it, label or assign it, rerun its checks, or find PRs; or when another skill needs one.
+description: GitHub pull requests and GitLab merge requests. Use when asked to open, update, draft, ready, merge, close, reopen or comment on a PR/MR, ask someone to review it, label or assign it, rerun its checks, or find PRs; or when another skill needs one.
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
@@ -34,14 +34,12 @@ The host only through `${CLAUDE_PLUGIN_ROOT}/bin/wbc`, below `wbc`, never its ow
 
 **Merge**: read [merge.md](merge.md).
 
-**The rest**, each only when asked, which is the go. `[<pr>]`, a number, link or branch: only for one that isn't the current branch's.
+**The rest**, each only when asked, which is the go. `wbc pr … --help` gives a command's options; name the PR only when it isn't the current branch's.
 
-- Draft or ready: `wbc pr edit [<pr>] --draft` or `--ready`.
-- Reviewers, labels, assignees: `wbc pr edit [<pr>] [--reviewer <login | me>]… [--unreviewer <login | me>]… [--label <label>]… [--unlabel <label>]… [--assign <login | me>]… [--unassign <login | me>]…`; `--reviewer` asks one who has reviewed again. A name the user gives is tried as the login, as it stands; one the host rejects, or a label it rejects → ask.
-- Close or reopen: `wbc pr close [<pr>]`, `wbc pr reopen [<pr>]`.
-- Failed checks, run again: `wbc pr rerun [<pr>]`.
-- Find: `wbc pr find ['<words>'] [--in <owner/repo or its link>] [--state open|merged|closed|all] [--mine | --author <login>] [--reviewer <login | me>] [--label <label>]`: ≤20, a line each, or `none`. `--reviewer`: asked to review it or has; a GitHub team (`org/team`), only while it's still asked.
-- Comment on it as a whole: `wbc pr comment [<pr>] --body-file <file>`. The user's own words go up as given; words you wrote → reply with them as a quote block and stop for the user's go.
+- `edit`: draft or ready, reviewers, labels, assignees. A name the user gives is tried as the login, as it stands; one the host rejects, or a label it rejects → ask. `--reviewer` asks one who has reviewed again.
+- `close`, `reopen`; `rerun`, for its failed checks.
+- `find`: `--reviewer` is one asked to review it or who has; a GitHub team (`org/team`), only while it's still asked.
+- `comment`, on it as a whole: the user's own words go up as given; words you wrote → reply with them as a quote block and stop for the user's go.
 - Reword or delete a comment that's up → [../review/post.md](../review/post.md)'s `## Once posted`.
 
 Never comment on a PR's size. No AI attribution in titles or descriptions, whatever your tool's defaults say.

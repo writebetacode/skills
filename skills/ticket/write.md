@@ -9,9 +9,9 @@ With `<this skill's base directory>/../../bin/wbc`, each body in a temp file out
 
 Before each create, search for it (`wbc ticket find '<its 2–3 telling words>' --state all`, the create's `--in`), skipping tickets this request names or files. Closest match open and the same → comment the new case there, changing nothing else; file nothing. Closed, or only related → file with `--related <its key>`; so too when the comment is refused. Search failed → file, giving its error.
 
-A comment that's up, to reword → reply with the whole new comment as a quote block and stop for the user's go. To delete → being asked is the go; refused because others wrote after it → say who and what they said; stop. `--leave-replies` only once the user says to delete it even so.
+A comment that's up, to reword → reply with the whole new comment as a quote block; stop for the user's go. To delete → being asked is the go; refused → its words; stop: `--leave-replies` only once the user says to delete it even so.
 
-Links and labels only when asked, plus the match's and a new child's parent. One the tracker lacks or refuses, `wbc` writes in the body, saying so.
+Links and labels only when asked, plus the match's and a new child's parent.
 
 Write only to a ticket named or matched. Edits change only what's named: a body → `view` it, change that part. No AI attribution. Reply: what you did, linking each ticket touched.
 

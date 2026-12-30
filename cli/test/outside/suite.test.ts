@@ -105,7 +105,7 @@ function given(cases: Record<string, Run[]>, setup: Setup, ...args: string[]) {
 /** The cases with a tag, by the files the eval reads them from. */
 const tagged = (tag: string) => {
   const evals = join(suite, "../..");
-  const { stdout } = spawnSync("sh", ["-c", `grep -l "^tags: \\[${tag}\\]" */prompt.md`], {
+  const { stdout } = spawnSync("sh", ["-c", `grep -l "^tags: .*[[ ]${tag}[],]" */prompt.md`], {
     cwd: evals,
     encoding: "utf8",
   });

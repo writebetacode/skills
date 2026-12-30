@@ -14,6 +14,8 @@ Every shipped skill has at least one case, the bigger skills a few, and `scripts
 
 Most cases are small, one job from start to finish. One of `build`'s is long on purpose: a plan of three tasks that an earlier session left halfway through the second. The small cases nearly always passed and had no second task to lose, so they couldn't show whether a skill loses its place, which happens in long work and across sessions. Each step it could skip has its own check, so a run says which steps went missing and not only that something did.
 
+Most cases name their skill, since they test what it does once it's running. That hid a real gap: asked in plain words, Claude often did the work itself, with no skill loaded, and every case still passed. So `build`, `voice` and `plan` each have a case that asks the way you would, naming nothing, and two more ask for something no skill should start for, since a description that pulls in small jobs can pull in questions too.
+
 A case can also be written to put one doubtful line on trial, which is sometimes an edge case by nature. It runs with and without the line; the line stays only if the case fails without it. Once the line is decided, that case leaves the suite unless it turned out to guard a promise.
 
 ## How a case runs
@@ -34,7 +36,7 @@ Saying an instruction again, or louder, isn't a fix. It costs words in every ses
 
 Plan asking its later questions through `same-page` shows what a real fix looks like. Its line said "in `same-page` rounds", and every model up to Opus took that as a style and asked plainly. Naming the skill brought Opus to 3 of 3.
 
-A case asks for a real action, never just text. Asked only to write a commit message, the model answered without loading the skill, so the case tested nothing.
+A case that tests what a skill does asks for a real action, never just text. Asked only to write a commit message, the model answered without loading the skill, so the case tested nothing. Only a case that tests whether a skill starts can ask for text alone.
 
 Free graders come first, since they cost nothing and give the same answer every run. A pattern checks what a step achieved, not one way of writing it: a proof in a copy counts however the copy was made or the test output trimmed, and a commit counts whether the model typed it or a command made it, so old text and new are judged alike. Where right answers can be worded in too many ways for a pattern, a model grader checks it: a pattern for "divided by 100 twice" failed a reply that said each line divides by 100. A check that wanted one command's exact text and the test runner's full summary once failed a sound proof on Opus, and the case looked broken on every model. A model grader votes two of three to steady its answer, and its criteria name exactly what fails. It's Sonnet too: as the judge, Haiku failed two replies that did just what their case asks.
 

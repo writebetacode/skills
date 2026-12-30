@@ -1,6 +1,6 @@
 ---
 name: build
-description: Build a plan, findings or small change test-first into reviewed PRs, then land them: rebase, fix CI, answer threads. Use when asked to build or implement something, continue or close out a plan, or get a PR green or through review.
+description: Build a request, plan or findings test-first into reviewed PRs, then land them: rebase, fix CI, answer threads. Use whenever asked to add, change, fix or build something in the code, before editing anything yourself, even one line; to continue or close out a plan; or to get a PR green or through review.
 ---
 
 Before any text for a person (replies, questions, files, posts): invoke the `voice` skill, unless its rules are already in context. Never for text only an agent reads.
@@ -25,12 +25,12 @@ After a compaction, read again each file your current step names before going on
 
 ## Task
 
-`${CLAUDE_PLUGIN_ROOT}/bin/wbc` keeps your place: it works out the next step from the plan's files, the branch and its uncommitted work, whoever left them. Never pick a step yourself, or commit, tick or set a status by hand but where a step says.
+`${CLAUDE_PLUGIN_ROOT}/bin/wbc` keeps your place, from the plan's files, the branch and its uncommitted work, whoever left them. Never pick a step yourself, or commit, tick or set a status by hand but where a step says.
 
 1. A plan → `wbc next`, with no name: several could be built → its list is the user's to pick from. `wbc next <name or folder>` only for one the user's own message names, or this session is already building; the branch checked out, its commits and what you wrote as this skill's arguments name none. A request or findings → find the commands this repo runs its full test suite, its formatter and its linter with (README, CI, package files, hooks), each in the form that only checks, then `wbc start <type>/[<ticket>-]<2–4 words> --criterion '<AC, as asked>'… --check '<command>'…` (the repo has none of them → `--no-checks`), the branch lowercase (✓ `fix/142-null-cart-total`).
 2. Do the step it prints, all of it and nothing past it, then run the command it ends with, unasked, until one says stop.
 
-Exit 1 or 2 → what it says: yours to fix → fix it, same command again; else stop with its words. Exit 3 → stop with its words. Exit 4 → a question only the user can answer: ask it as it says, running nothing more.
+Exit 1 or 2, and yours to fix → fix it, same command again; else, as on exit 3, stop with its words. Exit 4 → a question only the user can answer: ask it as it says, running nothing more.
 
 Go, in the checkout the stop names: no `origin` → `${CLAUDE_PLUGIN_ROOT}/bin/wbc branch merge <branch> <base>`, both as it names them (exit 1 → its words; stop), a tag only when asked; say what it printed. Then plan → what the stop names next, unasked: a PR, by its command, or [finish.md](finish.md). Else, with an `origin`: a request → `pr` skill: open; then [land.md](land.md).
 
