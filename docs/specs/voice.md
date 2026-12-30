@@ -4,7 +4,7 @@
 
 `voice` is how every skill in this plugin sounds to the people who read it. Anything a skill writes for a person, whether a reply in the session, a question, a file someone will read or a post on a PR or ticket, is written by its rules, so the whole plugin reads like one friendly teammate wrote it. Every other skill loads it before its first text for a person, unless its rules are already in the session.
 
-You can also call it yourself: to draft or reword a reply, message, note or doc, to make text sound less robotic, or to have terse output re-said in plain words.
+You can also ask for what it does yourself, without naming it: to draft or reword a reply, message, note or doc, to make text sound less robotic, or to have terse output re-said in plain words. It starts for a one-line message too. It used to be skipped for those, since the text was short enough to answer straight off, and the tells it's there to stop came back.
 
 Text only an agent reads, like skills, prompts and subagent briefs, never goes through it. That's `prompt-writer`'s, and it's written for a model, not a person.
 

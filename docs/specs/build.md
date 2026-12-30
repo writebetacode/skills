@@ -1,12 +1,14 @@
 # Build
 
-`build` turns work that's already decided into pull requests (or GitLab merge requests) that are tested, reviewed and ready to merge. It takes three kinds of input: a plan from `plan` (agreed specs, a ticket for each pull request, and tasks, one per commit), a bug's findings from `research`, or a small request you give it directly with nothing left to decide. It also lands pull requests: given one that's open, or asked to get the current branch's through CI and review, it rebases it, fixes what CI caught and answers review threads, so it's ready for you to merge.
+`build` turns work that's already decided into pull requests (or GitLab merge requests) that are tested, reviewed and ready to merge. It takes a plan from `plan` (agreed specs, a ticket for each pull request, and tasks, one per commit), a bug's findings from `research`, or a small request with nothing left to decide. It also lands pull requests: given one that's open, or asked to get the current branch's through CI and review, it rebases it, fixes what CI caught and answers review threads.
 
-It's for the developer who wants disciplined work and still decides what goes out: it commits on its own, but never pushes, opens a PR or posts until you say go, and never merges a PR. It sits between `plan`, which decides what to build, and you, who decide what ships. It keeps its place and commits its tasks through `wbc`, opens pull requests through `pr`, has `review` look over each one, and keeps its records in your knowledge vault through `vault`. It works the same whichever host your repo is on.
+It's for the developer who wants disciplined work and still decides what goes out: it commits on its own, but never pushes, opens a PR or posts until you say go, and never merges a PR. It keeps its place and commits its tasks through `wbc`, opens pull requests through `pr`, has `review` look over each one, and keeps its records in your knowledge vault through `vault`. It works the same whichever host your repo is on.
 
 ## Why it exists
 
 Testing first, an honest look at your own work, docs that stay true, and walking a PR through CI and comments all take discipline, and each one skipped comes back later as a bug, a stale doc or a stuck PR. `build` makes those steps the default.
+
+You don't have to name it: ask for a change to the code in plain words, even one line, and it starts by itself. It used to wait for its name, so a quick fix got no test, commit or review. The price is more tokens on a small edit. A question about the code, or running its tests, starts nothing.
 
 ## Keeping its place
 
@@ -90,9 +92,8 @@ Once every PR has merged, `build` deletes their local branches and worktrees whe
 
 ## What it leaves out
 
-- Merging a PR. Every one waits for you. Only a repo with no remote is merged here, locally, on your go.
+- Merging a PR: every one waits for you. Only a repo with no remote is merged here, on your go.
 - Closing or moving a ticket when its work merges: tickets go through steps like QA or a release candidate before they're done.
-- Watching your PRs on a loop. Landing runs when you ask, since you'd rather say when.
-- A stop or a review after each task, and a review of landing fixes.
-- Investigating a flaky CI test, carrying code over from a branch split into several PRs, and planning a dependency upgrade too big for one PR.
+- Watching your PRs on a loop. You'd rather say when.
+- Investigating a flaky CI test, and carrying code over from a branch split into several PRs.
 - Proving a criterion by running the app instead of a test.
