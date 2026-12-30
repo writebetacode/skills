@@ -78,7 +78,7 @@ test("a task's code is asked for the way the repo already does it, and a review'
   );
   assert.match(
     stdout,
-    /read the fix's own diff against the repo's rules and the code around it, and change what's unlike them or more than it needs/,
+    /reread the fix's own diff for anything unlike the repo's rules or code, or more than it needs, and change it/,
   );
 });
 

@@ -7,7 +7,7 @@ Before any text for a person (replies, questions, files, posts): invoke the `voi
 
 After a compaction, read again each file your current step names before going on: only this file comes back by itself.
 
-Reply with only the prompt. A new file → only its path. A file changed, a rewrite included → its path, then each behavior the change alters, a line each (none → one line saying so). Either way, last: each line cut as outgrown (Tightening, below), a line each, so the user can put it back. No lead-in, other summary, notes or caveats.
+Reply with only the prompt. A new file → only its path. A file changed, a rewrite included → its path, then, a line each, every behavior the change alters (none → say so). Either way, last, a line each: what was cut as outgrown (Tightening, below), so the user can put it back. No lead-in, other summary, notes or caveats.
 
 Each `.md` file you write or edit → `${CLAUDE_PLUGIN_ROOT}/bin/wbc lint <file>…`, fixed until clean.
 
@@ -27,12 +27,12 @@ Readers are LLMs that work out the how themselves. State what must hold and why;
 - Include context the reader lacks and can't look up. Files → paths it reads itself, not pasted contents.
 - Output another agent parses → fixed template.
 
-No skill or agent names a model: they run under several harnesses, each mapping plain words to its own models. A skill starting a subagent sizes it by the job in those words, since a lookup on the session's top model at its highest effort wastes credits: a lookup → "the smallest model available, at low effort"; drafting or checking → no model named, so it runs on the session's, "at medium effort". A harness that can't set them runs the subagent like the session. One whose reply the next step needs runs in the foreground.
+No skill or agent names a model: they run under several harnesses, each mapping plain words to its own models. A skill starting a subagent sizes it by the job in those words: a lookup → "the smallest model available, at low effort"; drafting or checking → no model named, so it runs on the session's, "at medium effort". A harness that can't set them runs the subagent like the session. One whose reply the next step needs runs in the foreground.
 
 Tightening: keep every original behavior; check each. The one exception, cut and named, is what newer models have outgrown:
 
-- Checking its own work in general (`double-check your work`): it does so unasked, and told to, spends more and finds nothing new.
-- Reasoning written out (`think step by step`, `<reasoning>` tags): it reasons first anyway, and some models decline to show it.
+- Checking its own work in general (`double-check your work`): it does so unasked.
+- Reasoning written out (`think step by step`, `<reasoning>` tags): it reasons first anyway.
 - Volume (`IMPORTANT`, `you MUST`, `be extra careful`): it overdoes that one rule. The rule stays, said plainly.
 - A hand-off to another agent with no reason given.
 

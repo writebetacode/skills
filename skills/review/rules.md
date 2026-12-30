@@ -21,8 +21,7 @@ Matching the ticket, a spec, copied code or its own tests proves nothing: each c
 Settle each suspicion before writing it up: by a run in the copy (a test, a repro, a build) where one can, else by tracing each caller, input and path it names. Then:
 
 - It holds → try the other states the same code can meet (gone, renamed, changed twice): one gap there is rarely the only one.
-- Only part holds → claim only that part.
-- It doesn't hold, or traces to neither the change nor what it first exposes → drop it.
+- It holds only in part → claim that part; not at all, or it traces to neither the change nor what it first exposes → drop it.
 - Nothing you can do settles it → `## Not checked`.
 
 `issue` or `question`, then `(blocking)` or `(non-blocking)`:

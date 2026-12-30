@@ -243,7 +243,7 @@ export const LEAST =
   "then the least code that passes, the way the repo already does it (its rules, helpers, names and places), and docs in the fewest words that read easily";
 export const NO_TEST = "no test can fail for (a convention, smaller code, wording) → the suite passes before and after";
 export const READ_BACK =
-  "read the fix's own diff against the repo's rules and the code around it, and change what's unlike them or more than it needs";
+  "reread the fix's own diff for anything unlike the repo's rules or code, or more than it needs, and change it";
 
 export const task = (at: Where, { number, text }: Task, leftover: string[]) =>
   step(
