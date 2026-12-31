@@ -16,9 +16,9 @@ import {
   topOf,
   uncommitted,
 } from "../git.ts";
-import { asNamed, defaultBranch, knownDefault, mainCheckout, originOf } from "../repo/repo.ts";
+import { asNamed, defaultBranch, knownDefault, mainCheckout, mainOf, originOf } from "../repo/repo.ts";
 import { isFolder, quote, type Ran, Refused, runCheck, same } from "../shell.ts";
-import { isOurs } from "./made.ts";
+import { isOurs, keepRecord, planCheckout } from "./made.ts";
 import { mayHave, namesSince, only, wasTakenOut } from "./taken-out.ts";
 
 /** What to start from, by its whole name when it's a branch here. */
@@ -138,6 +138,27 @@ function fromOrigin(cwd: string, name: string, given?: string, commit?: string):
   const lost = base === main ? `can't fetch origin/${base}` : `no branch ${base} here or on origin`;
   tried(fetchBranch(cwd, base), lost);
   return originsOf(base);
+}
+
+/**
+ * Renames a branch, and the checkout wbc made for it, which is named after it. One that can't be moved stays where it is,
+ * saying why.
+ */
+export function renameBranch(cwd: string, from: string, to: string): string {
+  const main = mainOf(cwd);
+  tried(git(["branch", "-m", from, to], main));
+  const said = `renamed ${from} to ${to}`;
+  const at = worktrees(main).find(({ branch }) => branch === to)?.path;
+  if (!at || !isOurs(main, at, from)) return said;
+  const top = planCheckout(main, to);
+  // git would move it into a folder that's there.
+  const { code, err } = existsSync(top)
+    ? { code: 1, err: `${top} is taken` }
+    : git(["worktree", "move", at, top], main);
+  if (code) return `${said}, its checkout still ${at}: ${err.trim()}`;
+  // What set it up runs again: an install may hold the path it was made at.
+  keepRecord(main, top, { isMade: true, ran: [] });
+  return `${said}, its checkout now ${top}`;
 }
 
 /**

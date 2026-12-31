@@ -83,7 +83,7 @@ test("approving commits each repo's specs once, by name, linted, then marks the 
     cart({ branch: "feat/142-cart" }),
     cart({ id: "02-web", branch: "feat/web", repo: web }),
   ]);
-  const webTree = join(realpathSync(web), ".worktrees/cart-extras-02-web");
+  const webTree = join(realpathSync(web), ".worktrees/feat-web");
   w.write("docs/specs/page.md", "# Page FIXABLE\n", webTree);
   w.write("docs/specs/other.md", "# Other\n", webTree);
   const {
@@ -156,7 +156,7 @@ test("what isn't the plan's to approve is refused, with nothing committed", () =
   assert.match(approve("shop.py").stderr, /shop\.py: feat\/cart-extras changes nothing there/);
   assert.match(
     approve(join(w.repo, "README.md")).stderr,
-    /isn't in cart-extras's checkout, .*\.worktrees\/cart-extras/,
+    /isn't in cart-extras's checkout, .*\.worktrees\/feat-cart-extras/,
   );
   assert.match(approve("docs/specs/cart.md", "docs/specs/page.md").stderr, /Fix first.*BAD line/s);
   w.git(["add", "docs/specs/page.md"], tree);

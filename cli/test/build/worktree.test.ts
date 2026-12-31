@@ -28,6 +28,16 @@ test("starting a plan leaves the checkout you're in as it is, its uncommitted wo
   assert.doesNotMatch(stdout, /carry it on/);
 });
 
+test("a PR's checkout is named after its branch", () => {
+  const w = world();
+  w.plan({ name: "gift-cards", prs: [gifts({ branch: "feat/142-pay-with-card" })] });
+  const { status, stdout, stderr } = w.wbc(start("gift-cards"));
+  assert.equal(status, 0, stderr);
+  const tree = join(realpathSync(w.repo), ".worktrees/feat-142-pay-with-card");
+  assert.ok(stdout.includes(`Work in ${tree}, not here.`), stdout);
+  assert.equal(w.git(["branch", "--show-current"], tree), "feat/142-pay-with-card");
+});
+
 test("a plan whose branch is checked out already is built there, wherever that is", () => {
   const w = world();
   w.plan({ name: "cart-extras", prs: [cart()] });

@@ -12,6 +12,9 @@ import { vaultIfSet } from "../vault/root.ts";
 
 /** Where each PR of a plan has a checkout of its own, inside the repo's main one. */
 export const PLAN_FOLDER = ".worktrees";
+/** The one for a branch, named after it, flat: whatever looks for them looks one folder down. */
+export const planCheckout = (main: string, branch: string): string =>
+  join(main, PLAN_FOLDER, branch.replaceAll("/", "-"));
 export const isPlanFolder = (main: string, top: string): boolean => same(dirname(top), join(main, PLAN_FOLDER));
 
 const fileFor = (main: string, top: string): string => join(stateFolder(main), `setup-${hashOf(top)}`);
@@ -37,7 +40,7 @@ export function keepRecord(main: string, top: string, { isMade, ran }: Kept): vo
 
 /**
  * Whether a worktree is one wbc made for a branch. One older than its records is when a plan names that branch and the
- * worktree is where that plan's goes: anything else in there is the user's.
+ * worktree has the name that plan's had then: anything else in there is the user's.
  */
 export function isOurs(main: string, top: string, branch: string): boolean {
   if (!isPlanFolder(main, top)) return false;

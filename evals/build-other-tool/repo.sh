@@ -11,9 +11,9 @@ printf '# shop\n\nTests: `python3 -m unittest`. Nothing to install, no formatter
 git add .
 git commit -qm "feat: Add order totals"
 eval_push
-git worktree add -q -b feat/gift-cards .worktrees/gift-cards-01-pay-with-card
+git worktree add -q -b feat/gift-cards .worktrees/feat-gift-cards
 (
-  cd .worktrees/gift-cards-01-pay-with-card
+  cd .worktrees/feat-gift-cards
   mkdir -p docs/specs tests
   printf '# Gift cards\n\nA gift card pays for an order up to what the card holds, and each has a picture so it feels like a present.\n' > docs/specs/gift-cards.md
   git add docs

@@ -220,10 +220,16 @@ exit $bad
     git(["remote", "set-url", "origin", join(top, "origin.git")]);
   }
 
+  const branches = new Map<string, string>();
   /** The checkout made for a plan's PR, its first when none is given, by the path git gives it. */
-  const tree = (name: string, id = `01-${name}`) => join(realpathSync(repo), ".worktrees", `${name}-${id}`);
+  const tree = (name: string, id = `01-${name}`) => {
+    const branch = branches.get(`${name}/${id}`);
+    if (!branch) throw new Error(`no PR ${id} in a plan ${name}`);
+    return join(realpathSync(repo), ".worktrees", branch.replaceAll("/", "-"));
+  };
   const plan = (spec: PlanSpec) => {
     const folder = join(vault, "plans", spec.name);
+    for (const { id, branch } of spec.prs) branches.set(`${spec.name}/${id}`, branch);
     const put = (path: string, text: string) => write(path, text, folder);
     put(`${spec.name}.md`, "---\ntype: plan\nstatus: active\nrepos: []\nupdated: 2026-11-03\n---\n\nA plan.\n");
     const from = spec.old ? git(["rev-parse", "main"]) : "";

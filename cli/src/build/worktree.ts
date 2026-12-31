@@ -2,7 +2,7 @@ import { existsSync, lstatSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { branchStart, forgetGone, startOf, switched, wayBack, worktrees } from "../branches/branch.ts";
 import { copyAsIs } from "../branches/copy.ts";
-import { isPlanFolder, keepRecord, PLAN_FOLDER, recordOf } from "../branches/made.ts";
+import { isPlanFolder, keepRecord, PLAN_FOLDER, planCheckout, recordOf } from "../branches/made.ts";
 import { ask, changes, checkoutTop, git, hasBranch, isWithin } from "../git.ts";
 import { mainCheckout } from "../repo/repo.ts";
 import { type Caller, Refused, runCheck, same } from "../shell.ts";
@@ -91,7 +91,7 @@ export function takeCheckout(cwd: string, plan: Plan, pr: Pr, base: string, fres
   if (already) return { top: already, undo: () => {} };
   forgetGone(main, [branch]);
   const free = freeCheckout(cwd, plan, work, fresh);
-  const top = free ?? join(main, PLAN_FOLDER, `${plan.name}-${pr.id}`);
+  const top = free ?? planCheckout(main, branch);
   const from = hasBranch(branch, main) ? undefined : branchStart(main, branch, base, cutAt(plan, pr, main, base));
   const made = free ? switchTo(free, branch, from) : addWorktree(main, top, branch, from);
   if (made) return { top, undo: made };
