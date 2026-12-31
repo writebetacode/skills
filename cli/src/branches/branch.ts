@@ -146,6 +146,7 @@ function fromOrigin(cwd: string, name: string, given?: string, commit?: string):
  */
 export function renameBranch(cwd: string, from: string, to: string): string {
   const main = mainOf(cwd);
+  forgetGone(main, [from]);
   tried(git(["branch", "-m", from, to], main));
   const said = `renamed ${from} to ${to}`;
   const at = worktrees(main).find(({ branch }) => branch === to)?.path;

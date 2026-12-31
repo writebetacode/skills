@@ -755,6 +755,14 @@ test("renaming a branch leaves a checkout where it is when it's the user's, or i
   assert.match(branch(w, ["rename", "feat/c", "feat/b"]), /^1: .*already exists/);
 });
 
+test("a branch whose checkout was deleted by hand is renamed all the same", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", spec: "draft", prs: [cart()] });
+  assert.equal(w.wbc(["plan", "open", "cart-extras"]).status, 0);
+  rmSync(w.tree("cart-extras"), { recursive: true });
+  assert.equal(branch(w, ["rename", "feat/cart-extras", "feat/a"]), "renamed feat/cart-extras to feat/a");
+});
+
 test("a tag or a file named like a branch changes nothing about what's merged, kept or deleted", () => {
   const w = world({ origin: false });
   w.git(["tag", "v2"]);
