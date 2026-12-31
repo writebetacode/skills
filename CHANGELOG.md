@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.2 — 2026-12-30
+
+**Worktrees named after their branch**
+[v0.27.1...v0.27.2](https://github.com/writebetacode/skills/compare/v0.27.1...v0.27.2)
+
+### Features
+
+- feat: Name each plan's worktree after its branch ([6d965b1](https://github.com/writebetacode/skills/commit/6d965b1dbc69b4dba2ce8cadce5b484521cc6bfe))
+
 ## 0.27.1 — 2026-12-30
 
 **Changes no bigger than the request**
