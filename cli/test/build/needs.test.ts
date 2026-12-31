@@ -267,7 +267,7 @@ test("a PR that needs nothing starts without the other's half-built work on a se
   w.write("earlier.py", "x = 1\n");
   w.commit("feat: Earlier work");
   w.git(["switch", "-q", "main"]);
-  const tree = w.tree("cart-extras");
+  const tree = join(w.repo, ".worktrees/feat-cart-extras");
   w.git(["worktree", "add", "-q", tree, "feat/cart-extras"]);
   const more = cart({ id: "02-more", branch: "feat/more", base: "feat/cart-extras", needs: "none" });
   const { approve, folder } = drafted(w, [cart({ needs: "none" }), more]);

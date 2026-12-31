@@ -3,7 +3,7 @@ import { checkOut } from "../build/start.ts";
 import { setState } from "../build/tick.ts";
 import { mainCheckout } from "../repo/repo.ts";
 import { type Command, command, flag, text } from "../usage.ts";
-import { mergeBranch, newBranch, pruneBranches, rebaseBranch } from "./branch.ts";
+import { mergeBranch, newBranch, pruneBranches, rebaseBranch, renameBranch } from "./branch.ts";
 import { addCopy, removeCopy } from "./copy.ts";
 
 export const BRANCH: Record<string, Command> = {
@@ -12,6 +12,11 @@ export const BRANCH: Record<string, Command> = {
     least: 1,
     most: 2,
     run: ({ cwd }, { words: [name = "", base] }) => `${name} from ${newBranch(cwd, name, base)}`,
+  }),
+  "branch rename": command({
+    usage: "branch rename <branch> <new name>",
+    least: 2,
+    run: ({ cwd }, { words: [from = "", to = ""] }) => renameBranch(cwd, from, to),
   }),
   "branch prune": command({
     ends: true,

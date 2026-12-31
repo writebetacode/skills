@@ -719,6 +719,50 @@ test("pruning never removes a worktree the user made among the plans' own, nor t
   assert.ok(existsSync(join(mine, ".env")));
 });
 
+test("renaming a branch renames the checkout wbc made for it, uncommitted work and all, which still goes once merged", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", spec: "draft", prs: [cart()] });
+  assert.equal(w.wbc(["plan", "open", "cart-extras"]).status, 0);
+  const was = w.tree("cart-extras");
+  const now = join(dirname(was), "feat-142-cart-extras");
+  w.write("docs/specs/cart.md", "# Cart\n", was);
+  // From inside it, where the session that planned it may be.
+  const said = branch(w, ["rename", "feat/cart-extras", "feat/142-cart-extras"], was);
+  assert.equal(said, `renamed feat/cart-extras to feat/142-cart-extras, its checkout now ${now}`);
+  assert.deepEqual([existsSync(was), on(w, now)], [false, "feat/142-cart-extras"]);
+  assert.equal(w.read(join(now, "docs/specs/cart.md")), "# Cart\n");
+  w.commit("docs: Specify cart", now);
+  w.git(["push", "-q", "origin", "feat/142-cart-extras:main"]);
+  assert.equal(branch(w, ["prune", "feat/142-cart-extras"]), `deleted feat/142-cart-extras and its checkout ${now}`);
+});
+
+test("renaming a branch leaves a checkout where it is when it's the user's, or its new place is taken", () => {
+  const w = world();
+  const mine = join(w.repo, ".worktrees/feat-a");
+  w.git(["worktree", "add", "-q", "-b", "feat/a", mine, "main"]);
+  assert.equal(branch(w, ["rename", "feat/a", "feat/b"]), "renamed feat/a to feat/b");
+  assert.equal(on(w, mine), "feat/b");
+  w.plan({ name: "cart-extras", spec: "draft", prs: [cart()] });
+  assert.equal(w.wbc(["plan", "open", "cart-extras"]).status, 0);
+  const tree = w.tree("cart-extras");
+  const taken = join(dirname(tree), "feat-c");
+  mkdirSync(taken);
+  assert.equal(
+    branch(w, ["rename", "feat/cart-extras", "feat/c"]),
+    `renamed feat/cart-extras to feat/c, its checkout still ${tree}: ${taken} is taken`,
+  );
+  assert.equal(on(w, tree), "feat/c");
+  assert.match(branch(w, ["rename", "feat/c", "feat/b"]), /^1: .*already exists/);
+});
+
+test("a branch whose checkout was deleted by hand is renamed all the same", () => {
+  const w = world();
+  w.plan({ name: "cart-extras", spec: "draft", prs: [cart()] });
+  assert.equal(w.wbc(["plan", "open", "cart-extras"]).status, 0);
+  rmSync(w.tree("cart-extras"), { recursive: true });
+  assert.equal(branch(w, ["rename", "feat/cart-extras", "feat/a"]), "renamed feat/cart-extras to feat/a");
+});
+
 test("a tag or a file named like a branch changes nothing about what's merged, kept or deleted", () => {
   const w = world({ origin: false });
   w.git(["tag", "v2"]);

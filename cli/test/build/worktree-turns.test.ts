@@ -109,16 +109,22 @@ test("each PR of a plan is opened or landed from the checkout it was built in, m
   assert.match(checkout("03-part").stderr, /no PR 03-part in cart-extras, only: 01-part, 02-part/);
 });
 
-test("a plan under way in a checkout by the old name, one for all its PRs, carries on there", () => {
-  const w = world();
-  w.plan({ name: "cart-extras", prs: stack("building", "todo") });
-  const old = join(realpathSync(w.repo), ".worktrees/cart-extras");
-  w.git(["worktree", "add", "-q", "-b", "feat/part-1", old]);
-  const { status, stdout, stderr } = w.wbc(start("cart-extras"));
-  assert.equal(status, 0, stderr);
-  assert.ok(stdout.includes(`Work in ${old}, not here.`), stdout);
-  assert.equal(existsSync(w.tree("cart-extras", "01-part")), false);
-});
+for (const name of ["cart-extras", "cart-extras-01-part"])
+  test(`a plan under way in a checkout by an older name, ${name}, carries on there till it's merged`, () => {
+    const w = world();
+    w.plan({ name: "cart-extras", prs: stack("building", "todo") });
+    const old = join(realpathSync(w.repo), ".worktrees", name);
+    w.git(["worktree", "add", "-q", "-b", "feat/part-1", old]);
+    const { status, stdout, stderr } = w.wbc(start("cart-extras"));
+    assert.equal(status, 0, stderr);
+    assert.ok(stdout.includes(`Work in ${old}, not here.`), stdout);
+    assert.equal(existsSync(w.tree("cart-extras", "01-part")), false);
+    w.write("part.py", "", old);
+    w.commit("feat: Part 1", old);
+    w.git(["push", "-q", "origin", "feat/part-1:main"]);
+    const pruned = w.wbc(["branch", "prune", "feat/part-1"]);
+    assert.equal(pruned.stdout, `deleted feat/part-1 and its checkout ${old}\n`, pruned.stderr);
+  });
 
 test("a PR's branch that's only on origin is fetched for its checkout, and one that's nowhere is refused", () => {
   const w = world();
